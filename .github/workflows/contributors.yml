@@ -1,0 +1,41 @@
+name: Contributors
+
+on: # zizmor: ignore[dangerous-triggers] neither job checks out the pull request; both read it through the API
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  areas:
+    name: the pull request is labelled by the areas it touches
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+
+  welcome:
+    name: a first pull request is told what happens next
+    if: >-
+      github.event.action == 'opened'
+      && contains(fromJSON('["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: A greeting that says the checks wait for a maintainer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          WELCOME: >-
+            Thanks for your first pull request to CoPanda! On a first pull request the checks wait
+            for a maintainer to start them, so they may show as waiting for a while; once one of your
+            pull requests is merged, the next ones run on their own. Meanwhile,
+            [CONTRIBUTING](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md) lists
+            what CI runs and how to run it on your machine, and the CLA check asks you to sign once.
+        run: gh pr comment "$NUMBER" --body "$WELCOME"

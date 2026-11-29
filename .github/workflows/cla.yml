@@ -26,3 +26,33 @@ jobs:
         your work. To sign, post a comment on this pull request with:
     secrets:
       signatures-token: ${{ secrets.CLA_SIGNATURES_TOKEN }}
+
+  label:
+    name: the pull request shows whether its CLA is signed
+    needs: cla
+    if: >-
+      !cancelled() && github.event_name == 'pull_request_target'
+      && github.event.pull_request.author_association != 'OWNER'
+      && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: cla signed or cla pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SIGNED: ${{ needs.cla.result == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGNED" = true ]; then
+            add="cla: signed" drop="cla: pending"
+          else
+            add="cla: pending" drop="cla: signed"
+          fi
+          gh api -X POST "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$add" > /dev/null
+          if gh api "repos/$GH_REPO/issues/$NUMBER/labels" --jq '.[].name' | grep -qxF "$drop"; then
+            gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$(jq -rn --arg name "$drop" '$name | @uri')" > /dev/null
+          fi
