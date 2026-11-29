@@ -9,8 +9,8 @@ body:
         your machine, nothing needs an account, and the panel should feel native on Windows and
         on a Mac. A request that keeps to that has the best chance.
 
-        Not sure it is a feature yet? [Discussions](https://github.com/rgdevment/CopyPaste/discussions)
-        is the place to think it through first.
+        Not sure it is a feature yet? Open it anyway: an issue is where an idea gets thought
+        through.
   - type: textarea
     id: problem
     attributes:

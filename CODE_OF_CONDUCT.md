@@ -58,7 +58,7 @@ As the maintainer, I'm responsible for clarifying and enforcing these standards.
 
 This Code of Conduct applies to:
 
-- All project spaces (GitHub repository, issues, pull requests, discussions, wiki, etc.)
+- All project spaces (GitHub repository, issues, pull requests, wiki, etc.)
 - Official communication channels (if we create them in the future)
 - Public spaces when an individual is representing the project or community
 - Private conversations if they involve project-related interactions
@@ -151,7 +151,7 @@ For answers to common questions about this code of conduct, see the FAQ at [http
 
 If you have questions about this Code of Conduct:
 
-- [Open a Discussion](https://github.com/rgdevment/CopyPaste/discussions) — Ask publicly, I'm happy to clarify.
+- [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) — Ask publicly, I'm happy to clarify.
 - [Email me](mailto:rgdevment@tisty.app) — If it's sensitive, reach out privately.
 
 ### Thank you for helping make CoPanda a welcoming and inclusive project

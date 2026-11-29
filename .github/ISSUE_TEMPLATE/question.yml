@@ -1,0 +1,11 @@
+name: "💬 Question"
+description: "Ask anything about CoPanda, or tell how you use it"
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: "What would you like to know?"
+      description: "Questions, doubts and how you use CoPanda are all welcome here."
+    validations:
+      required: true

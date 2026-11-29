@@ -473,7 +473,7 @@ CoPanda is a personal project, not a company product. There are no ads, no telem
 | :------------ | :-- |
 | **Report a bug** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new) — tell me what happened and how to reproduce it |
 | **Suggest a feature** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new) — tell me what you'd like to see |
-| **Ask a question** | [Start a discussion](https://github.com/rgdevment/CopyPaste/discussions) — ask anything, or just say hi |
+| **Ask a question** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) — ask anything, or just say hi |
 | **Show support** | Star the repo — it is how other people find this clipboard manager |
 | **Contribute code** | [Read CONTRIBUTING.md](CONTRIBUTING.md) — pull requests welcome |
 

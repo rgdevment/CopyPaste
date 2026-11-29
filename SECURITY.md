@@ -221,7 +221,7 @@ If there's community demand for at-rest encryption, we're open to discussing it.
 We're here to help and answer questions:
 
 - **Security Questions:** Email us at **<rgdevment@tisty.app>** — we're happy to discuss concerns privately
-- **General Questions:** [Open a Discussion](https://github.com/rgdevment/CopyPaste/discussions) — ask publicly, we'll answer openly
+- **General Questions:** [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) — ask publicly, we'll answer openly
 - **Vulnerability Reports:** Use the private channels above — never post security issues publicly
 - **Policy Feedback:** [Open an Issue](https://github.com/rgdevment/CopyPaste/issues/new) — help us improve this policy
 
