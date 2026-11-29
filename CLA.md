@@ -125,7 +125,7 @@ Project Owner:
 
 If any representation in section 4 stops being accurate — for example, you
 discover your employer does hold rights to something you submitted — tell the
-Project Owner at <github@apirest.cl>.
+Project Owner at <rgdevment@tisty.app>.
 
 ## 8. The rest
 
@@ -168,11 +168,13 @@ You sign once. Every later Pull Request from the same GitHub account is
 covered automatically, under the version you signed.
 
 A signature binds the individual who posts it; a legal entity signs by email
-to <github@apirest.cl>.
+to <rgdevment@tisty.app>.
 
 Signing records your GitHub account name and id, the comment and the Pull
-Request it was posted on, and when, in a public repository. The record is kept as long as the project uses
-Your Contribution, because it is what shows the licence was granted.
+Request it was posted on, and when, in a public repository. The Project Owner
+keeps that record for as long as the project uses Your Contribution, because it
+is what shows the licence was granted. Ask at <rgdevment@tisty.app> to see or
+correct what it holds about you.
 
 This signature covers CoPanda only. Other projects by the same owner have their
 own agreement and their own signature record.
