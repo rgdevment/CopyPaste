@@ -115,6 +115,14 @@ git push origin "$TAG"
 Nothing to bump by hand: the version travels from the tag name into the
 binaries and the manifest.
 
+When what you push is a tag, the `pre-push` hook asks `scripts/news.sh` whether
+`app/src/news.json` says what changed in that version: the screen that tells a
+person what is new is the only place the app says it, and a tag is the last
+moment to notice it is empty. A candidate is exempt, because the screen only
+shows versions at or below the one running, and `3.0.0` is above `3.0.0-rc1`.
+So is a patch whose minor release already has its entry: `3.0.1` fixes what
+`3.0.0` shipped, and the window keeps telling `3.0.0`'s news.
+
 A candidate is tagged `vX.Y.Z-rcN` with N from 1 to 9 and nothing else: semver
 orders `rc.3` and `rc10` below `rc2`, so either would never be offered. The
 tag is refused when X.Y.Z is not above the stable already out. Candidates

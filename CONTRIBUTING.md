@@ -48,46 +48,40 @@ In many ways! Code is just one of them:
 
 ### Contribute Code
 
-1. **Fork** the repository
-2. **Create a branch** from `main` (`git checkout -b feat/my-improvement`)
-3. **Make your changes** following our style:
-   - Clean and minimalist code
-   - Code and identifiers in English
-   - No comments, with no exception. CI refuses any `//` or `/*` in `crates` and
-     `app/src-tauri/src`: a name that needs a comment is the wrong name
-   - Tests when appropriate, and **in a file of their own** — see below
-4. **Where a test goes.** Never inside the file it tests. Each file keeps its
-   tests in a sibling, declared at the bottom of the file under test:
+**Before you start.** You need the Rust toolchain (rustup reads
+`rust-toolchain.toml`), Node 24, Python 3 with `pyyaml` reachable as `python3`,
+and Bash (Git Bash on Windows). On Windows, the Microsoft Store alias does not
+count as `python3`, and Developer Mode has to be on: one test creates a symlink.
 
-   ```rust
-   #[cfg(test)]
-   #[path = "watch_test.rs"]
-   mod tests;
-   ```
+**Something large?** Open an issue or a
+[discussion](https://github.com/rgdevment/CopyPaste/discussions) first, so
+nobody builds what would not be merged.
 
-   The sibling lives in the same directory, holds the body without the
-   `mod tests { }` wrapper, and is still a child module — `use super::*` and
-   access to private items work exactly as if it were inline. Its name is the
-   file plus `_test.rs`; when one file has several test modules, the name says
-   which one it is and still ends in `_test.rs`: `store_listing_test.rs`,
-   `kind_borders_test.rs`, `waking_windows_test.rs`. The suffix is not decorative:
-   the ceiling refuses a declaration pointing at a name without it, so a sibling
-   named anything else is measured as production code and fails at 1500 lines.
-   The declaration goes **last** in the file, after the code — clippy asked for
-   that while the module was inline and cannot see it any more, so
-   `scripts/oversized.py --inline` does. A test module written inside the file
-   fails CI, as does a `*_test.rs` that nothing declares.
-
-5. **Make sure** all tests pass:
+1. **Fork** the repository, and add this one beside it as `upstream`
+   (`git remote add upstream https://github.com/rgdevment/CopyPaste.git`)
+2. **Create a branch** from its `main`
+   (`git fetch upstream && git checkout --no-track -b feat/my-improvement upstream/main`)
+3. **Make your changes** following the [Style Guide](#style-guide), with tests
+   when appropriate, each in [a file of its own](#where-a-test-goes)
+4. **Run what CI runs:**
 
    ```sh
-   python3 scripts/sidecar.py --debug   # the app carries the panel; build it first
+   npm ci && npm run lint:md                 # the root: installs the hooks, lints the prose
+   bash scripts/rules.sh
+   bash scripts/commits.sh upstream/main..HEAD
+   python3 scripts/sidecar.py --debug        # the app carries the panel; build it first
+   cargo fmt --all --check
    cargo clippy --workspace --all-targets
    cargo test --workspace
    cd app && npm ci && npm run lint && npm test
    ```
 
-6. **Open a Pull Request** to `main`
+5. **Open a Pull Request** to `main`. Say what changes for the person using the
+   app, how you tested it and on which system, and what you could not test.
+   CoPanda runs on Windows and macOS: if you have only one, say so and CI covers
+   the other. On your first pull request the checks wait for a maintainer to
+   start them. Line coverage stays at 85% or more, and the lines you change go
+   through mutation testing.
 
 ### Translate
 
@@ -110,42 +104,71 @@ Found something confusing? Missing information? Documentation is also code—PRs
 We keep the code simple and consistent:
 
 - **Rust 2024, and the toolchain the repository pins** — `rust-toolchain.toml` decides, not your machine
+- **Code and identifiers in English** — Spanish in an identifier fails CI
 - **Descriptive names** — Code should read like prose
-- **No comments in the Rust** — the name says the what, and CI rejects any `//` under `crates` and `app/src-tauri/src`: whatever needs explaining goes on the record
+- **`unsafe` only in the `-sys` crates** — and the core neither prints to a
+  terminal nor reaches for a platform or the interface
+- **No comments in the Rust** — CI rejects any `//` or `/*` under `crates` and
+  `app/src-tauri/src`: a name that needs a comment is the wrong name, and
+  whatever needs explaining goes on the record
 - **`cargo fmt`, `cargo clippy` and `biome` all clean** — CI runs them on macOS and on Windows
 - **KISS** — Keep It Simple, Stupid
 - **DRY** — Don't Repeat Yourself
 
-### Run the conventions before CI does
+**UI/UX:**
 
-`scripts/rules.sh` holds the conventions a person can break in a second: a
-comment where the code should speak for itself, `unsafe` outside the `-sys`
-crates, the core printing to a terminal or reaching for a platform, Spanish in
-an identifier or in the name of a test of the window, two crates naming an example the same, and a file grown past
-what anybody reads through. `scripts/commits.sh` holds the commit convention
-below. Both answer
-the same whether you run them or CI does, and they say every rule that broke
-rather than stopping at the first. Run either whenever you like, and if you want
-them run for you:
+- Native look and feel on each platform (Windows, macOS)
+- Functional minimalism
+- Smooth and fluid transitions
+- Respect for system Light/Dark themes
 
-```sh
-git config core.hooksPath hooks
+### Where a test goes
+
+Never inside the file it tests. Each file keeps its tests in a sibling,
+declared at the bottom of the file under test:
+
+```rust
+#[cfg(test)]
+#[path = "watch_test.rs"]
+mod tests;
 ```
 
-That gives you three. `pre-commit` runs the conventions, the branch's name,
-`cargo fmt --all --check` and biome — a couple of seconds, and between them they are most of what
-turns CI red. `commit-msg` weighs the message while the fix is still an
-`--amend` rather than a rebase. `pre-push` runs the conventions again, the name
-each branch takes on the remote and the messages of everything you are about to
-send, and when what you are sending is a
-tag it asks `scripts/news.sh` whether `app/src/news.json` says what changed in
-that version — the screen that tells a person what is new is the only place the
-app says it, and a tag is the last moment to notice it is empty. A candidate is
-exempt: the screen only shows versions at or below the one running, and `3.0.0`
-is above `3.0.0-rc1`. So is a patch whose minor release already has its entry:
-`3.0.1` fixes what `3.0.0` shipped, and the window keeps telling `3.0.0`'s news. Nothing slower goes in any of
-them: the suite, the build and the markdown lint are minutes, and they belong to
-CI.
+The sibling lives in the same directory, holds the body without the
+`mod tests { }` wrapper, and is still a child module — `use super::*` and
+access to private items work exactly as if it were inline. Its name is the
+file plus `_test.rs`; when one file has several test modules, the name says
+which one it is and still ends in `_test.rs`: `store_listing_test.rs`,
+`kind_borders_test.rs`, `waking_windows_test.rs`. The suffix is not decorative:
+the ceiling refuses a declaration pointing at a name without it, so a sibling
+named anything else is measured as production code and fails at 1500 lines.
+The declaration goes **last** in the file, after the code — clippy asked for
+that while the module was inline and cannot see it any more, so
+`scripts/oversized.py --inline` does. A test module written inside the file
+fails CI, as does a `*_test.rs` that nothing declares.
+
+### What stays out of the repository
+
+A pull request carries the change and nothing about how it was made:
+
+- No configuration for your own tools: editor or IDE settings, instruction
+  files or folders that your tools read, local server settings.
+- No working notes: plans, audits, task lists, migration write-ups.
+
+Keep them out with your global gitignore or `.git/info/exclude`, not with this
+repository's `.gitignore`. What the project shares on purpose
+(`.editorconfig`, `rust-toolchain.toml`, `hooks/`) is already here.
+
+### Run the conventions before CI does
+
+`scripts/rules.sh` holds the conventions a person can break in a second, from a
+comment in the Rust to a file grown past what anybody reads through, and
+`scripts/commits.sh` holds the commit convention below. Both say every rule that
+broke rather than stopping at the first. `npm ci` at the root points git at
+`hooks/`: `pre-commit` runs the conventions, the branch's name, `cargo fmt` and
+biome, `commit-msg` weighs the message while the fix is still an `--amend`, and
+`pre-push` checks the conventions, the branch and every message you are about to
+send. The suite, the build and the markdown lint take minutes, and they belong
+to CI.
 
 ### Commit messages
 
@@ -165,19 +188,13 @@ type(scope): the concrete change
 
 A pull request's title follows the same rule, because the squash keeps it as
 the subject on `main`, and GitHub adds a space and `(#123)` after it: a commit's
-subject stops eight characters short so the title still fits.
+subject stops eight characters short so the title still fits. Its description
+is yours: the squash leaves it out of the history.
 
 A branch says the same thing before its first commit: `kind/what`, in lowercase,
 where the kind is one of the types above or `hotfix` or `release`, as in
 `feat/search-ranking` or `fix/tokio-yanked`. `scripts/branches.sh` holds that
 shape.
-
-**UI/UX:**
-
-- Native look and feel on each platform (Windows, macOS)
-- Functional minimalism
-- Smooth and fluid transitions
-- Respect for system Light/Dark themes
 
 ---
 
@@ -206,9 +223,10 @@ I have read the CLA Document and I hereby sign the CLA
 
 That is it — every later Pull Request from the same account is covered.
 
-**Commits carry no trailers.** If your editor adds one, drop it before you
-push. Section 4 of the CLA already puts the responsibility for what you submit
-on you, whatever helped you write it.
+**Tools are welcome; the author answers for the result.** Write with whatever
+helps you: section 4 of the CLA puts the responsibility for what you submit on
+you. Commits still carry no trailers, so if a tool adds one, drop it before you
+push.
 
 **In return, the project commits that:**
 
