@@ -62,7 +62,8 @@ fine, carry on".
   license your own product under the GPL.
 - Written permission you can hand to your legal or procurement team.
 
-It covers the code the project owns, which is all of CoPanda's own source.
+It covers the code the project owns or holds under licence from its
+contributors, which is all of CoPanda's own source.
 It cannot cover the work of others that CoPanda is built on.
 
 Terms, scope, and price are agreed per case rather than published, because a
@@ -106,9 +107,10 @@ third-party notices with the product.
 
 The GPL's section 10 forbids imposing further restrictions on recipients,
 which conflicts with the terms of some application stores — Apple's App Store
-being the well-known case. For the code the project owns, that conflict binds
-**licensees**, not the copyright holder: a third party cannot publish CoPanda
-there, and the project itself can, under separate terms it grants to itself.
+being the well-known case. For the code the project owns or holds under
+licence from its contributors, that conflict binds **licensees**, not the
+project: a third party cannot publish CoPanda there, and the project itself
+can, under separate terms it grants to itself.
 
 That reaches only the project's own code. Slint comes to CoPanda under the
 GPL as well, so a build for such a store takes Slint under its royalty-free
