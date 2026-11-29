@@ -170,6 +170,10 @@ covered automatically, under the version you signed.
 A signature binds the individual who posts it; a legal entity signs by email
 to <github@apirest.cl>.
 
+Signing records your GitHub account name and id, the comment and the Pull
+Request it was posted on, and when, in a public repository. The record is kept as long as the project uses
+Your Contribution, because it is what shows the licence was granted.
+
 This signature covers CoPanda only. Other projects by the same owner have their
 own agreement and their own signature record.
 
