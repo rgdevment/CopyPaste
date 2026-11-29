@@ -113,6 +113,23 @@ no_secret_kept_in_the_tree() {
   found_nothing     "a token or a private key is in the tree; it belongs in the repository's secrets" $?     "the tree could not be looked through for secrets"     && went_well "no token or private key is kept in the tree"
 }
 
+spanish_a_person_reads() {
+  local docs
+  if [ ! -f .github/not-this-spanish.txt ]; then
+    amiss "the words the Spanish may not use are not here, so nobody looked for them"
+    return
+  fi
+  mapfile -t docs < <(find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) \
+    -o -name target -o -name node_modules -o -name mutants.out \) -prune -o -name '*.md' -print | sort)
+  grep -rniEf .github/not-this-spanish.txt app/src app/src-tauri/src crates \
+    --include='*.ts' --include='*.tsx' --include='*.json' --include='*.rs' --include='*.md' \
+    --exclude-dir=target --exclude-dir=node_modules "${docs[@]}"
+  found_nothing \
+    "the Spanish a person reads is neutral, with no voseo and nothing peninsular" $? \
+    "the Spanish a person reads could not be looked through where it is written" \
+    && went_well "the Spanish a person reads is neutral"
+}
+
 what_python_measures() {
   local why=$1 said
   shift
@@ -137,6 +154,7 @@ tests_named_in_english
 no_comments_in_the_code
 every_example_has_its_own_name
 no_secret_kept_in_the_tree
+spanish_a_person_reads
 what_python_measures "the tests live beside the file, not inside it" oversized.py --inline
 what_python_measures "no file or function grows past what a person can hold" oversized.py
 what_python_measures "no crate slips out of mutation" mutants_cover.py

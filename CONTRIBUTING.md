@@ -105,6 +105,7 @@ We keep the code simple and consistent:
 
 - **Rust 2024, and the toolchain the repository pins** — `rust-toolchain.toml` decides, not your machine
 - **Code and identifiers in English** — Spanish in an identifier fails CI
+- **Neutral Spanish where a person reads it** — the app and the docs say «tú», with no voseo and nothing peninsular; `.github/not-this-spanish.txt` lists the words CI refuses
 - **Descriptive names** — Code should read like prose
 - **`unsafe` only in the `-sys` crates** — and the core neither prints to a
   terminal nor reaches for a platform or the interface

@@ -159,7 +159,7 @@ const ES = {
   outWhy: "Un archivo .cpbackup con todo: textos, imágenes y lo anclado",
   outDo: "Exportar…",
   in: "Importar",
-  inWhy: "Añade lo que haya en el archivo. Nada de lo que ya tienes se pierde",
+  inWhy: "Agrega lo que haya en el archivo. Nada de lo que ya tienes se pierde",
   inDo: "Elegir archivo…",
   bandFormer: "La versión anterior",
   former: "Datos de CopyPaste 2",
