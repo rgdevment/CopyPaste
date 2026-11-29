@@ -1,11 +1,11 @@
-name: "💡 Feature request"
+name: "💡 Idea"
 description: "Something CoPanda could do, or do better"
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Ideas are welcome. CoPanda tries to stay small, fast and private: everything stays on
+        Ideas are welcome, in English or Spanish. CoPanda tries to stay small, fast and private: everything stays on
         your machine, nothing needs an account, and the panel should feel native on Windows and
         on a Mac. A request that keeps to that has the best chance.
 

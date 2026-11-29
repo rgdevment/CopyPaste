@@ -2,6 +2,12 @@ name: "💬 Question"
 description: "Ask anything about CoPanda, or tell how you use it"
 labels: ["question"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish, whichever you prefer. The
+        [manual](https://github.com/rgdevment/CopyPaste#table-of-contents) may already have the
+        answer: shortcuts, storage, privacy and what the panel does with what you copied.
   - type: textarea
     id: question
     attributes:
@@ -9,3 +15,14 @@ body:
       description: "Questions, doubts and how you use CoPanda are all welcome here."
     validations:
       required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: "What you already tried (optional)"
+      description: "A setting, a shortcut or a page of the manual, so the answer starts from there."
+  - type: input
+    id: version
+    attributes:
+      label: "CoPanda version (optional)"
+      description: "Shown under **Settings → About**, when the answer may depend on it."
+      placeholder: "3.5.0"

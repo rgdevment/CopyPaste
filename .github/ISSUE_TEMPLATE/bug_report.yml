@@ -5,19 +5,20 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time. A report that can be reproduced gets fixed first, so the
-        steps below matter more than anything else here.
+        Thanks for taking the time. English or Spanish, whichever you prefer. A report that can
+        be reproduced gets fixed first, so the steps below matter more than anything else here.
 
         Before you start: check that you are on the latest version (**Settings → About**), and
         search the [open issues](https://github.com/rgdevment/CopyPaste/issues) in case it is
-        already known. A security problem goes through a
-        [private advisory](https://github.com/rgdevment/CopyPaste/security/policy), never here.
+        already known. A security problem goes to a
+        [private advisory](https://github.com/rgdevment/CopyPaste/security/advisories/new),
+        never here.
   - type: input
     id: version
     attributes:
       label: "CoPanda version"
       description: "Shown under **Settings → About**."
-      placeholder: "3.0.0"
+      placeholder: "3.5.0"
     validations:
       required: true
   - type: dropdown
@@ -66,7 +67,7 @@ body:
     id: steps
     attributes:
       label: "Steps to reproduce"
-      description: "Name the application you copied from or pasted into: most clipboard bugs belong to one pair of them."
+      description: "The fewest steps that bring it back, naming the app you copied from or pasted into: most clipboard bugs belong to one pair of them. «It happened once» helps too."
       placeholder: |
         1. Copy an image from Firefox
         2. Open the panel with Ctrl+Alt+V (⌃⌥V on a Mac)
@@ -74,6 +75,12 @@ body:
         4. It pastes as text in Word
     validations:
       required: true
+  - type: input
+    id: worked
+    attributes:
+      label: "Last version where it worked (optional)"
+      description: "If it used to work, the last version that did it right points straight at the change that broke it."
+      placeholder: "3.4.0"
   - type: textarea
     id: logs
     attributes:
