@@ -1,3 +1,4 @@
 (^|[^[:alnum:]_])(vos|tenés|querés|podés|sabés|andá|mirá|hacé|probá|tocá|usá|fijate|che)([^[:alnum:]_]|$)
 (^|[^[:alnum:]_])(vosotros|vosotras|vuestro|vuestra|vuestros|vuestras|tenéis|podéis|queréis|sabéis)([^[:alnum:]_]|$)
-(^|[^[:alnum:]_])(fichero|ficheros|ordenador|pulsa|pulsar|pulsando|a(ñ|Ñ)adir|a(ñ|Ñ)ade|a(ñ|Ñ)adido|a(ñ|Ñ)adida)([^[:alnum:]_]|$)
+(^|[^[:alnum:]_])(fichero|ficheros|ordenador|pulsa|pulsar|pulsando)([^[:alnum:]_]|$)
+(^|[^[:alnum:]_])a(ñ|Ñ)ad
