@@ -125,7 +125,7 @@ spanish_a_person_reads() {
     -o -name target -o -name node_modules -o -name mutants.out \) -prune -o -name '*.md' -print | sort)
   grep -rniEf .github/not-this-spanish.txt app/src app/src-tauri/src crates \
     --include='*.ts' --include='*.tsx' --include='*.json' --include='*.rs' --include='*.md' \
-    --exclude-dir=target --exclude-dir=node_modules "${docs[@]}"
+    --exclude-dir=target --exclude-dir=node_modules ${docs[@]+"${docs[@]}"}
   found_nothing \
     "the Spanish a person reads is neutral, with no voseo and nothing peninsular" $? \
     "the Spanish a person reads could not be looked through where it is written" \
