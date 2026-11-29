@@ -10,8 +10,12 @@ the whole codebase that way — including your contribution. Without this
 agreement from every contributor, that right does not exist and the dual model
 collapses.
 
-You keep the copyright on everything you write. This is a licence you grant,
-not a transfer of ownership.
+**What each side holds.** Mario Hidalgo García (rgdevment), the Project Owner,
+holds the copyright in CoPanda and, through this agreement, the right to use,
+change, distribute and license every Contribution in it — under the GPL-3.0,
+under commercial terms or under any other licence — within the commitments of
+section 6. You keep the copyright on everything you write. This is a licence
+you grant, not a transfer of ownership.
 
 By submitting a Pull Request, patch, or any other Contribution to this
 project, you agree to the terms below.
@@ -42,8 +46,10 @@ version 3.2. A change of name, of repository address or of any other identifier
 is not a new project: this agreement, and every signature already given under
 it, carries over unchanged.
 
-**"Project Owner"** means Mario Hidalgo G. (rgdevment), the copyright holder
-and maintainer of CoPanda, and whoever holds those rights after him — a
+**"Project Owner"** means Mario Hidalgo García (rgdevment), the maintainer of
+CoPanda. He holds the copyright in its code, apart from what contributors wrote
+and keep, and he holds over every Contribution the licences this agreement
+grants. "Project Owner" also means whoever holds those rights after him — a
 successor, or anyone the project is assigned or transferred to, in whole or in
 part. The licences You grant below run to them on the same terms, and to no
 wider ones.

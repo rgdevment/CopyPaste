@@ -708,7 +708,7 @@ whether those tests would notice a change rather than merely cover the line.
 ## License and Spirit
 
 **CoPanda** — A modern, open source clipboard manager and copy-paste tool for Windows and macOS.
-Copyright (C) 2026 Mario Hidalgo G. (rgdevment)
+Copyright (C) 2026 Mario Hidalgo García (rgdevment)
 
 This program comes with ABSOLUTELY NO WARRANTY.
 This is free software, and you are welcome to redistribute it under certain conditions.
