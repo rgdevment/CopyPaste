@@ -121,3 +121,21 @@ fn the_usual_folder_with_our_data_in_it_is_not_free() {
         Err(Error::FolderInUse { .. })
     ));
 }
+
+#[cfg(unix)]
+#[test]
+fn a_symbolic_link_in_the_data_folder_is_never_followed() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = filled(root.path());
+    let outside = root.path().join("outside");
+    std::fs::create_dir_all(&outside).expect("outside");
+    std::fs::write(outside.join("secret.txt"), b"not ours").expect("secret");
+    std::os::unix::fs::symlink(&outside, usual.join("linked")).expect("top link");
+    std::os::unix::fs::symlink(&outside, usual.join("blobs").join("linked")).expect("deep link");
+    let to = root.path().join("chosen");
+    copy_over(&usual, &to, &usual).expect("copied");
+    assert!(!to.join("linked").exists());
+    assert!(!to.join("blobs").join("linked").exists());
+    assert!(to.join("blobs").join("ab").join("cd").exists());
+    assert!(outside.join("secret.txt").exists());
+}

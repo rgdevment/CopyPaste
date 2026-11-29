@@ -33,7 +33,7 @@ pub fn ours_in(dir: &Path) -> Vec<PathBuf> {
         .map(|one| one.path())
     {
         let name = named(&at);
-        if left_alone(name) {
+        if left_alone(name) || is_link(&at) {
             continue;
         }
         if name == LOGS && at.is_dir() {
@@ -53,7 +53,7 @@ pub fn ours_in(dir: &Path) -> Vec<PathBuf> {
     ours
 }
 
-fn is_free(to: &Path, usual: &Path) -> bool {
+pub fn is_free(to: &Path, usual: &Path) -> bool {
     if cp_core::elsewhere::same_folder(to, usual) {
         return ours_in(to).is_empty();
     }
@@ -106,8 +106,16 @@ pub fn undo(to: &Path, carried: &Carried, existed: bool) {
     }
 }
 
+fn is_link(at: &Path) -> bool {
+    std::fs::symlink_metadata(at).is_ok_and(|meta| meta.file_type().is_symlink())
+}
+
 fn copied(from: &Path, to: &Path, carried: &mut Carried) -> std::io::Result<()> {
-    if from.is_dir() {
+    let kind = std::fs::symlink_metadata(from)?.file_type();
+    if kind.is_symlink() {
+        return Ok(());
+    }
+    if kind.is_dir() {
         std::fs::create_dir_all(to)?;
         for one in std::fs::read_dir(from)? {
             let one = one?;
