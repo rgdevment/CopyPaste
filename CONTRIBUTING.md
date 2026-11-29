@@ -76,7 +76,9 @@ nobody builds what would not be merged.
    cd app && npm ci && npm run lint && npm test
    ```
 
-5. **Open a Pull Request** to `main`. Say what changes for the person using the
+5. **Push the branch** to your fork: the branch starts with no upstream, so the
+   first push names it (`git push -u origin feat/my-improvement`)
+6. **Open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
    CoPanda runs on Windows and macOS: if you have only one, say so and CI covers
    the other. On your first pull request the checks wait for a maintainer to
@@ -165,7 +167,9 @@ repository's `.gitignore`. What the project shares on purpose
 comment in the Rust to a file grown past what anybody reads through, and
 `scripts/commits.sh` holds the commit convention below. Both say every rule that
 broke rather than stopping at the first. `npm ci` at the root points git at
-`hooks/`: `pre-commit` runs the conventions, the branch's name, `cargo fmt` and
+`hooks/`, unless `core.hooksPath` is already set, in this clone or globally: it
+leaves that alone, so run `git config --local core.hooksPath hooks` here to use
+these. `pre-commit` runs the conventions, the branch's name, `cargo fmt` and
 biome, `commit-msg` weighs the message while the fix is still an `--amend`, and
 `pre-push` checks the conventions, the branch and every message you are about to
 send. The suite, the build and the markdown lint take minutes, and they belong
