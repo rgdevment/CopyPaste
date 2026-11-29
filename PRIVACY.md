@@ -248,7 +248,7 @@ The best privacy policy is one you can verify. CoPanda is **100% open source** u
 
 - 📂 **Full source code:** [github.com/rgdevment/CopyPaste](https://github.com/rgdevment/CopyPaste)
 - 🔍 **Audit the code yourself** — every network request, every database write, every file operation
-- 🐛 **Report concerns** — [open an issue](https://github.com/rgdevment/CopyPaste/issues) or [email us](mailto:github@apirest.cl)
+- 🐛 **Report concerns** — [open an issue](https://github.com/rgdevment/CopyPaste/issues) or [email us](mailto:rgdevment@tisty.app)
 
 We encourage security researchers and privacy advocates to inspect the code. See our [Security Policy](SECURITY.md) for responsible disclosure guidelines.
 
@@ -270,7 +270,7 @@ Since CoPanda is open source, any change to privacy behavior would also be visib
 
 If you have questions or concerns about this privacy policy:
 
-- 📧 **Email:** [github@apirest.cl](mailto:github@apirest.cl)
+- 📧 **Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
 - 💬 **GitHub Discussions:** [github.com/rgdevment/CopyPaste/discussions](https://github.com/rgdevment/CopyPaste/discussions)
 - 🐛 **Issues:** [github.com/rgdevment/CopyPaste/issues](https://github.com/rgdevment/CopyPaste/issues)
 

@@ -262,7 +262,7 @@ We want this to be a safe and welcoming space for everyone. Please read our [Cod
 
 - **GitHub Discussions** — For general questions and conversations
 - **Issues** — For specific bugs and suggestions
-- **Email** — <github@apirest.cl> for sensitive matters
+- **Email** — <rgdevment@tisty.app> for sensitive matters
 
 **Remember:** There are no stupid questions. If you have doubts, ask. We're here to help.
 
