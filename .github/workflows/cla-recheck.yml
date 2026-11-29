@@ -1,0 +1,35 @@
+name: CLA recheck
+
+on:
+  push:
+    branches: [main]
+    paths: [CLA.md]
+
+permissions: {}
+
+jobs:
+  recheck:
+    name: open pull requests are judged again by the new CLA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Each open pull request runs its CLA check again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh pr list --state open --limit 200 --json number,headRefOid --jq '.[] | "\(.number) \(.headRefOid)"' |
+            while read -r number head; do
+              run=$(gh api "repos/$GH_REPO/actions/runs?event=pull_request_target&head_sha=$head&per_page=100" \
+                --jq '[.workflow_runs[] | select(.path == ".github/workflows/cla.yml")][0].id // empty')
+              if [ -z "$run" ]; then
+                echo "::notice::#$number has no CLA run to repeat; its next push checks it"
+                continue
+              fi
+              gh api -X POST "repos/$GH_REPO/actions/runs/$run/rerun" > /dev/null \
+                || echo "::warning::#$number could not be checked again; re-run its CLA check by hand"
+            done
