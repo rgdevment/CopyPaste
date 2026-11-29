@@ -967,6 +967,40 @@ Section Uninstall
     DeleteRegKey /ifempty HKCU "${MANUKEY}"
 
     SetShellVarContext current
+    ; A history moved elsewhere is named in lives-in.txt; that folder only ever holds ours.
+    ClearErrors
+    FileOpen $R0 "$LOCALAPPDATA\${HOMENAME}\lives-in.txt" r
+    ${IfNot} ${Errors}
+      FileRead $R0 $R1
+      FileClose $R0
+      ${Do}
+        StrCpy $R2 $R1 1 -1
+        ${If} $R2 == "$\r"
+        ${OrIf} $R2 == "$\n"
+        ${OrIf} $R2 == " "
+          StrCpy $R1 $R1 -1
+        ${Else}
+          ${ExitDo}
+        ${EndIf}
+      ${Loop}
+      StrCpy $R2 $R1 2 1
+      StrCpy $R3 $R1 2
+      ${If} $R2 == ":\"
+      ${OrIf} $R3 == "\\"
+        Delete "$R1\history.db"
+        Delete "$R1\history.db-wal"
+        Delete "$R1\history.db-shm"
+        Delete "$R1\config.toml"
+        Delete "$R1\update.json"
+        Delete "$R1\logs\cp-gui.log"
+        Delete "$R1\logs\cp-panel.log"
+        RmDir /r "$R1\blobs"
+        RmDir /r "$R1\thumbs"
+        RmDir "$R1\logs"
+        RmDir "$R1"
+      ${EndIf}
+      Delete "$LOCALAPPDATA\${HOMENAME}\lives-in.txt"
+    ${EndIf}
     ; The 2.x keeps its history in this same folder, and it is not ours to delete.
     Delete "$LOCALAPPDATA\${HOMENAME}\history.db"
     Delete "$LOCALAPPDATA\${HOMENAME}\history.db-wal"
