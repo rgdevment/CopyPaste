@@ -1,6 +1,6 @@
 # Contributor License Agreement
 
-CoPanda Individual Contributor License Agreement, version 1.6.
+CoPanda Individual Contributor License Agreement, version 1.7.
 
 Thank you for contributing to CoPanda. This agreement exists for one reason:
 CoPanda is released under the GPL-3.0 **and** offered under separate
@@ -163,8 +163,8 @@ accept, merge, or keep any Contribution.
 
 ## How to sign
 
-Open your Pull Request. A bot posts a one-time request; reply on that Pull
-Request with exactly:
+Open your Pull Request. A bot posts a request; reply on that Pull Request
+with exactly:
 
 ```text
 I have read the CLA Document and I hereby sign the CLA
@@ -175,12 +175,12 @@ version of this document on the `main` branch at the moment of your comment;
 the signature record keeps that moment.
 
 You sign once. Every later Pull Request from the same GitHub account is
-covered automatically, under the version you signed.
+covered automatically, under the version you signed, until a later version
+needs a new signature.
 
-If You already signed an earlier version, the bot will not ask again. To sign a
-later one, comment on a Pull Request, typing it yourself, with
-`I have read version X.Y of the CLA at <link> and I sign it`, naming the
-version and linking to it. That comment is the record of the later signature.
+A signature of version 1.6 or later counts. If yours is older, the bot asks
+again on your Pull Request, and the same comment signs it. The record keeps the
+version you signed.
 
 A signature binds the individual who posts it; a legal entity signs by email
 to <rgdevment@tisty.app>. The email comes from a person authorised to bind the
@@ -189,7 +189,7 @@ signed and the GitHub accounts it covers. The Project Owner keeps it and adds
 those accounts to the signature record, which shows only the accounts.
 
 Signing records your GitHub account name and id, the comment and the Pull
-Request it was posted on, and when, in a public repository. The Project Owner
+Request it was posted on, when, and the version signed, in a public repository. The Project Owner
 keeps that record for as long as the project uses Your Contribution, because it
 is what shows the licence was granted. The Project Owner is the controller of
 that data; the basis is this agreement and his legitimate interest in proving
