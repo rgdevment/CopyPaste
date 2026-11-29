@@ -114,12 +114,14 @@ no_secret_kept_in_the_tree() {
 }
 
 spanish_a_person_reads() {
-  local docs
+  local docs=() doc
   if [ ! -f .github/not-this-spanish.txt ]; then
     amiss "the words the Spanish may not use are not here, so nobody looked for them"
     return
   fi
-  mapfile -t docs < <(find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) \
+  while IFS= read -r doc; do
+    docs+=("$doc")
+  done < <(find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) \
     -o -name target -o -name node_modules -o -name mutants.out \) -prune -o -name '*.md' -print | sort)
   grep -rniEf .github/not-this-spanish.txt app/src app/src-tauri/src crates \
     --include='*.ts' --include='*.tsx' --include='*.json' --include='*.rs' --include='*.md' \

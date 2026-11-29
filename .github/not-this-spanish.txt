@@ -1,2 +1,2 @@
-\b(vos|tenés|querés|podés|andá|mirá|hacé|che)\b
+\b(vos|che)\b|\b(tenés|querés|podés|andá|mirá|hacé)
 \b(fichero|ficheros|ordenador|pulsa|pulsar|pulsando|añadir|añade|añadido|añadida)\b
