@@ -49,9 +49,10 @@ CoPanda monitors your system clipboard to maintain a local history. The followin
 | Logs | Application events and errors, never what you copied | `logs/` |
 
 Everything lives in one folder: `%LOCALAPPDATA%\CopyPaste\` on Windows and
-`~/Library/Application Support/CopyPaste/` on macOS.
+`~/Library/Application Support/CopyPaste/` on macOS, unless you move it to a
+folder of your own from Settings → History.
 
-These folders are protected by your operating system's user account permissions. Other users on the same computer cannot access them under normal conditions.
+These folders are protected by your operating system's user account permissions. Other users on the same computer cannot access them under normal conditions. A folder you choose yourself keeps whatever permissions it already has, so pick one only you can read.
 
 ---
 
@@ -212,12 +213,12 @@ To completely remove all CoPanda data when uninstalling:
 **Windows:**
 
 1. Uninstall CoPanda (via Settings → Apps or the standalone uninstaller)
-2. Delete the data folder: `%LOCALAPPDATA%\CopyPaste\`
+2. Delete the data folder: `%LOCALAPPDATA%\CopyPaste\`, and the folder you moved it to if you did
 
 **macOS:**
 
 1. Move CoPanda to Trash from Applications
-2. Delete the data folder: `~/Library/Application Support/CopyPaste/`
+2. Delete the data folder: `~/Library/Application Support/CopyPaste/`, and the folder you moved it to if you did
 
 After these steps, no CoPanda data remains on your system.
 

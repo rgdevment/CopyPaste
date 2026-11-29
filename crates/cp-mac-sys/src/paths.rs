@@ -1,6 +1,10 @@
 use std::path::PathBuf;
 
 pub fn data_dir() -> Option<PathBuf> {
+    Some(cp_core::elsewhere::lived_in(usual_dir()?))
+}
+
+pub fn usual_dir() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
     Some(
         PathBuf::from(home)

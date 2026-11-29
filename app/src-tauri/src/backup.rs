@@ -9,7 +9,7 @@ pub struct Crossing(AtomicBool);
 pub struct Alone<'a>(&'a AtomicBool);
 
 impl Crossing {
-    fn claim(&self) -> Option<Alone<'_>> {
+    pub fn claim(&self) -> Option<Alone<'_>> {
         self.0
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .is_ok()

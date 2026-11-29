@@ -1,6 +1,7 @@
 mod backup;
 #[cfg(any(target_os = "macos", test))]
 mod bundle;
+mod elsewhere;
 mod keys;
 mod links;
 mod looks;
@@ -39,7 +40,8 @@ pub fn run() {
             settings::settings,
             settings::keep,
             settings::looks,
-            settings::where_it_lives,
+            elsewhere::where_it_lives,
+            elsewhere::move_data,
             settings::storage_used,
             settings::former,
             settings::notices,

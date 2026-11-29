@@ -1,8 +1,12 @@
 use std::path::PathBuf;
 
-pub fn data_dir() -> Option<PathBuf> {
+pub fn usual_dir() -> Option<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA")?;
     Some(PathBuf::from(local).join("CopyPaste"))
+}
+
+pub fn data_dir() -> Option<PathBuf> {
+    Some(cp_core::elsewhere::lived_in(usual_dir()?))
 }
 
 pub fn database() -> Option<PathBuf> {

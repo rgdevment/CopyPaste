@@ -255,8 +255,16 @@ export function asKeys(shortcut: string, mac: boolean): string {
   }, "");
 }
 
+export type Lives = { path: string; usual: boolean; unreachable: string | null };
+
 export function whereItLives() {
-  return invoke<string>("where_it_lives");
+  return invoke<Lives>("where_it_lives");
+}
+
+export type Moved = { path: string; files: number; bytes: number; stayed: number };
+
+export function moveData(to: string | null) {
+  return invoke<Moved>("move_data", { to });
 }
 
 export function storageUsed() {

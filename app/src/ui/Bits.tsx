@@ -2,7 +2,14 @@ import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import { t } from "../locales";
 
 export function wentWrong(
-  key: "failedLook" | "failedOut" | "failedIn" | "failedCross" | "failedDrop" | "failedEmpty",
+  key:
+    | "failedLook"
+    | "failedOut"
+    | "failedIn"
+    | "failedCross"
+    | "failedDrop"
+    | "failedEmpty"
+    | "failedMove",
   why: unknown,
 ): string {
   console.error(key, why);

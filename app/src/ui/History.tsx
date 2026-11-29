@@ -1,7 +1,17 @@
 import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useState } from "react";
-import { A_MEGABYTE, empty, type Kept, nearLimit, storageUsed, whereItLives } from "../core";
+import {
+  A_MEGABYTE,
+  empty,
+  type Kept,
+  type Lives,
+  moveData,
+  nearLimit,
+  storageUsed,
+  whereItLives,
+} from "../core";
 import { fill, sized, t } from "../locales";
 import { Band, Line, wentWrong } from "./Bits";
 
@@ -15,7 +25,10 @@ export default function History({
   kept: Kept;
   change: (what: Partial<Kept>) => void;
 }) {
-  const [where, setWhere] = useState<string | null>(null);
+  const [lives, setLives] = useState<Lives | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [moved, setMoved] = useState<string | null>(null);
+  const where = lives?.path ?? null;
   const [sure, setSure] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [used, setUsed] = useState<number | null>(null);
@@ -30,11 +43,37 @@ export default function History({
       .catch(() => setUsed(null));
   }, []);
 
-  useEffect(() => {
+  const look = useCallback(() => {
     whereItLives()
-      .then(setWhere)
-      .catch(() => setWhere(null));
+      .then(setLives)
+      .catch(() => setLives(null));
   }, []);
+
+  useEffect(look, [look]);
+
+  const move = async (back: boolean) => {
+    setMoved(null);
+    let to: string | null = null;
+    if (!back) {
+      const chosen = await open({ directory: true, multiple: false }).catch(() => null);
+      if (typeof chosen !== "string") {
+        return;
+      }
+      to = chosen;
+    }
+    setMoving(true);
+    try {
+      const done = await moveData(to);
+      const behind = done.stayed > 0 ? ` · ${fill("whereLeftBehind", String(done.stayed))}` : "";
+      setMoved(fill("whereMoved", done.path) + behind);
+    } catch (why) {
+      setMoved(wentWrong("failedMove", why));
+    } finally {
+      setMoving(false);
+      look();
+      weigh();
+    }
+  };
 
   useEffect(() => {
     weigh();
@@ -102,7 +141,20 @@ export default function History({
 
       <Band says={t("bandWhere")} />
 
-      <Line says={t("where")} why={<span className="path">{where ?? t("whereUnknown")}</span>}>
+      <Line
+        says={t("where")}
+        why={<span className="path">{where ?? t("whereUnknown")}</span>}
+        more={
+          <>
+            {lives?.unreachable && (
+              <div className="alarm">{fill("whereUnreachable", lives.unreachable)}</div>
+            )}
+            <div className="said-plain">
+              {moving ? t("whereMoving") : (moved ?? t("whereEmptyOnly"))}
+            </div>
+          </>
+        }
+      >
         <button
           type="button"
           className="mild"
@@ -112,6 +164,19 @@ export default function History({
           }}
         >
           {t("whereOpen")}
+        </button>
+        {lives && !lives.usual && (
+          <button type="button" className="mild" disabled={moving} onClick={() => void move(true)}>
+            {t("whereUsual")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="mild"
+          disabled={!where || moving}
+          onClick={() => void move(false)}
+        >
+          {t("whereMove")}
         </button>
       </Line>
 

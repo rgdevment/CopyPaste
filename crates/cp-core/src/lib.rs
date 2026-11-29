@@ -2,6 +2,7 @@ pub mod capture;
 pub mod closing;
 pub mod destination;
 pub mod dib;
+pub mod elsewhere;
 pub mod formats;
 pub mod hash;
 pub mod identity;
