@@ -1,6 +1,6 @@
 # Contributor License Agreement
 
-CoPanda Individual Contributor License Agreement, version 1.3.
+CoPanda Individual Contributor License Agreement, version 1.4.
 
 Thank you for contributing to CoPanda. This agreement exists for one reason:
 CoPanda is released under the GPL-3.0 **and** offered under separate
@@ -50,7 +50,7 @@ wider ones.
 
 ## 2. Copyright licence
 
-You grant the Project Owner, and to recipients of software distributed by the
+You grant the Project Owner, and the recipients of software distributed by the
 Project Owner, a perpetual, worldwide, non-exclusive, royalty-free,
 irrevocable copyright licence to reproduce, prepare derivative works of,
 publicly display, publicly perform, sublicense, and distribute Your
@@ -75,7 +75,7 @@ the Project Owner to preserving Your authorship.
 
 ## 3. Patent licence
 
-You grant the Project Owner, and to recipients of software distributed by the
+You grant the Project Owner, and the recipients of software distributed by the
 Project Owner, a perpetual, worldwide, non-exclusive, royalty-free,
 irrevocable patent licence to make, have made, use, offer to sell, sell,
 import, and otherwise transfer the work. This licence applies only to those
@@ -97,11 +97,10 @@ litigation is filed.
 - Your Contribution does not knowingly include third-party code under terms
   incompatible with this agreement. Where it includes third-party material you
   did not write, you identify it and its licence.
-- **Using a generative tool changes none of the above.** Assistants are welcome
-  — this project is built with them — but they do not know where their output
-  came from, and you are the one representing that it can be licensed. If a
-  tool reproduced someone else's code, it is still third-party material and the
-  point above applies to it.
+- **How a Contribution was produced changes none of the above.** Whatever
+  tools You used to write it, You are the one representing that it can be
+  licensed. Code that a tool reproduced from someone else's work is still
+  third-party material, and the point above applies to it.
 
 ## 5. What You are not promising
 
@@ -145,8 +144,9 @@ everything You wrote, and section 6 binds them as it binds him.
 
 **This is the whole agreement** between You and the Project Owner about Your
 Contributions, and it replaces anything discussed before it. A later version
-of this document applies only to Contributions You submit after signing that
-version.
+replaces no earlier one: what an earlier signature covers stays under the
+version signed, and a later version applies to what You submit after signing
+it.
 
 **No obligation to merge.** Signing does not oblige the Project Owner to
 accept, merge, or keep any Contribution.
@@ -160,8 +160,15 @@ Request with exactly:
 I have read the CLA Document and I hereby sign the CLA
 ```
 
+The signing comment must be posted by the individual who signs. You sign the
+version of this document on the `main` branch at the moment of your comment;
+the signature record keeps that moment.
+
 You sign once. Every later Pull Request from the same GitHub account is
-covered automatically.
+covered automatically, under the version you signed.
+
+A signature binds the individual who posts it; a legal entity signs by email
+to <github@apirest.cl>.
 
 This signature covers CoPanda only. Other projects by the same owner have their
 own agreement and their own signature record.
