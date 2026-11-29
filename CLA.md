@@ -1,6 +1,6 @@
 # Contributor License Agreement
 
-CoPanda Individual Contributor License Agreement, version 1.5.
+CoPanda Individual Contributor License Agreement, version 1.6.
 
 Thank you for contributing to CoPanda. This agreement exists for one reason:
 CoPanda is released under the GPL-3.0 **and** offered under separate
@@ -177,11 +177,16 @@ the signature record keeps that moment.
 You sign once. Every later Pull Request from the same GitHub account is
 covered automatically, under the version you signed.
 
+If You already signed an earlier version, the bot will not ask again. To sign a
+later one, comment on a Pull Request, typing it yourself, with
+`I have read version X.Y of the CLA at <link> and I sign it`, naming the
+version and linking to it. That comment is the record of the later signature.
+
 A signature binds the individual who posts it; a legal entity signs by email
 to <rgdevment@tisty.app>. The email comes from a person authorised to bind the
 entity and states its legal name, that person's name and role, the version
-signed and the GitHub accounts it covers. The Project Owner keeps it, and the
-public record shows only those accounts.
+signed and the GitHub accounts it covers. The Project Owner keeps it and adds
+those accounts to the signature record, which shows only the accounts.
 
 Signing records your GitHub account name and id, the comment and the Pull
 Request it was posted on, and when, in a public repository. The Project Owner
