@@ -122,9 +122,7 @@ fn under_any(to: &Path, roots: &[PathBuf]) -> bool {
     let to = folded(to);
     roots.iter().any(|root| {
         let root = folded(root);
-        to == root
-            || to.starts_with(&format!("{root}\\"))
-            || to.starts_with(&format!("{root}/"))
+        to == root || to.starts_with(&format!("{root}\\")) || to.starts_with(&format!("{root}/"))
     })
 }
 

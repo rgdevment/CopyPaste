@@ -61,7 +61,10 @@ fn a_folder_that_already_holds_a_history_is_taken_up_and_nothing_is_copied_or_re
     let moved = carried(&usual, &[], Some(&usual), &earlier).expect("adopted");
     assert!(moved.adopted);
     assert_eq!(moved.files, 0);
-    assert_eq!(std::fs::read(usual.join("history.db")).expect("kept"), b"fresh");
+    assert_eq!(
+        std::fs::read(usual.join("history.db")).expect("kept"),
+        b"fresh"
+    );
     assert_eq!(
         std::fs::read(earlier.join("history.db")).expect("theirs"),
         b"moved before"
@@ -115,10 +118,19 @@ fn only_folders_under_app_data_are_inside_the_package() {
         PathBuf::from(r"C:\Users\one\AppData\Local"),
         PathBuf::from(r"C:\Users\one\AppData\Roaming"),
     ];
-    assert!(under_any(Path::new(r"C:\Users\one\AppData\Local\Mine"), &roots));
-    assert!(under_any(Path::new(r"c:\users\ONE\appdata\roaming\x"), &roots));
+    assert!(under_any(
+        Path::new(r"C:\Users\one\AppData\Local\Mine"),
+        &roots
+    ));
+    assert!(under_any(
+        Path::new(r"c:\users\ONE\appdata\roaming\x"),
+        &roots
+    ));
     assert!(under_any(Path::new(r"C:\Users\one\AppData\Local\"), &roots));
-    assert!(!under_any(Path::new(r"C:\Users\one\AppData\LocalLow\x"), &roots));
+    assert!(!under_any(
+        Path::new(r"C:\Users\one\AppData\LocalLow\x"),
+        &roots
+    ));
     assert!(!under_any(Path::new(r"D:\Clipboard"), &roots));
 }
 
