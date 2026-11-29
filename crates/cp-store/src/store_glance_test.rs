@@ -36,3 +36,53 @@ fn pinned_leaves_out_what_was_deleted() {
     store.mark_deleted(gone, 4).expect("deleted");
     assert_eq!(store.glance(0).expect("glance").pinned, 1);
 }
+
+#[test]
+fn an_empty_history_has_nothing_loose_and_nothing_pinned() {
+    let store = Store::in_memory().expect("store");
+    assert_eq!(store.loose_and_pinned().expect("counts"), (0, 0));
+}
+
+#[test]
+fn loose_and_pinned_count_each_side_apart() {
+    let store = Store::in_memory().expect("store");
+    store.insert_text("uuid-1", "one", 1).expect("one");
+    store.insert_text("uuid-2", "two", 2).expect("two");
+    let kept = store.insert_text("uuid-3", "three", 3).expect("three");
+    store.set_pinned(kept, true, 4).expect("pinned");
+    assert_eq!(store.loose_and_pinned().expect("counts"), (2, 1));
+}
+
+#[test]
+fn loose_and_pinned_with_only_pinned_items_has_no_loose() {
+    let store = Store::in_memory().expect("store");
+    let kept = store.insert_text("uuid-1", "kept", 1).expect("kept");
+    store.set_pinned(kept, true, 2).expect("pinned");
+    assert_eq!(store.loose_and_pinned().expect("counts"), (0, 1));
+}
+
+#[test]
+fn loose_and_pinned_leave_out_what_was_deleted() {
+    let store = Store::in_memory().expect("store");
+    store.insert_text("uuid-1", "stays", 1).expect("stays");
+    let loose = store.insert_text("uuid-2", "loose", 2).expect("loose");
+    let pinned = store.insert_text("uuid-3", "pinned", 3).expect("pinned");
+    store.set_pinned(pinned, true, 4).expect("pinned");
+    store.mark_deleted(loose, 5).expect("deleted");
+    assert_eq!(store.loose_and_pinned().expect("counts"), (1, 1));
+    store.mark_deleted(pinned, 6).expect("deleted");
+    assert_eq!(store.loose_and_pinned().expect("counts"), (1, 0));
+}
+
+#[test]
+fn after_emptying_what_was_loose_is_gone_and_the_pinned_stay() {
+    let store = Store::in_memory().expect("store");
+    store.insert_text("uuid-1", "one", 1).expect("one");
+    store.insert_text("uuid-2", "two", 2).expect("two");
+    let kept = store.insert_text("uuid-3", "three", 3).expect("three");
+    store.set_pinned(kept, true, 4).expect("pinned");
+    let (loose, _) = store.loose_and_pinned().expect("counts");
+    let erased = store.clear_all_unpinned(5).expect("emptied");
+    assert_eq!(erased as i64, loose);
+    assert_eq!(store.loose_and_pinned().expect("counts"), (0, 1));
+}

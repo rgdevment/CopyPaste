@@ -36,9 +36,10 @@ export component Action inherits Rectangle {
     width: 22px;
     height: 22px;
     border-radius: Theme.radius-inset;
-    background: touch.has-hover ? Theme.hover : root.marked ? Theme.tile : transparent;
+    property <bool> hot-now: touch.has-hover && root.awake;
+    background: hot-now ? Theme.hover : root.marked ? Theme.tile : transparent;
     animate background { duration: 100ms; }
-    Icon { source: root.icon; width: 14px; height: 14px; tint: touch.has-hover ? root.hot : root.marked ? Theme.accent-dim : Theme.muted; }
+    Icon { source: root.icon; width: 14px; height: 14px; tint: hot-now ? root.hot : root.marked ? Theme.accent-dim : Theme.muted; }
     touch := TouchArea {
         enabled: root.awake;
         clicked => { root.pressed(); }

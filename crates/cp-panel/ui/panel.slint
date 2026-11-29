@@ -43,6 +43,7 @@ export component Panel inherits Window {
     in property <bool> complaining;
     in property <string> way-said;
     in property <string> pinned-count;
+    in property <bool> can-empty;
     in property <string> empty-title;
     in property <string> empty-hint;
     in property <bool> pinned-on;
@@ -103,6 +104,7 @@ export component Panel inherits Window {
     }
     callback fresh-start();
     callback emptied();
+    callback ask-empty();
     callback plain-asked();
     callback forms-asked();
     callback quitting();
@@ -868,6 +870,16 @@ export component Panel inherits Window {
                         }
                     }
                     Action {
+                        icon: @image-url("../assets/icons/trash-2.svg");
+                        says: Words.empty-it;
+                        hot: Theme.danger;
+                        awake: root.can-empty;
+                        accessible-enabled: root.can-empty;
+                        opacity: root.can-empty ? 1.0 : 0.4;
+                        y: (parent.height - 22px) / 2;
+                        pressed => { root.ask-empty(); }
+                    }
+                    Action {
                         icon: @image-url("../assets/icons/settings.svg");
                         y: (parent.height - 22px) / 2;
                         pressed => { root.ask-settings(); }
@@ -919,7 +931,7 @@ export component Panel inherits Window {
                             vertical-alignment: center;
                         }
                         Rectangle { horizontal-stretch: 1; }
-                        if root.sheet-subject != "" : Rectangle {
+                        if root.sheet-subject != "" && root.sheet-kind != "" : Rectangle {
                             width: 6px;
                             height: 6px;
                             border-radius: 2px;

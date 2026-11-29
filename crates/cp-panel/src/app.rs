@@ -61,6 +61,7 @@ enum Asking {
     Forms(i64),
     Kinds,
     Ways,
+    Emptying,
 }
 
 struct Request {
@@ -280,6 +281,17 @@ impl App {
                     }
                     refresh(&ui, &state);
                 }
+                Asking::Emptying => {
+                    if key.as_str() == crate::emptying::EMPTY {
+                        empty_asked(&ui, &state);
+                    }
+                }
+            }
+        });
+        let (ui, state) = (self.ui.clone(), self.state.clone());
+        panel.on_ask_empty(move || {
+            if let Some(ui) = ui.upgrade() {
+                ask_to_empty(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -668,19 +680,8 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_emptied(move || {
-            let store = state.borrow().store.clone();
-            match store.clear_all_unpinned(now_ms()) {
-                Ok(gone) => {
-                    note(&format!("{gone} unpinned items were emptied out"));
-                    crate::note::tell(&format!("emptied {gone}"));
-                }
-                Err(why) => crate::note::trouble(
-                    cp_core::trouble::Trouble::Unemptied,
-                    &format!("the history could not be emptied: {why}"),
-                ),
-            }
             if let Some(ui) = ui.upgrade() {
-                refresh(&ui, &state);
+                empty_out(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -988,6 +989,7 @@ fn spawn_counter(
                     .unwrap_or(0);
                 let facets = store.facets(&request.base).unwrap_or_default();
                 let shown = store.count_matching(&request.full).unwrap_or(0);
+                let emptiable = store.loose_and_pinned().is_ok_and(|(loose, _)| loose > 0);
                 if request.generation != generation.load(Ordering::SeqCst) {
                     continue;
                 }
@@ -1002,8 +1004,10 @@ fn spawn_counter(
                         return;
                     }
                     panel.set_chips(ModelRc::from(Rc::new(slint::VecModel::from(chips))));
-                    panel.set_count_text(footer.into());
-                    panel.set_complaining(false);
+                    if !panel.get_complaining() {
+                        panel.set_count_text(footer.into());
+                    }
+                    panel.set_can_empty(emptiable);
                     panel.set_pinned_count(anchored.into());
                     panel.set_pinned_on(only_anchored);
                 });
@@ -1145,6 +1149,64 @@ fn open_sheet(ui: &Panel, title: &str, rows: Vec<FormRow>) {
     ui.set_sheet_rows(ModelRc::from(Rc::new(slint::VecModel::from(rows))));
     ui.set_sheet_current(0);
     ui.set_sheet_open(true);
+}
+
+fn ask_to_empty(ui: &Panel, state: &Rc<RefCell<State>>) {
+    let english = crate::say::in_english();
+    let Ok((loose, pinned)) = state.borrow().store.loose_and_pinned() else {
+        complain(ui, crate::emptying::failed(english));
+        return;
+    };
+    if loose == 0 {
+        ui.set_can_empty(false);
+        complain(ui, &crate::emptying::done(english, pinned));
+        return;
+    }
+    state.borrow_mut().asking = Asking::Emptying;
+    ui.set_sheet_anchor(0.0);
+    ui.set_sheet_span(0.0);
+    ui.set_sheet_subject(crate::emptying::warning(english).into());
+    ui.set_sheet_kind(Default::default());
+    open_sheet(
+        ui,
+        crate::emptying::title(english),
+        crate::emptying::rows(english, loose, pinned),
+    );
+    arm_sheet(state, ui);
+}
+
+fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>) {
+    let english = crate::say::in_english();
+    if !empty_out(ui, state) {
+        complain(ui, crate::emptying::failed(english));
+        return;
+    }
+    let pinned = state
+        .borrow()
+        .store
+        .loose_and_pinned()
+        .map_or(0, |(_, pinned)| pinned);
+    complain(ui, &crate::emptying::done(english, pinned));
+}
+
+fn empty_out(ui: &Panel, state: &Rc<RefCell<State>>) -> bool {
+    let store = state.borrow().store.clone();
+    let emptied = match store.clear_all_unpinned(now_ms()) {
+        Ok(gone) => {
+            note(&format!("{gone} unpinned items were emptied out"));
+            crate::note::tell(&format!("emptied {gone}"));
+            true
+        }
+        Err(why) => {
+            crate::note::trouble(
+                cp_core::trouble::Trouble::Unemptied,
+                &format!("the history could not be emptied: {why}"),
+            );
+            false
+        }
+    };
+    refresh(ui, state);
+    emptied
 }
 
 fn arm_sheet(state: &Rc<RefCell<State>>, ui: &Panel) {
