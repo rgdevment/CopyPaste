@@ -5,6 +5,18 @@ use crate::{Error, Result};
 
 const LOGS: &str = "logs";
 
+const OURS: [&str; 9] = [
+    "history.db",
+    "history.db-wal",
+    "history.db-shm",
+    "config.toml",
+    "update.json",
+    "update-package",
+    LOGS,
+    "blobs",
+    "thumbs",
+];
+
 #[derive(Debug, Default)]
 pub struct Carried {
     pub files: i64,
@@ -51,6 +63,16 @@ pub fn ours_in(dir: &Path) -> Vec<PathBuf> {
     }
     ours.sort();
     ours
+}
+
+pub fn holds_only_ours(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|read| {
+        read.filter_map(std::result::Result::ok).all(|one| {
+            let name = one.file_name();
+            let name = name.to_str().unwrap_or("");
+            left_alone(name) || OURS.contains(&name)
+        })
+    })
 }
 
 pub fn is_free(to: &Path, usual: &Path) -> bool {

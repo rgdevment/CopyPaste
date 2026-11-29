@@ -141,9 +141,20 @@ fn carried(
     from: Option<&Path>,
     to: &Path,
 ) -> Result<Moved, String> {
-    let Some(from) = from.filter(|_| !cp_core::elsewhere::holds_history(to)) else {
-        return adopted(usual, also, to);
+    let back = cp_core::elsewhere::same_folder(to, usual);
+    let Some(from) = from else {
+        return adopted(usual, also, to, back);
     };
+    if cp_core::elsewhere::holds_history(to) {
+        if back {
+            return Err(
+                "the usual folder still holds an older history, so the one in use is not \
+                 carried over it; move that older history out of the usual folder first"
+                    .to_owned(),
+            );
+        }
+        return adopted(usual, also, to, false);
+    }
     let existed = to.exists();
     let copied = cp_store::carry::copy_over(from, to, usual).map_err(|why| why.to_string())?;
     if let Err(why) = cp_core::elsewhere::choose(usual, also, to) {
@@ -159,9 +170,12 @@ fn carried(
     })
 }
 
-fn adopted(usual: &Path, also: &[PathBuf], to: &Path) -> Result<Moved, String> {
+fn adopted(usual: &Path, also: &[PathBuf], to: &Path, back: bool) -> Result<Moved, String> {
     let holds = cp_core::elsewhere::holds_history(to);
-    if !holds && !cp_store::carry::is_free(to, usual) {
+    let welcome = back
+        || (holds && cp_store::carry::holds_only_ours(to))
+        || (!holds && cp_store::carry::is_free(to, usual));
+    if !welcome {
         return Err(cp_store::Error::FolderInUse {
             path: to.to_string_lossy().into_owned(),
         }

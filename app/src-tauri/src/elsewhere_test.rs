@@ -121,3 +121,44 @@ fn only_folders_under_app_data_are_inside_the_package() {
     assert!(!under_any(Path::new(r"C:\Users\one\AppData\LocalLow\x"), &roots));
     assert!(!under_any(Path::new(r"D:\Clipboard"), &roots));
 }
+
+#[test]
+fn a_history_mixed_with_other_files_is_not_taken_up() {
+    let root = scratch("adopt-mixed");
+    let usual = root.join("usual");
+    let mixed = root.join("mixed");
+    std::fs::create_dir_all(&usual).expect("usual");
+    std::fs::create_dir_all(&mixed).expect("mixed");
+    std::fs::write(usual.join("history.db"), b"ours").expect("ours");
+    std::fs::write(mixed.join("history.db"), b"copied").expect("copied");
+    std::fs::write(mixed.join("taxes.xlsx"), b"theirs").expect("theirs");
+    assert!(carried(&usual, &[], Some(&usual), &mixed).is_err());
+    assert_eq!(cp_core::elsewhere::chosen(&usual), None);
+}
+
+#[test]
+fn with_the_chosen_folder_unreachable_going_back_works_despite_leftovers() {
+    let root = scratch("unreachable-leftovers");
+    let usual = root.join("usual");
+    let gone = root.join("gone");
+    std::fs::create_dir_all(usual.join("thumbs")).expect("leftover");
+    std::fs::create_dir_all(&gone).expect("gone");
+    cp_core::elsewhere::choose(&usual, &[], &gone).expect("chosen");
+    std::fs::remove_dir_all(&gone).expect("unplugged");
+    carried(&usual, &[], None, &usual).expect("back");
+    assert_eq!(lives_in(&usual), Some(usual));
+}
+
+#[test]
+fn going_back_over_an_older_history_in_the_usual_folder_is_refused() {
+    let root = scratch("back-over-older");
+    let usual = root.join("usual");
+    let chosen = root.join("chosen");
+    std::fs::create_dir_all(&usual).expect("usual");
+    std::fs::create_dir_all(&chosen).expect("chosen");
+    std::fs::write(usual.join("history.db"), b"older").expect("older");
+    std::fs::write(chosen.join("history.db"), b"in use").expect("in use");
+    cp_core::elsewhere::choose(&usual, &[], &chosen).expect("pointed");
+    assert!(carried(&usual, &[], Some(&chosen), &usual).is_err());
+    assert_eq!(lives_in(&usual), Some(chosen));
+}

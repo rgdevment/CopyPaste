@@ -987,6 +987,7 @@ Section Uninstall
       StrCpy $R3 $R1 2
       ${If} $R2 == ":\"
       ${OrIf} $R3 == "\\"
+      ${AndIf} ${FileExists} "$R1\history.db"
         Delete "$R1\history.db"
         Delete "$R1\history.db-wal"
         Delete "$R1\history.db-shm"
@@ -998,8 +999,8 @@ Section Uninstall
         RmDir /r "$R1\thumbs"
         RmDir "$R1\logs"
         RmDir "$R1"
+        Delete "$LOCALAPPDATA\${HOMENAME}\lives-in.txt"
       ${EndIf}
-      Delete "$LOCALAPPDATA\${HOMENAME}\lives-in.txt"
     ${EndIf}
     ; The 2.x keeps its history in this same folder, and it is not ours to delete.
     Delete "$LOCALAPPDATA\${HOMENAME}\history.db"

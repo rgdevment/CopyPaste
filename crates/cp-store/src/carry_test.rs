@@ -139,3 +139,12 @@ fn a_symbolic_link_in_the_data_folder_is_never_followed() {
     assert!(to.join("blobs").join("ab").join("cd").exists());
     assert!(outside.join("secret.txt").exists());
 }
+
+#[test]
+fn a_folder_with_only_our_names_holds_only_ours() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = filled(root.path());
+    assert!(holds_only_ours(&usual));
+    std::fs::write(usual.join("taxes.xlsx"), b"theirs").expect("theirs");
+    assert!(!holds_only_ours(&usual));
+}
