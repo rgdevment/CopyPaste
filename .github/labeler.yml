@@ -1,0 +1,25 @@
+rust:
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/**
+          - app/src-tauri/**
+          - Cargo.toml
+          - Cargo.lock
+          - rust-toolchain.toml
+
+javascript:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/**
+          - app/*
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/workflows/**
+          - .github/actions/**
