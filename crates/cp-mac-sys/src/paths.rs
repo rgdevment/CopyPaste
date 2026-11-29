@@ -1,7 +1,15 @@
 use std::path::PathBuf;
 
+pub fn pointer_places() -> Vec<PathBuf> {
+    Vec::new()
+}
+
+pub fn lives() -> Option<cp_core::elsewhere::Lives> {
+    Some(cp_core::elsewhere::lives(usual_dir()?, &pointer_places()))
+}
+
 pub fn data_dir() -> Option<PathBuf> {
-    Some(cp_core::elsewhere::lived_in(usual_dir()?))
+    cp_core::elsewhere::lived_in(usual_dir()?, &pointer_places())
 }
 
 pub fn usual_dir() -> Option<PathBuf> {

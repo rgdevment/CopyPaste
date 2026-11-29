@@ -65,7 +65,7 @@ export default function History({
     try {
       const done = await moveData(to);
       const behind = done.stayed > 0 ? ` · ${fill("whereLeftBehind", String(done.stayed))}` : "";
-      setMoved(fill("whereMoved", done.path) + behind);
+      setMoved(fill(done.adopted ? "whereAdopted" : "whereMoved", done.path) + behind);
     } catch (why) {
       setMoved(wentWrong("failedMove", why));
     } finally {

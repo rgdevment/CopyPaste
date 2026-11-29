@@ -60,10 +60,11 @@ describe("choosing where the data lives", () => {
   });
 
   it("warns when the chosen folder cannot be reached", async () => {
-    asked.lives = { ...USUAL, unreachable: "E:LlaveroCoPanda" };
+    asked.lives = { path: "E:LlaveroCoPanda", usual: false, unreachable: "E:LlaveroCoPanda" };
     render(<History kept={kept} change={() => {}} />);
     await screen.findByText(
-      "E:LlaveroCoPanda no está disponible, así que se usa la de siempre hasta que vuelva",
+      "E:LlaveroCoPanda no está disponible, así que no se guarda nada nuevo hasta que vuelva. Puedes volver a la de siempre o elegir otra",
     );
+    expect(await screen.findByRole("button", { name: "Volver a la de siempre" })).toBeTruthy();
   });
 });

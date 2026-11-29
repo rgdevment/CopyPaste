@@ -128,7 +128,13 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (what === "storage_used") return Promise.resolve(asked.usedBytes);
     if (what === "where_it_lives") return Promise.resolve({ ...asked.lives });
     if (what === "move_data") {
-      return Promise.resolve({ path: "/donde/quiera", files: 4, bytes: 2048, stayed: 0 });
+      return Promise.resolve({
+        path: "/donde/quiera",
+        files: 4,
+        bytes: 2048,
+        stayed: 0,
+        adopted: false,
+      });
     }
     if (what === "trust" || what === "ask_trust") {
       return Promise.resolve({ ...asked.trust });

@@ -46,6 +46,36 @@ pub fn folder() -> Option<PathBuf> {
     }
 }
 
+pub fn lives() -> Option<cp_core::elsewhere::Lives> {
+    #[cfg(windows)]
+    {
+        cp_win_sys::paths::lives()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        cp_mac_sys::paths::lives()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        None
+    }
+}
+
+pub fn pointer_places() -> Vec<PathBuf> {
+    #[cfg(windows)]
+    {
+        cp_win_sys::paths::pointer_places()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        cp_mac_sys::paths::pointer_places()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        Vec::new()
+    }
+}
+
 pub fn usual_folder() -> Option<PathBuf> {
     #[cfg(windows)]
     {

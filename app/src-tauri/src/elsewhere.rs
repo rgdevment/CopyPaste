@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use cp_core::elsewhere::Lives as Found;
 use tauri::Emitter;
 
 #[derive(serde::Serialize)]
@@ -13,24 +14,33 @@ pub struct Lives {
 #[tauri::command]
 pub fn where_it_lives() -> Result<Lives, String> {
     let usual = crate::settings::usual_folder().ok_or_else(crate::settings::nowhere)?;
-    let dir = crate::settings::folder().ok_or_else(crate::settings::nowhere)?;
-    let unreachable = cp_core::elsewhere::chosen(&usual)
-        .filter(|chosen| !chosen.is_dir())
-        .map(|chosen| chosen.to_string_lossy().into_owned());
-    Ok(Lives {
-        path: dir.to_string_lossy().into_owned(),
-        usual: cp_core::elsewhere::same_folder(&dir, &usual),
-        unreachable,
-    })
+    let found = crate::settings::lives().ok_or_else(crate::settings::nowhere)?;
+    Ok(described(&usual, &found))
 }
 
-#[derive(serde::Serialize)]
+fn described(usual: &Path, found: &Found) -> Lives {
+    match found {
+        Found::Usual(dir) | Found::Chosen(dir) => Lives {
+            path: dir.to_string_lossy().into_owned(),
+            usual: cp_core::elsewhere::same_folder(dir, usual),
+            unreachable: None,
+        },
+        Found::Unreachable(dir) => Lives {
+            path: dir.to_string_lossy().into_owned(),
+            usual: false,
+            unreachable: Some(dir.to_string_lossy().into_owned()),
+        },
+    }
+}
+
+#[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Moved {
     path: String,
     files: i64,
     bytes: u64,
     stayed: i64,
+    adopted: bool,
 }
 
 #[tauri::command(async)]
@@ -45,6 +55,10 @@ pub fn move_data(
         .ok_or_else(|| "the history is already being written to".to_owned())?;
     let said = moving(&app, to);
     match &said {
+        Ok(moved) if moved.adopted => crate::note::note(&format!(
+            "the data now lives in {}, which already held a history",
+            moved.path
+        )),
         Ok(moved) => crate::note::note(&format!(
             "the data moved to {}: {} files, {} left behind",
             moved.path, moved.files, moved.stayed
@@ -56,16 +70,25 @@ pub fn move_data(
 
 fn moving(app: &tauri::AppHandle, to: Option<String>) -> Result<Moved, String> {
     let usual = crate::settings::usual_folder().ok_or_else(crate::settings::nowhere)?;
-    let from = crate::settings::folder().ok_or_else(crate::settings::nowhere)?;
+    let found = crate::settings::lives().ok_or_else(crate::settings::nowhere)?;
     let to = to.map_or_else(|| usual.clone(), PathBuf::from);
     if !to.is_absolute() {
         return Err("the folder has to be a full path".to_owned());
     }
-    if cp_core::elsewhere::same_folder(&from, &to) {
+    if !cp_core::elsewhere::same_folder(&to, &usual) && kept_inside_the_package(&to) {
+        return Err(
+            "a copy from the Microsoft Store cannot keep its data under AppData: Windows would \
+             put it inside the app's own storage and remove it with the app, so choose a \
+             folder somewhere else"
+                .to_owned(),
+        );
+    }
+    let from = found.reachable();
+    if from.is_some_and(|from| cp_core::elsewhere::same_folder(from, &to)) {
         return Err("the data already lives there".to_owned());
     }
     crate::panel::quit(app);
-    let landed = carried(&usual, &from, &to);
+    let landed = carried(&usual, &crate::settings::pointer_places(), from, &to);
     if let Err(why) = crate::panel::relight(app) {
         crate::note::note(&format!(
             "the panel did not come back after the move: {why}"
@@ -76,10 +99,54 @@ fn moving(app: &tauri::AppHandle, to: Option<String>) -> Result<Moved, String> {
     Ok(moved)
 }
 
-fn carried(usual: &Path, from: &Path, to: &Path) -> Result<Moved, String> {
+#[cfg(windows)]
+fn kept_inside_the_package(to: &Path) -> bool {
+    if !matches!(crate::update::route(), crate::update::Route::Store) {
+        return false;
+    }
+    let roots: Vec<PathBuf> = ["LOCALAPPDATA", "APPDATA"]
+        .into_iter()
+        .filter_map(std::env::var_os)
+        .map(PathBuf::from)
+        .collect();
+    under_any(to, &roots)
+}
+
+#[cfg(not(windows))]
+fn kept_inside_the_package(_to: &Path) -> bool {
+    false
+}
+
+#[cfg(any(windows, test))]
+fn under_any(to: &Path, roots: &[PathBuf]) -> bool {
+    let to = folded(to);
+    roots.iter().any(|root| {
+        let root = folded(root);
+        to == root
+            || to.starts_with(&format!("{root}\\"))
+            || to.starts_with(&format!("{root}/"))
+    })
+}
+
+#[cfg(any(windows, test))]
+fn folded(path: &Path) -> String {
+    path.to_string_lossy()
+        .trim_end_matches(['\\', '/'])
+        .to_lowercase()
+}
+
+fn carried(
+    usual: &Path,
+    also: &[PathBuf],
+    from: Option<&Path>,
+    to: &Path,
+) -> Result<Moved, String> {
+    let Some(from) = from.filter(|_| !cp_core::elsewhere::holds_history(to)) else {
+        return adopted(usual, also, to);
+    };
     let existed = to.exists();
     let copied = cp_store::carry::copy_over(from, to, usual).map_err(|why| why.to_string())?;
-    if let Err(why) = cp_core::elsewhere::choose(usual, to) {
+    if let Err(why) = cp_core::elsewhere::choose(usual, also, to) {
         cp_store::carry::undo(to, &copied, existed);
         return Err(format!("the new folder could not be remembered: {why}"));
     }
@@ -88,6 +155,27 @@ fn carried(usual: &Path, from: &Path, to: &Path) -> Result<Moved, String> {
         files: copied.files,
         bytes: copied.bytes,
         stayed: cp_store::carry::clear_out(from, &copied),
+        adopted: false,
+    })
+}
+
+fn adopted(usual: &Path, also: &[PathBuf], to: &Path) -> Result<Moved, String> {
+    let holds = cp_core::elsewhere::holds_history(to);
+    if !holds && !cp_store::carry::is_free(to, usual) {
+        return Err(cp_store::Error::FolderInUse {
+            path: to.to_string_lossy().into_owned(),
+        }
+        .to_string());
+    }
+    std::fs::create_dir_all(to).map_err(|why| why.to_string())?;
+    cp_core::elsewhere::choose(usual, also, to)
+        .map_err(|why| format!("the new folder could not be remembered: {why}"))?;
+    Ok(Moved {
+        path: to.to_string_lossy().into_owned(),
+        files: 0,
+        bytes: 0,
+        stayed: 0,
+        adopted: holds,
     })
 }
 

@@ -261,7 +261,13 @@ export function whereItLives() {
   return invoke<Lives>("where_it_lives");
 }
 
-export type Moved = { path: string; files: number; bytes: number; stayed: number };
+export type Moved = {
+  path: string;
+  files: number;
+  bytes: number;
+  stayed: number;
+  adopted: boolean;
+};
 
 export function moveData(to: string | null) {
   return invoke<Moved>("move_data", { to });

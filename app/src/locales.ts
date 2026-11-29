@@ -151,11 +151,13 @@ const ES = {
   whereMove: "Mover…",
   whereUsual: "Volver a la de siempre",
   whereEmptyOnly:
-    "Elige una carpeta vacía: el historial, las imágenes y los ajustes se mudan allí, y lo de CopyPaste 2 se queda donde está",
+    "Elige una carpeta vacía: el historial, las imágenes y los ajustes se mudan allí, y lo de CopyPaste 2 se queda donde está. Una carpeta que ya tiene un historial de CoPanda se vuelve a usar tal cual",
   whereMoving: "Mudando los datos…",
   whereMoved: "Listo, tus datos viven ahora en {one}",
+  whereAdopted: "Listo, se usa el historial que ya estaba en {one}; el anterior se quedó donde estaba",
   whereLeftBehind: "{one} cosas no se pudieron borrar de la carpeta anterior",
-  whereUnreachable: "{one} no está disponible, así que se usa la de siempre hasta que vuelva",
+  whereUnreachable:
+    "{one} no está disponible, así que no se guarda nada nuevo hasta que vuelva. Puedes volver a la de siempre o elegir otra",
   empty: "Vaciar el historial",
   emptyWhy: "Borra todo lo copiado y conserva lo que hayas anclado. No se puede deshacer",
   emptyDo: "Vaciar",
@@ -568,11 +570,13 @@ const EN: Record<Said, string> = {
   whereMove: "Move…",
   whereUsual: "Back to the usual one",
   whereEmptyOnly:
-    "Choose an empty folder: the history, pictures and settings move there, and what belongs to CopyPaste 2 stays where it is",
+    "Choose an empty folder: the history, pictures and settings move there, and what belongs to CopyPaste 2 stays where it is. A folder that already holds a CoPanda history is used as it is",
   whereMoving: "Moving your data…",
   whereMoved: "Done, your data now lives in {one}",
+  whereAdopted: "Done, the history already in {one} is used now; the previous one stayed where it was",
   whereLeftBehind: "{one} things could not be removed from the old folder",
-  whereUnreachable: "{one} is not reachable, so the usual folder is used until it is back",
+  whereUnreachable:
+    "{one} is not reachable, so nothing new is saved until it is back. You can go back to the usual one or choose another",
   empty: "Empty the history",
   emptyWhy: "Deletes everything you copied and keeps whatever you pinned. It cannot be undone",
   emptyDo: "Empty",
