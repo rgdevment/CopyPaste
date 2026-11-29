@@ -84,15 +84,13 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: "Logs (optional)"
+      label: "Report or logs (optional)"
       description: |
-        CoPanda keeps two plain-text logs, `cp-gui.log` for the settings window and
-        `cp-panel.log` for the panel. **Settings → History → Data folder → Open folder** takes
-        you there, or look in `%LocalAppData%\CopyPaste\logs` on Windows and
-        `~/Library/Application Support/CopyPaste/logs` on a Mac. They record events and errors,
-        never what you copied.
-      placeholder: "Paste the lines around the moment it happened."
-      render: text
+        **Settings → About → Save a report…** puts the log, the version and which Windows or
+        macOS you use into one file, with your user name and home folder blanked out: drag it
+        here. **Open the log**, beside it, shows `cp-gui.log` and `cp-panel.log` if you would
+        rather paste a few lines. They record events and errors, never what you copied.
+      placeholder: "Drag the report here, or paste the lines around the moment it happened."
   - type: textarea
     id: extra
     attributes:
