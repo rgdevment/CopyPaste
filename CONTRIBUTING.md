@@ -35,7 +35,7 @@ In many ways! Code is just one of them:
 - **Use the app** — The most valuable feedback comes from real users
 - **Report issues** — If something doesn't work, [let us know](https://github.com/rgdevment/CopyPaste/issues)
 - **Suggest improvements** — Have an idea? [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new)
-- **Join discussions** — [GitHub Discussions](https://github.com/rgdevment/CopyPaste/discussions) is our space to talk
+- **Ask anything** — [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose): questions, ideas and bugs all live there
 
 ### Report Bugs
 
@@ -53,9 +53,8 @@ In many ways! Code is just one of them:
 and Bash (Git Bash on Windows). On Windows, the Microsoft Store alias does not
 count as `python3`, and Developer Mode has to be on: one test creates a symlink.
 
-**Something large?** Open an issue or a
-[discussion](https://github.com/rgdevment/CopyPaste/discussions) first, so
-nobody builds what would not be merged.
+**Something large?** Open an issue first, so nobody builds what would not be
+merged.
 
 1. **Fork** the repository, and add this one beside it as `upstream`
    (`git remote add upstream https://github.com/rgdevment/CopyPaste.git`)
@@ -261,8 +260,7 @@ We want this to be a safe and welcoming space for everyone. Please read our [Cod
 
 ## Questions?
 
-- **GitHub Discussions** — For general questions and conversations
-- **Issues** — For specific bugs and suggestions
+- **Issues** — For questions, ideas, suggestions and bugs
 - **Email** — <rgdevment@tisty.app> for sensitive matters
 
 **Remember:** There are no stupid questions. If you have doubts, ask. We're here to help.

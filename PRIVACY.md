@@ -271,7 +271,6 @@ Since CoPanda is open source, any change to privacy behavior would also be visib
 If you have questions or concerns about this privacy policy:
 
 - 📧 **Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
-- 💬 **GitHub Discussions:** [github.com/rgdevment/CopyPaste/discussions](https://github.com/rgdevment/CopyPaste/discussions)
 - 🐛 **Issues:** [github.com/rgdevment/CopyPaste/issues](https://github.com/rgdevment/CopyPaste/issues)
 
 ---
