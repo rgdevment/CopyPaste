@@ -33,9 +33,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
           WELCOME: >-
-            Thanks for your first pull request to CoPanda! On a first pull request the checks wait
-            for a maintainer to start them, so they may show as waiting for a while; once one of your
-            pull requests is merged, the next ones run on their own. Meanwhile,
+            Thanks for your first pull request to CoPanda! The checks wait for a maintainer to start
+            them, on this pull request and after every push to it, so they may show as waiting for a
+            while. If it changes `.github/`, `scripts/`, a `package.json` or a `package-lock.json`, a
+            maintainer also reads those files and labels it `ci: read`. Meanwhile,
             [CONTRIBUTING](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md) lists
             what CI runs and how to run it on your machine, and the CLA check asks you to sign once.
         run: gh pr comment "$NUMBER" --body "$WELCOME"
