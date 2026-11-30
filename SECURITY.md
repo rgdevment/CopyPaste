@@ -41,9 +41,9 @@ Security updates are provided for:
 
 | Version | Supported |
 | :--- | :--- |
-| 3.0.x (latest release) | ✅ Actively Supported |
+| 3.x (latest release) | ✅ Actively Supported |
 | Pre-releases (`-rc`, `-beta`) | ✅ Actively Supported |
-| Older Releases, 2.x included | ❌ Not Supported (please update) |
+| 2.x and older | ❌ Not Supported (please update) |
 
 **We strongly recommend always using the latest version** from the [Releases Page](https://github.com/rgdevment/CopyPaste/releases/latest).
 
