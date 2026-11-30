@@ -192,6 +192,26 @@ type(scope): the concrete change
   CLA below is signed once on the pull request, not on each commit.
 - **No links**, except `#123` for an issue or pull request of this repository.
 - Say what changed, not how it was found.
+- **Signed.** Every commit carries an SSH or GPG signature that GitHub shows as
+  Verified, and a check on the pull request fails on one that does not. This is
+  the key's signature, not a `Signed-off-by` line.
+
+To sign with the SSH key you already push with, add it to GitHub once more as a
+**Signing key** (Settings → SSH and GPG keys) and tell git to use it:
+
+```sh
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+```
+
+Commits made before that can be signed again without changing anything else,
+then pushed over the old ones:
+
+```sh
+git rebase --exec 'git commit --amend --no-edit -S' upstream/main
+git push --force-with-lease
+```
 
 A pull request's title follows the same rule, because the squash keeps it as
 the subject on `main`, and GitHub adds a space and `(#123)` after it: a commit's
