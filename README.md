@@ -212,6 +212,7 @@ If you care about privacy and control, this clipboard manager is made for you. R
 - **A Name for Any Card:** Give a card a name and find it later by that name.
 - **Filter by Kind:** Pick a kind from the strip, hold the modifier to add kinds instead of swapping them, or type `#image` straight into the search box.
 - **Pin Important Items:** What you pin stays at the top, and nothing sweeps it away — not age, not the quota, not emptying the history.
+- **Empty It from the Panel:** The trash button next to the gear clears the history after asking, and keeps what you pinned.
 - **Backup and Restore:** Export everything to a single `.cpbackup` file and import it anywhere, without losing what is already there.
 - **Start with Your Session:** Optionally launch at login, on Windows and on macOS, without admin rights.
 - **A Welcome That Teaches:** First run walks through the shortcut, where the app lives and how the panel works — and on a Mac, through the one permission it needs to paste for you.
@@ -494,12 +495,16 @@ in yourself, after reading it if you want to.
 
 ## Starting Over, and Taking It With You
 
-Everything here is in **Settings**, and nothing of it reaches the network.
+Everything here is in **Settings**, emptying the history is in the panel too,
+and nothing of it reaches the network.
 
 ### Emptying the history
 
-**Settings → History → Empty the history** deletes everything you copied and
-**keeps what you pinned**. It cannot be undone.
+The **trash button** at the bottom of the panel, next to the gear, and
+**Settings → History → Empty the history** both delete everything you copied
+and **keep what you pinned**. The panel asks first, says how many items go and
+how many pinned ones stay, and has **Cancel** already selected. It cannot be
+undone.
 
 ### Taking it to another machine
 
