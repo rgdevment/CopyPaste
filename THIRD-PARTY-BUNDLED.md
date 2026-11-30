@@ -52,22 +52,22 @@ with the crates that carry it.
 | `aho-corasick` | 1.1.5 | Unlicense OR MIT |
 | `alloc-no-stdlib` | 3.0.0 | BSD-3-Clause |
 | `alloc-stdlib` | 0.3.0 | BSD-3-Clause |
-| `allocator-api2` | 0.2.21 | MIT OR Apache-2.0 |
+| `allocator-api2` | 0.2.22 | MIT OR Apache-2.0 |
 | `anyhow` | 1.0.105 | MIT OR Apache-2.0 |
 | `arboard` | 3.7.0 | MIT OR Apache-2.0 |
 | `arrayref` | 0.3.9 | BSD-2-Clause |
-| `arrayvec` | 0.7.8 | MIT OR Apache-2.0 |
+| `arrayvec` | 0.7.9 | MIT OR Apache-2.0 |
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT |
 | `base64` | 0.23.1 | MIT OR Apache-2.0 |
 | `bit-set` | 0.10.0 | Apache-2.0 OR MIT |
 | `bit-vec` | 0.9.1 | Apache-2.0 OR MIT |
 | `bitflags` | 1.3.2 | MIT/Apache-2.0 |
 | `bitflags` | 2.13.2 | MIT OR Apache-2.0 |
-| `blake3` | 1.8.7 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
+| `blake3` | 1.8.8 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
 | `block2` | 0.5.1 | MIT |
 | `block2` | 0.6.2 | MIT |
 | `brotli` | 9.1.3 | BSD-3-Clause AND MIT |
-| `brotli-decompressor` | 6.4.0 | BSD-3-Clause/MIT |
+| `brotli-decompressor` | 6.4.1 | BSD-3-Clause/MIT |
 | `bytemuck` | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | `byteorder-lite` | 0.1.0 | Unlicense OR MIT |
 | `bytes` | 1.12.2 | MIT |
@@ -80,7 +80,7 @@ with the crates that carry it.
 | `codespan-reporting` | 0.13.1 | Apache-2.0 |
 | `color_quant` | 1.1.0 | MIT |
 | `const-field-offset` | 0.2.1 | MIT OR Apache-2.0 |
-| `constant_time_eq` | 0.4.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
+| `constant_time_eq` | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | `cookie` | 0.18.3 | MIT OR Apache-2.0 |
 | `core-foundation` | 0.10.1 | MIT OR Apache-2.0 |
 | `core-foundation` | 0.9.4 | MIT OR Apache-2.0 |
@@ -188,7 +188,7 @@ with the crates that carry it.
 | `imagesize` | 0.15.0 | MIT |
 | `indexmap` | 2.14.2 | Apache-2.0 OR MIT |
 | `infer` | 0.22.0 | MIT |
-| `ipnet` | 2.12.2 | MIT OR Apache-2.0 |
+| `ipnet` | 2.12.3 | MIT OR Apache-2.0 |
 | `itertools` | 0.15.0 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
 | `json-patch` | 4.2.0 | MIT/Apache-2.0 |
@@ -277,7 +277,7 @@ with the crates that carry it.
 | `pin-project-lite` | 0.2.18 | Apache-2.0 OR MIT |
 | `pin-utils` | 0.1.1 | MIT OR Apache-2.0 |
 | `pin-weak` | 1.1.0 | MIT |
-| `plist` | 1.10.4 | MIT |
+| `plist` | 1.10.5 | MIT |
 | `png` | 0.18.1 | MIT OR Apache-2.0 |
 | `polycool` | 0.4.0 | MIT OR Apache-2.0 |
 | `portable-atomic` | 1.15.0 | Apache-2.0 OR MIT |
@@ -421,7 +421,7 @@ with the crates that carry it.
 | `walkdir` | 2.5.1 | Unlicense/MIT |
 | `want` | 0.3.2 | MIT |
 | `web-time` | 1.1.0 | MIT OR Apache-2.0 |
-| `webbrowser` | 1.2.7 | MIT OR Apache-2.0 |
+| `webbrowser` | 1.2.8 | MIT OR Apache-2.0 |
 | `webview2-com` | 0.39.1 | MIT |
 | `webview2-com-sys` | 0.39.1 | MIT |
 | `weezl` | 0.1.12 | MIT OR Apache-2.0 |
@@ -469,7 +469,7 @@ with the crates that carry it.
 | `zerotrie` | 0.2.5 | Unicode-3.0 |
 | `zerovec` | 0.11.9 | Unicode-3.0 |
 | `zmij` | 1.0.23 | MIT |
-| `zune-core` | 0.5.3 | MIT OR Apache-2.0 OR Zlib |
+| `zune-core` | 0.5.4 | MIT OR Apache-2.0 OR Zlib |
 | `zune-jpeg` | 0.5.15 | MIT OR Apache-2.0 OR Zlib |
 
 ## The notices themselves

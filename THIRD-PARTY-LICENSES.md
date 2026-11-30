@@ -319,7 +319,7 @@ limitations under the License.
 
 ## Text 4
 
-Carried by `adler2` 2.0.1, `allocator-api2` 0.2.21, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.18, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.18, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -387,7 +387,7 @@ THE SOFTWARE.
 
 ## Text 7
 
-Carried by `alloc-no-stdlib` 3.0.0, `brotli` 9.1.3, `brotli-decompressor` 6.4.0.
+Carried by `alloc-no-stdlib` 3.0.0, `brotli` 9.1.3, `brotli-decompressor` 6.4.1.
 
 ```text
 Copyright (c) 2016 Dropbox, Inc.
@@ -441,7 +441,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 9
 
-Carried by `allocator-api2` 0.2.21, `anyhow` 1.0.105, `constant_time_eq` 0.4.2, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `parley_engine` 0.12.0, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27.
+Carried by `allocator-api2` 0.2.22, `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `parley_engine` 0.12.0, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27.
 
 ```text
 Apache License
@@ -868,7 +868,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 13
 
-Carried by `arrayvec` 0.7.8, `atomic-waker` 1.1.2, `base64` 0.23.1, `bitflags` 1.3.2, `bitflags` 2.13.2, `cfg-if` 1.0.5, `cgl` 0.3.2, `core-foundation` 0.10.1, `core-foundation` 0.9.4, `core-foundation-sys` 0.8.7, `core-graphics` 0.23.2, `core-graphics` 0.25.0, `core-graphics-types` 0.1.3, `core-graphics-types` 0.2.0, `core_detect` 1.0.0, `critical-section` 1.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `data-url` 0.3.2, `either` 1.19.0, `equivalent` 1.0.3, `errno` 0.3.15, `euclid` 0.22.14, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `fontique` 0.12.0, `form_urlencoded` 1.2.3, `gif` 0.14.2, `glob` 0.3.4, `global-hotkey` 0.8.0, `glow` 0.18.0, `hashbrown` 0.16.1, `hashbrown` 0.17.2, `htmlparser` 0.2.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `itertools` 0.15.0, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lazy_static` 1.5.1, `lock_api` 0.4.14, `log` 0.4.35, `mime` 0.3.18, `muda` 0.20.0, `muda` 0.21.2, `num-complex` 0.4.6, `num-traits` 0.2.19, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `parlance` 0.1.1, `parley` 0.12.0, `parley_data` 0.12.0, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-lite` 0.1.9, `regex-syntax` 0.8.12, `renderdoc-sys` 1.1.0, `roxmltree` 0.21.2, `rustc-hash` 1.1.0, `rustix` 1.1.6, `rustls` 0.23.46, `scoped-tls-hkt` 0.1.5, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `simplecss` 0.2.2, `smallvec` 1.16.6, `smol_str` 0.2.2, `socket2` 0.6.5, `spin_on` 0.1.1, `stable_deref_trait` 1.2.1, `svgtypes` 0.16.2, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tray-icon` 0.25.1, `unicase` 2.10.0, `unicode-bidi` 0.3.18, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `unicode-vo` 0.1.0, `unicode-width` 0.2.3, `url` 2.5.9, `uuid` 1.29.3, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.57.4, `xattr` 1.7.0.
+Carried by `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `base64` 0.23.1, `bitflags` 1.3.2, `bitflags` 2.13.2, `cfg-if` 1.0.5, `cgl` 0.3.2, `core-foundation` 0.10.1, `core-foundation` 0.9.4, `core-foundation-sys` 0.8.7, `core-graphics` 0.23.2, `core-graphics` 0.25.0, `core-graphics-types` 0.1.3, `core-graphics-types` 0.2.0, `core_detect` 1.0.0, `critical-section` 1.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `data-url` 0.3.2, `either` 1.19.0, `equivalent` 1.0.3, `errno` 0.3.15, `euclid` 0.22.14, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `fontique` 0.12.0, `form_urlencoded` 1.2.3, `gif` 0.14.2, `glob` 0.3.4, `global-hotkey` 0.8.0, `glow` 0.18.0, `hashbrown` 0.16.1, `hashbrown` 0.17.2, `htmlparser` 0.2.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `itertools` 0.15.0, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lazy_static` 1.5.1, `lock_api` 0.4.14, `log` 0.4.35, `mime` 0.3.18, `muda` 0.20.0, `muda` 0.21.2, `num-complex` 0.4.6, `num-traits` 0.2.19, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `parlance` 0.1.1, `parley` 0.12.0, `parley_data` 0.12.0, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-lite` 0.1.9, `regex-syntax` 0.8.12, `renderdoc-sys` 1.1.0, `roxmltree` 0.21.2, `rustc-hash` 1.1.0, `rustix` 1.1.6, `rustls` 0.23.46, `scoped-tls-hkt` 0.1.5, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `simplecss` 0.2.2, `smallvec` 1.16.6, `smol_str` 0.2.2, `socket2` 0.6.5, `spin_on` 0.1.1, `stable_deref_trait` 1.2.1, `svgtypes` 0.16.2, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tray-icon` 0.25.1, `unicase` 2.10.0, `unicode-bidi` 0.3.18, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `unicode-vo` 0.1.0, `unicode-width` 0.2.3, `url` 2.5.9, `uuid` 1.29.3, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.57.4, `xattr` 1.7.0.
 
 ```text
 Apache License
@@ -1076,7 +1076,7 @@ limitations under the License.
 
 ## Text 14
 
-Carried by `arrayvec` 0.7.8.
+Carried by `arrayvec` 0.7.9.
 
 ```text
 Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
@@ -1492,7 +1492,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 21
 
-Carried by `blake3` 1.8.7.
+Carried by `blake3` 1.8.8.
 
 ```text
 Apache License
@@ -1700,7 +1700,7 @@ Apache License
 
 ## Text 22
 
-Carried by `blake3` 1.8.7.
+Carried by `blake3` 1.8.8.
 
 ```text
 Apache License
@@ -1925,7 +1925,7 @@ Software.
 
 ## Text 23
 
-Carried by `blake3` 1.8.7, `constant_time_eq` 0.4.2, `dunce` 1.0.5.
+Carried by `blake3` 1.8.8, `constant_time_eq` 0.6.2, `dunce` 1.0.5.
 
 ```text
 Creative Commons Legal Code
@@ -2659,7 +2659,7 @@ SOFTWARE.
 
 ## Text 38
 
-Carried by `codespan-reporting` 0.13.1, `embed_plist` 1.2.2, `encoding_rs` 0.8.44, `kurbo` 0.13.1, `polycool` 0.4.0, `raw-window-metal` 1.1.0, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `static_assertions` 1.1.0, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `unicode-linebreak` 0.1.5, `utf8_iter` 1.1.0, `utf_types` 1.0.0, `zeroize` 1.9.2, `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
+Carried by `codespan-reporting` 0.13.1, `embed_plist` 1.2.2, `encoding_rs` 0.8.44, `kurbo` 0.13.1, `polycool` 0.4.0, `raw-window-metal` 1.1.0, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `static_assertions` 1.1.0, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `unicode-linebreak` 0.1.5, `utf8_iter` 1.1.0, `utf_types` 1.0.0, `zeroize` 1.9.2, `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
 ```text
 Apache License
@@ -2911,7 +2911,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Text 41
 
-Carried by `constant_time_eq` 0.4.2.
+Carried by `constant_time_eq` 0.6.2.
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a
@@ -8345,7 +8345,7 @@ SOFTWARE.
 
 ## Text 122
 
-Carried by `ipnet` 2.12.2.
+Carried by `ipnet` 2.12.3.
 
 ```text
 Apache License
@@ -8553,7 +8553,7 @@ Apache License
 
 ## Text 123
 
-Carried by `ipnet` 2.12.2.
+Carried by `ipnet` 2.12.3.
 
 ```text
 Copyright 2017 Juniper Networks, Inc.
@@ -11002,7 +11002,7 @@ SOFTWARE.
 
 ## Text 162
 
-Carried by `plist` 1.10.4.
+Carried by `plist` 1.10.5.
 
 ```text
 Copyright (c) 2015 Edward Barnard
@@ -15227,7 +15227,7 @@ SOFTWARE.
 
 ## Text 238
 
-Carried by `webbrowser` 1.2.7.
+Carried by `webbrowser` 1.2.8.
 
 ```text
 Apache License
@@ -15424,7 +15424,7 @@ limitations under the License.
 
 ## Text 239
 
-Carried by `webbrowser` 1.2.7.
+Carried by `webbrowser` 1.2.8.
 
 ```text
 The MIT License (MIT)
@@ -16216,7 +16216,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 254
 
-Carried by `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
+Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
 ```text
 MIT License
@@ -16244,7 +16244,7 @@ SOFTWARE.
 
 ## Text 255
 
-Carried by `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
+Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
 ```text
 zlib License
