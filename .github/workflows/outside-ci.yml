@@ -1,0 +1,62 @@
+name: Outside changes to CI
+
+on: # zizmor: ignore[dangerous-triggers] the job reads the pull request through the API and never checks it out
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  read:
+    name: A fork that changes how CI runs was read by a maintainer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+      ACTION: ${{ github.event.action }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      LABEL: "ci: read"
+    steps:
+      - name: Files that decide what CI runs carry the maintainer's label
+        run: |
+          if [ "$FORK" != "true" ]; then
+            echo "this pull request comes from the repository itself"
+            exit 0
+          fi
+          touched=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' \
+            | grep -E '^(\.github/|scripts/)|(^|/)package(-lock)?\.json$' | sort -u || true)
+          if [ -z "$touched" ]; then
+            echo "this fork leaves how CI runs as it is"
+            exit 0
+          fi
+          labelled=$(gh api "repos/$GH_REPO/issues/$NUMBER/labels" --jq '.[].name' | grep -Fx "$LABEL" || true)
+          if [ -n "$labelled" ]; then
+            pushed=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/check-suites" --jq '[.check_suites[].created_at] | min // empty')
+            read_at=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/events" \
+              --jq '.[] | select(.event == "labeled" and .label.name == env.LABEL) | .created_at' | sort | tail -1)
+            if [ -z "$pushed" ] || [ -z "$read_at" ] || [[ ! "$read_at" > "$pushed" ]]; then
+              labelled=""
+              if [ "$ACTION" = "synchronize" ]; then
+                gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$(jq -rn --arg l "$LABEL" '$l | @uri')" > /dev/null
+                echo "a push came after the label, so the label was taken off"
+              else
+                echo "the label is older than the last push, so it does not count"
+              fi
+            fi
+          fi
+          if [ -z "$labelled" ]; then
+            echo "::error::this pull request from a fork changes files that decide what CI runs; a maintainer reads them and labels it «$LABEL»"
+            printf '%s\n' "$touched" | sed 's/^/  /'
+            exit 1
+          fi
+          echo "a maintainer read what this fork changes in CI"

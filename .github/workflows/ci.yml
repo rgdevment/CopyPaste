@@ -47,7 +47,7 @@ jobs:
           aside+='|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$'
           aside+='|\.github/(oversized|not-this-spanish|v2-release-pubkey)\.txt$|\.github/bridge/'
           aside+='|\.github/workflows/(advisories|bundle|caches|cla|cla-recheck|commits|contributors|feed|mutants'
-          aside+='|mutants-sweep|release|rules)\.yml$'
+          aside+='|mutants-sweep|outside-ci|release|rules)\.yml$'
           aside+='|scripts/(branches|commits|mutants-report|news|rules|signed_for|verify_manifest|verify_update)\.sh$'
           aside+='|scripts/(fill_manifest|generations|mutants_cover|mutants_score|oversized|workflows_parse)\.py$'
           aside+='|scripts/third-party\.mjs$|scripts/licences/)'

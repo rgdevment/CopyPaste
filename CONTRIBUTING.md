@@ -80,8 +80,11 @@ merged.
 6. **Open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
    CoPanda runs on Windows and macOS: if you have only one, say so and CI covers
-   the other. On your first pull request the checks wait for a maintainer to
-   start them. Line coverage stays at 85% or more, and the lines you change go
+   the other. The checks wait for a maintainer to start them, on every pull
+   request and after every push to it. A pull request that changes `.github/`,
+   `scripts/`, a `package.json` or a `package-lock.json` also waits for a
+   maintainer to read those files and label it `ci: read`, again after every
+   push. Line coverage stays at 85% or more, and the lines you change go
    through mutation testing.
 
 ### Translate
