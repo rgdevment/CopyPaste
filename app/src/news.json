@@ -320,5 +320,20 @@
         "said": "on Windows, the Snipping Tool saves its file again while CoPanda is open."
       }
     ]
+  },
+  {
+    "version": "3.6.0",
+    "es": [
+      {
+        "title": "Vacía el historial desde el panel",
+        "said": "la papelera del pie, junto al engranaje, borra el historial después de preguntarte, te dice cuántos elementos se van y cuántos anclados se quedan, y deja Cancelar marcado. Lo anclado siempre se conserva."
+      }
+    ],
+    "en": [
+      {
+        "title": "Empty the history from the panel",
+        "said": "the trash button in the footer, next to the gear, clears the history after asking, tells you how many items go and how many pinned ones stay, and has Cancel already selected. What you pinned always stays."
+      }
+    ]
   }
 ]
