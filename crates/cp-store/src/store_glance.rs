@@ -25,4 +25,13 @@ impl Store {
             bytes: usage.bytes,
         })
     }
+
+    pub fn loose_and_pinned(&self) -> Result<(i64, i64)> {
+        Ok(self.db.query_row(
+            "SELECT COALESCE(SUM(pinned = 0), 0), COALESCE(SUM(pinned), 0)
+             FROM items WHERE deleted_at IS NULL",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?)
+    }
 }

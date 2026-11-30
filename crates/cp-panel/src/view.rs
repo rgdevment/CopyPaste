@@ -854,6 +854,7 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_pin(crate::say::pick("anclar", "pin").into());
     words.set_unpin(crate::say::pick("desanclar", "unpin").into());
     words.set_remove(crate::say::pick("borrar", "delete").into());
+    words.set_empty_it(crate::emptying::asks(crate::say::in_english()).into());
     words.set_one_kind(crate::say::pick("uno", "one").into());
     words.set_many_kinds(crate::say::pick("varios", "many").into());
 }
