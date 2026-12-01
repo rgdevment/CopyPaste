@@ -1,3 +1,5 @@
+[简体中文使用说明](README.zh-CN.md)
+
 <div align="center">
   <img src="resources/brand/icon_app_256.png" width="140" height="140" alt="CoPanda — Free Open Source Clipboard Manager for Windows and macOS"/>
 
@@ -551,7 +553,7 @@ I keep a clear record of what's been added, fixed, and planned:
 
 ## Localization: Help Translate CoPanda
 
-CoPanda should speak your language. Currently it supports English and Spanish, but the goal is to reach people everywhere.
+CoPanda should speak your language. Currently it supports English, Spanish and Simplified Chinese, but the goal is to reach people everywhere.
 
 ### Currently Supported Languages
 
@@ -559,42 +561,47 @@ CoPanda should speak your language. Currently it supports English and Spanish, b
 | :------------------ | :---: | :------: |
 | Spanish (Chile)     | es-CL | Complete |
 | English (US)        | en-US | Complete |
+| Simplified Chinese  | zh-CN | Complete |
 
 ### How It Works
 
 - **Automatic Detection:** The app detects your system language and applies the appropriate translation.
-- **Fallback:** Any system language that starts with `en` gets English; every other language, and every other region (e.g., es-MX), gets Spanish.
+- **Language selection:** Chinese locales (`zh`, `zh-CN`, `zh-Hans`, including underscore variants) use Simplified Chinese; Spanish locales use Spanish; all other locales use English.
+- **Chinese filters:** `#图片`, `#文件夹`, `#文本`, `#代码`, `#链接` and the other translated kind names work alongside the existing English and Spanish tags.
 - **Manual Override:** You can force a specific language in the Settings panel.
 
 ### Help Add a New Language
 
-CoPanda is written in two languages at once, and every string sits next to its
-twin. There is no translation file format to learn: the pairs live in the code.
+Translations live beside the interface that uses them. The settings window uses
+keyed dictionaries; the native interfaces use the shared `Language` enum.
 
 #### Where the words are
 
-| File                             | What speaks through it                                  |
-| :------------------------------- | :------------------------------------------------------ |
-| `app/src/locales.ts`             | The settings window. One `ES` object and one `EN` object. |
-| `crates/cp-panel/src/view.rs`    | The panel: kinds, paste-as forms, empty states, counts.  |
-| `crates/cp-panel/src/age.rs`     | How old a copy reads on its card, and the day groups.    |
-| `crates/cp-panel/src/ways.rs`, `excuse.rs`, `folder.rs`, `shape.rs`, `token.rs`, `app.rs` | The rest of the panel's words: the views, why a paste did not go through, sheet titles and smaller pieces. |
-| `app/src-tauri/src/tray.rs`      | The four entries in the tray menu.                       |
-| `app/src-tauri/installer.nsi`    | The Windows installer's own messages.                    |
+| File | What speaks through it |
+| :--- | :--- |
+| `app/src/locales.ts`, `app/src/locales.zh.ts` | Settings, onboarding, permissions, updates, shortcuts and accessibility labels. The Chinese dictionary has exactly the same keys and placeholders. |
+| `app/src/news.json` | Every built-in release note, including its headline when present. |
+| `crates/cp-core/src/language.rs`, `trouble.rs` | Shared language detection and native error messages. |
+| `crates/cp-panel/src/say.rs`, `view.rs` | The panel's language state, kinds, paste forms, empty states, counts and search tags. |
+| `crates/cp-panel/src/age.rs`, `ways.rs`, `excuse.rs`, `folder.rs`, `shape.rs`, `token.rs`, `face.rs`, `emptying.rs`, `newer.rs`, `app.rs`, `quick.rs`, `handing.rs` | Dates, views, paste failures, previews, confirmation sheets and smaller panel messages. |
+| `app/src-tauri/src/tray.rs`, `report.rs` | Tray entries, tooltip errors, macOS menus and the report file picker. |
+| `app/src-tauri/installer.nsi`, `tauri.conf.json`, `Info.plist` | Windows installer messages and the languages advertised by each platform. |
 
-In Rust the pairs are written `("español", "english")` and picked by
-`say::pick`. In TypeScript they are two objects with the same keys. The
-installer template picks its messages with `$LANGUAGE`.
+In Rust `Language::pick` and `say::pick` choose from Spanish, English and
+Simplified Chinese. Functions accepting an explicit language use that choice
+rather than guessing from whether English is enabled. In TypeScript the `ES`,
+`EN` and `ZH` dictionaries share the `Said` keys. The installer selects its
+messages with `$LANGUAGE`.
 
 #### Steps to add a language
 
 1. **Create a branch** from main.
-2. **Widen the pair into a choice.** A third language means `say::pick` and
-   `locales.ts` stop being a pair and become a lookup — open an issue first so
-   the shape is agreed before anyone translates 300 strings into a dead end.
-3. **Translate**, keeping the keys and the placeholders (`{one}`) untouched.
-4. **Check it** with `cargo test -p cp-panel` and `npm test`: both suites assert
-   that nothing is left empty and that the tongues actually differ.
+2. **Extend the language choice.** Add the language to the shared Rust enum,
+   the settings dictionaries, automatic detection and the language selector.
+3. **Translate every surface above**, keeping keys, identifiers, copied data
+   and placeholders such as `{one}`, `{two}` and `{name}` unchanged.
+4. **Check it** with `cargo test -p cp-panel` and `npm test` from `app`, and
+   check the native tray and installer on their respective systems.
 5. **Submit a pull request.**
 
 #### Translation Guidelines

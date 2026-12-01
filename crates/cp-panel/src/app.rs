@@ -76,7 +76,7 @@ impl App {
         let panel = Panel::new()?;
         let fonts = cp_config::look::choices_here();
         let kept = crate::kept::read(&fonts);
-        crate::say::adopt_english(kept.english);
+        crate::say::adopt(kept.language);
         crate::view::dress_words(&panel);
         let theme = panel.global::<crate::Theme>();
         let metrics = Metrics {
@@ -534,7 +534,7 @@ impl App {
             if let Some(ui) = ui.upgrade() {
                 if handed {
                     following(&ui, &state, i64::from(id));
-                    complain(&ui, crate::say::pick("copiado", "copied"));
+                    complain(&ui, crate::say::pick("copiado", "copied", "已复制"));
                 } else {
                     complain(&ui, busy());
                 }
@@ -589,7 +589,11 @@ impl App {
                 ui.set_sheet_subject(slint::format!("{} · {}", card.title, card.source));
                 ui.set_sheet_kind(card.kind.clone());
             }
-            open_sheet(&ui, crate::say::pick("PEGAR COMO", "PASTE AS"), rows);
+            open_sheet(
+                &ui,
+                crate::say::pick("PEGAR COMO", "PASTE AS", "选择粘贴格式"),
+                rows,
+            );
             arm_sheet(&state, &ui);
         });
         let ui = self.ui.clone();
@@ -616,7 +620,7 @@ impl App {
             ui.set_sheet_subject(Default::default());
             open_sheet(
                 &ui,
-                crate::say::pick("FILTRAR POR TIPO", "FILTER BY KIND"),
+                crate::say::pick("FILTRAR POR TIPO", "FILTER BY KIND", "按类型筛选"),
                 rows,
             );
             arm_sheet(&state, &ui);
@@ -903,7 +907,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_way_said(if crate::ways::ways_of(layout).is_empty() {
         Default::default()
     } else {
-        crate::ways::label_of(here, crate::say::in_english()).into()
+        crate::ways::label_of(here, crate::say::current()).into()
     });
     ui.set_layout(layout.as_str().into());
     let mut kinds = filter.kinds.clone();
@@ -1077,15 +1081,15 @@ fn ask_ways(ui: &Panel, state: &Rc<RefCell<State>>) {
     if ways.is_empty() {
         return;
     }
-    let english = crate::say::in_english();
+    let language = crate::say::current();
     let here = crate::ways::chosen(layout, &way);
     let rows: Vec<FormRow> = ways
         .iter()
         .map(|one| FormRow {
             key: one.key.into(),
-            label: crate::ways::label_of(*one, english).into(),
+            label: crate::ways::label_of(*one, language).into(),
             preview: if one.key == here.key {
-                crate::say::pick("ahora", "now").into()
+                crate::say::pick("ahora", "now", "当前").into()
             } else {
                 Default::default()
             },
@@ -1097,7 +1101,7 @@ fn ask_ways(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_sheet_subject(Default::default());
     open_sheet(
         ui,
-        crate::say::pick("CÓMO MOSTRARLO", "HOW TO SHOW IT"),
+        crate::say::pick("CÓMO MOSTRARLO", "HOW TO SHOW IT", "显示方式"),
         rows,
     );
     ui.set_sheet_narrow(true);
@@ -1152,33 +1156,33 @@ fn open_sheet(ui: &Panel, title: &str, rows: Vec<FormRow>) {
 }
 
 fn ask_to_empty(ui: &Panel, state: &Rc<RefCell<State>>) {
-    let english = crate::say::in_english();
+    let language = crate::say::current();
     let Ok((loose, pinned)) = state.borrow().store.loose_and_pinned() else {
-        complain(ui, crate::emptying::failed(english));
+        complain(ui, crate::emptying::failed(language));
         return;
     };
     if loose == 0 {
         ui.set_can_empty(false);
-        complain(ui, &crate::emptying::done(english, pinned));
+        complain(ui, &crate::emptying::done(language, pinned));
         return;
     }
     state.borrow_mut().asking = Asking::Emptying;
     ui.set_sheet_anchor(0.0);
     ui.set_sheet_span(0.0);
-    ui.set_sheet_subject(crate::emptying::warning(english).into());
+    ui.set_sheet_subject(crate::emptying::warning(language).into());
     ui.set_sheet_kind(Default::default());
     open_sheet(
         ui,
-        crate::emptying::title(english),
-        crate::emptying::rows(english, loose, pinned),
+        crate::emptying::title(language),
+        crate::emptying::rows(language, loose, pinned),
     );
     arm_sheet(state, ui);
 }
 
 fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>) {
-    let english = crate::say::in_english();
+    let language = crate::say::current();
     if !empty_out(ui, state) {
-        complain(ui, crate::emptying::failed(english));
+        complain(ui, crate::emptying::failed(language));
         return;
     }
     let pinned = state
@@ -1186,7 +1190,7 @@ fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>) {
         .store
         .loose_and_pinned()
         .map_or(0, |(_, pinned)| pinned);
-    complain(ui, &crate::emptying::done(english, pinned));
+    complain(ui, &crate::emptying::done(language, pinned));
 }
 
 fn empty_out(ui: &Panel, state: &Rc<RefCell<State>>) -> bool {
@@ -1227,11 +1231,13 @@ pub fn busy() -> &'static str {
         return crate::say::pick(
             "una app dejó de responder con lo copiado; reinicia CoPanda",
             "an app stopped answering about what it copied; restart CoPanda",
+            "来源应用无响应，请重启 CoPanda",
         );
     }
     crate::say::pick(
         "no se pudo pegar: el portapapeles está ocupado",
         "could not paste: the clipboard is busy",
+        "无法粘贴：剪贴板正忙",
     )
 }
 fn complain(ui: &Panel, said: &str) {
@@ -1321,7 +1327,7 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
                         Ordering::Relaxed,
                         Ordering::Relaxed,
                     );
-                    let said = crate::excuse::why_not(why, crate::say::in_english());
+                    let said = crate::excuse::why_not(why, crate::say::current());
                     note(&format!(
                         "it stays on the clipboard, unpasted: {why:?}: {said}"
                     ));
@@ -1376,7 +1382,7 @@ pub fn dress_theme(theme: crate::Theme<'_>, kept: crate::kept::Kept) {
 fn newer_line() -> String {
     here::data_dir()
         .and_then(|dir| crate::newer::waiting_in(&dir, env!("CARGO_PKG_VERSION")))
-        .map(|version| crate::newer::line_of(&version, crate::say::in_english()))
+        .map(|version| crate::newer::line_of(&version, crate::say::current()))
         .unwrap_or_default()
 }
 

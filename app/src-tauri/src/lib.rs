@@ -79,12 +79,12 @@ pub fn run() {
             let fresh = settings::settle();
             staged::apply_at_start(app.handle());
             let kept = settings::settings().ok();
-            let spanish = tray::spanish(kept.as_ref().and_then(|one| one.locale.as_deref()));
+            let language = tray::language_for(kept.as_ref().and_then(|one| one.locale.as_deref()));
             #[cfg(target_os = "macos")]
-            if let Err(why) = tray::settle_menu(app.handle()) {
+            if let Err(why) = tray::settle_menu(app.handle(), language) {
                 note::note(&format!("the menu kept its quit key: {why}"));
             }
-            if tray::raise(app.handle(), spanish).is_none() {
+            if tray::raise(app.handle(), language).is_none() {
                 tray::surface(app.handle());
             }
             waking::settle();
@@ -130,7 +130,7 @@ fn trouble(app: tauri::AppHandle) -> Option<&'static str> {
 
 #[tauri::command]
 fn relabel(app: tauri::AppHandle, locale: Option<String>) {
-    let spanish = tray::spanish(locale.as_deref());
-    tray::reword(&app, spanish);
-    tray::reword_tip(&app, spanish);
+    let language = tray::language_for(locale.as_deref());
+    tray::reword(&app, language);
+    tray::reword_tip(&app, language);
 }

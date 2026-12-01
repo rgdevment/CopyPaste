@@ -495,7 +495,7 @@ impl Rows {
         let meta = self.meta.borrow();
         let mut card = card_of(row, self.now, meta.get(&row.id), self.metrics.shut_lines);
         drop(meta);
-        let english = crate::say::in_english();
+        let language = crate::say::current();
         if let Some(offset) = self.time_offset() {
             let touched = crate::view::touched_of(row);
             card.age = crate::age::age_in_group(
@@ -503,12 +503,12 @@ impl Rows {
                 touched,
                 offset(self.now),
                 offset(touched),
-                english,
+                language,
             )
             .into();
             if heads {
                 card.heads_group = true;
-                card.group_said = crate::age::when_said(self.when(row, offset), english).into();
+                card.group_said = crate::age::when_said(self.when(row, offset), language).into();
             }
         } else if heads {
             card.heads_group = true;

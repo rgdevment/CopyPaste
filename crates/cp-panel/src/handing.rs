@@ -201,10 +201,12 @@ impl Refused {
             Refused::Textless => crate::say::pick(
                 "no tiene texto para pegarlo así; elige otra forma",
                 "it has no text to paste that way; pick another",
+                "此格式没有可粘贴的文本，请选择其他格式",
             ),
             Refused::Unmade => crate::say::pick(
                 "no se pudo preparar esa forma; elige otra",
                 "that form could not be made; pick another",
+                "无法生成此格式，请选择其他格式",
             ),
             Refused::Failed => crate::app::busy(),
         }

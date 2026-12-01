@@ -54,7 +54,16 @@ pub fn save_report(
         .file()
         .set_parent(&window)
         .set_file_name(named(&cp_core::stamp::now()))
-        .add_filter("Text", &["txt"])
+        .add_filter(
+            crate::tray::language_for(
+                crate::settings::settings()
+                    .ok()
+                    .and_then(|one| one.locale)
+                    .as_deref(),
+            )
+            .pick("Texto", "Text", "文本"),
+            &["txt"],
+        )
         .blocking_save_file()
     else {
         return Ok(None);

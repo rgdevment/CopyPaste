@@ -1,3 +1,4 @@
+use crate::say::Language;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Root {
     Object,
@@ -178,33 +179,39 @@ pub struct Said {
     pub pairs: String,
 }
 
-pub fn said_of(text: &str, english: bool) -> Option<Said> {
+pub fn said_of(text: &str, language: impl Into<Language> + Copy) -> Option<Said> {
+    let language = language.into();
     let shape = shape_of(text)?;
     Some(Said {
         root: match shape.root {
             Root::Object => "{ }".to_owned(),
             Root::Array => "[ ]".to_owned(),
         },
-        counted: counted_text(&shape, english),
+        counted: counted_text(&shape, language),
         keys: shape.named.join(" · "),
         pairs: shape.pairs.join(", "),
     })
 }
 
-fn counted_text(shape: &Shape, english: bool) -> String {
-    let say = |es: &'static str, en: &'static str| crate::say::pick_in(english, es, en);
+fn counted_text(shape: &Shape, language: impl Into<Language> + Copy) -> String {
+    let language = language.into();
+    let say = |es: &'static str, en: &'static str, zh: &'static str| {
+        crate::say::pick_in(language, es, en, zh)
+    };
     let what = match (shape.root, shape.counted) {
-        (Root::Object, 1) => say("clave", "key"),
-        (Root::Object, _) => say("claves", "keys"),
-        (Root::Array, 1) => say("elemento", "item"),
-        (Root::Array, _) => say("elementos", "items"),
+        (Root::Object, 1) => say("clave", "key", "个键"),
+        (Root::Object, _) => say("claves", "keys", "个键"),
+        (Root::Array, 1) => say("elemento", "item", "项"),
+        (Root::Array, _) => say("elementos", "items", "项"),
     };
     let plus = if shape.whole { "" } else { "+" };
     let how_many = format!("{}{plus} {what}", shape.counted);
     if shape.deep <= 1 {
         return how_many;
     }
-    if english {
+    if language == Language::Chinese {
+        format!("{how_many}，深度 {} 层", shape.deep)
+    } else if language == Language::English {
         format!("{how_many}, {} levels deep", shape.deep)
     } else {
         format!("{how_many} en {} niveles", shape.deep)

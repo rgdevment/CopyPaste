@@ -296,16 +296,16 @@ fn every_form_answers_to_its_key() {
 #[test]
 fn nothing_the_panel_says_is_left_untranslated() {
     for form in Form::ALL {
-        let (es, en) = form_pair(form);
+        let (es, en, zh) = form_pair(form);
         assert!(
-            !es.is_empty() && !en.is_empty(),
+            !es.is_empty() && !en.is_empty() && !zh.is_empty(),
             "{form:?} was left without a name"
         );
     }
     for kind in [None, Some(Kind::Text), Some(Kind::Code), Some(Kind::Image)] {
-        let (es, en) = label_pair(kind);
+        let (es, en, zh) = label_pair(kind);
         assert!(
-            !es.is_empty() && !en.is_empty(),
+            !es.is_empty() && !en.is_empty() && !zh.is_empty(),
             "{kind:?} was left without a name"
         );
     }
@@ -320,7 +320,7 @@ fn what_is_written_in_english_is_not_the_spanish_copied_over() {
     let shared = Form::ALL
         .into_iter()
         .filter(|form| {
-            let (es, en) = form_pair(*form);
+            let (es, en, _) = form_pair(*form);
             es == en
         })
         .count();
@@ -953,7 +953,7 @@ fn a_text_with_nothing_to_see_says_so_instead_of_staying_blank() {
     let mut empty = row(Some(Kind::Text));
     empty.preview = " \n\t ".into();
     assert!(says_nothing(&empty));
-    let said = nothing_visible_in(crate::say::in_english());
+    let said = nothing_visible_in(crate::say::current());
     assert_eq!(body_of(&empty), said);
     let card = card_of(&empty, 1_000_000, None, 2);
     assert!(card.blank);

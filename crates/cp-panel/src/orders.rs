@@ -34,7 +34,7 @@ pub fn listen(
                     let asked = Instant::now();
                     let (in_front, aim) = (here::ahead_now(host), ahead.clone());
                     let kept = shelf.renew();
-                    crate::say::adopt_english(kept.english);
+                    crate::say::adopt(kept.language);
                     let dressed = backdrop.clone();
                     let _ = ui.upgrade_in_event_loop(move |panel| {
                         let before = aim.load(Ordering::Relaxed);
@@ -60,7 +60,7 @@ pub fn listen(
                 "plain" | "forms" => {
                     let in_front = here::ahead_now(host);
                     let kept = shelf.renew();
-                    crate::say::adopt_english(kept.english);
+                    crate::say::adopt(kept.language);
                     let (aim, plain) = (ahead.clone(), said.trim() == "plain");
                     let _ = ui.upgrade_in_event_loop(move |panel| {
                         let showing = panel.window().is_visible() || here::activated();
@@ -106,7 +106,7 @@ pub fn watch_signals(ui: slint::Weak<Panel>, dir: std::path::PathBuf, shelf: cra
                 if flag.exists() {
                     let _ = std::fs::remove_file(&flag);
                     if show {
-                        crate::say::adopt_english(shelf.renew().english);
+                        crate::say::adopt(shelf.renew().language);
                     }
                     let _ = ui.upgrade_in_event_loop(move |ui| {
                         if show {

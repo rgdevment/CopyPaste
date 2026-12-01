@@ -1,4 +1,5 @@
-use super::{spanish, worded};
+use super::{language_for, worded};
+use cp_core::language::Language;
 use tauri::image::Image;
 
 const WINDOWS: &[u8] = include_bytes!("../icons/tray/windows-32.png");
@@ -30,14 +31,14 @@ fn the_bar_icon_on_macos_is_pale_because_the_system_paints_it_itself() {
 
 #[test]
 fn only_a_locale_that_starts_with_es_gets_spanish() {
-    assert!(!spanish(Some("en")));
-    assert!(!spanish(Some("en-GB")));
-    assert!(spanish(Some("es")));
-    assert!(spanish(Some("es-CL")));
-    assert!(spanish(Some("ES-mx")));
-    assert!(!spanish(Some("pt-BR")));
-    assert!(!spanish(Some("fr")));
-    assert!(!spanish(Some("de-DE")));
+    assert_eq!(language_for(Some("en")), Language::English);
+    assert_eq!(language_for(Some("en-GB")), Language::English);
+    assert_eq!(language_for(Some("es")), Language::Spanish);
+    assert_eq!(language_for(Some("es-CL")), Language::Spanish);
+    assert_eq!(language_for(Some("ES-mx")), Language::Spanish);
+    assert_eq!(language_for(Some("pt-BR")), Language::English);
+    assert_eq!(language_for(Some("fr")), Language::English);
+    assert_eq!(language_for(Some("de-DE")), Language::English);
 }
 
 #[test]
@@ -49,8 +50,8 @@ fn the_windows_icon_is_dark_enough_for_a_light_bar() {
 
 #[test]
 fn the_words_come_in_the_order_the_menu_was_built() {
-    for spanish in [true, false] {
-        let said = worded(spanish);
+    for language in [Language::Spanish, Language::English] {
+        let said = worded(language);
         assert_eq!(said.len(), 4, "reword zips these against the live items");
         assert!(
             said[0].to_lowercase().contains("panel"),
@@ -72,9 +73,24 @@ fn the_words_come_in_the_order_the_menu_was_built() {
 
 #[test]
 fn the_two_tongues_say_different_things_item_by_item() {
-    let es = worded(true);
-    let en = worded(false);
+    let es = worded(Language::Spanish);
+    let en = worded(Language::English);
     for (one, other) in es.iter().zip(en.iter()) {
         assert_ne!(one, other, "«{one}» was left untranslated");
+    }
+}
+
+#[test]
+fn chinese_is_used_by_the_menu_and_every_trouble_tip() {
+    assert_eq!(language_for(Some("zh-CN")), Language::Chinese);
+    assert_eq!(
+        worded(Language::Chinese),
+        ["显示面板", "设置…", "重启面板", "退出 CoPanda"]
+    );
+    for trouble in cp_core::trouble::ALL {
+        let zh = trouble.worded_in(Language::Chinese);
+        assert!(!zh.is_empty());
+        assert_ne!(zh, trouble.worded_in(Language::English));
+        assert_ne!(zh, trouble.worded_in(Language::Spanish));
     }
 }

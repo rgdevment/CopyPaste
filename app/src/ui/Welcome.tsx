@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { asKeys, caps, type Kept, onMac, RELEASES, type Trust, useKept, useKeys } from "../core";
-import { fill, inEnglish, items, oneKey, panelKey, t } from "../locales";
+import { currentLanguage, fill, items, type Language, oneKey, panelKey, t } from "../locales";
 import news from "../news.json";
 import panda from "../panda.svg";
 import Chrome from "./Chrome";
@@ -57,7 +57,7 @@ export function newestStable(versions: string[] = news.map((one) => one.version)
 
 export function toldFor(
   versions: string[],
-  english: boolean,
+  language: boolean | Language,
   mac: boolean,
 ): { version: string; told: Told[] }[] {
   return versions.flatMap((version) => {
@@ -65,7 +65,9 @@ export function toldFor(
     if (!found) {
       return [];
     }
-    const told = (english ? found.en : found.es).map((one) => ({
+    const told = (
+      language === "zh-CN" ? found.zh : language === true || language === "en" ? found.en : found.es
+    ).map((one) => ({
       ...one,
       said: one.said.replace("{name}", oneKey("name", mac)),
     }));
@@ -73,10 +75,14 @@ export function toldFor(
   });
 }
 
-export function headline(version: string | undefined, english: boolean): string {
+export function headline(version: string | undefined, language: boolean | Language): string {
   const named = news.find((one) => one.version === version)?.headline;
   if (named) {
-    return english ? named.en : named.es;
+    return language === "zh-CN"
+      ? named.zh
+      : language === true || language === "en"
+        ? named.en
+        : named.es;
   }
   return t("welcomeNewsTitle");
 }
@@ -533,7 +539,7 @@ function Bring({ old, dots, next }: { old: Former | null; dots: ReactNode; next:
 }
 
 function News({ versions }: { versions: string[] }) {
-  const told = toldFor(versions, inEnglish(), onMac());
+  const told = toldFor(versions, currentLanguage(), onMac());
 
   return (
     <main className="welcome">
@@ -544,7 +550,7 @@ function News({ versions }: { versions: string[] }) {
             <span className="welcome-over">{t("welcomeNewsOver")}</span>
             {versions[0] && <span className="welcome-version">{versions[0]}</span>}
           </div>
-          <h1>{headline(versions[0], inEnglish())}</h1>
+          <h1>{headline(versions[0], currentLanguage())}</h1>
           <p className="welcome-line">{t("welcomeNewsLine")}</p>
         </div>
         <div className="welcome-news-scroll">

@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn chinese_ages_and_dates_use_local_units_and_order() {
+    let language = Language::Chinese;
+    assert_eq!(span_in(language, 30_000), "不足 1 分钟");
+    assert_eq!(span_in(language, 2 * HOUR), "2 小时");
+    assert_eq!(age_in(language, 2 * MINUTE, 0), "2 分钟前");
+    assert_eq!(when_said(When::Today, language), "今天");
+    assert_eq!(date_of(0, 0, 0, 0, language), "1月1日");
+    assert_eq!(date_of(366 * DAY, 0, 0, 0, language), "1970年1月1日");
+}
+
+#[test]
 fn the_age_reads_the_way_the_card_shows_it() {
     let now = 10 * DAY;
     assert_eq!(age_text(now, now - 5_000), "ahora");
