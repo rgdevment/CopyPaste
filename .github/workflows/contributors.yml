@@ -61,11 +61,13 @@ jobs:
           WELCOME: >-
             Thanks for your first pull request to CoPanda! The checks wait for a maintainer to start
             them, on this pull request and after every push to it, so they may show as waiting for a
-            while. If it changes `.github/`, `scripts/`, a `package.json` or a `package-lock.json`, a
-            maintainer also reads those files and labels it `ci: read`. Meanwhile,
+            while. If it changes `.github/`, `scripts/`, a `package.json` or a `package-lock.json`,
+            a maintainer also reads those files and labels it `ci: read`. Meanwhile, please make sure
+            every commit shows as **Verified** and leave **Allow edits by maintainers** ticked in
+            the sidebar so a maintainer can add a test or minor fix on top without rewriting your
+            history.
             [CONTRIBUTING](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md) lists
-            what CI runs and how to run it on your machine, and how to sign your commits with your
-            key, which a check asks of each one. The CLA check asks you to sign the agreement once.
+            what CI runs and how to run it on your machine, and the CLA check asks you to sign once.
         run: |
           set -euo pipefail
           opened=$(gh api --paginate "repos/$GH_REPO/pulls?state=all&per_page=100" \

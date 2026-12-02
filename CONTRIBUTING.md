@@ -1,6 +1,6 @@
 # Contributing to CoPanda
 
-Thank you for considering contributing to **CoPanda**! 🎉
+Thank you for considering contributing to **CoPanda**!
 
 This project exists thanks to people like you. Whether it's your first open source contribution or you're an experienced developer—**everyone is welcome here**.
 
@@ -26,7 +26,7 @@ It is also dual licensed: anyone who wants to redistribute it inside a product o
 
 ---
 
-## 🛠 How Can I Contribute?
+## How Can I Contribute?
 
 In many ways! Code is just one of them:
 
@@ -296,22 +296,21 @@ packagers are welcome. See [COMMERCIAL.md](COMMERCIAL.md).
 
 ## Code of Conduct
 
-We want this to be a safe and welcoming space for everyone. Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
+We want this to be a safe and welcoming space for everyone. Everyone
+participating follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-**TL;DR:** Be respectful, be constructive, assume good intentions.
+---
+
+## Security
+
+Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
 
 ---
 
 ## Questions?
 
-- **Issues** — For questions, ideas, suggestions and bugs
-- **Email** — <rgdevment@tisty.app> for sensitive matters
+- **[Issues](https://github.com/rgdevment/CopyPaste/issues/new/choose)** — For
+  questions, ideas, suggestions and bugs.
+- **Email** — <rgdevment@tisty.app> for sensitive matters.
 
-**Remember:** There are no stupid questions. If you have doubts, ask. We're here to help.
-
----
-
-<div align="center">
-  <p><strong>Thank you for being part of CoPanda. 💙</strong></p>
-  <p><em>— Mario (rgdevment)</em></p>
-</div>
+There are no stupid questions. If you have doubts, ask. We're here to help.
