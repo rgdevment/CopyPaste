@@ -45,7 +45,8 @@ jobs:
     name: a first pull request is told what happens next
     if: >-
       github.event.action == 'opened'
-      && contains(fromJSON('["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER"]'), github.event.pull_request.author_association)
+      && github.event.pull_request.user.type != 'Bot'
+      && !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -56,6 +57,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
           WELCOME: >-
             Thanks for your first pull request to CoPanda! The checks wait for a maintainer to start
             them, on this pull request and after every push to it, so they may show as waiting for a
@@ -64,4 +66,12 @@ jobs:
             [CONTRIBUTING](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md) lists
             what CI runs and how to run it on your machine, and how to sign your commits with your
             key, which a check asks of each one. The CLA check asks you to sign the agreement once.
-        run: gh pr comment "$NUMBER" --body "$WELCOME"
+        run: |
+          set -euo pipefail
+          opened=$(gh api --paginate "repos/$GH_REPO/pulls?state=all&per_page=100" \
+            --jq '.[] | select(.user.login == env.AUTHOR) | .number' | wc -l)
+          if [ "$opened" -ne 1 ]; then
+            echo "$AUTHOR has opened $opened pull requests here, so this is not the first"
+            exit 0
+          fi
+          gh pr comment "$NUMBER" --body "$WELCOME"
