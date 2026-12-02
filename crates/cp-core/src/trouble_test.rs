@@ -1,6 +1,18 @@
 use super::*;
 
 #[test]
+fn unreachable_history_has_words_in_both_chinese_scripts() {
+    assert_eq!(
+        Trouble::Unreachable.worded_in(crate::language::Language::Chinese),
+        "无法访问历史记录所在的文件夹"
+    );
+    assert_eq!(
+        Trouble::Unreachable.worded_in(crate::language::Language::TraditionalChinese),
+        "無法存取歷史紀錄所在的資料夾，恢復可用後會自動繼續"
+    );
+}
+
+#[test]
 fn every_trouble_comes_back_from_its_own_key() {
     for one in ALL {
         assert_eq!(Trouble::from_key(one.key()), Some(one), "{one:?}");

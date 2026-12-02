@@ -20,6 +20,7 @@ pub fn language_for(locale: Option<&str>) -> Language {
 
 fn worded(language: Language) -> [&'static str; 4] {
     match language {
+        Language::TraditionalChinese => ["顯示面板", "設定…", "重新啟動面板", "結束 CoPanda"],
         Language::Chinese => ["显示面板", "设置…", "重启面板", "退出 CoPanda"],
         Language::Spanish => [
             "Mostrar el panel",
@@ -134,14 +135,14 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri:
     let closes = MenuItem::with_id(
         app,
         CLOSES,
-        language.pick("Cerrar ventana", "Close Window", "关闭窗口"),
+        language.pick("Cerrar ventana", "Close Window", "关闭窗口", "關閉視窗"),
         true,
         Some("CmdOrCtrl+W"),
     )?;
     let quits = MenuItem::with_id(
         app,
         QUITS,
-        language.pick("Cerrar", "Close", "关闭"),
+        language.pick("Cerrar", "Close", "关闭", "關閉"),
         true,
         Some("CmdOrCtrl+Q"),
     )?;
@@ -152,11 +153,16 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri:
         &[
             &PredefinedMenuItem::hide(
                 app,
-                Some(language.pick("Ocultar CoPanda", "Hide CoPanda", "隐藏 CoPanda")),
+                Some(language.pick(
+                    "Ocultar CoPanda",
+                    "Hide CoPanda",
+                    "隐藏 CoPanda",
+                    "隱藏 CoPanda",
+                )),
             )?,
             &PredefinedMenuItem::minimize(
                 app,
-                Some(language.pick("Minimizar", "Minimise", "最小化")),
+                Some(language.pick("Minimizar", "Minimise", "最小化", "最小化")),
             )?,
             &PredefinedMenuItem::separator(app)?,
             &closes,
@@ -165,18 +171,21 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri:
     )?;
     let edit = Submenu::with_items(
         app,
-        language.pick("Editar", "Edit", "编辑"),
+        language.pick("Editar", "Edit", "编辑", "編輯"),
         true,
         &[
-            &PredefinedMenuItem::undo(app, Some(language.pick("Deshacer", "Undo", "撤销")))?,
-            &PredefinedMenuItem::redo(app, Some(language.pick("Rehacer", "Redo", "重做")))?,
+            &PredefinedMenuItem::undo(
+                app,
+                Some(language.pick("Deshacer", "Undo", "撤销", "復原")),
+            )?,
+            &PredefinedMenuItem::redo(app, Some(language.pick("Rehacer", "Redo", "重做", "重做")))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, Some(language.pick("Cortar", "Cut", "剪切")))?,
-            &PredefinedMenuItem::copy(app, Some(language.pick("Copiar", "Copy", "复制")))?,
-            &PredefinedMenuItem::paste(app, Some(language.pick("Pegar", "Paste", "粘贴")))?,
+            &PredefinedMenuItem::cut(app, Some(language.pick("Cortar", "Cut", "剪切", "剪下")))?,
+            &PredefinedMenuItem::copy(app, Some(language.pick("Copiar", "Copy", "复制", "複製")))?,
+            &PredefinedMenuItem::paste(app, Some(language.pick("Pegar", "Paste", "粘贴", "貼上")))?,
             &PredefinedMenuItem::select_all(
                 app,
-                Some(language.pick("Seleccionar todo", "Select All", "全选")),
+                Some(language.pick("Seleccionar todo", "Select All", "全选", "全選")),
             )?,
         ],
     )?;

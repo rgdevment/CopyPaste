@@ -239,3 +239,16 @@ fn an_open_card_says_what_it_left_out_in_chinese() {
     assert_eq!(lines_said(12, 2, zh), "共 12 行");
     assert_eq!(lines_said(1, 1, zh), "");
 }
+
+#[test]
+fn an_open_card_says_what_it_left_out_in_traditional_chinese() {
+    let zh = Language::TraditionalChinese;
+    let long = "一行文字\n".repeat(20);
+    let words = opened_of(Face::Words(2), false, &long, zh);
+    assert_eq!(words.more, "共 20 行 · 僅顯示開頭");
+    let code = "let one = 1;\n".repeat(15);
+    let block = opened_of(Face::Block(2), false, &code, zh);
+    assert_eq!(block.more, "… 另有 3 行");
+    assert_eq!(lines_said(12, 2, zh), "共 12 行");
+    assert_eq!(lines_said(1, 1, zh), "");
+}

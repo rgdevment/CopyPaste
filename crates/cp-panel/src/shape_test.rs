@@ -202,3 +202,12 @@ fn what_the_row_says_about_json_in_chinese() {
     assert_eq!(said_of(r#"{"id":1}"#, zh).expect("json").counted, "1 个键");
     assert_eq!(said_of("[1,2,3]", zh).expect("json").counted, "3 项");
 }
+
+#[test]
+fn what_the_row_says_about_json_in_traditional_chinese() {
+    let zh = Language::TraditionalChinese;
+    let deep = said_of(r#"{"id":1,"cliente":{"plan":"pro"}}"#, zh).expect("json");
+    assert_eq!(deep.counted, "2 個鍵，深度 2 層");
+    assert_eq!(said_of(r#"{"id":1}"#, zh).expect("json").counted, "1 個鍵");
+    assert_eq!(said_of("[1,2,3]", zh).expect("json").counted, "3 項");
+}

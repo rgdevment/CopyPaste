@@ -79,7 +79,7 @@ fn table_of(
         values.push(said);
     }
     if over > 0 {
-        names.push(crate::say::pick_in(language, "y más", "and more", "更多").to_owned());
+        names.push(crate::say::pick_in(language, "y más", "and more", "更多", "更多").to_owned());
         values.push(format!("+{over}"));
     }
     (names, values)
@@ -115,7 +115,9 @@ fn moment_of(seconds: i64, now: i64, language: impl Into<Language> + Copy) -> St
     let at = seconds.saturating_mul(1_000);
     let span = crate::age::span_in(language, gap_between(at, now));
     match (at <= now, language) {
+        (true, Language::TraditionalChinese) => format!("{span}前"),
         (true, Language::Chinese) => format!("{span}前"),
+        (false, Language::TraditionalChinese) => format!("{span}後"),
         (false, Language::Chinese) => format!("{span}后"),
         (true, Language::English) => format!("{span} ago"),
         (true, Language::Spanish) => format!("hace {span}"),
@@ -132,7 +134,9 @@ fn life_of(claims: &Claims, now: i64, language: impl Into<Language> + Copy) -> S
     let at = seconds.saturating_mul(1_000);
     let span = crate::age::span_in(language, gap_between(at, now));
     match (at <= now, language) {
+        (true, Language::TraditionalChinese) => format!("{span}前已過期"),
         (true, Language::Chinese) => format!("{span}前已过期"),
+        (false, Language::TraditionalChinese) => format!("{span}後過期"),
         (false, Language::Chinese) => format!("{span}后过期"),
         (true, Language::English) => format!("{span} ago"),
         (true, Language::Spanish) => format!("hace {span}"),

@@ -273,3 +273,41 @@ fn a_payload_longer_than_the_card_says_so_in_chinese() {
     let said = said_of(&jwt(&payload), 0, Language::Chinese).expect("a jwt");
     assert!(said.names.ends_with("更多"), "{}", said.names);
 }
+
+#[test]
+fn a_token_says_its_age_and_its_expiry_in_traditional_chinese() {
+    let now = 10 * HOUR;
+    let gone = jwt(&format!(
+        r#"{{"exp":{},"sub":"lin"}}"#,
+        (now - 2 * HOUR) / SECOND
+    ));
+    let said = said_of(&gone, now, Language::TraditionalChinese).expect("a jwt");
+    assert_eq!(said.life, "2 小時前已過期");
+    assert!(
+        said.values.lines().any(|one| one == "2 小時前"),
+        "{}",
+        said.values
+    );
+    let ahead = jwt(&format!(
+        r#"{{"exp":{},"sub":"lin"}}"#,
+        (now + 3 * HOUR) / SECOND
+    ));
+    let said = said_of(&ahead, now, Language::TraditionalChinese).expect("a jwt");
+    assert_eq!(said.life, "3 小時後過期");
+    assert!(
+        said.values.lines().any(|one| one == "3 小時後"),
+        "{}",
+        said.values
+    );
+}
+
+#[test]
+fn a_payload_longer_than_the_card_says_so_in_traditional_chinese() {
+    let mut payload = String::from("{");
+    for one in 0..20 {
+        payload.push_str(&format!("\"k{one}\":\"v\","));
+    }
+    payload.push_str("\"sub\":\"lin\"}");
+    let said = said_of(&jwt(&payload), 0, Language::TraditionalChinese).expect("a jwt");
+    assert!(said.names.ends_with("更多"), "{}", said.names);
+}

@@ -195,21 +195,23 @@ pub fn said_of(text: &str, language: impl Into<Language> + Copy) -> Option<Said>
 
 fn counted_text(shape: &Shape, language: impl Into<Language> + Copy) -> String {
     let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str| {
-        crate::say::pick_in(language, es, en, zh)
+    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
+        crate::say::pick_in(language, es, en, zh, zh_hant)
     };
     let what = match (shape.root, shape.counted) {
-        (Root::Object, 1) => say("clave", "key", "个键"),
-        (Root::Object, _) => say("claves", "keys", "个键"),
-        (Root::Array, 1) => say("elemento", "item", "项"),
-        (Root::Array, _) => say("elementos", "items", "项"),
+        (Root::Object, 1) => say("clave", "key", "个键", "個鍵"),
+        (Root::Object, _) => say("claves", "keys", "个键", "個鍵"),
+        (Root::Array, 1) => say("elemento", "item", "项", "項"),
+        (Root::Array, _) => say("elementos", "items", "项", "項"),
     };
     let plus = if shape.whole { "" } else { "+" };
     let how_many = format!("{}{plus} {what}", shape.counted);
     if shape.deep <= 1 {
         return how_many;
     }
-    if language == Language::Chinese {
+    if language == Language::TraditionalChinese {
+        format!("{how_many}，深度 {} 層", shape.deep)
+    } else if language == Language::Chinese {
         format!("{how_many}，深度 {} 层", shape.deep)
     } else if language == Language::English {
         format!("{how_many}, {} levels deep", shape.deep)

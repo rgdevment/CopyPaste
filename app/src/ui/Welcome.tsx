@@ -66,7 +66,13 @@ export function toldFor(
       return [];
     }
     const told = (
-      language === "zh-CN" ? found.zh : language === true || language === "en" ? found.en : found.es
+      language === "zh-TW"
+        ? found.zhHant
+        : language === "zh-CN"
+          ? found.zh
+          : language === true || language === "en"
+            ? found.en
+            : found.es
     ).map((one) => ({
       ...one,
       said: one.said.replace("{name}", oneKey("name", mac)),
@@ -78,11 +84,13 @@ export function toldFor(
 export function headline(version: string | undefined, language: boolean | Language): string {
   const named = news.find((one) => one.version === version)?.headline;
   if (named) {
-    return language === "zh-CN"
-      ? named.zh
-      : language === true || language === "en"
-        ? named.en
-        : named.es;
+    return language === "zh-TW"
+      ? named.zhHant
+      : language === "zh-CN"
+        ? named.zh
+        : language === true || language === "en"
+          ? named.en
+          : named.es;
   }
   return t("welcomeNewsTitle");
 }

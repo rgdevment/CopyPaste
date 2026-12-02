@@ -7,6 +7,9 @@
 		<string>en</string>
 		<string>es</string>
 		<string>zh_CN</string>
+		<string>zh_TW</string>
+		<string>zh_HK</string>
+		<string>zh_MO</string>
 	</array>
 	<key>LSUIElement</key>
 	<true/>

@@ -94,3 +94,20 @@ fn chinese_is_used_by_the_menu_and_every_trouble_tip() {
         assert_ne!(zh, trouble.worded_in(Language::Spanish));
     }
 }
+
+#[test]
+fn traditional_chinese_is_used_by_the_menu_and_every_trouble_tip() {
+    for locale in ["zh-TW", "zh-HK", "zh-MO", "zh-Hant-CN"] {
+        assert_eq!(language_for(Some(locale)), Language::TraditionalChinese);
+    }
+    assert_eq!(
+        worded(Language::TraditionalChinese),
+        ["顯示面板", "設定…", "重新啟動面板", "結束 CoPanda"]
+    );
+    for trouble in cp_core::trouble::ALL {
+        let said = trouble.worded_in(Language::TraditionalChinese);
+        assert!(!said.is_empty());
+        assert_ne!(said, trouble.worded_in(Language::English));
+        assert_ne!(said, trouble.worded_in(Language::Spanish));
+    }
+}

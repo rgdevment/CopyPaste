@@ -154,3 +154,21 @@ fn the_sheet_speaks_chinese_with_words_of_its_own() {
     assert_eq!(asked[1].label.as_str(), "清空");
     assert_eq!(asked[1].preview.as_str(), reach(zh, 7, 2));
 }
+
+#[test]
+fn the_sheet_speaks_traditional_chinese_with_words_of_its_own() {
+    let zh = Language::TraditionalChinese;
+    let en = Language::English;
+    assert_ne!(title(zh), title(en));
+    assert_ne!(warning(zh), warning(en));
+    assert_ne!(asks(zh), asks(en));
+    assert_ne!(failed(zh), failed(en));
+    assert_eq!(reach(zh, 7, 0), "刪除 7 條紀錄，沒有固定內容");
+    assert_eq!(reach(zh, 7, 2), "刪除 7 條紀錄，保留 2 條固定內容");
+    assert_eq!(done(zh, 0), "歷史紀錄已清空");
+    assert_eq!(done(zh, 3), "歷史紀錄已清空 · 保留 3 條固定內容");
+    let asked = rows(zh, 7, 2);
+    assert_eq!(asked[0].label.as_str(), "取消");
+    assert_eq!(asked[1].label.as_str(), "清空");
+    assert_eq!(asked[1].preview.as_str(), reach(zh, 7, 2));
+}

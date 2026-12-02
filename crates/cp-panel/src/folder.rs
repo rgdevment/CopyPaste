@@ -75,8 +75,8 @@ pub fn said_in(
     language: impl Into<Language> + Copy,
 ) -> String {
     let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str| {
-        crate::say::pick_in(language, es, en, zh)
+    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
+        crate::say::pick_in(language, es, en, zh, zh_hant)
     };
     let Some(seen) = meta
         .and_then(|one| one.get(ENTRIES))
@@ -85,12 +85,14 @@ pub fn said_in(
         return String::new();
     };
     let what = if seen == 1 {
-        say("elemento", "entry", "项")
+        say("elemento", "entry", "项", "項")
     } else {
-        say("elementos", "entries", "项")
+        say("elementos", "entries", "项", "項")
     };
     if seen >= UP_TO {
-        return if language == Language::Chinese {
+        return if language == Language::TraditionalChinese {
+            format!("超過 {seen} {what}")
+        } else if language == Language::Chinese {
             format!("超过 {seen} {what}")
         } else if language == Language::English {
             format!("more than {seen} {what}")

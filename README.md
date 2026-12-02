@@ -556,21 +556,22 @@ I keep a clear record of what's been added, fixed, and planned:
 
 ## Localization: Help Translate CoPanda
 
-CoPanda should speak your language. Currently it supports English, Spanish and Simplified Chinese, but the goal is to reach people everywhere.
+CoPanda should speak your language. Currently it supports English, Spanish, Simplified Chinese and Traditional Chinese, but the goal is to reach people everywhere.
 
 ### Currently Supported Languages
 
-| Language           |  Tag  |  Status  | Translated by                                |
-| :----------------- | :---: | :------: | :------------------------------------------- |
-| Spanish (Chile)    | es-CL | Complete | [@rgdevment](https://github.com/rgdevment)   |
-| English (US)       | en-US | Complete | [@rgdevment](https://github.com/rgdevment)   |
-| Simplified Chinese | zh-CN | Complete | [@omiyilove](https://github.com/omiyilove)   |
+| Language            |  Tag  |  Status  | Translated by                                |
+| :------------------ | :---: | :------: | :------------------------------------------- |
+| Spanish (Chile)     | es-CL | Complete | [@rgdevment](https://github.com/rgdevment)   |
+| English (US)        | en-US | Complete | [@rgdevment](https://github.com/rgdevment)   |
+| Simplified Chinese  | zh-CN | Complete | [@omiyilove](https://github.com/omiyilove)   |
+| Traditional Chinese | zh-TW | Complete | [@omiyilove](https://github.com/omiyilove)   |
 
 ### How It Works
 
 - **Automatic Detection:** The app detects your system language and applies the appropriate translation.
-- **Language selection:** Chinese locales (`zh`, `zh-CN`, `zh-Hans`, including underscore variants) use Simplified Chinese; Spanish locales use Spanish; all other locales use English.
-- **Chinese filters:** `#图片`, `#文件夹`, `#文本`, `#代码`, `#链接` and the other translated kind names work alongside the existing English and Spanish tags.
+- **Language selection:** `zh-CN`, `zh-SG`, `zh-MY` and bare `zh` use Simplified Chinese. `zh-TW`, `zh-HK` and `zh-MO` use Traditional Chinese. An explicit `Hans` or `Hant` script takes precedence over the region, so `zh-Hans-TW` uses Simplified and `zh-Hant-CN` uses Traditional. Matching is case-insensitive and accepts underscores. Spanish locales use Spanish; other languages use English. Both Chinese choices are available in Settings.
+- **Chinese filters:** Simplified tags such as `#图片`, `#文件夹` and `#代码`, and Traditional tags such as `#圖片`, `#資料夾` and `#程式碼`, work in either interface language alongside the existing English and Spanish tags.
 - **Manual Override:** You can force a specific language in the Settings panel.
 
 ### Help Add a New Language
@@ -582,7 +583,7 @@ keyed dictionaries; the native interfaces use the shared `Language` enum.
 
 | File | What speaks through it |
 | :--- | :--- |
-| `app/src/locales.ts`, `app/src/locales.zh.ts` | Settings, onboarding, permissions, updates, shortcuts and accessibility labels. The Chinese dictionary has exactly the same keys and placeholders. |
+| `app/src/locales.ts`, `app/src/locales.zh.ts`, `app/src/locales.zh-Hant.ts` | Settings, onboarding, permissions, updates, shortcuts and accessibility labels. Both Chinese dictionaries have exactly the same keys and placeholders. |
 | `app/src/news.json` | Every built-in release note, including its headline when present. |
 | `crates/cp-core/src/language.rs`, `trouble.rs` | Shared language detection and native error messages. |
 | `crates/cp-panel/src/say.rs`, `view.rs` | The panel's language state, kinds, paste forms, empty states, counts and search tags. |
@@ -590,10 +591,10 @@ keyed dictionaries; the native interfaces use the shared `Language` enum.
 | `app/src-tauri/src/tray.rs`, `report.rs` | Tray entries, tooltip errors, macOS menus and the report file picker. |
 | `app/src-tauri/installer.nsi`, `tauri.conf.json`, `Info.plist` | Windows installer messages and the languages advertised by each platform. |
 
-In Rust `Language::pick` and `say::pick` choose from Spanish, English and
-Simplified Chinese. Functions accepting an explicit language use that choice
+In Rust `Language::pick` and `say::pick` choose from Spanish, English,
+Simplified Chinese and Traditional Chinese. Functions accepting an explicit language use that choice
 rather than guessing from whether English is enabled. In TypeScript the `ES`,
-`EN` and `ZH` dictionaries share the `Said` keys. The installer selects its
+`EN`, `ZH` and `ZH_HANT` dictionaries share the `Said` keys. The installer selects its
 messages with `$LANGUAGE`.
 
 #### Steps to add a language

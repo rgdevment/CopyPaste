@@ -76,3 +76,11 @@ fn the_waiting_version_is_announced_in_chinese() {
         "CoPanda 3.7.0 已可更新"
     );
 }
+
+#[test]
+fn the_waiting_version_is_announced_in_traditional_chinese() {
+    assert_eq!(
+        line_of("3.7.0", Language::TraditionalChinese),
+        "CoPanda 3.7.0 已可更新"
+    );
+}

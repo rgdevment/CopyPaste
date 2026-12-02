@@ -195,3 +195,14 @@ fn what_was_counted_is_said_in_chinese() {
         format!("超过 {UP_TO} 项")
     );
 }
+
+#[test]
+fn what_was_counted_is_said_in_traditional_chinese() {
+    let zh = Language::TraditionalChinese;
+    assert_eq!(said_in(Some(&counted(412)), zh), "412 項");
+    assert_eq!(said_in(Some(&counted(1)), zh), "1 項");
+    assert_eq!(
+        said_in(Some(&counted(UP_TO)), zh),
+        format!("超過 {UP_TO} 項")
+    );
+}

@@ -42,4 +42,13 @@ describe("asProse", () => {
       adopt("es");
     }
   });
+
+  it("closes Traditional Chinese sentences with the full-width stop and no space between them", () => {
+    adopt("zh-Hant");
+    try {
+      expect(asProse(["第一句", "第二句。", "第三句？"])).toBe("第一句。第二句。第三句？");
+    } finally {
+      adopt("es");
+    }
+  });
 });
