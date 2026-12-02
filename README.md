@@ -1,5 +1,3 @@
-[简体中文使用说明](README.zh-CN.md)
-
 <div align="center">
   <img src="resources/brand/icon_app_256.png" width="140" height="140" alt="CoPanda — Free Open Source Clipboard Manager for Windows and macOS"/>
 
@@ -557,11 +555,11 @@ CoPanda should speak your language. Currently it supports English, Spanish and S
 
 ### Currently Supported Languages
 
-| Language            |  Tag  |  Status  |
-| :------------------ | :---: | :------: |
-| Spanish (Chile)     | es-CL | Complete |
-| English (US)        | en-US | Complete |
-| Simplified Chinese  | zh-CN | Complete |
+| Language           |  Tag  |  Status  | Translated by                                |
+| :----------------- | :---: | :------: | :------------------------------------------- |
+| Spanish (Chile)    | es-CL | Complete | [@rgdevment](https://github.com/rgdevment)   |
+| English (US)       | en-US | Complete | [@rgdevment](https://github.com/rgdevment)   |
+| Simplified Chinese | zh-CN | Complete | [@omiyilove](https://github.com/omiyilove)   |
 
 ### How It Works
 
