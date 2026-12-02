@@ -296,16 +296,16 @@ fn every_form_answers_to_its_key() {
 #[test]
 fn nothing_the_panel_says_is_left_untranslated() {
     for form in Form::ALL {
-        let (es, en, zh) = form_pair(form);
+        let (es, en, zh, zh_hant) = form_pair(form);
         assert!(
-            !es.is_empty() && !en.is_empty() && !zh.is_empty(),
+            !es.is_empty() && !en.is_empty() && !zh.is_empty() && !zh_hant.is_empty(),
             "{form:?} was left without a name"
         );
     }
     for kind in [None, Some(Kind::Text), Some(Kind::Code), Some(Kind::Image)] {
-        let (es, en, zh) = label_pair(kind);
+        let (es, en, zh, zh_hant) = label_pair(kind);
         assert!(
-            !es.is_empty() && !en.is_empty() && !zh.is_empty(),
+            !es.is_empty() && !en.is_empty() && !zh.is_empty() && !zh_hant.is_empty(),
             "{kind:?} was left without a name"
         );
     }
@@ -320,7 +320,7 @@ fn what_is_written_in_english_is_not_the_spanish_copied_over() {
     let shared = Form::ALL
         .into_iter()
         .filter(|form| {
-            let (es, en, _) = form_pair(*form);
+            let (es, en, _, _) = form_pair(*form);
             es == en
         })
         .count();
@@ -1038,7 +1038,12 @@ fn a_preview_cut_at_the_limit_is_never_called_empty() {
 fn empty_lines_alone_never_promise_more_lines() {
     let mut blank = row(Some(Kind::Text));
     blank.preview = "\n\n\n".into();
-    for language in [Language::Spanish, Language::English, Language::Chinese] {
+    for language in [
+        Language::Spanish,
+        Language::English,
+        Language::Chinese,
+        Language::TraditionalChinese,
+    ] {
         assert_eq!(more_than_shown(language, &blank), "");
     }
 }
@@ -1286,9 +1291,85 @@ fn a_chinese_tag_filters_by_its_kind() {
 #[test]
 fn every_form_has_a_chinese_name_of_its_own() {
     for form in Form::ALL {
-        let (_, en, zh) = form_pair(form);
+        let (_, en, zh, _) = form_pair(form);
         assert_ne!(zh, en, "{form:?}");
     }
     assert_eq!(label_pair(Some(Kind::Image)).2, "图片");
     assert_eq!(label_pair(None).2, "文本");
+}
+
+#[test]
+fn the_counts_and_the_empty_states_speak_traditional_chinese() {
+    let zh = Language::TraditionalChinese;
+    assert_eq!(count_in(zh, 0), "沒有紀錄");
+    assert_eq!(count_in(zh, 1), "1 條紀錄");
+    assert_eq!(count_in(zh, 42), "42 條紀錄");
+    assert_eq!(empty_in(zh, "", false, false).0, "這裡還沒有內容");
+    assert_eq!(empty_in(zh, "", true, false).0, "還沒有固定內容");
+    assert_eq!(empty_in(zh, "", false, true).0, "沒有此類型的內容");
+    let (asked, hint) = empty_in(zh, "丟失", false, false);
+    assert_eq!(asked, "沒有與“丟失”匹配的內容");
+    assert_eq!(hint, "嘗試縮短關鍵詞");
+    assert_eq!(
+        empty_in(zh, "丟失", false, true).1,
+        "嘗試縮短關鍵詞，或移除篩選條件"
+    );
+    assert_eq!(
+        empty_in(zh, "!!", false, false).1,
+        "搜尋按文字匹配，無法僅搜尋標點符號"
+    );
+}
+
+#[test]
+fn large_counts_read_in_traditional_chinese_units() {
+    let zh = Language::TraditionalChinese;
+    assert_eq!(compact_in(zh, 999), "999");
+    assert_eq!(compact_in(zh, 10_000), "1萬");
+    assert_eq!(compact_in(zh, 15_000), "1.5萬");
+    assert_eq!(compact_in(zh, 99_999_999), "10000萬");
+    assert_eq!(compact_in(zh, 100_000_000), "1億");
+    assert_eq!(compact_in(zh, 250_000_000), "2.5億");
+    assert_eq!(compact_in(Language::English, 15_000), "15k");
+}
+
+#[test]
+fn traditional_chinese_tags_and_form_names_match_the_panel() {
+    for (word, kind) in [
+        ("圖片", Kind::Image),
+        ("圖像", Kind::Image),
+        ("資料夾", Kind::Folder),
+        ("檔案", Kind::File),
+        ("文字", Kind::Text),
+        ("程式碼", Kind::Code),
+        ("連結", Kind::Link),
+        ("網址", Kind::Link),
+        ("電子郵件", Kind::Email),
+        ("郵箱", Kind::Email),
+        ("郵件", Kind::Email),
+        ("電話", Kind::Phone),
+        ("電話號碼", Kind::Phone),
+        ("顏色", Kind::Color),
+        ("音訊", Kind::Audio),
+        ("影片", Kind::Video),
+        ("令牌", Kind::Token),
+    ] {
+        assert_eq!(kind_from_word(word), Some(kind), "{word}");
+    }
+    assert_eq!(
+        harvest("#圖片 報告 "),
+        (vec!["image".to_owned()], "報告 ".to_owned())
+    );
+    assert_eq!(sweeten("#資料夾 "), "k:folder ");
+    for form in Form::ALL {
+        let (_, en, _, zh_hant) = form_pair(form);
+        assert!(!zh_hant.is_empty());
+        assert_ne!(zh_hant, en, "{form:?}");
+    }
+    assert_eq!(label_pair(Some(Kind::Image)).3, "圖片");
+    let mut long = row(Some(Kind::Text));
+    long.preview = "一\n二\n三".into();
+    assert_eq!(
+        more_than_shown(Language::TraditionalChinese, &long),
+        "另有 2 行"
+    );
 }

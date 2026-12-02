@@ -61,7 +61,7 @@ pub fn save_report(
                     .and_then(|one| one.locale)
                     .as_deref(),
             )
-            .pick("Texto", "Text", "文本"),
+            .pick("Texto", "Text", "文本", "文字"),
             &["txt"],
         )
         .blocking_save_file()

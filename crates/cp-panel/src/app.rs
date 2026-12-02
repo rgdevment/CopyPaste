@@ -535,7 +535,10 @@ impl App {
             if let Some(ui) = ui.upgrade() {
                 if handed {
                     following(&ui, &state, i64::from(id));
-                    complain(&ui, crate::say::pick("copiado", "copied", "已复制"));
+                    complain(
+                        &ui,
+                        crate::say::pick("copiado", "copied", "已复制", "已複製"),
+                    );
                 } else {
                     complain(&ui, busy());
                 }
@@ -592,7 +595,7 @@ impl App {
             }
             open_sheet(
                 &ui,
-                crate::say::pick("PEGAR COMO", "PASTE AS", "选择粘贴格式"),
+                crate::say::pick("PEGAR COMO", "PASTE AS", "选择粘贴格式", "選擇貼上格式"),
                 rows,
             );
             arm_sheet(&state, &ui);
@@ -621,7 +624,12 @@ impl App {
             ui.set_sheet_subject(Default::default());
             open_sheet(
                 &ui,
-                crate::say::pick("FILTRAR POR TIPO", "FILTER BY KIND", "按类型筛选"),
+                crate::say::pick(
+                    "FILTRAR POR TIPO",
+                    "FILTER BY KIND",
+                    "按类型筛选",
+                    "按類型篩選",
+                ),
                 rows,
             );
             arm_sheet(&state, &ui);
@@ -1090,7 +1098,7 @@ fn ask_ways(ui: &Panel, state: &Rc<RefCell<State>>) {
             key: one.key.into(),
             label: crate::ways::label_of(*one, language).into(),
             preview: if one.key == here.key {
-                crate::say::pick("ahora", "now", "当前").into()
+                crate::say::pick("ahora", "now", "当前", "當前").into()
             } else {
                 Default::default()
             },
@@ -1102,7 +1110,7 @@ fn ask_ways(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_sheet_subject(Default::default());
     open_sheet(
         ui,
-        crate::say::pick("CÓMO MOSTRARLO", "HOW TO SHOW IT", "显示方式"),
+        crate::say::pick("CÓMO MOSTRARLO", "HOW TO SHOW IT", "显示方式", "顯示方式"),
         rows,
     );
     ui.set_sheet_narrow(true);
@@ -1233,12 +1241,14 @@ pub fn busy() -> &'static str {
             "una app dejó de responder con lo copiado; reinicia CoPanda",
             "an app stopped answering about what it copied; restart CoPanda",
             "来源应用无响应，请重启 CoPanda",
+            "來源應用無回應，請重啟 CoPanda",
         );
     }
     crate::say::pick(
         "no se pudo pegar: el portapapeles está ocupado",
         "could not paste: the clipboard is busy",
         "无法粘贴：剪贴板正忙",
+        "無法貼上：剪貼簿正忙",
     )
 }
 fn complain(ui: &Panel, said: &str) {

@@ -102,6 +102,7 @@ impl Quick {
                 "1-9 · ⏎ pegar · ←→ otro · esc",
                 "1-9 · ⏎ paste · ←→ another · esc",
                 "1-9 选择 · ⏎ 粘贴 · ←→ 切换 · Esc 关闭",
+                "1-9 選擇 · ⏎ 貼上 · ←→ 切換 · Esc 關閉",
             )
             .into(),
         );

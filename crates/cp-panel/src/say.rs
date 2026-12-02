@@ -23,12 +23,18 @@ fn language_of(stored: u8) -> Language {
     match stored {
         0 => Language::Spanish,
         2 => Language::Chinese,
+        3 => Language::TraditionalChinese,
         _ => Language::English,
     }
 }
 
-pub fn pick(es: &'static str, en: &'static str, zh: &'static str) -> &'static str {
-    current().pick(es, en, zh)
+pub fn pick(
+    es: &'static str,
+    en: &'static str,
+    zh: &'static str,
+    zh_hant: &'static str,
+) -> &'static str {
+    current().pick(es, en, zh, zh_hant)
 }
 
 pub fn pick_in(
@@ -36,8 +42,9 @@ pub fn pick_in(
     es: &'static str,
     en: &'static str,
     zh: &'static str,
+    zh_hant: &'static str,
 ) -> &'static str {
-    language.into().pick(es, en, zh)
+    language.into().pick(es, en, zh, zh_hant)
 }
 
 #[cfg(test)]

@@ -176,6 +176,7 @@ fn mono_opened(text: &str, cap: i32, language: impl Into<Language> + Copy) -> Op
     let rest = total - usize::try_from(lines).unwrap_or(0);
     let more = match (rest, language) {
         (0, _) => String::new(),
+        (rest, Language::TraditionalChinese) => format!("… 另有 {rest} 行"),
         (rest, Language::Chinese) => format!("… 另有 {rest} 行"),
         (1, Language::English) => "… 1 more line".to_owned(),
         (1, Language::Spanish) => "… 1 línea más".to_owned(),
@@ -198,7 +199,9 @@ fn shown_of(total: usize, wrapped: i32, cap: i32, language: impl Into<Language> 
     if wrapped <= cap {
         return String::new();
     }
-    if language == Language::Chinese {
+    if language == Language::TraditionalChinese {
+        format!("共 {total} 行 · 僅顯示開頭")
+    } else if language == Language::Chinese {
         format!("共 {total} 行 · 仅显示开头")
     } else if language == Language::English {
         format!("{total} lines · showing the first")
@@ -293,7 +296,9 @@ pub fn lines_said(total: usize, shown: i32, language: impl Into<Language> + Copy
     if total <= shown.max(1) {
         return String::new();
     }
-    if language == Language::Chinese {
+    if language == Language::TraditionalChinese {
+        format!("共 {total} 行")
+    } else if language == Language::Chinese {
         format!("共 {total} 行")
     } else if language == Language::English {
         format!("{total} lines")

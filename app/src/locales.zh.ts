@@ -371,4 +371,15 @@ export const ZH: Record<Said, string> = {
   welcomeNewsAll: "查看所有版本",
   welcomeNewsOk: "知道了",
   welcomeShowAgain: "重新查看欢迎引导",
+  panelUnreachable: "无法访问历史记录所在的文件夹；文件夹恢复可用后会自动继续",
+  whereMove: "移动…",
+  whereUsual: "恢复默认位置",
+  whereEmptyOnly:
+    "请选择空文件夹：历史记录、图片和设置将移到那里，CopyPaste 2 的数据保持原位。如果所选文件夹已有 CoPanda 历史记录，将直接使用其中的数据",
+  whereMoving: "正在移动数据…",
+  whereMoved: "完成，数据现已存放在 {one}",
+  whereAdopted: "完成，现已使用 {one} 中原有的历史记录；之前的数据仍保留在原位",
+  whereLeftBehind: "旧文件夹中有 {one} 项内容无法删除",
+  whereUnreachable: "无法访问 {one}，恢复可用前不会保存新内容。可以恢复默认位置或选择其他文件夹",
+  failedMove: "无法移动数据",
 };

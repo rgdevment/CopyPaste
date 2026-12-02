@@ -46,6 +46,15 @@ describe("the welcome", () => {
     expect(headline("3.2.0", "en")).toBe("CopyPaste is now CoPanda");
   });
 
+  it("tells the news and its headline in Traditional Chinese", () => {
+    const [first] = news;
+    expect(toldFor([first.version], "zh-TW", false)[0].told.map((one) => one.title)).toEqual(
+      first.zhHant.map((one) => one.title),
+    );
+    expect(headline("3.2.0", "zh-TW")).toBe("CopyPaste 現已更名為 CoPanda");
+    expect(headline("3.2.0", "en")).toBe("CopyPaste is now CoPanda");
+  });
+
   it("names each platform's key, and leaves no gap unfilled", () => {
     for (const one of news) {
       for (const mac of [false, true]) {
@@ -69,7 +78,8 @@ describe("the welcome", () => {
     for (const one of news) {
       expect(one.es.length, one.version).toBe(one.en.length);
       expect(one.zh.length, one.version).toBe(one.en.length);
-      for (const said of [...one.es, ...one.en, ...one.zh]) {
+      expect(one.zhHant.length, one.version).toBe(one.en.length);
+      for (const said of [...one.es, ...one.en, ...one.zh, ...one.zhHant]) {
         expect(said.title.trim().length, one.version).toBeGreaterThan(0);
         expect(said.said.trim().length, one.version).toBeGreaterThan(0);
       }

@@ -56,6 +56,19 @@ impl Trouble {
         match language {
             crate::language::Language::Spanish => self.worded(true),
             crate::language::Language::English => self.worded(false),
+            crate::language::Language::TraditionalChinese => match self {
+                Self::Unstarted => "面板無法啟動",
+                Self::HistoryReplaced => "歷史紀錄已損壞，已建立新的歷史紀錄",
+                Self::HistoryUnopened => "無法打開歷史紀錄",
+                Self::Undrawn => "無法繪製面板",
+                Self::Unwatched => "剪貼簿監聽未執行",
+                Self::Unemptied => "無法清空歷史紀錄",
+                Self::ClipboardDenied => "系統不允許 CoPanda 讀取剪貼簿",
+                Self::Stopped => "面板已停止監聽剪貼簿",
+                Self::Unsteady => "面板無法保持執行，請重啟 CoPanda",
+                Self::Unanswering => "面板沒有回應",
+                Self::Unreachable => "無法存取歷史紀錄所在的資料夾，恢復可用後會自動繼續",
+            },
             crate::language::Language::Chinese => match self {
                 Self::Unstarted => "面板无法启动",
                 Self::HistoryReplaced => "历史记录已损坏，已创建新的历史记录",
@@ -67,6 +80,7 @@ impl Trouble {
                 Self::Stopped => "面板已停止监听剪贴板",
                 Self::Unsteady => "面板无法保持运行，请重启 CoPanda",
                 Self::Unanswering => "面板没有响应",
+                Self::Unreachable => "无法访问历史记录所在的文件夹，恢复可用后会自动继续",
             },
         }
     }

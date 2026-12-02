@@ -6,10 +6,20 @@ const DAY: i64 = 24 * HOUR;
 
 pub fn span_in(language: impl Into<Language> + Copy, span: i64) -> String {
     let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str| {
-        crate::say::pick_in(language, es, en, zh)
+    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
+        crate::say::pick_in(language, es, en, zh, zh_hant)
     };
     let span = span.max(0);
+    if language == Language::TraditionalChinese {
+        return match span {
+            value if value < MINUTE => "不足 1 分鐘".to_owned(),
+            value if value < HOUR => format!("{} 分鐘", value / MINUTE),
+            value if value < DAY => format!("{} 小時", value / HOUR),
+            value if value < 30 * DAY => format!("{} 天", value / DAY),
+            value if value < 365 * DAY => format!("{} 個月", value / (30 * DAY)),
+            value => format!("{} 年", value / (365 * DAY)),
+        };
+    }
     if language == Language::Chinese {
         return match span {
             value if value < MINUTE => "不足 1 分钟".to_owned(),
@@ -32,21 +42,21 @@ pub fn span_in(language: impl Into<Language> + Copy, span: i64) -> String {
     if span < 30 * DAY {
         return counted(
             span / DAY,
-            say("día", "day", "天"),
-            say("días", "days", "天"),
+            say("día", "day", "天", "天"),
+            say("días", "days", "天", "天"),
         );
     }
     if span < 365 * DAY {
         return counted(
             span / (30 * DAY),
-            say("mes", "month", "个月"),
-            say("meses", "months", "个月"),
+            say("mes", "month", "个月", "個月"),
+            say("meses", "months", "个月", "個月"),
         );
     }
     counted(
         span / (365 * DAY),
-        say("año", "year", "年"),
-        say("años", "years", "年"),
+        say("año", "year", "年", "年"),
+        say("años", "years", "年", "年"),
     )
 }
 
@@ -60,10 +70,22 @@ pub fn age_text(now: i64, at: i64) -> String {
 
 fn age_in(language: impl Into<Language> + Copy, now: i64, at: i64) -> String {
     let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str| {
-        crate::say::pick_in(language, es, en, zh)
+    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
+        crate::say::pick_in(language, es, en, zh, zh_hant)
     };
     let gone = now - at;
+    if language == Language::TraditionalChinese {
+        return match gone {
+            value if value < MINUTE => "剛剛".to_owned(),
+            value if value < HOUR => format!("{} 分鐘前", value / MINUTE),
+            value if value < DAY => format!("{} 小時前", value / HOUR),
+            value if value < 2 * DAY => "昨天".to_owned(),
+            value if value < 7 * DAY => format!("{} 天前", value / DAY),
+            value if value < 30 * DAY => format!("{} 周前", value / (7 * DAY)),
+            value if value < 365 * DAY => format!("{} 個月前", value / (30 * DAY)),
+            value => format!("{} 年前", value / (365 * DAY)),
+        };
+    }
     if language == Language::Chinese {
         return match gone {
             value if value < MINUTE => "刚刚".to_owned(),
@@ -77,7 +99,7 @@ fn age_in(language: impl Into<Language> + Copy, now: i64, at: i64) -> String {
         };
     }
     if gone < MINUTE {
-        return say("ahora", "now", "刚刚").into();
+        return say("ahora", "now", "刚刚", "剛剛").into();
     }
     if gone < HOUR {
         return format!("{} min", gone / MINUTE);
@@ -86,18 +108,22 @@ fn age_in(language: impl Into<Language> + Copy, now: i64, at: i64) -> String {
         return format!("{} h", gone / HOUR);
     }
     if gone < 2 * DAY {
-        return say("ayer", "yesterday", "昨天").into();
+        return say("ayer", "yesterday", "昨天", "昨天").into();
     }
     if gone < 7 * DAY {
-        return format!("{} {}", gone / DAY, say("d", "d", "天前"));
+        return format!("{} {}", gone / DAY, say("d", "d", "天前", "天前"));
     }
     if gone < 30 * DAY {
-        return format!("{} {}", gone / (7 * DAY), say("sem", "w", "周前"));
+        return format!("{} {}", gone / (7 * DAY), say("sem", "w", "周前", "周前"));
     }
     if gone < 365 * DAY {
-        return format!("{} {}", gone / (30 * DAY), say("mes", "mo", "个月前"));
+        return format!(
+            "{} {}",
+            gone / (30 * DAY),
+            say("mes", "mo", "个月前", "個月前")
+        );
     }
-    format!("{} {}", gone / (365 * DAY), say("a", "y", "年前"))
+    format!("{} {}", gone / (365 * DAY), say("a", "y", "年前", "年前"))
 }
 
 const JUST_NOW: i64 = 10 * MINUTE;
@@ -127,14 +153,14 @@ pub fn when_of(now: i64, at: i64, now_offset: i64, at_offset: i64) -> When {
 
 pub fn when_said(when: When, language: impl Into<Language> + Copy) -> &'static str {
     let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str| {
-        crate::say::pick_in(language, es, en, zh)
+    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
+        crate::say::pick_in(language, es, en, zh, zh_hant)
     };
     match when {
-        When::Now => say("Ahora", "Now", "刚刚"),
-        When::Today => say("Hoy", "Today", "今天"),
-        When::Yesterday => say("Ayer", "Yesterday", "昨天"),
-        When::Before => say("Antes", "Earlier", "更早"),
+        When::Now => say("Ahora", "Now", "刚刚", "剛剛"),
+        When::Today => say("Hoy", "Today", "今天", "今天"),
+        When::Yesterday => say("Ayer", "Yesterday", "昨天", "昨天"),
+        When::Before => say("Antes", "Earlier", "更早", "更早"),
     }
 }
 
@@ -177,6 +203,14 @@ pub fn date_of(
     let language = language.into();
     let (year, month, day) = civil_of(day_of(at, at_offset));
     let (this_year, _, _) = civil_of(day_of(now, now_offset));
+    if language == Language::TraditionalChinese {
+        let month = month + 1;
+        return if year == this_year {
+            format!("{month}月{day}日")
+        } else {
+            format!("{year}年{month}月{day}日")
+        };
+    }
     if language == Language::Chinese {
         let month = month + 1;
         return if year == this_year {

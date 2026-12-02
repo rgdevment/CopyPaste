@@ -170,3 +170,20 @@ fn every_way_has_a_chinese_name_of_its_own() {
         }
     }
 }
+
+#[test]
+fn every_way_has_a_traditional_chinese_name_of_its_own() {
+    for layout in [
+        Layout::Json,
+        Layout::Image,
+        Layout::Video,
+        Layout::Audio,
+        Layout::Link,
+    ] {
+        for way in ways_of(layout) {
+            let zh = label_of(*way, Language::TraditionalChinese);
+            assert_eq!(zh, way.zh_hant);
+            assert_ne!(zh, label_of(*way, Language::English), "{}", way.key);
+        }
+    }
+}

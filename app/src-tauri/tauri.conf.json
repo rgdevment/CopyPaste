@@ -42,7 +42,8 @@
         "languages": [
           "English",
           "Spanish",
-          "SimpChinese"
+          "SimpChinese",
+          "TradChinese"
         ],
         "displayLanguageSelector": false,
         "template": "installer.nsi"

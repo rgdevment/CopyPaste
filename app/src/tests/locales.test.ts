@@ -29,12 +29,37 @@ describe("the language the window speaks", () => {
   });
 
   it("uses Simplified Chinese for Chinese system and manual locale variants", () => {
-    for (const locale of ["zh", "zh-CN", "zh-SG", "zh-Hans-CN", "ZH_cn", "zh-TW"]) {
+    for (const locale of [
+      "zh",
+      "zh-CN",
+      "zh-SG",
+      "zh-Hans-CN",
+      "ZH_cn",
+      "zh-MY",
+      "zh-Hans-TW",
+      "zh-Hans-HK",
+    ]) {
       adopt(locale);
       expect(currentLanguage()).toBe("zh-CN");
       expect(document.documentElement.lang).toBe("zh-CN");
       expect(t("railGeneral")).toBe("常规");
     }
+  });
+
+  it("uses Traditional Chinese for Taiwan, Hong Kong, Macao and Hant", () => {
+    for (const locale of ["zh-TW", "zh-HK", "zh-MO", "zh-Hant", "zh-Hant-CN", "ZH_hAnT_hK"]) {
+      adopt(locale);
+      expect(currentLanguage()).toBe("zh-TW");
+      expect(document.documentElement.lang).toBe("zh-TW");
+      expect(t("railGeneral")).toBe("一般");
+      expect(t("keysPlain")).toBe("貼上為純文字");
+    }
+  });
+
+  it("uses Traditional Chinese tags and screen reader labels", () => {
+    adopt("zh-HK");
+    expect(panelKeys(false).find((one) => one.id === "tags")?.keys).toBe("#圖片  ·  #資料夾");
+    expect(spoken("⌘⌫ →")).toBe("Command 退格 右方向鍵");
   });
 
   it("translates keyboard instructions and screen reader labels together", () => {
@@ -43,6 +68,35 @@ describe("the language the window speaks", () => {
     expect(bindings.find((one) => one.id === "tags")?.keys).toBe("#图片  ·  #文件夹");
     expect(bindings.find((one) => one.id === "pin")?.does).toBe("固定或取消固定");
     expect(spoken("⌘⌫ →")).toBe("Command 退格 右方向键");
+  });
+
+  it("translates folder relocation in both Chinese scripts without losing placeholders", () => {
+    adopt("zh-CN");
+    expect(t("whereMove")).toBe("移动…");
+    expect(t("whereMoved")).toContain("{one}");
+    expect(panelTroubleSaid("unreachable")).toContain("文件夹");
+    adopt("zh-TW");
+    expect(t("whereMove")).toBe("移動…");
+    expect(t("whereMoved")).toContain("{one}");
+    expect(panelTroubleSaid("unreachable")).toContain("資料夾");
+  });
+
+  it("describes every shortcut in every language and interaction mode", () => {
+    for (const locale of ["es", "en", "zh-CN", "zh-TW"]) {
+      adopt(locale);
+      for (const mac of [false, true]) {
+        for (const oneClick of [false, true]) {
+          for (const binding of panelKeys(mac, oneClick)) {
+            expect(binding.does, `${locale} ${binding.id}`).toBeTypeOf("string");
+            expect(binding.does.trim(), `${locale} ${binding.id}`).not.toBe("");
+            expect(binding.keys.trim(), binding.id).not.toBe("");
+            expect(binding.said.trim(), binding.id).not.toBe("");
+          }
+        }
+      }
+    }
+    adopt("zh-TW");
+    expect(panelKeys(false).find((binding) => binding.id === "dismiss")?.does).toBe("關閉面板");
   });
 });
 
@@ -64,7 +118,7 @@ describe("what the panel's trouble says", () => {
   ];
 
   it("gives every key the panel sends its own words in both languages", () => {
-    for (const locale of ["es", "en", "zh-CN"]) {
+    for (const locale of ["es", "en", "zh-CN", "zh-TW"]) {
       adopt(locale);
       const unknown = panelTroubleSaid("no-such-trouble");
       const said = KEYS.map((key) => panelTroubleSaid(key));

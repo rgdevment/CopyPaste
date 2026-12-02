@@ -7,6 +7,7 @@ pub struct Way {
     pub es: &'static str,
     pub en: &'static str,
     pub zh: &'static str,
+    pub zh_hant: &'static str,
     pub recent: bool,
     pub plain: bool,
 }
@@ -16,6 +17,7 @@ const KEYS: Way = Way {
     es: "Claves",
     en: "Keys",
     zh: "键值",
+    zh_hant: "鍵值",
     recent: false,
     plain: false,
 };
@@ -24,6 +26,7 @@ const RAW: Way = Way {
     es: "Crudo",
     en: "Raw",
     zh: "原始内容",
+    zh_hant: "原始內容",
     recent: false,
     plain: true,
 };
@@ -32,6 +35,7 @@ const GRID: Way = Way {
     es: "Rejilla",
     en: "Grid",
     zh: "网格",
+    zh_hant: "網格",
     recent: false,
     plain: false,
 };
@@ -40,6 +44,7 @@ const ROWS: Way = Way {
     es: "Lista",
     en: "List",
     zh: "列表",
+    zh_hant: "列表",
     recent: false,
     plain: false,
 };
@@ -48,6 +53,7 @@ const COVER: Way = Way {
     es: "Carátula",
     en: "Cover",
     zh: "封面",
+    zh_hant: "封面",
     recent: false,
     plain: false,
 };
@@ -56,6 +62,7 @@ const WAVE: Way = Way {
     es: "Onda",
     en: "Wave",
     zh: "波形",
+    zh_hant: "波形",
     recent: false,
     plain: false,
 };
@@ -64,6 +71,7 @@ const TIGHT: Way = Way {
     es: "Compacto",
     en: "Compact",
     zh: "紧凑",
+    zh_hant: "緊湊",
     recent: false,
     plain: true,
 };
@@ -72,6 +80,7 @@ const BY_GROUP: Way = Way {
     es: "Por grupo",
     en: "By group",
     zh: "按组",
+    zh_hant: "按組",
     recent: false,
     plain: false,
 };
@@ -80,6 +89,7 @@ const NEWEST: Way = Way {
     es: "Recientes",
     en: "Newest",
     zh: "最近",
+    zh_hant: "最近",
     recent: true,
     plain: false,
 };
@@ -123,7 +133,7 @@ pub fn chosen(layout: Layout, key: &str) -> Way {
 
 pub fn label_of(way: Way, language: impl Into<Language> + Copy) -> &'static str {
     let language = language.into();
-    crate::say::pick_in(language, way.es, way.en, way.zh)
+    crate::say::pick_in(language, way.es, way.en, way.zh, way.zh_hant)
 }
 
 #[cfg(test)]

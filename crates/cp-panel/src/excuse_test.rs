@@ -109,3 +109,12 @@ fn every_excuse_in_chinese_says_the_copy_is_still_there() {
         assert_ne!(said, why_not(failure, Language::English), "{failure:?}");
     }
 }
+
+#[test]
+fn every_excuse_in_traditional_chinese_says_the_copy_is_still_there() {
+    for failure in EVERY {
+        let said = why_not(failure, Language::TraditionalChinese);
+        assert!(said.ends_with("內容仍在剪貼簿中"), "{failure:?}: {said}");
+        assert_ne!(said, why_not(failure, Language::English), "{failure:?}");
+    }
+}
