@@ -296,9 +296,7 @@ pub fn lines_said(total: usize, shown: i32, language: impl Into<Language> + Copy
     if total <= shown.max(1) {
         return String::new();
     }
-    if language == Language::TraditionalChinese {
-        format!("共 {total} 行")
-    } else if language == Language::Chinese {
+    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
         format!("共 {total} 行")
     } else if language == Language::English {
         format!("{total} lines")

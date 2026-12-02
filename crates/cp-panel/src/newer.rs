@@ -26,9 +26,7 @@ pub fn put_away_in(dir: &Path, version: &str) -> std::io::Result<()> {
 
 pub fn line_of(version: &str, language: impl Into<Language> + Copy) -> String {
     let language = language.into();
-    if language == Language::TraditionalChinese {
-        format!("CoPanda {version} 已可更新")
-    } else if language == Language::Chinese {
+    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
         format!("CoPanda {version} 已可更新")
     } else if language == Language::English {
         format!("CoPanda {version} is ready")
