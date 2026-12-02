@@ -1,13 +1,18 @@
 use super::*;
+use crate::language::Language;
+
+fn es() -> Language {
+    Language::for_locale("es")
+}
 
 #[test]
 fn unreachable_history_has_words_in_both_chinese_scripts() {
     assert_eq!(
-        Trouble::Unreachable.worded_in(crate::language::Language::Chinese),
+        Trouble::Unreachable.worded_in(Language::for_locale("zh-Hans")),
         "无法访问历史记录所在的文件夹"
     );
     assert_eq!(
-        Trouble::Unreachable.worded_in(crate::language::Language::TraditionalChinese),
+        Trouble::Unreachable.worded_in(Language::for_locale("zh-Hant")),
         "無法存取歷史紀錄所在的資料夾，恢復可用後會自動繼續"
     );
 }
@@ -56,8 +61,8 @@ fn keys_travel_as_a_single_word() {
 #[test]
 fn each_trouble_is_worded_in_both_tongues_and_they_differ() {
     for one in ALL {
-        let es = one.worded(true);
-        let en = one.worded(false);
+        let es = one.worded_in(es());
+        let en = one.worded_in(Language::EN);
         assert!(!es.is_empty() && !en.is_empty(), "{one:?}");
         assert_ne!(es, en, "{one:?} was left untranslated");
     }
@@ -65,10 +70,10 @@ fn each_trouble_is_worded_in_both_tongues_and_they_differ() {
 
 #[test]
 fn no_two_troubles_read_the_same() {
-    for spanish in [true, false] {
+    for language in [es(), Language::EN] {
         for (at, one) in ALL.iter().enumerate() {
             for other in &ALL[at + 1..] {
-                assert_ne!(one.worded(spanish), other.worded(spanish));
+                assert_ne!(one.worded_in(language), other.worded_in(language));
             }
         }
     }
@@ -77,15 +82,15 @@ fn no_two_troubles_read_the_same() {
 #[test]
 fn the_english_words_are_the_ones_the_log_already_used() {
     assert_eq!(
-        Trouble::Stopped.worded(false),
+        Trouble::Stopped.worded_in(Language::EN),
         "the panel stopped watching the clipboard"
     );
     assert_eq!(
-        Trouble::ClipboardDenied.worded(false),
+        Trouble::ClipboardDenied.worded_in(Language::EN),
         crate::capture::Unreadable::Denied.said()
     );
     assert_eq!(
-        Trouble::Unsteady.worded(true),
+        Trouble::Unsteady.worded_in(es()),
         "el panel no se mantiene abierto; reinicia CoPanda"
     );
 }

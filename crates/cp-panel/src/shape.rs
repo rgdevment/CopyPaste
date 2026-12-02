@@ -1,4 +1,5 @@
 use crate::say::Language;
+use cp_core::words::details;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Root {
     Object,
@@ -179,8 +180,7 @@ pub struct Said {
     pub pairs: String,
 }
 
-pub fn said_of(text: &str, language: impl Into<Language> + Copy) -> Option<Said> {
-    let language = language.into();
+pub fn said_of(text: &str, language: Language) -> Option<Said> {
     let shape = shape_of(text)?;
     Some(Said {
         root: match shape.root {
@@ -193,33 +193,25 @@ pub fn said_of(text: &str, language: impl Into<Language> + Copy) -> Option<Said>
     })
 }
 
-fn counted_text(shape: &Shape, language: impl Into<Language> + Copy) -> String {
-    let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
-        crate::say::pick_in(language, es, en, zh, zh_hant)
-    };
-    let what = match (shape.root, shape.counted) {
-        (Root::Object, 1) => say("clave", "key", "个键", "個鍵"),
-        (Root::Object, _) => say("claves", "keys", "个键", "個鍵"),
-        (Root::Array, 1) => say("elemento", "item", "项", "項"),
-        (Root::Array, _) => say("elementos", "items", "项", "項"),
+fn counted_text(shape: &Shape, language: Language) -> String {
+    let what = match shape.root {
+        Root::Object => details::JSON_KEYS,
+        Root::Array => details::JSON_ITEMS,
     };
     let plus = if shape.whole { "" } else { "+" };
-    let how_many = format!("{}{plus} {what}", shape.counted);
+    let shown = format!("{}{plus}", shape.counted);
+    let how_many = language.count(
+        what,
+        i64::try_from(shape.counted).unwrap_or(i64::MAX),
+        &[("count", &shown)],
+    );
     if shape.deep <= 1 {
         return how_many;
     }
-    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
-        format!(
-            "{how_many}，深度 {} {}",
-            shape.deep,
-            say("层", "层", "层", "層")
-        )
-    } else if language == Language::English {
-        format!("{how_many}, {} levels deep", shape.deep)
-    } else {
-        format!("{how_many} en {} niveles", shape.deep)
-    }
+    language.fill(
+        details::JSON_DEEP,
+        &[("counted", &how_many), ("deep", &shape.deep)],
+    )
 }
 
 #[cfg(test)]

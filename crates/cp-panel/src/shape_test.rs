@@ -1,4 +1,5 @@
 use super::*;
+use crate::tongues::{en, es, zh, zh_hant};
 
 #[test]
 fn what_is_not_json_has_no_shape() {
@@ -115,7 +116,7 @@ fn trailing_space_after_the_close_is_still_whole() {
 
 #[test]
 fn what_the_row_says_about_an_object_it_read_whole() {
-    let said = said_of(r#"{"id":1,"cliente":{"plan":"pro"}}"#, false).expect("json");
+    let said = said_of(r#"{"id":1,"cliente":{"plan":"pro"}}"#, es()).expect("json");
     assert_eq!(said.root, "{ }");
     assert_eq!(said.counted, "2 claves en 2 niveles");
     assert_eq!(said.keys, "id · cliente");
@@ -124,11 +125,11 @@ fn what_the_row_says_about_an_object_it_read_whole() {
 
 #[test]
 fn what_the_row_says_when_the_text_was_cut() {
-    let said = said_of(r#"{"id":1,"cliente":{"plan":"pr"#, false).expect("json");
+    let said = said_of(r#"{"id":1,"cliente":{"plan":"pr"#, es()).expect("json");
     assert_eq!(said.counted, "2+ claves en 2 niveles");
     assert_eq!(said.pairs, "id: 1, cliente: {…");
     assert_eq!(
-        said_of(r#"{"id":1,"c"#, true).expect("json").counted,
+        said_of(r#"{"id":1,"c"#, en()).expect("json").counted,
         "1+ key"
     );
 }
@@ -136,26 +137,26 @@ fn what_the_row_says_when_the_text_was_cut() {
 #[test]
 fn one_of_something_is_said_in_the_singular() {
     assert_eq!(
-        said_of(r#"{"solo":1}"#, false).expect("json").counted,
+        said_of(r#"{"solo":1}"#, es()).expect("json").counted,
         "1 clave"
     );
-    assert_eq!(said_of("[7]", false).expect("json").counted, "1 elemento");
+    assert_eq!(said_of("[7]", es()).expect("json").counted, "1 elemento");
     assert_eq!(
-        said_of(r#"{"solo":1}"#, true).expect("json").counted,
+        said_of(r#"{"solo":1}"#, en()).expect("json").counted,
         "1 key"
     );
-    assert_eq!(said_of("[7]", true).expect("json").counted, "1 item");
+    assert_eq!(said_of("[7]", en()).expect("json").counted, "1 item");
 }
 
 #[test]
 fn a_flat_object_does_not_mention_levels() {
-    let said = said_of(r#"{"a":1,"b":2}"#, false).expect("json");
+    let said = said_of(r#"{"a":1,"b":2}"#, es()).expect("json");
     assert_eq!(said.counted, "2 claves", "one level is not worth saying");
 }
 
 #[test]
 fn an_array_is_counted_in_elements_and_shows_no_keys() {
-    let said = said_of(r#"[{"at":1},{"at":2},{"at":3}]"#, false).expect("json");
+    let said = said_of(r#"[{"at":1},{"at":2},{"at":3}]"#, es()).expect("json");
     assert_eq!(said.root, "[ ]");
     assert_eq!(said.counted, "3 elementos en 2 niveles");
     assert_eq!(said.keys, "");
@@ -164,14 +165,14 @@ fn an_array_is_counted_in_elements_and_shows_no_keys() {
 
 #[test]
 fn what_is_not_json_says_nothing_at_all() {
-    assert!(said_of("hola", false).is_none());
+    assert!(said_of("hola", es()).is_none());
 }
 
 #[test]
 fn each_first_level_value_is_summed_up_beside_its_key() {
     let said = said_of(
         r#"{ "severity": "ERROR", "time": "2026-10-05T14:32:11.512Z", "req": {"ms": 41}, "ok": true, "n": null, "list": [1, 2] }"#,
-        false,
+        es(),
     )
     .expect("json");
     assert_eq!(
@@ -182,21 +183,21 @@ fn each_first_level_value_is_summed_up_beside_its_key() {
 
 #[test]
 fn an_array_of_plain_values_shows_them_in_order() {
-    let said = said_of(r#"[1, "dos", true]"#, false).expect("json");
+    let said = said_of(r#"[1, "dos", true]"#, es()).expect("json");
     assert_eq!(said.pairs, r#"1, "dos", true"#);
     assert_eq!(said.counted, "3 elementos");
-    assert_eq!(said_of("  [ ]", false).expect("json").pairs, "");
+    assert_eq!(said_of("  [ ]", es()).expect("json").pairs, "");
 }
 
 #[test]
 fn a_brace_or_a_comma_inside_a_string_does_not_cut_its_value() {
-    let said = said_of(r#"{"a": "x, {y}", "b": 2}"#, false).expect("json");
+    let said = said_of(r#"{"a": "x, {y}", "b": 2}"#, es()).expect("json");
     assert_eq!(said.pairs, r#"a: "x, {y}", b: 2"#);
 }
 
 #[test]
 fn what_the_row_says_about_json_in_chinese() {
-    let zh = Language::Chinese;
+    let zh = zh();
     let deep = said_of(r#"{"id":1,"cliente":{"plan":"pro"}}"#, zh).expect("json");
     assert_eq!(deep.counted, "2 个键，深度 2 层");
     assert_eq!(said_of(r#"{"id":1}"#, zh).expect("json").counted, "1 个键");
@@ -205,7 +206,7 @@ fn what_the_row_says_about_json_in_chinese() {
 
 #[test]
 fn what_the_row_says_about_json_in_traditional_chinese() {
-    let zh = Language::TraditionalChinese;
+    let zh = zh_hant();
     let deep = said_of(r#"{"id":1,"cliente":{"plan":"pro"}}"#, zh).expect("json");
     assert_eq!(deep.counted, "2 個鍵，深度 2 層");
     assert_eq!(said_of(r#"{"id":1}"#, zh).expect("json").counted, "1 個鍵");

@@ -1,0 +1,22 @@
+{
+  "text": "Text",
+  "code": "Code",
+  "json": "JSON",
+  "link": "Link",
+  "email": "Email",
+  "phone": "Phone",
+  "color": "Colour",
+  "ip": "IP",
+  "uuid": "UUID",
+  "image": "Image",
+  "file": "File",
+  "folder": "Folder",
+  "audio": "Audio",
+  "video": "Video",
+  "token": "Token",
+  "asIsToken": "The token",
+  "asIsFile": "The file",
+  "asIsImage": "The image",
+  "asIsLink": "The link",
+  "asIsOther": "As it is"
+}

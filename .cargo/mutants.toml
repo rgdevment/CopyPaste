@@ -14,6 +14,8 @@ exclude_re = [
 ]
 
 exclude_globs = [
+    "crates/cp-core/build.rs",
+    "crates/cp-core/words/*.rs",
     "crates/cp-panel/src/app.rs",
     "crates/cp-panel/src/main.rs",
     "crates/cp-panel/src/measure.rs",

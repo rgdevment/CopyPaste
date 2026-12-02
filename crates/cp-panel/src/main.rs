@@ -207,5 +207,9 @@ fn history_in(found: Option<cp_core::elsewhere::Lives>) -> Result<PathBuf, Unsta
 mod odd;
 
 #[cfg(test)]
+#[path = "tongues_test.rs"]
+mod tongues;
+
+#[cfg(test)]
 #[path = "main_test.rs"]
 mod tests;

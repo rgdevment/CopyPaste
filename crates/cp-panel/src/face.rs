@@ -1,5 +1,6 @@
 use crate::say::Language;
 use cp_core::kind::Kind;
+use cp_core::words::details;
 
 pub fn shut_lines_within(lines: i32) -> i32 {
     lines.clamp(1, 3)
@@ -138,13 +139,7 @@ pub struct Opened {
     pub more: String,
 }
 
-pub fn opened_of(
-    face: Face,
-    json: bool,
-    body: &str,
-    language: impl Into<Language> + Copy,
-) -> Opened {
-    let language = language.into();
+pub fn opened_of(face: Face, json: bool, body: &str, language: Language) -> Opened {
     match face {
         Face::Words(_) | Face::Found => {
             let wrapped = wrapped_lines(body, OPEN_PER_LINE);
@@ -169,18 +164,18 @@ pub fn opened_of(
     }
 }
 
-fn mono_opened(text: &str, cap: i32, language: impl Into<Language> + Copy) -> Opened {
-    let language = language.into();
+fn mono_opened(text: &str, cap: i32, language: Language) -> Opened {
     let total = text.lines().count().max(1);
     let lines = i32::try_from(total).unwrap_or(i32::MAX).clamp(1, cap);
     let rest = total - usize::try_from(lines).unwrap_or(0);
-    let more = match (rest, language) {
-        (0, _) => String::new(),
-        (rest, Language::Chinese | Language::TraditionalChinese) => format!("… 另有 {rest} 行"),
-        (1, Language::English) => "… 1 more line".to_owned(),
-        (1, Language::Spanish) => "… 1 línea más".to_owned(),
-        (rest, Language::English) => format!("… {rest} more lines"),
-        (rest, Language::Spanish) => format!("… {rest} líneas más"),
+    let more = if rest == 0 {
+        String::new()
+    } else {
+        language.count(
+            details::MORE_LINES,
+            i64::try_from(rest).unwrap_or(i64::MAX),
+            &[],
+        )
     };
     Opened {
         text: text
@@ -193,27 +188,11 @@ fn mono_opened(text: &str, cap: i32, language: impl Into<Language> + Copy) -> Op
     }
 }
 
-fn shown_of(total: usize, wrapped: i32, cap: i32, language: impl Into<Language> + Copy) -> String {
-    let language = language.into();
+fn shown_of(total: usize, wrapped: i32, cap: i32, language: Language) -> String {
     if wrapped <= cap {
         return String::new();
     }
-    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
-        format!(
-            "共 {total} 行 · {}",
-            crate::say::pick_in(
-                language,
-                "仅显示开头",
-                "仅显示开头",
-                "仅显示开头",
-                "僅顯示開頭"
-            )
-        )
-    } else if language == Language::English {
-        format!("{total} lines · showing the first")
-    } else {
-        format!("{total} líneas · mostrando el comienzo")
-    }
+    language.fill(details::SHOWN_FIRST, &[("total", &total)])
 }
 
 fn pretty(body: &str) -> String {
@@ -296,19 +275,12 @@ pub fn opening_of(body: &str) -> (String, String) {
     (first, second)
 }
 
-pub fn lines_said(total: usize, shown: i32, language: impl Into<Language> + Copy) -> String {
-    let language = language.into();
+pub fn lines_said(total: usize, shown: i32, language: Language) -> String {
     let shown = usize::try_from(shown).unwrap_or(0);
     if total <= shown.max(1) {
         return String::new();
     }
-    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
-        format!("共 {total} 行")
-    } else if language == Language::English {
-        format!("{total} lines")
-    } else {
-        format!("{total} líneas")
-    }
+    language.fill(details::LINES_TOTAL, &[("total", &total)])
 }
 
 pub fn aside_said(parts: &[&str]) -> String {

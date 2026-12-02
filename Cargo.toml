@@ -34,6 +34,8 @@ serde_json = { version = "1", features = ["preserve_order"] }
 toml = "1.1"
 semver = "1"
 sys-locale = "0.3"
+icu_locale = "2.4"
+icu_plurals = "2.4"
 tauri = { version = "2.12", features = ["tray-icon", "image-png"] }
 tauri-build = { version = "2.7", features = [] }
 tauri-plugin-opener = "2.6"

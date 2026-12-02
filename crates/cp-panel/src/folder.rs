@@ -1,4 +1,5 @@
 use crate::say::Language;
+use cp_core::words::details;
 use std::time::Duration;
 
 pub const ENTRIES: &str = "entries";
@@ -72,30 +73,22 @@ pub fn counted_in(path: &std::path::Path) -> Option<usize> {
 
 pub fn said_in(
     meta: Option<&std::collections::HashMap<String, String>>,
-    language: impl Into<Language> + Copy,
+    language: Language,
 ) -> String {
-    let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
-        crate::say::pick_in(language, es, en, zh, zh_hant)
-    };
     let Some(seen) = meta
         .and_then(|one| one.get(ENTRIES))
         .and_then(|one| one.parse::<usize>().ok())
     else {
         return String::new();
     };
-    let what = if seen == 1 {
-        say("elemento", "entry", "项", "項")
-    } else {
-        say("elementos", "entries", "项", "項")
-    };
     if seen >= UP_TO {
-        return format!(
-            "{} {seen} {what}",
-            say("más de", "more than", "超过", "超過")
-        );
+        return language.fill(details::ENTRIES_OVER, &[("count", &seen)]);
     }
-    format!("{seen} {what}")
+    language.count(
+        details::ENTRIES,
+        i64::try_from(seen).unwrap_or(i64::MAX),
+        &[],
+    )
 }
 
 #[cfg(test)]

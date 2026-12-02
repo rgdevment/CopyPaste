@@ -13,9 +13,15 @@ unicode-normalization.workspace = true
 serde_json.workspace = true
 xxhash-rust.workspace = true
 image.workspace = true
+icu_locale.workspace = true
+icu_plurals.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

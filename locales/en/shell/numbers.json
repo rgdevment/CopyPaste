@@ -1,0 +1,5 @@
+{
+  "groupSize": "1000",
+  "groupUnits": "k",
+  "compact": "{{value}}{{unit}}"
+}

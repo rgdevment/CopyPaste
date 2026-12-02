@@ -1,4 +1,5 @@
 use super::*;
+use crate::tongues::{en, es, zh, zh_hant};
 
 const HERE: &str = "3.0.3";
 
@@ -65,22 +66,16 @@ fn the_files_on_disk_are_read_and_putting_away_is_remembered() {
 
 #[test]
 fn the_line_names_the_version_in_either_language() {
-    assert_eq!(line_of("3.0.4", false), "CoPanda 3.0.4 está lista");
-    assert_eq!(line_of("3.0.4", true), "CoPanda 3.0.4 is ready");
+    assert_eq!(line_of("3.0.4", es()), "CoPanda 3.0.4 está lista");
+    assert_eq!(line_of("3.0.4", en()), "CoPanda 3.0.4 is ready");
 }
 
 #[test]
 fn the_waiting_version_is_announced_in_chinese() {
-    assert_eq!(
-        line_of("3.7.0", Language::Chinese),
-        "CoPanda 3.7.0 已可更新"
-    );
+    assert_eq!(line_of("3.7.0", zh()), "CoPanda 3.7.0 已可更新");
 }
 
 #[test]
 fn the_waiting_version_is_announced_in_traditional_chinese() {
-    assert_eq!(
-        line_of("3.7.0", Language::TraditionalChinese),
-        "CoPanda 3.7.0 已可更新"
-    );
+    assert_eq!(line_of("3.7.0", zh_hant()), "CoPanda 3.7.0 已可更新");
 }

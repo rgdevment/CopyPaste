@@ -2,7 +2,7 @@
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 
-The licence texts of the 428 crates named in
+The licence texts of the 432 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/CopyPaste/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
 the crates that carry it: 255 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
@@ -5570,7 +5570,7 @@ SOFTWARE.
 
 ## Text 77
 
-Carried by `fixed_decimal` 0.7.3, `icu_collections` 2.4.0, `icu_decimal` 2.4.0, `icu_decimal_data` 2.4.0, `icu_locale_core` 2.4.0, `icu_locale_fallback` 2.4.0, `icu_locale_fallback_data` 2.4.0, `icu_normalizer` 2.4.0, `icu_normalizer_data` 2.4.0, `icu_properties` 2.4.0, `icu_properties_data` 2.4.0, `icu_provider` 2.4.0, `icu_segmenter` 2.4.0, `icu_segmenter_data` 2.4.0, `litemap` 0.8.3, `potential_utf` 0.1.6, `tinystr` 0.8.5, `writeable` 0.6.4, `yoke` 0.8.4, `zerofrom` 0.1.8, `zerotrie` 0.2.5, `zerovec` 0.11.9.
+Carried by `fixed_decimal` 0.7.3, `icu_collections` 2.4.0, `icu_decimal` 2.4.0, `icu_decimal_data` 2.4.0, `icu_locale` 2.4.0, `icu_locale_core` 2.4.0, `icu_locale_data` 2.4.0, `icu_locale_fallback` 2.4.0, `icu_locale_fallback_data` 2.4.0, `icu_normalizer` 2.4.0, `icu_normalizer_data` 2.4.0, `icu_plurals` 2.4.0, `icu_plurals_data` 2.4.0, `icu_properties` 2.4.0, `icu_properties_data` 2.4.0, `icu_provider` 2.4.0, `icu_segmenter` 2.4.0, `icu_segmenter_data` 2.4.0, `litemap` 0.8.3, `potential_utf` 0.1.6, `tinystr` 0.8.5, `writeable` 0.6.4, `yoke` 0.8.4, `zerofrom` 0.1.8, `zerotrie` 0.2.5, `zerovec` 0.11.9.
 
 ```text
 UNICODE LICENSE V3

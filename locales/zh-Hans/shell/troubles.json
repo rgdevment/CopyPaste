@@ -1,0 +1,13 @@
+{
+  "unstarted": "面板无法启动",
+  "historyReplaced": "历史记录已损坏，已创建新的历史记录",
+  "historyUnopened": "无法打开历史记录",
+  "undrawn": "无法绘制面板",
+  "unwatched": "剪贴板监听未运行",
+  "unemptied": "无法清空历史记录",
+  "clipboardDenied": "系统不允许 CoPanda 读取剪贴板",
+  "stopped": "面板已停止监听剪贴板",
+  "unsteady": "面板无法保持运行，请重启 CoPanda",
+  "unanswering": "面板没有响应",
+  "unreachable": "无法访问历史记录所在的文件夹"
+}

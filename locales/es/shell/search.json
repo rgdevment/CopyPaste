@@ -1,0 +1,17 @@
+{
+  "text": "texto",
+  "code": "código",
+  "json": "json",
+  "link": "enlace, link",
+  "email": "correo",
+  "phone": "teléfono",
+  "color": "color",
+  "ip": "ip",
+  "uuid": "uuid",
+  "image": "imagen",
+  "file": "archivo",
+  "folder": "carpeta",
+  "audio": "audio",
+  "video": "video",
+  "token": "token"
+}

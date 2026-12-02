@@ -1,0 +1,22 @@
+{
+  "text": "文字",
+  "code": "程式碼",
+  "json": "JSON",
+  "link": "連結",
+  "email": "電子郵件",
+  "phone": "電話號碼",
+  "color": "顏色",
+  "ip": "IP",
+  "uuid": "UUID",
+  "image": "圖片",
+  "file": "檔案",
+  "folder": "資料夾",
+  "audio": "音訊",
+  "video": "影片",
+  "token": "令牌",
+  "asIsToken": "原始令牌",
+  "asIsFile": "原始檔案",
+  "asIsImage": "原始圖片",
+  "asIsLink": "原始連結",
+  "asIsOther": "按原樣"
+}

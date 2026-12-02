@@ -1,0 +1,18 @@
+{
+  "showPanel": "显示面板",
+  "settings": "设置…",
+  "restartPanel": "重启面板",
+  "quit": "退出 CoPanda",
+  "closeWindow": "关闭窗口",
+  "close": "关闭",
+  "hide": "隐藏 CoPanda",
+  "minimise": "最小化",
+  "edit": "编辑",
+  "undo": "撤销",
+  "redo": "重做",
+  "cut": "剪切",
+  "copy": "复制",
+  "paste": "粘贴",
+  "selectAll": "全选",
+  "reportText": "文本"
+}

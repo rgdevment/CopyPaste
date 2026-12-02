@@ -24,15 +24,11 @@ pub fn put_away_in(dir: &Path, version: &str) -> std::io::Result<()> {
     std::fs::write(dir.join(PUT_AWAY), version)
 }
 
-pub fn line_of(version: &str, language: impl Into<Language> + Copy) -> String {
-    let language = language.into();
-    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
-        format!("CoPanda {version} 已可更新")
-    } else if language == Language::English {
-        format!("CoPanda {version} is ready")
-    } else {
-        format!("CoPanda {version} está lista")
-    }
+pub fn line_of(version: &str, language: Language) -> String {
+    language.fill(
+        cp_core::words::panel::UPDATE_READY,
+        &[("version", &version)],
+    )
 }
 
 #[cfg(test)]

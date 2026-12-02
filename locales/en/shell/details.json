@@ -1,0 +1,16 @@
+{
+  "entries_one": "{{count}} entry",
+  "entries_other": "{{count}} entries",
+  "entriesOver": "more than {{count}} entries",
+  "jsonKeys_one": "{{count}} key",
+  "jsonKeys_other": "{{count}} keys",
+  "jsonItems_one": "{{count}} item",
+  "jsonItems_other": "{{count}} items",
+  "jsonDeep": "{{counted}}, {{deep}} levels deep",
+  "moreLines_one": "… {{count}} more line",
+  "moreLines_other": "… {{count}} more lines",
+  "shownFirst": "{{total}} lines · showing the first",
+  "linesTotal": "{{total}} lines",
+  "moreThanShown": "+{{rest}} more lines",
+  "nothingVisible": "No visible text"
+}

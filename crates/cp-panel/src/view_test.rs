@@ -1,4 +1,5 @@
 use super::*;
+use crate::tongues::{en, es, four, zh, zh_hant};
 
 const TOKEN: &str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJjbG91ZGZsYXJlIiwic3ViIjoicm9kcmlnbyIsImV4cCI6MTc5MDk1MjkxNn0.firma";
 use cp_core::search::{Excerpt, Segment};
@@ -296,14 +297,14 @@ fn every_form_answers_to_its_key() {
 #[test]
 fn nothing_the_panel_says_is_left_untranslated() {
     for form in Form::ALL {
-        let (es, en, zh, zh_hant) = form_pair(form);
+        let (es, en, zh, zh_hant) = four(form_text(form));
         assert!(
             !es.is_empty() && !en.is_empty() && !zh.is_empty() && !zh_hant.is_empty(),
             "{form:?} was left without a name"
         );
     }
     for kind in [None, Some(Kind::Text), Some(Kind::Code), Some(Kind::Image)] {
-        let (es, en, zh, zh_hant) = label_pair(kind);
+        let (es, en, zh, zh_hant) = four(kind_text(kind));
         assert!(
             !es.is_empty() && !en.is_empty() && !zh.is_empty() && !zh_hant.is_empty(),
             "{kind:?} was left without a name"
@@ -315,12 +316,12 @@ fn nothing_the_panel_says_is_left_untranslated() {
 fn what_is_written_in_english_is_not_the_spanish_copied_over() {
     let english: Vec<&str> = Form::ALL
         .into_iter()
-        .map(|form| form_pair(form).1)
+        .map(|form| four(form_text(form)).1)
         .collect();
     let shared = Form::ALL
         .into_iter()
         .filter(|form| {
-            let (es, en, _, _) = form_pair(*form);
+            let (es, en, _, _) = four(form_text(*form));
             es == en
         })
         .count();
@@ -330,26 +331,26 @@ fn what_is_written_in_english_is_not_the_spanish_copied_over() {
 
 #[test]
 fn an_empty_list_explains_itself_in_both_tongues() {
-    for english in [false, true] {
+    for english in [es(), en()] {
         let (title, hint) = empty_in(english, "", false, false);
         assert!(!title.is_empty() && !hint.is_empty());
         let (asked, _) = empty_in(english, "perdido", false, false);
         assert!(asked.contains("perdido"), "{asked}");
     }
     assert_ne!(
-        empty_in(false, "", true, false).0,
-        empty_in(true, "", true, false).0
+        empty_in(es(), "", true, false).0,
+        empty_in(en(), "", true, false).0
     );
 }
 
 #[test]
 fn the_count_reads_the_way_each_tongue_counts() {
-    assert_eq!(count_in(false, 0), "sin elementos");
-    assert_eq!(count_in(false, 1), "1 elemento");
-    assert_eq!(count_in(false, 7), "7 elementos");
-    assert_eq!(count_in(true, 0), "nothing kept");
-    assert_eq!(count_in(true, 1), "1 item");
-    assert_eq!(count_in(true, 7), "7 items");
+    assert_eq!(count_in(es(), 0), "sin elementos");
+    assert_eq!(count_in(es(), 1), "1 elemento");
+    assert_eq!(count_in(es(), 7), "7 elementos");
+    assert_eq!(count_in(en(), 0), "nothing kept");
+    assert_eq!(count_in(en(), 1), "1 item");
+    assert_eq!(count_in(en(), 7), "7 items");
 }
 
 #[test]
@@ -399,6 +400,9 @@ fn big_counts_are_shortened_so_the_pill_stays_a_pill() {
     assert_eq!(compact(999), "999");
     assert_eq!(compact(1_250), "1.2k");
     assert_eq!(compact(50_000), "50k");
+    assert_eq!(compact(1_000), "1k");
+    assert_eq!(compact(9_999), "10k");
+    assert_eq!(compact(1_500_000), "1500k");
     assert_eq!(count_text(0), "sin elementos");
     assert_eq!(count_text(1), "1 elemento");
     assert_eq!(count_text(50_000), "50000 elementos");
@@ -732,7 +736,7 @@ fn the_lines_an_open_card_asks_for_are_its_body_plus_its_table_and_a_gap() {
     let mut token = row(Some(Kind::Token));
     token.preview = TOKEN.into();
     let body = super::body_of(&token);
-    let rows = i32::try_from(crate::token::rows_in(TOKEN, 1_000_000, false)).expect("a few");
+    let rows = i32::try_from(crate::token::rows_in(TOKEN, 1_000_000, es())).expect("a few");
     assert!(rows > 0);
     assert_eq!(
         super::open_lines_of(&token, &body, 1_000_000),
@@ -993,8 +997,8 @@ fn a_text_with_words_or_a_thing_that_is_not_text_is_not_blank() {
 
 #[test]
 fn the_blank_line_is_said_in_both_tongues() {
-    assert_eq!(nothing_visible_in(false), "Sin texto visible");
-    assert_eq!(nothing_visible_in(true), "No visible text");
+    assert_eq!(nothing_visible_in(es()), "Sin texto visible");
+    assert_eq!(nothing_visible_in(en()), "No visible text");
 }
 
 #[test]
@@ -1038,12 +1042,7 @@ fn a_preview_cut_at_the_limit_is_never_called_empty() {
 fn empty_lines_alone_never_promise_more_lines() {
     let mut blank = row(Some(Kind::Text));
     blank.preview = "\n\n\n".into();
-    for language in [
-        Language::Spanish,
-        Language::English,
-        Language::Chinese,
-        Language::TraditionalChinese,
-    ] {
+    for language in [es(), en(), zh(), zh_hant()] {
         assert_eq!(more_than_shown(language, &blank), "");
     }
 }
@@ -1218,7 +1217,7 @@ fn a_link_with_an_odd_host_names_a_one_line_domain() {
 
 #[test]
 fn the_counts_and_the_empty_states_speak_chinese() {
-    let zh = Language::Chinese;
+    let zh = zh();
     assert_eq!(count_in(zh, 0), "没有记录");
     assert_eq!(count_in(zh, 1), "1 条记录");
     assert_eq!(count_in(zh, 42), "42 条记录");
@@ -1240,22 +1239,24 @@ fn the_counts_and_the_empty_states_speak_chinese() {
 
 #[test]
 fn large_counts_read_in_chinese_units() {
-    let zh = Language::Chinese;
+    let zh = zh();
     assert_eq!(compact_in(zh, 999), "999");
     assert_eq!(compact_in(zh, 10_000), "1万");
     assert_eq!(compact_in(zh, 15_000), "1.5万");
-    assert_eq!(compact_in(zh, 99_999_999), "10000万");
+    assert_eq!(compact_in(zh, 99_999_999), "9999万");
+    assert_eq!(compact_in(zh, 1_500), "1500");
+    assert_eq!(compact_in(zh, 123_456), "12万");
     assert_eq!(compact_in(zh, 100_000_000), "1亿");
     assert_eq!(compact_in(zh, 250_000_000), "2.5亿");
-    assert_eq!(compact_in(Language::English, 15_000), "15k");
+    assert_eq!(compact_in(en(), 15_000), "15k");
 }
 
 #[test]
 fn the_lines_left_out_are_counted_in_chinese() {
     let mut long = row(Some(Kind::Text));
     long.preview = "一\n二\n三".into();
-    assert_eq!(more_than_shown(Language::Chinese, &long), "另有 2 行");
-    assert_eq!(more_than_shown(Language::English, &long), "+2 more lines");
+    assert_eq!(more_than_shown(zh(), &long), "另有 2 行");
+    assert_eq!(more_than_shown(en(), &long), "+2 more lines");
 }
 
 #[test]
@@ -1291,16 +1292,16 @@ fn a_chinese_tag_filters_by_its_kind() {
 #[test]
 fn every_form_has_a_chinese_name_of_its_own() {
     for form in Form::ALL {
-        let (_, en, zh, _) = form_pair(form);
+        let (_, en, zh, _) = four(form_text(form));
         assert_ne!(zh, en, "{form:?}");
     }
-    assert_eq!(label_pair(Some(Kind::Image)).2, "图片");
-    assert_eq!(label_pair(None).2, "文本");
+    assert_eq!(four(kind_text(Some(Kind::Image))).2, "图片");
+    assert_eq!(four(kind_text(None)).2, "文本");
 }
 
 #[test]
 fn the_counts_and_the_empty_states_speak_traditional_chinese() {
-    let zh = Language::TraditionalChinese;
+    let zh = zh_hant();
     assert_eq!(count_in(zh, 0), "沒有紀錄");
     assert_eq!(count_in(zh, 1), "1 條紀錄");
     assert_eq!(count_in(zh, 42), "42 條紀錄");
@@ -1322,14 +1323,14 @@ fn the_counts_and_the_empty_states_speak_traditional_chinese() {
 
 #[test]
 fn large_counts_read_in_traditional_chinese_units() {
-    let zh = Language::TraditionalChinese;
+    let zh = zh_hant();
     assert_eq!(compact_in(zh, 999), "999");
     assert_eq!(compact_in(zh, 10_000), "1萬");
     assert_eq!(compact_in(zh, 15_000), "1.5萬");
-    assert_eq!(compact_in(zh, 99_999_999), "10000萬");
+    assert_eq!(compact_in(zh, 99_999_999), "9999萬");
     assert_eq!(compact_in(zh, 100_000_000), "1億");
     assert_eq!(compact_in(zh, 250_000_000), "2.5億");
-    assert_eq!(compact_in(Language::English, 15_000), "15k");
+    assert_eq!(compact_in(en(), 15_000), "15k");
 }
 
 #[test]
@@ -1361,15 +1362,12 @@ fn traditional_chinese_tags_and_form_names_match_the_panel() {
     );
     assert_eq!(sweeten("#資料夾 "), "k:folder ");
     for form in Form::ALL {
-        let (_, en, _, zh_hant) = form_pair(form);
+        let (_, en, _, zh_hant) = four(form_text(form));
         assert!(!zh_hant.is_empty());
         assert_ne!(zh_hant, en, "{form:?}");
     }
-    assert_eq!(label_pair(Some(Kind::Image)).3, "圖片");
+    assert_eq!(four(kind_text(Some(Kind::Image))).3, "圖片");
     let mut long = row(Some(Kind::Text));
     long.preview = "一\n二\n三".into();
-    assert_eq!(
-        more_than_shown(Language::TraditionalChinese, &long),
-        "另有 2 行"
-    );
+    assert_eq!(more_than_shown(zh_hant(), &long), "另有 2 行");
 }

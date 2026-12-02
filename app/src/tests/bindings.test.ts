@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { adopt, type Binding, panelKeys } from "../locales";
@@ -277,10 +277,27 @@ describe("the shortcut table", () => {
   });
 
   it("filters by kinds the search box knows", () => {
-    const view = readFileSync(
-      join(__dirname, "..", "..", "..", "crates", "cp-panel", "src", "view.rs"),
-      "utf8",
-    );
+    const locales = join(__dirname, "..", "..", "..", "locales");
+    const folded = (word: string) =>
+      word
+        .trim()
+        .toLowerCase()
+        .replace(/[áéíóú]/g, (one) => ({ á: "a", é: "e", í: "i", ó: "o", ú: "u" })[one] ?? one);
+    const known = new Set<string>();
+    for (const code of readdirSync(locales)) {
+      if (!existsSync(join(locales, code, "meta.json"))) {
+        continue;
+      }
+      const said: Record<string, string> = JSON.parse(
+        readFileSync(join(locales, code, "shell", "search.json"), "utf8"),
+      );
+      for (const words of Object.values(said)) {
+        for (const word of words.split(",").map(folded).filter(Boolean)) {
+          known.add(word);
+        }
+      }
+    }
+    expect(known.size, "no language names a kind to search by").toBeGreaterThan(0);
     adopt("es");
     for (const row of panelKeys(false)) {
       for (const word of row.keys.split("·")) {
@@ -288,8 +305,8 @@ describe("the shortcut table", () => {
         if (!tag.startsWith("#")) {
           continue;
         }
-        expect(view, `«${tag}» is not a kind the search box knows`).toContain(
-          `"${tag.slice(1)}" =>`,
+        expect(known.has(folded(tag.slice(1))), `«${tag}» is not a kind the search box knows`).toBe(
+          true,
         );
       }
     }

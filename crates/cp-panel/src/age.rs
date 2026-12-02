@@ -1,89 +1,59 @@
-use crate::say::Language;
+use crate::say::{Language, Text};
+use cp_core::words::dates;
 
 const MINUTE: i64 = 60_000;
 const HOUR: i64 = 60 * MINUTE;
 const DAY: i64 = 24 * HOUR;
 
-pub fn span_in(language: impl Into<Language> + Copy, span: i64) -> String {
-    let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
-        crate::say::pick_in(language, es, en, zh, zh_hant)
-    };
+pub fn span_in(language: Language, span: i64) -> String {
     let span = span.max(0);
     if span < MINUTE {
-        return say("< 1 min", "< 1 min", "不足 1 分钟", "不足 1 分鐘").to_owned();
+        return language.say(dates::SPAN_UNDER_MINUTE).to_owned();
     }
     if span < HOUR {
-        return format!("{} {}", span / MINUTE, say("min", "min", "分钟", "分鐘"));
+        return language.fill(dates::SPAN_MINUTES, &[("count", &(span / MINUTE))]);
     }
     if span < DAY {
-        return format!("{} {}", span / HOUR, say("h", "h", "小时", "小時"));
+        return language.fill(dates::SPAN_HOURS, &[("count", &(span / HOUR))]);
     }
     if span < 30 * DAY {
-        return counted(
-            span / DAY,
-            say("día", "day", "天", "天"),
-            say("días", "days", "天", "天"),
-        );
+        return language.count(dates::SPAN_DAYS, span / DAY, &[]);
     }
     if span < 365 * DAY {
-        return counted(
-            span / (30 * DAY),
-            say("mes", "month", "个月", "個月"),
-            say("meses", "months", "个月", "個月"),
-        );
+        return language.count(dates::SPAN_MONTHS, span / (30 * DAY), &[]);
     }
-    counted(
-        span / (365 * DAY),
-        say("año", "year", "年", "年"),
-        say("años", "years", "年", "年"),
-    )
-}
-
-fn counted(how_many: i64, one: &str, many: &str) -> String {
-    format!("{how_many} {}", if how_many == 1 { one } else { many })
+    language.count(dates::SPAN_YEARS, span / (365 * DAY), &[])
 }
 
 pub fn age_text(now: i64, at: i64) -> String {
     age_in(crate::say::current(), now, at)
 }
 
-fn age_in(language: impl Into<Language> + Copy, now: i64, at: i64) -> String {
-    let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
-        crate::say::pick_in(language, es, en, zh, zh_hant)
-    };
+fn age_in(language: Language, now: i64, at: i64) -> String {
     let gone = now - at;
+    let unit = |text, size: i64| language.fill(text, &[("count", &(gone / size))]);
     if gone < MINUTE {
-        return say("ahora", "now", "刚刚", "剛剛").into();
+        return language.say(dates::AGE_NOW).into();
     }
     if gone < HOUR {
-        return format!(
-            "{} {}",
-            gone / MINUTE,
-            say("min", "min", "分钟前", "分鐘前")
-        );
+        return unit(dates::AGE_MINUTES, MINUTE);
     }
     if gone < DAY {
-        return format!("{} {}", gone / HOUR, say("h", "h", "小时前", "小時前"));
+        return unit(dates::AGE_HOURS, HOUR);
     }
     if gone < 2 * DAY {
-        return say("ayer", "yesterday", "昨天", "昨天").into();
+        return language.say(dates::AGE_YESTERDAY).into();
     }
     if gone < 7 * DAY {
-        return format!("{} {}", gone / DAY, say("d", "d", "天前", "天前"));
+        return unit(dates::AGE_DAYS, DAY);
     }
     if gone < 30 * DAY {
-        return format!("{} {}", gone / (7 * DAY), say("sem", "w", "周前", "周前"));
+        return unit(dates::AGE_WEEKS, 7 * DAY);
     }
     if gone < 365 * DAY {
-        return format!(
-            "{} {}",
-            gone / (30 * DAY),
-            say("mes", "mo", "个月前", "個月前")
-        );
+        return unit(dates::AGE_MONTHS, 30 * DAY);
     }
-    format!("{} {}", gone / (365 * DAY), say("a", "y", "年前", "年前"))
+    unit(dates::AGE_YEARS, 365 * DAY)
 }
 
 const JUST_NOW: i64 = 10 * MINUTE;
@@ -111,17 +81,13 @@ pub fn when_of(now: i64, at: i64, now_offset: i64, at_offset: i64) -> When {
     }
 }
 
-pub fn when_said(when: When, language: impl Into<Language> + Copy) -> &'static str {
-    let language = language.into();
-    let say = |es: &'static str, en: &'static str, zh: &'static str, zh_hant: &'static str| {
-        crate::say::pick_in(language, es, en, zh, zh_hant)
-    };
-    match when {
-        When::Now => say("Ahora", "Now", "刚刚", "剛剛"),
-        When::Today => say("Hoy", "Today", "今天", "今天"),
-        When::Yesterday => say("Ayer", "Yesterday", "昨天", "昨天"),
-        When::Before => say("Antes", "Earlier", "更早", "更早"),
-    }
+pub fn when_said(when: When, language: Language) -> &'static str {
+    language.say(match when {
+        When::Now => dates::WHEN_NOW,
+        When::Today => dates::WHEN_TODAY,
+        When::Yesterday => dates::WHEN_YESTERDAY,
+        When::Before => dates::WHEN_BEFORE,
+    })
 }
 
 pub fn clock_of(at: i64, offset: i64) -> String {
@@ -129,11 +95,19 @@ pub fn clock_of(at: i64, offset: i64) -> String {
     format!("{:02}:{:02}", minutes / 60, minutes % 60)
 }
 
-const MONTHS_ES: [&str; 12] = [
-    "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic",
-];
-const MONTHS_EN: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+const MONTHS: [Text; 12] = [
+    dates::MONTH1,
+    dates::MONTH2,
+    dates::MONTH3,
+    dates::MONTH4,
+    dates::MONTH5,
+    dates::MONTH6,
+    dates::MONTH7,
+    dates::MONTH8,
+    dates::MONTH9,
+    dates::MONTH10,
+    dates::MONTH11,
+    dates::MONTH12,
 ];
 
 pub fn civil_of(day: i64) -> (i64, usize, i64) {
@@ -153,33 +127,17 @@ pub fn civil_of(day: i64) -> (i64, usize, i64) {
     (year, usize::try_from(month - 1).unwrap_or(0), day_of_month)
 }
 
-pub fn date_of(
-    now: i64,
-    at: i64,
-    now_offset: i64,
-    at_offset: i64,
-    language: impl Into<Language> + Copy,
-) -> String {
-    let language = language.into();
+pub fn date_of(now: i64, at: i64, now_offset: i64, at_offset: i64, language: Language) -> String {
     let (year, month, day) = civil_of(day_of(at, at_offset));
     let (this_year, _, _) = civil_of(day_of(now, now_offset));
-    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
-        let month = month + 1;
-        return if year == this_year {
-            format!("{month}月{day}日")
-        } else {
-            format!("{year}年{month}月{day}日")
-        };
-    }
-    let named = if language == Language::English {
-        MONTHS_EN[month]
-    } else {
-        MONTHS_ES[month]
-    };
+    let named = language.say(MONTHS[month]);
     if year == this_year {
-        format!("{day} {named}")
+        language.fill(dates::THIS_YEAR, &[("day", &day), ("month", &named)])
     } else {
-        format!("{day} {named} {year}")
+        language.fill(
+            dates::OTHER_YEAR,
+            &[("day", &day), ("month", &named), ("year", &year)],
+        )
     }
 }
 
@@ -188,9 +146,8 @@ pub fn age_in_group(
     at: i64,
     now_offset: i64,
     at_offset: i64,
-    language: impl Into<Language> + Copy,
+    language: Language,
 ) -> String {
-    let language = language.into();
     match when_of(now, at, now_offset, at_offset) {
         When::Now => age_in(language, now, at),
         When::Today | When::Yesterday => clock_of(at, at_offset),

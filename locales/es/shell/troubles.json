@@ -1,0 +1,13 @@
+{
+  "unstarted": "el panel no pudo arrancar",
+  "historyReplaced": "el historial estaba dañado y se empezó uno nuevo",
+  "historyUnopened": "no se pudo abrir el historial",
+  "undrawn": "no se pudo dibujar el panel",
+  "unwatched": "nada está vigilando el portapapeles",
+  "unemptied": "no se pudo vaciar el historial",
+  "clipboardDenied": "el sistema no deja que CoPanda lea el portapapeles",
+  "stopped": "el panel dejó de vigilar el portapapeles",
+  "unsteady": "el panel no se mantiene abierto; reinicia CoPanda",
+  "unanswering": "el panel no responde",
+  "unreachable": "la carpeta del historial no está disponible"
+}
