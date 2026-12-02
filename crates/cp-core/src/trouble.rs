@@ -80,7 +80,7 @@ impl Trouble {
                 Self::Stopped => "面板已停止监听剪贴板",
                 Self::Unsteady => "面板无法保持运行，请重启 CoPanda",
                 Self::Unanswering => "面板没有响应",
-                Self::Unreachable => "无法访问历史记录所在的文件夹，恢复可用后会自动继续",
+                Self::Unreachable => "无法访问历史记录所在的文件夹",
             },
         }
     }

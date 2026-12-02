@@ -637,5 +637,48 @@
         "said": "底部齒輪旁的垃圾桶按鈕會先確認，告知刪除數量和保留的固定數量，並預設選取“取消”。固定內容始終保留。"
       }
     ]
+  },
+  {
+    "version": "3.7.0",
+    "es": [
+      {
+        "title": "Tu historial, en la carpeta que elijas",
+        "said": "en Ajustes › Historial, Mover… lleva el historial, las imágenes y los ajustes a una carpeta vacía, por ejemplo en otro disco, y Volver a la de siempre los trae de vuelta. Si esa carpeta deja de estar disponible, el panel te avisa y no guarda nada nuevo hasta que vuelva."
+      },
+      {
+        "title": "CoPanda en chino simplificado",
+        "said": "el panel, Ajustes, la bienvenida y el instalador ahora están en chino simplificado. Elígelo en Ajustes › General › Idioma, o deja que siga el idioma de tu equipo."
+      }
+    ],
+    "en": [
+      {
+        "title": "Your history, in the folder you choose",
+        "said": "in Settings › History, Move… takes the history, pictures and settings to an empty folder, on another drive for instance, and Back to the usual one brings them home. If that folder goes missing, the panel tells you and saves nothing new until it is back."
+      },
+      {
+        "title": "CoPanda in Simplified Chinese",
+        "said": "the panel, Settings, the welcome and the installer now speak Simplified Chinese. Pick it in Settings › General › Language, or let it follow your computer."
+      }
+    ],
+    "zh": [
+      {
+        "title": "历史记录可以放在你选择的文件夹",
+        "said": "在“设置 › 历史记录”中，“移动…”可将历史记录、图片和设置移到一个空文件夹（例如另一块磁盘），“恢复默认位置”可将它们移回。如果该文件夹无法访问，面板会提示你，并在恢复之前不保存新内容。"
+      },
+      {
+        "title": "CoPanda 支持简体中文",
+        "said": "面板、设置、欢迎引导和安装程序现已支持简体中文。可在“设置 › 常规 › 语言”中选择，也可以跟随系统语言。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "歷史紀錄可以放在你選擇的資料夾",
+        "said": "在「設定 › 歷史紀錄」中，「移動…」可將歷史紀錄、圖片和設定移到空資料夾（例如另一顆磁碟），「恢復預設位置」可將它們移回。如果該資料夾無法存取，面板會提示你，並在恢復之前不儲存新內容。"
+      },
+      {
+        "title": "CoPanda 支援簡體中文",
+        "said": "面板、設定、歡迎導覽和安裝程式現已支援簡體中文。可在「設定 › 一般 › 語言」中選擇，也可以跟隨系統語言。"
+      }
+    ]
   }
 ]

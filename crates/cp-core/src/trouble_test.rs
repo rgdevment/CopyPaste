@@ -4,7 +4,7 @@ use super::*;
 fn unreachable_history_has_words_in_both_chinese_scripts() {
     assert_eq!(
         Trouble::Unreachable.worded_in(crate::language::Language::Chinese),
-        "无法访问历史记录所在的文件夹，恢复可用后会自动继续"
+        "无法访问历史记录所在的文件夹"
     );
     assert_eq!(
         Trouble::Unreachable.worded_in(crate::language::Language::TraditionalChinese),
