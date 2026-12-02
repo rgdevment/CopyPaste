@@ -1,0 +1,16 @@
+{
+  "panelTrouble": "面板無法正常工作：{{problem}}。修復前不會儲存新複製的內容",
+  "panelNotice": "面板提示：{{problem}}。新複製的內容仍會儲存",
+  "panelUnstarted": "無法啟動",
+  "panelHistoryReplaced": "歷史紀錄已損壞，已建立新的歷史紀錄",
+  "panelHistoryUnopened": "無法打開歷史紀錄",
+  "panelUndrawn": "無法繪製介面",
+  "panelUnwatched": "剪貼簿監聽未執行",
+  "panelUnemptied": "無法清空歷史紀錄",
+  "panelClipboardDenied": "系統不允許 CoPanda 讀取剪貼簿",
+  "panelStopped": "剪貼簿監聽已停止",
+  "panelUnsteady": "無法保持執行，請重啟 CoPanda",
+  "panelUnanswering": "沒有回應",
+  "panelUnreachable": "無法存取歷史紀錄所在的資料夾；資料夾恢復可用後會自動繼續",
+  "panelUnknown": "發生錯誤"
+}

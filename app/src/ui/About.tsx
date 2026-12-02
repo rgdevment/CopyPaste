@@ -16,7 +16,7 @@ import {
   useUpdate,
 } from "../core";
 import linkunbound from "../linkunbound.svg";
-import { fill, type Said, t } from "../locales";
+import { type Said, t } from "../locales";
 import { composed } from "../markdown";
 import panda from "../panda.svg";
 import tisty from "../tisty.svg";
@@ -41,7 +41,7 @@ const WAITS: Record<Coming, Said> = {
 function headline(seen: Looked | null, looked: boolean): string {
   const store = seen?.route === "store";
   const ready = seen?.ready;
-  if (ready?.version) return fill("updateThere", ready.version);
+  if (ready?.version) return t("updateThere", { version: ready.version });
   if (ready)
     return t(ready.installs || ready.coming === "paused" ? "updateStoreHas" : "updateStoreBrings");
   if (seen?.notSold) return t("updateStoreNotHere");
@@ -67,7 +67,7 @@ function Progress({ step, store }: Readonly<{ step: Underway; store: boolean }>)
   }
   return (
     <>
-      <span>{fill("updateGettingFar", `${step.far} %`)}</span>
+      <span>{t("updateGettingFar", { progress: `${step.far} %` })}</span>
       <progress className="bar" aria-label={t("updateDo")} value={step.far} max={100} />
     </>
   );
@@ -323,7 +323,7 @@ export default function About({
       where.startsWith("http://") || where.startsWith("https://")
         ? invoke("open_web", { url: where })
         : openUrl(where);
-    asked.catch(() => setTrouble(fill("linkRefused", where)));
+    asked.catch(() => setTrouble(t("linkRefused", { url: where })));
   };
 
   const saveReport = () => {

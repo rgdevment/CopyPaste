@@ -1,6 +1,6 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type Kept, onMac, type PasteWith, PRIVACY_PANE, useTrust, useWaking } from "../core";
-import { t } from "../locales";
+import { languages, resolved, t } from "../locales";
 import { Band, Knob, Line } from "./Bits";
 
 export default function General({
@@ -22,14 +22,15 @@ export default function General({
       <Line says={t("tongue")} why={t("tongueWhy")}>
         <select
           aria-label={t("tongue")}
-          value={kept.locale ?? ""}
+          value={resolved(kept.locale)}
           onChange={(event) => change({ locale: event.target.value || null })}
         >
           <option value="">{t("tongueTheirs")}</option>
-          <option value="es">Español</option>
-          <option value="en">English</option>
-          <option value="zh-CN">简体中文</option>
-          <option value="zh-TW">繁體中文</option>
+          {languages.map((one) => (
+            <option key={one.code} value={one.code}>
+              {one.name}
+            </option>
+          ))}
         </select>
       </Line>
 

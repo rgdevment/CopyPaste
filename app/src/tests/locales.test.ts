@@ -1,14 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  adopt,
-  currentLanguage,
-  inEnglish,
-  panelKeys,
-  panelTroubleSaid,
-  spoken,
-  t,
-} from "../locales";
-import { ZH_HANT } from "../locales.zh-Hant";
+import { resources } from "../languages";
+import { adopt, currentLanguage, panelKeys, panelTroubleSaid, spoken, t } from "../locales";
 import news from "../news.json";
 
 describe("the language the window speaks", () => {
@@ -17,7 +9,7 @@ describe("the language the window speaks", () => {
   it("speaks Spanish only to a locale that starts with es", () => {
     for (const locale of ["es", "es-CL", "ES-mx"]) {
       adopt(locale);
-      expect(inEnglish(), locale).toBe(false);
+      expect(currentLanguage(), locale).toBe("es");
       expect(document.documentElement.lang).toBe("es");
     }
   });
@@ -25,7 +17,7 @@ describe("the language the window speaks", () => {
   it("speaks English to every other locale, not only to en", () => {
     for (const locale of ["en", "en-GB", "pt-BR", "fr", "de-DE", ""]) {
       adopt(locale);
-      expect(inEnglish(), locale).toBe(true);
+      expect(currentLanguage(), locale).toBe("en");
       expect(document.documentElement.lang).toBe("en");
     }
   });
@@ -33,7 +25,7 @@ describe("the language the window speaks", () => {
   it("uses Simplified Chinese for Chinese system and manual locale variants", () => {
     for (const locale of [
       "zh",
-      "zh-CN",
+      "zh-Hans",
       "zh-SG",
       "zh-Hans-CN",
       "ZH_cn",
@@ -42,8 +34,8 @@ describe("the language the window speaks", () => {
       "zh-Hans-HK",
     ]) {
       adopt(locale);
-      expect(currentLanguage()).toBe("zh-CN");
-      expect(document.documentElement.lang).toBe("zh-CN");
+      expect(currentLanguage()).toBe("zh-Hans");
+      expect(document.documentElement.lang).toBe("zh-Hans");
       expect(t("railGeneral")).toBe("常规");
     }
   });
@@ -51,8 +43,8 @@ describe("the language the window speaks", () => {
   it("uses Traditional Chinese for Taiwan, Hong Kong, Macao and Hant", () => {
     for (const locale of ["zh-TW", "zh-HK", "zh-MO", "zh-Hant", "zh-Hant-CN", "ZH_hAnT_hK"]) {
       adopt(locale);
-      expect(currentLanguage()).toBe("zh-TW");
-      expect(document.documentElement.lang).toBe("zh-TW");
+      expect(currentLanguage()).toBe("zh-Hant");
+      expect(document.documentElement.lang).toBe("zh-Hant");
       expect(t("railGeneral")).toBe("一般");
       expect(t("keysPlain")).toBe("貼上為純文字");
     }
@@ -65,7 +57,7 @@ describe("the language the window speaks", () => {
   });
 
   it("translates keyboard instructions and screen reader labels together", () => {
-    adopt("zh-CN");
+    adopt("zh-Hans");
     const bindings = panelKeys(false);
     expect(bindings.find((one) => one.id === "tags")?.keys).toBe("#图片  ·  #文件夹");
     expect(bindings.find((one) => one.id === "pin")?.does).toBe("固定或取消固定");
@@ -73,18 +65,18 @@ describe("the language the window speaks", () => {
   });
 
   it("translates folder relocation in both Chinese scripts without losing placeholders", () => {
-    adopt("zh-CN");
+    adopt("zh-Hans");
     expect(t("whereMove")).toBe("移动…");
-    expect(t("whereMoved")).toContain("{one}");
+    expect(t("whereMoved")).toContain("{{path}}");
     expect(panelTroubleSaid("unreachable")).toContain("文件夹");
-    adopt("zh-TW");
+    adopt("zh-Hant");
     expect(t("whereMove")).toBe("移動…");
-    expect(t("whereMoved")).toContain("{one}");
+    expect(t("whereMoved")).toContain("{{path}}");
     expect(panelTroubleSaid("unreachable")).toContain("資料夾");
   });
 
   it("describes every shortcut in every language and interaction mode", () => {
-    for (const locale of ["es", "en", "zh-CN", "zh-TW"]) {
+    for (const locale of ["es", "en", "zh-Hans", "zh-Hant"]) {
       adopt(locale);
       for (const mac of [false, true]) {
         for (const oneClick of [false, true]) {
@@ -97,7 +89,7 @@ describe("the language the window speaks", () => {
         }
       }
     }
-    adopt("zh-TW");
+    adopt("zh-Hant");
     expect(panelKeys(false).find((binding) => binding.id === "dismiss")?.does).toBe("關閉面板");
   });
 });
@@ -120,7 +112,7 @@ describe("what the panel's trouble says", () => {
   ];
 
   it("gives every key the panel sends its own words in both languages", () => {
-    for (const locale of ["es", "en", "zh-CN", "zh-TW"]) {
+    for (const locale of ["es", "en", "zh-Hans", "zh-Hant"]) {
       adopt(locale);
       const unknown = panelTroubleSaid("no-such-trouble");
       const said = KEYS.map((key) => panelTroubleSaid(key));
@@ -173,12 +165,16 @@ describe("the Traditional Chinese wording", () => {
   const stray = (text: string) => MAINLAND.filter((term) => term.test(text)).map(String);
 
   it("says Enter for the return key to a zh-TW reader", () => {
-    adopt("zh-TW");
+    adopt("zh-Hant");
     expect(spoken("⏎")).toBe("Enter");
   });
 
   it("keeps mainland terms and curly quotes out of the Traditional dictionary", () => {
-    for (const [key, text] of Object.entries(ZH_HANT)) {
+    const dictionary = Object.assign({}, ...Object.values(resources["zh-Hant"])) as Record<
+      string,
+      string
+    >;
+    for (const [key, text] of Object.entries(dictionary)) {
       expect(stray(text), key).toEqual([]);
     }
   });

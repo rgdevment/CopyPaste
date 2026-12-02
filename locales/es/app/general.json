@@ -1,0 +1,22 @@
+{
+  "bandTongue": "Idioma",
+  "bandDoes": "Comportamiento",
+  "tongue": "Idioma",
+  "tongueWhy": "El de tu equipo, salvo que elijas otro",
+  "tongueTheirs": "El del sistema",
+  "wakeWhy": "CoPanda se abre al iniciar sesión y espera en la bandeja",
+  "wakeTheirs": "Windows tiene el arranque de CoPanda desactivado. Actívalo en Configuración › Aplicaciones › Inicio.",
+  "wakeManaged": "Windows gestiona el arranque de CoPanda. Cámbialo en Configuración › Aplicaciones › Inicio.",
+  "hides": "Ocultar al hacer clic fuera",
+  "hidesWhy": "El panel se va solo en cuanto haces clic en otra ventana",
+  "pasteWith": "Pegar con",
+  "pasteWithWhy": "Con un clic, la tarjeta se pega al pulsarla y Mayús + clic la pega en texto plano; la flecha derecha la abre",
+  "pasteWithDouble": "Doble clic",
+  "pasteWithSingle": "Un clic",
+  "wakeTheirsMac": "Aprueba CoPanda en Ajustes del Sistema › General › Ítems de inicio",
+  "trustGranted": "Concedido: lo que elijas se pega solo",
+  "trustMissing": "Sin él, lo elegido queda en el portapapeles y lo pegas tú",
+  "trustAsk": "Conceder",
+  "trustOpen": "Abrir Ajustes del Sistema",
+  "trustSecure": "Hay un campo de contraseña abierto: mientras dure, nadie puede pegar por ti"
+}

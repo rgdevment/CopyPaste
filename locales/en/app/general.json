@@ -1,0 +1,22 @@
+{
+  "bandTongue": "Language",
+  "bandDoes": "Behaviour",
+  "tongue": "Language",
+  "tongueWhy": "Follows your computer, unless you pick one",
+  "tongueTheirs": "System",
+  "wakeWhy": "CoPanda opens when you log in and waits in the tray",
+  "wakeTheirs": "Windows has CoPanda's startup turned off. Turn it on in Settings › Apps › Startup.",
+  "wakeManaged": "Windows manages the startup of CoPanda. Change it in Settings › Apps › Startup.",
+  "hides": "Hide when you click elsewhere",
+  "hidesWhy": "The panel goes away on its own as soon as you click another window",
+  "pasteWith": "Paste with",
+  "pasteWithWhy": "With a single click, a card pastes when you click it and Shift + click pastes it as plain text; the right arrow opens it",
+  "pasteWithDouble": "Double click",
+  "pasteWithSingle": "Single click",
+  "wakeTheirsMac": "Allow CoPanda in System Settings › General › Login Items",
+  "trustGranted": "Granted: what you pick is pasted for you",
+  "trustMissing": "Without it, what you pick stays on the clipboard for you to paste",
+  "trustAsk": "Grant",
+  "trustOpen": "Open System Settings",
+  "trustSecure": "A password field is open: for as long as it is, nobody can paste for you"
+}

@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
-import { fill, items, t } from "../locales";
+import { items, t } from "../locales";
 import { asProse, Band, Line, wentWrong } from "./Bits";
 
 type Former = {
@@ -104,8 +104,8 @@ export default function Backup() {
     }
     try {
       const kept = await invoke<Saved>("save_backup", { path: where, at: Date.now() });
-      const lost = kept.missing > 0 ? ` · ${fill("outMissing", items(kept.missing))}` : "";
-      setSaid(`${fill("outDone", items(kept.items))}${lost}`);
+      const lost = kept.missing > 0 ? ` · ${t("outMissing", { items: items(kept.missing) })}` : "";
+      setSaid(`${t("outDone", { items: items(kept.items) })}${lost}`);
     } catch (why) {
       setSaid(wentWrong("failedOut", why));
     } finally {
@@ -127,15 +127,15 @@ export default function Backup() {
     try {
       const brought = await invoke<Brought>("load_backup", { path: chosen, at: Date.now() });
       const notes = [
-        brought.already > 0 ? fill("inAlready", items(brought.already)) : null,
-        brought.refused > 0 ? fill("inRefused", items(brought.refused)) : null,
+        brought.already > 0 ? t("inAlready", { items: items(brought.already) }) : null,
+        brought.refused > 0 ? t("inRefused", { items: items(brought.refused) }) : null,
         brought.fromElsewhere ? t("inElsewhere") : null,
       ].filter(Boolean);
       const tail = notes.length > 0 ? ` · ${notes.join(" · ")}` : "";
       setCame(
         brought.added === 0 && notes.length === 0
           ? t("inNothing")
-          : `${brought.added === 0 ? t("inNothing") : fill("inDone", items(brought.added))}${tail}`,
+          : `${brought.added === 0 ? t("inNothing") : t("inDone", { items: items(brought.added) })}${tail}`,
       );
     } catch (why) {
       setCame(wentWrong("failedIn", why));
@@ -162,7 +162,7 @@ export default function Backup() {
     setBusy("former");
     try {
       const swept = await invoke<{ files: number; bytes: number }>("drop_former");
-      setCrossed(fill("formerDropGone", fill("formerDropFiles", String(swept.files))));
+      setCrossed(t("formerDropGone", { files: t("formerDropFiles", { count: swept.files }) }));
       setFormer(null);
     } catch (why) {
       setCrossed(wentWrong("failedDrop", why));
@@ -177,16 +177,16 @@ export default function Backup() {
     try {
       const said = await invoke<Crossed>("bring_former", { at: Date.now() });
       const notes = [
-        said.already > 0 ? fill("formerCameAlready", items(said.already)) : null,
-        said.refused > 0 ? fill("formerCameRefused", items(said.refused)) : null,
+        said.already > 0 ? t("formerCameAlready", { items: items(said.already) }) : null,
+        said.refused > 0 ? t("formerCameRefused", { items: items(said.refused) }) : null,
         said.withoutTheirPicture > 0
-          ? fill("formerCameFlat", items(said.withoutTheirPicture))
+          ? t("formerCameFlat", { items: items(said.withoutTheirPicture) })
           : null,
-        said.swept > 0 ? fill("formerCameSwept", items(said.swept)) : null,
-        said.crowded > 0 ? fill("formerCameCrowded", items(said.crowded)) : null,
+        said.swept > 0 ? t("formerCameSwept", { items: items(said.swept) }) : null,
+        said.crowded > 0 ? t("formerCameCrowded", { items: items(said.crowded) }) : null,
       ].filter(Boolean);
       const tail = notes.length > 0 ? ` · ${notes.join(" · ")}` : "";
-      setCrossed(`${fill("formerCame", items(said.added))}${tail}`);
+      setCrossed(`${t("formerCame", { items: items(said.added) })}${tail}`);
     } catch (why) {
       setCrossed(wentWrong("failedCross", why));
     } finally {
@@ -228,12 +228,12 @@ export default function Backup() {
           }
           more={
             former.unreadable ? (
-              <div className="alarm">{fill("formerUnreadable", former.unreadable)}</div>
+              <div className="alarm">{t("formerUnreadable", { detail: former.unreadable })}</div>
             ) : (former.came ?? 0) > 0 ? (
               <>
                 <p className="done">
-                  <strong>{fill("formerCameOn", onDay(former.cameAt))}</strong>
-                  {` · ${fill("formerStillHere", items(former.cameStill))}`}
+                  <strong>{t("formerCameOn", { date: onDay(former.cameAt) })}</strong>
+                  {` · ${t("formerStillHere", { items: items(former.cameStill) })}`}
                 </p>
                 <p className="aside">{asProse([t("formerGoneStays"), t("formerAgainWhy")])}</p>
                 {sure && <div className="alarm">{t("formerDropWhy")}</div>}
@@ -241,12 +241,12 @@ export default function Backup() {
             ) : (
               <>
                 <ul className="facts">
-                  <li>{fill("formerHas", items(former.items))}</li>
+                  <li>{t("formerHas", { items: items(former.items) })}</li>
                   {former.withStyles > 0 ? (
-                    <li>{fill("formerKeepsStyles", String(former.withStyles))}</li>
+                    <li>{t("formerKeepsStyles", { count: former.withStyles })}</li>
                   ) : null}
                   {former.picturesGone > 0 && (
-                    <li>{fill("formerLosesPictures", String(former.picturesGone))}</li>
+                    <li>{t("formerLosesPictures", { count: former.picturesGone })}</li>
                   )}
                 </ul>
                 <p className="aside">
@@ -259,7 +259,9 @@ export default function Backup() {
                   ])}
                 </p>
                 {former.beyondKeep > 0 && (
-                  <div className="alarm">{fill("formerLosesKept", items(former.beyondKeep))}</div>
+                  <div className="alarm">
+                    {t("formerLosesKept", { items: items(former.beyondKeep) })}
+                  </div>
                 )}
                 {sure && <div className="alarm">{t("formerDropWhy")}</div>}
               </>
@@ -275,7 +277,7 @@ export default function Backup() {
             {busy !== "former"
               ? t((former.came ?? 0) > 0 ? "formerAgain" : "formerDo")
               : crossing && crossing.total > 0
-                ? fill("formerCrossing", `${crossing.done}/${crossing.total}`)
+                ? t("formerCrossing", { progress: `${crossing.done}/${crossing.total}` })
                 : t("formerBringing")}
           </button>
           <button

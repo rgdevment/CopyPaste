@@ -1,5 +1,5 @@
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
-import { isChinese, t } from "../locales";
+import { t } from "../locales";
 
 export function wentWrong(
   key:
@@ -20,8 +20,8 @@ export function asProse(parts: string[]): string {
   return parts
     .map((one) => one.trim())
     .filter((one) => one.length > 0)
-    .map((one) => (/[.!?:。！？：]$/.test(one) ? one : `${one}${isChinese() ? "。" : "."}`))
-    .join(isChinese() ? "" : " ");
+    .map((one) => (/[.!?:。！？：]$/.test(one) ? one : `${one}${t("sentenceEnd")}`))
+    .join(t("sentenceGap"));
 }
 
 export function Band({ says }: { says: string }) {

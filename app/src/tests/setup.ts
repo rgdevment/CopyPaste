@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
+import { adopt } from "../locales";
 
 Element.prototype.scrollIntoView = vi.fn();
 const asked = vi.hoisted(() => ({
@@ -185,6 +186,8 @@ export const theWindow = {
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => theWindow,
 }));
+
+beforeEach(() => adopt("es"));
 
 afterEach(() => {
   cleanup();

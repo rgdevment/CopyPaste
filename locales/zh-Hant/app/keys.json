@@ -1,0 +1,23 @@
+{
+  "keysWhy": "在任意位置按下：選取的內容會貼上到剛才輸入的位置",
+  "keysChange": "更改",
+  "keysAsk": "請按下要使用的組合鍵",
+  "keysStop": "保持不變",
+  "keysTaken": "該組合鍵已被其他程式佔用，無法打開面板。請更換組合鍵",
+  "keysFree": "以下組合鍵目前可用：",
+  "bandAnywhere": "全域快速鍵",
+  "keysAsCopied": "按原樣貼上",
+  "keysAsCopiedWhy": "保留原有格式，貼上最近複製的內容",
+  "keysPlain": "貼上為純文字",
+  "keysPlainWhy": "無需打開面板，直接將最近複製的內容貼上為無格式文字",
+  "keysForms": "選擇貼上格式…",
+  "keysFormsWhy": "在指標旁顯示最近複製內容的可用貼上格式，按數字選擇",
+  "keysOff": "未設定",
+  "keysSet": "設定",
+  "keysClear": "移除",
+  "keysTwice": "該組合鍵已用於 CoPanda 的另一項快速鍵，請更換",
+  "keysSystem": "該組合鍵用於各應用程式的複製、剪下或貼上，請更換",
+  "keysTakenPaste": "該組合鍵已被其他程式佔用，因此此快速鍵無回應。請更換組合鍵",
+  "keysTable": "面板快速鍵一覽",
+  "keysTableWhy": "以下快速鍵在面板打開時生效"
+}
