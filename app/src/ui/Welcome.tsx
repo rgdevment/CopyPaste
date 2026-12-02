@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { asKeys, caps, type Kept, onMac, RELEASES, type Trust, useKept, useKeys } from "../core";
-import { currentLanguage, items, type Language, oneKey, panelKey, t } from "../locales";
+import { currentLanguage, items, oneKey, panelKey, t } from "../locales";
 import news from "../news.json";
 import panda from "../panda.svg";
 import Chrome from "./Chrome";
@@ -57,7 +57,7 @@ export function newestStable(versions: string[] = news.map((one) => one.version)
 
 export function toldFor(
   versions: string[],
-  language: Language,
+  language: string,
   mac: boolean,
 ): { version: string; told: Told[] }[] {
   return versions.flatMap((version) => {
@@ -81,7 +81,7 @@ export function toldFor(
   });
 }
 
-export function headline(version: string | undefined, language: Language): string {
+export function headline(version: string | undefined, language: string): string {
   const named = news.find((one) => one.version === version)?.headline;
   if (named) {
     return language === "zh-Hant"

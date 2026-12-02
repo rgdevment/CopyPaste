@@ -1,5 +1,5 @@
 import i18next from "i18next";
-import { GROUPS, languages, resolveLanguage, resources } from "./languages";
+import { GROUPS, resolveLanguage, resources } from "./languages";
 import { fallbacksOf, REFERENCE } from "./resolve";
 
 type Groups = typeof import("../../locales/en/app/about.json") &
@@ -20,7 +20,6 @@ type Plural<K> = K extends `${infer Base}_${"zero" | "one" | "two" | "few" | "ma
 
 export type Said = Plural<keyof Groups>;
 export type Variables = Record<string, string | number>;
-export type Language = string;
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 const GROUP_OF = new Map<string, string>(
@@ -29,7 +28,7 @@ const GROUP_OF = new Map<string, string>(
   ),
 );
 
-i18next.init({
+void i18next.init({
   lng: REFERENCE,
   fallbackLng: fallbacksOf,
   load: "currentOnly",
@@ -43,19 +42,19 @@ i18next.init({
   interpolation: { escapeValue: false },
 });
 
-export { languages };
+export { languages } from "./languages";
 
 export function t(key: Said, variables?: Variables) {
   return i18next.t(key, { ns: GROUP_OF.get(key), ...variables });
 }
 
-export function currentLanguage(): Language {
+export function currentLanguage(): string {
   return i18next.language;
 }
 
 export function adopt(locale: string | null) {
   const language = resolveLanguage(locale ?? navigator.language);
-  i18next.changeLanguage(language);
+  void i18next.changeLanguage(language);
   document.documentElement.lang = language;
 }
 
@@ -88,7 +87,7 @@ const PANEL_ROWS = [
   { id: "dismiss" },
 ] as const satisfies readonly { id: string; mac?: string }[];
 
-const ONE_CLICK_IDS: readonly string[] = ["open-card", "paste-card"];
+const ONE_CLICK_IDS = new Set(["open-card", "paste-card"]);
 
 type Which = (typeof PANEL_ROWS)[number]["id"];
 
@@ -148,7 +147,7 @@ function spelling(id: string, mac: string | undefined, oneClick: boolean, onMac:
 
 export function panelKeys(mac: boolean, oneClick = false): Binding[] {
   return PANEL_ROWS.map((row) => {
-    const alone = oneClick && ONE_CLICK_IDS.includes(row.id);
+    const alone = oneClick && ONE_CLICK_IDS.has(row.id);
     const keys = spelling(row.id, "mac" in row ? row.mac : undefined, alone, mac);
     return {
       id: row.id,
