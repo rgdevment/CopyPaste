@@ -23,13 +23,21 @@ jobs:
       matrix:
         include:
           - os: windows-2025
-            name: windows 1 of 2
+            name: windows 1 of 4
             crates: -p cp-core -p cp-store -p cp-win -p cp-panel
-            shard: --shard 0/2
+            shard: --shard 0/4
           - os: windows-2025
-            name: windows 2 of 2
+            name: windows 2 of 4
             crates: -p cp-core -p cp-store -p cp-win -p cp-panel
-            shard: --shard 1/2
+            shard: --shard 1/4
+          - os: windows-2025
+            name: windows 3 of 4
+            crates: -p cp-core -p cp-store -p cp-win -p cp-panel
+            shard: --shard 2/4
+          - os: windows-2025
+            name: windows 4 of 4
+            crates: -p cp-core -p cp-store -p cp-win -p cp-panel
+            shard: --shard 3/4
           - os: macos-15
             name: macos
             crates: -p cp-core -p cp-store -p cp-config -p cp-mac
