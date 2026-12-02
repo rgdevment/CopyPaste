@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-shape='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?: .+'
+shape='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?!?: .+'
 elsewhere='https?://[^[:space:]/]+\.|(^|[[:space:](<])www\.|(^|[[:space:](<])([[:alnum:]-]+\.)+[[:alpha:]]{2,}/|[[:alnum:]._-]+@[[:alnum:].-]+:|[[:alnum:]_.-]+/[[:alnum:]_.-]+#[0-9]+'
 most=120
 status=0
@@ -80,7 +80,7 @@ bodiless() {
 how_it_reads() {
   if [ "$status" -eq 1 ]; then
     printf '\n'
-    printf 'Expected: type(optional scope): concrete change, one line, in English\n'
+    printf 'Expected: type(optional scope)(! when it breaks): concrete change, one line, in English\n'
     printf 'Types:    feat fix docs style refactor perf test build ci chore revert\n'
     printf 'Example:  fix(panel): the menu yields to the wheel\n'
   fi

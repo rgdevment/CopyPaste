@@ -17,6 +17,9 @@ bash "$staged/scripts/branches.sh" "$(git rev-parse --abbrev-ref HEAD)" || statu
 if git diff --cached --name-only | grep -q '^scripts/mentions'; then
   bash "$staged/scripts/mentions.test.sh" || status=1
 fi
+if git diff --cached --name-only | grep -q '^scripts/commits'; then
+  bash "$staged/scripts/commits.test.sh" || status=1
+fi
 
 quietly() {
   local said
