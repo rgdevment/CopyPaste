@@ -52,7 +52,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
     assert_eq!(
         kept,
         Kept {
-            english: true,
+            language: crate::say::Language::English,
             theme: cp_config::Theme::Dark,
             hides: false,
             one_click: false,
@@ -67,7 +67,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
         Some(&config(Some("es-CL"), cp_config::Theme::Light, true)),
         &fonts(),
     );
-    assert!(!kept.english);
+    assert_eq!(kept.language, crate::say::Language::Spanish);
     assert!(
         kept.light(false),
         "a chosen light stays light on a dark system"
@@ -80,7 +80,7 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
     let one = Shelf::new(resolve(None, &fonts()), fonts());
     let other = one.clone();
     let wanted = Kept {
-        english: true,
+        language: crate::say::Language::English,
         theme: cp_config::Theme::Light,
         hides: false,
         one_click: true,

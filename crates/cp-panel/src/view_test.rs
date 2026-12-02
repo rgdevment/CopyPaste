@@ -296,16 +296,16 @@ fn every_form_answers_to_its_key() {
 #[test]
 fn nothing_the_panel_says_is_left_untranslated() {
     for form in Form::ALL {
-        let (es, en) = form_pair(form);
+        let (es, en, zh) = form_pair(form);
         assert!(
-            !es.is_empty() && !en.is_empty(),
+            !es.is_empty() && !en.is_empty() && !zh.is_empty(),
             "{form:?} was left without a name"
         );
     }
     for kind in [None, Some(Kind::Text), Some(Kind::Code), Some(Kind::Image)] {
-        let (es, en) = label_pair(kind);
+        let (es, en, zh) = label_pair(kind);
         assert!(
-            !es.is_empty() && !en.is_empty(),
+            !es.is_empty() && !en.is_empty() && !zh.is_empty(),
             "{kind:?} was left without a name"
         );
     }
@@ -320,7 +320,7 @@ fn what_is_written_in_english_is_not_the_spanish_copied_over() {
     let shared = Form::ALL
         .into_iter()
         .filter(|form| {
-            let (es, en) = form_pair(*form);
+            let (es, en, _) = form_pair(*form);
             es == en
         })
         .count();
@@ -953,7 +953,7 @@ fn a_text_with_nothing_to_see_says_so_instead_of_staying_blank() {
     let mut empty = row(Some(Kind::Text));
     empty.preview = " \n\t ".into();
     assert!(says_nothing(&empty));
-    let said = nothing_visible_in(crate::say::in_english());
+    let said = nothing_visible_in(crate::say::current());
     assert_eq!(body_of(&empty), said);
     let card = card_of(&empty, 1_000_000, None, 2);
     assert!(card.blank);
@@ -1038,7 +1038,9 @@ fn a_preview_cut_at_the_limit_is_never_called_empty() {
 fn empty_lines_alone_never_promise_more_lines() {
     let mut blank = row(Some(Kind::Text));
     blank.preview = "\n\n\n".into();
-    assert_eq!(more_than_shown(&blank), "");
+    for language in [Language::Spanish, Language::English, Language::Chinese] {
+        assert_eq!(more_than_shown(language, &blank), "");
+    }
 }
 
 #[test]
@@ -1207,4 +1209,86 @@ fn a_link_with_an_odd_host_names_a_one_line_domain() {
         );
         assert!(!card.headline.is_empty(), "{name} has a headline");
     }
+}
+
+#[test]
+fn the_counts_and_the_empty_states_speak_chinese() {
+    let zh = Language::Chinese;
+    assert_eq!(count_in(zh, 0), "没有记录");
+    assert_eq!(count_in(zh, 1), "1 条记录");
+    assert_eq!(count_in(zh, 42), "42 条记录");
+    assert_eq!(empty_in(zh, "", false, false).0, "这里还没有内容");
+    assert_eq!(empty_in(zh, "", true, false).0, "还没有固定内容");
+    assert_eq!(empty_in(zh, "", false, true).0, "没有此类型的内容");
+    let (asked, hint) = empty_in(zh, "丢失", false, false);
+    assert_eq!(asked, "没有与“丢失”匹配的内容");
+    assert_eq!(hint, "尝试缩短关键词");
+    assert_eq!(
+        empty_in(zh, "丢失", false, true).1,
+        "尝试缩短关键词，或移除筛选条件"
+    );
+    assert_eq!(
+        empty_in(zh, "!!", false, false).1,
+        "搜索按文字匹配，无法仅搜索标点符号"
+    );
+}
+
+#[test]
+fn large_counts_read_in_chinese_units() {
+    let zh = Language::Chinese;
+    assert_eq!(compact_in(zh, 999), "999");
+    assert_eq!(compact_in(zh, 10_000), "1万");
+    assert_eq!(compact_in(zh, 15_000), "1.5万");
+    assert_eq!(compact_in(zh, 99_999_999), "10000万");
+    assert_eq!(compact_in(zh, 100_000_000), "1亿");
+    assert_eq!(compact_in(zh, 250_000_000), "2.5亿");
+    assert_eq!(compact_in(Language::English, 15_000), "15k");
+}
+
+#[test]
+fn the_lines_left_out_are_counted_in_chinese() {
+    let mut long = row(Some(Kind::Text));
+    long.preview = "一\n二\n三".into();
+    assert_eq!(more_than_shown(Language::Chinese, &long), "另有 2 行");
+    assert_eq!(more_than_shown(Language::English, &long), "+2 more lines");
+}
+
+#[test]
+fn a_chinese_tag_filters_by_its_kind() {
+    for (word, kind) in [
+        ("图片", Kind::Image),
+        ("图像", Kind::Image),
+        ("文件夹", Kind::Folder),
+        ("文件", Kind::File),
+        ("文本", Kind::Text),
+        ("文字", Kind::Text),
+        ("代码", Kind::Code),
+        ("链接", Kind::Link),
+        ("网址", Kind::Link),
+        ("电子邮件", Kind::Email),
+        ("邮箱", Kind::Email),
+        ("邮件", Kind::Email),
+        ("电话", Kind::Phone),
+        ("电话号码", Kind::Phone),
+        ("颜色", Kind::Color),
+        ("音频", Kind::Audio),
+        ("视频", Kind::Video),
+        ("令牌", Kind::Token),
+    ] {
+        assert_eq!(kind_from_word(word), Some(kind), "{word}");
+    }
+    assert_eq!(
+        harvest("#图片 报告 "),
+        (vec!["image".to_owned()], "报告 ".to_owned())
+    );
+}
+
+#[test]
+fn every_form_has_a_chinese_name_of_its_own() {
+    for form in Form::ALL {
+        let (_, en, zh) = form_pair(form);
+        assert_ne!(zh, en, "{form:?}");
+    }
+    assert_eq!(label_pair(Some(Kind::Image)).2, "图片");
+    assert_eq!(label_pair(None).2, "文本");
 }

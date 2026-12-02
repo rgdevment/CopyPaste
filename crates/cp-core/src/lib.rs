@@ -8,6 +8,7 @@ pub mod hash;
 pub mod identity;
 pub mod item;
 pub mod kind;
+pub mod language;
 pub mod linkunbound;
 pub mod note;
 pub mod paint;

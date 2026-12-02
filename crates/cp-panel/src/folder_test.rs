@@ -184,3 +184,14 @@ fn what_has_no_unit_gets_no_group_instead_of_a_wrong_one() {
         "a scheme is not a drive"
     );
 }
+
+#[test]
+fn what_was_counted_is_said_in_chinese() {
+    let zh = Language::Chinese;
+    assert_eq!(said_in(Some(&counted(412)), zh), "412 项");
+    assert_eq!(said_in(Some(&counted(1)), zh), "1 项");
+    assert_eq!(
+        said_in(Some(&counted(UP_TO)), zh),
+        format!("超过 {UP_TO} 项")
+    );
+}

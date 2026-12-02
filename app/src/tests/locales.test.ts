@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { adopt, inEnglish, panelTroubleSaid } from "../locales";
+import {
+  adopt,
+  currentLanguage,
+  inEnglish,
+  panelKeys,
+  panelTroubleSaid,
+  spoken,
+  t,
+} from "../locales";
 
 describe("the language the window speaks", () => {
   afterEach(() => adopt("es"));
@@ -18,6 +26,23 @@ describe("the language the window speaks", () => {
       expect(inEnglish(), locale).toBe(true);
       expect(document.documentElement.lang).toBe("en");
     }
+  });
+
+  it("uses Simplified Chinese for Chinese system and manual locale variants", () => {
+    for (const locale of ["zh", "zh-CN", "zh-SG", "zh-Hans-CN", "ZH_cn", "zh-TW"]) {
+      adopt(locale);
+      expect(currentLanguage()).toBe("zh-CN");
+      expect(document.documentElement.lang).toBe("zh-CN");
+      expect(t("railGeneral")).toBe("常规");
+    }
+  });
+
+  it("translates keyboard instructions and screen reader labels together", () => {
+    adopt("zh-CN");
+    const bindings = panelKeys(false);
+    expect(bindings.find((one) => one.id === "tags")?.keys).toBe("#图片  ·  #文件夹");
+    expect(bindings.find((one) => one.id === "pin")?.does).toBe("固定或取消固定");
+    expect(spoken("⌘⌫ →")).toBe("Command 退格 右方向键");
   });
 });
 
@@ -39,7 +64,7 @@ describe("what the panel's trouble says", () => {
   ];
 
   it("gives every key the panel sends its own words in both languages", () => {
-    for (const locale of ["es", "en"]) {
+    for (const locale of ["es", "en", "zh-CN"]) {
       adopt(locale);
       const unknown = panelTroubleSaid("no-such-trouble");
       const said = KEYS.map((key) => panelTroubleSaid(key));

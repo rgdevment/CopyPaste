@@ -1,5 +1,5 @@
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
-import { t } from "../locales";
+import { currentLanguage, t } from "../locales";
 
 export function wentWrong(
   key:
@@ -20,8 +20,10 @@ export function asProse(parts: string[]): string {
   return parts
     .map((one) => one.trim())
     .filter((one) => one.length > 0)
-    .map((one) => (/[.!?:]$/.test(one) ? one : `${one}.`))
-    .join(" ");
+    .map((one) =>
+      /[.!?:。！？：]$/.test(one) ? one : `${one}${currentLanguage() === "zh-CN" ? "。" : "."}`,
+    )
+    .join(currentLanguage() === "zh-CN" ? "" : " ");
 }
 
 export function Band({ says }: { says: string }) {
@@ -41,7 +43,7 @@ export function Line({
   stacked?: boolean;
   children?: ReactNode;
 }) {
-  const named = `why-${says.replace(/\W+/g, "-").toLowerCase()}`;
+  const named = `why-${says.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}`;
   return (
     <div className={stacked ? "line stacked" : "line"}>
       <div className="what">

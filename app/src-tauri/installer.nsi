@@ -666,6 +666,8 @@ SectionEnd
   ${AndIf} $R0 == ""
     ${If} $LANGUAGE == ${LANG_SPANISH}
       StrCpy $R1 "CopyPaste 2 de Microsoft Store guarda tu historial dentro de su paquete, y quitarlo lo borraría, así que se queda instalado. Si sigue abierto, las dos versiones se pelearán por el mismo atajo.$\n$\n¿Cerrarlo ahora?"
+    ${ElseIf} $LANGUAGE == ${LANG_SIMPCHINESE}
+      StrCpy $R1 "从 Microsoft Store 安装的 CopyPaste 2 将历史记录保存在应用包内，卸载会删除历史记录，因此将保留旧版。若旧版仍在运行，两个版本会争用同一快捷键。$\n$\n现在关闭旧版吗？"
     ${Else}
       StrCpy $R1 "CopyPaste 2 from the Microsoft Store keeps your history inside its package, and removing it would delete it, so it stays installed. If it keeps running, both versions will fight over the same shortcut.$\n$\nClose it now?"
     ${EndIf}
@@ -676,6 +678,8 @@ SectionEnd
 
   ${If} $LANGUAGE == ${LANG_SPANISH}
     StrCpy $R1 "CopyPaste 2 sigue instalado. Si se queda, las dos versiones se pelearán por el mismo atajo.$\n$\n¿Cerrarlo y quitarlo ahora? Tu historial no se toca."
+  ${ElseIf} $LANGUAGE == ${LANG_SIMPCHINESE}
+    StrCpy $R1 "CopyPaste 2 仍已安装。两个版本同时存在时会争用同一快捷键。$\n$\n现在关闭并卸载旧版吗？历史记录将保持不变。"
   ${Else}
     StrCpy $R1 "CopyPaste 2 is still installed. If it stays, both versions will fight over the same shortcut.$\n$\nClose and remove it now? Your history is left untouched."
   ${EndIf}
@@ -694,6 +698,8 @@ SectionEnd
     ${If} $R3 != 0
       ${If} $LANGUAGE == ${LANG_SPANISH}
         StrCpy $R1 "CopyPaste 2 de Microsoft Store no se pudo quitar. Puedes hacerlo desde Configuración › Aplicaciones; tu historial no se toca."
+      ${ElseIf} $LANGUAGE == ${LANG_SIMPCHINESE}
+        StrCpy $R1 "无法卸载 Microsoft Store 版 CopyPaste 2。你可以在“设置 › 应用”中卸载，历史记录将保持不变。"
       ${Else}
         StrCpy $R1 "CopyPaste 2 from the Microsoft Store could not be removed. You can do it from Settings › Apps; your history is left untouched."
       ${EndIf}

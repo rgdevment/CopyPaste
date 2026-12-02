@@ -1,3 +1,5 @@
+import { ZH } from "./locales.zh";
+
 const ES = {
   railGeneral: "General",
   railHistory: "Historial",
@@ -850,6 +852,8 @@ type Row = {
   mac?: string;
   es: string;
   en: string;
+  zh: string;
+  keysZh?: string;
 };
 
 const PANEL_ROWS = [
@@ -859,6 +863,7 @@ const PANEL_ROWS = [
     mac: "⏎",
     es: "pegar lo seleccionado",
     en: "paste what is selected",
+    zh: "粘贴选中的内容",
   },
   {
     id: "plain",
@@ -866,6 +871,7 @@ const PANEL_ROWS = [
     mac: "⇧⏎",
     es: "pegar en plano",
     en: "paste as plain text",
+    zh: "粘贴为纯文本",
   },
   {
     id: "forms",
@@ -873,27 +879,34 @@ const PANEL_ROWS = [
     mac: "⌥⏎  ·  ⌘⏎",
     es: "pegar como…",
     en: "paste as…",
+    zh: "选择粘贴格式…",
   },
   {
     id: "move",
     keys: "Flechas",
     keysEn: "Arrows",
+    keysZh: "方向键",
     es: "moverse por la lista",
     en: "move through the list",
+    zh: "在列表中移动",
   },
   {
     id: "open-card",
     keys: "Clic",
     keysEn: "Click",
+    keysZh: "单击",
     es: "abrir la tarjeta; otro clic la cierra",
     en: "open the card; another click closes it",
+    zh: "展开卡片，再次点击可收起",
   },
   {
     id: "paste-card",
     keys: "Doble clic",
     keysEn: "Double click",
+    keysZh: "双击",
     es: "pegar esa tarjeta",
     en: "paste that card",
+    zh: "粘贴此卡片",
   },
   {
     id: "cycle",
@@ -901,44 +914,61 @@ const PANEL_ROWS = [
     mac: "⇥  ·  ⇧⇥",
     es: "recorrer los filtros",
     en: "step through the filters",
+    zh: "切换筛选器",
   },
   {
     id: "layers",
     keys: "Varios",
     keysEn: "Many",
+    keysZh: "多类型",
     es: "el botón de capas: los clics suman tipos en vez de cambiarlos",
     en: "the layers button: clicks add kinds instead of swapping them",
+    zh: "多类型按钮：点击类型时叠加筛选，而非替换",
   },
   {
     id: "tags",
     keys: "#imagen  ·  #carpeta",
     keysEn: "#image  ·  #folder",
+    keysZh: "#图片  ·  #文件夹",
     es: "filtrar por tipo desde el buscador",
     en: "filter by kind from the search box",
+    zh: "在搜索框中按类型筛选",
   },
   {
     id: "drop-tag",
     keys: "Retroceso",
     keysEn: "Backspace",
+    keysZh: "退格",
     mac: "⌫",
     es: "quitar la última etiqueta",
     en: "drop the last tag",
+    zh: "移除最后一个标签",
   },
   {
     id: "remove",
     keys: "Supr",
     keysEn: "Delete",
+    keysZh: "删除",
     mac: "⌘⌫",
     es: "borrar la seleccionada",
     en: "delete the selected one",
+    zh: "删除选中的记录",
   },
-  { id: "pin", keys: "Ctrl + P", mac: "⌘P", es: "anclar o desanclar", en: "pin or unpin" },
+  {
+    id: "pin",
+    keys: "Ctrl + P",
+    mac: "⌘P",
+    es: "anclar o desanclar",
+    en: "pin or unpin",
+    zh: "固定或取消固定",
+  },
   {
     id: "name",
     keys: "F2  ·  Ctrl + E",
     mac: "⌘E",
     es: "ponerle nombre a la seleccionada",
     en: "give the selected one a name",
+    zh: "为选中的记录命名",
   },
   {
     id: "open-out",
@@ -946,14 +976,17 @@ const PANEL_ROWS = [
     mac: "⌘O",
     es: "abrir la seleccionada fuera",
     en: "open the selected one outside",
+    zh: "用外部应用打开选中的内容",
   },
   {
     id: "unfold",
     keys: "Flecha derecha",
     keysEn: "Right arrow",
+    keysZh: "右方向键",
     mac: "→",
     es: "abrir o cerrar la tarjeta",
     en: "open or close the card",
+    zh: "展开或收起卡片",
   },
   {
     id: "views",
@@ -961,6 +994,7 @@ const PANEL_ROWS = [
     mac: "⌘1  ·  ⌘2",
     es: "todo  ·  solo lo anclado",
     en: "everything  ·  only what is pinned",
+    zh: "全部内容  ·  仅固定内容",
   },
   {
     id: "kinds",
@@ -968,9 +1002,17 @@ const PANEL_ROWS = [
     mac: "⌘G  ·  ⌘T",
     es: "elegir el tipo",
     en: "choose the kind",
+    zh: "选择类型",
   },
-  { id: "settings", keys: "F1", mac: "⌘,", es: "abrir Ajustes", en: "open Settings" },
-  { id: "dismiss", keys: "Esc", es: "cerrar el panel", en: "close the panel" },
+  {
+    id: "settings",
+    keys: "F1",
+    mac: "⌘,",
+    es: "abrir Ajustes",
+    en: "open Settings",
+    zh: "打开设置",
+  },
+  { id: "dismiss", keys: "Esc", es: "cerrar el panel", en: "close the panel", zh: "关闭面板" },
 ] as const satisfies readonly Row[];
 
 const ONE_CLICK_ROWS: Record<string, Row> = {
@@ -978,27 +1020,42 @@ const ONE_CLICK_ROWS: Record<string, Row> = {
     id: "open-card",
     keys: "Clic",
     keysEn: "Click",
+    keysZh: "单击",
     es: "pegar esa tarjeta",
     en: "paste that card",
+    zh: "粘贴此卡片",
   },
   "paste-card": {
     id: "paste-card",
     keys: "Mayús + clic",
     keysEn: "Shift + click",
+    keysZh: "Shift + 单击",
     es: "pegarla en texto plano",
     en: "paste it as plain text",
+    zh: "粘贴为纯文本",
   },
 };
 
 type Which = (typeof PANEL_ROWS)[number]["id"];
 
+export type Language = "es" | "en" | "zh-CN";
+
 let now: Record<Said, string> = ES;
+
+export function currentLanguage(): Language {
+  return now === ZH ? "zh-CN" : now === EN ? "en" : "es";
+}
 
 export function adopt(locale: string | null) {
   const asked = locale ?? navigator.language;
-  const english = !asked.toLowerCase().startsWith("es");
-  now = english ? EN : ES;
-  document.documentElement.lang = english ? "en" : "es";
+  const normalized = asked.toLowerCase().replaceAll("_", "-");
+  now =
+    normalized === "zh" || normalized.startsWith("zh-")
+      ? ZH
+      : normalized === "es" || normalized.startsWith("es-")
+        ? ES
+        : EN;
+  document.documentElement.lang = currentLanguage();
 }
 
 export function inEnglish() {
@@ -1016,7 +1073,7 @@ export function fill(key: Said, one: string, two = "") {
 export function sized(bytes: number) {
   const gigabytes = bytes / 1024 ** 3;
   const [count, unit] = gigabytes >= 1 ? [gigabytes, "GB"] : [bytes / 1024 ** 2, "MB"];
-  const said = count.toLocaleString(inEnglish() ? "en" : "es", { maximumFractionDigits: 1 });
+  const said = count.toLocaleString(currentLanguage(), { maximumFractionDigits: 1 });
   return `${said} ${unit}`;
 }
 
@@ -1067,9 +1124,20 @@ const SPOKEN_EN: Record<string, string> = {
   "→": "Right arrow",
 };
 
+const SPOKEN_ZH: Record<string, string> = {
+  "⌘": "Command",
+  "⌥": "Option",
+  "⇧": "Shift",
+  "⌃": "Control",
+  "⏎": "回车",
+  "⌫": "退格",
+  "⇥": "Tab",
+  "→": "右方向键",
+};
+
 // a screen reader says nothing at all for a cell that holds only glyphs
 export function spoken(keys: string): string {
-  const words = now === EN ? SPOKEN_EN : SPOKEN_ES;
+  const words = now === ZH ? SPOKEN_ZH : now === EN ? SPOKEN_EN : SPOKEN_ES;
   return [...keys]
     .map((one) => (words[one] ? ` ${words[one]} ` : one))
     .join("")
@@ -1081,14 +1149,23 @@ function spelling(row: Row, mac: boolean): string {
   if (mac && row.mac) {
     return row.mac;
   }
-  return now === EN && row.keysEn ? row.keysEn : row.keys;
+  return now === ZH
+    ? (row.keysZh ?? row.keysEn ?? row.keys)
+    : now === EN && row.keysEn
+      ? row.keysEn
+      : row.keys;
 }
 
 export function panelKeys(mac: boolean, oneClick = false): Binding[] {
   return PANEL_ROWS.map((listed) => {
     const row: Row = (oneClick && ONE_CLICK_ROWS[listed.id]) || listed;
     const keys = spelling(row, mac);
-    return { id: row.id, keys, said: spoken(keys), does: now === EN ? row.en : row.es };
+    return {
+      id: row.id,
+      keys,
+      said: spoken(keys),
+      does: now === ZH ? row.zh : now === EN ? row.en : row.es,
+    };
   });
 }
 

@@ -1,3 +1,4 @@
+use cp_core::language::Language;
 use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
@@ -9,29 +10,29 @@ pub struct Said<R: Runtime>(Mutex<Vec<MenuItem<R>>>);
 #[derive(Default)]
 pub struct Shown(Mutex<Option<cp_core::trouble::Trouble>>);
 
-pub fn spanish(locale: Option<&str>) -> bool {
+pub fn language_for(locale: Option<&str>) -> Language {
     let asked = locale
         .map(str::to_owned)
         .or_else(sys_locale::get_locale)
         .unwrap_or_default();
-    asked.to_lowercase().starts_with("es")
+    Language::for_locale(&asked)
 }
 
-fn worded(spanish: bool) -> [&'static str; 4] {
-    if spanish {
-        [
+fn worded(language: Language) -> [&'static str; 4] {
+    match language {
+        Language::Chinese => ["显示面板", "设置…", "重启面板", "退出 CoPanda"],
+        Language::Spanish => [
             "Mostrar el panel",
             "Ajustes…",
             "Reiniciar el panel",
             "Salir de CoPanda",
-        ]
-    } else {
-        [
+        ],
+        Language::English => [
             "Show the panel",
             "Settings…",
             "Restart the panel",
             "Quit CoPanda",
-        ]
+        ],
     }
 }
 
@@ -65,8 +66,21 @@ fn revive<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-pub fn raise<R: Runtime>(app: &AppHandle<R>, spanish: bool) -> Option<()> {
-    let [shows, asks, again, leaves] = worded(spanish);
+pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
+    #[cfg(target_os = "macos")]
+    {
+        app.on_menu_event(|app, event| {
+            if ![CLOSES, QUITS].contains(&event.id().as_ref()) {
+                return;
+            }
+            for window in app.webview_windows().into_values() {
+                if window.is_focused().unwrap_or(false) {
+                    let _ = window.close();
+                }
+            }
+        });
+    }
+    let [shows, asks, again, leaves] = worded(language);
     let panel = MenuItem::with_id(app, "panel", shows, true, None::<&str>).ok()?;
     let settings = MenuItem::with_id(app, "settings", asks, true, None::<&str>).ok()?;
     let restart = MenuItem::with_id(app, "restart", again, true, None::<&str>).ok()?;
@@ -115,17 +129,35 @@ const CLOSES: &str = "close-window";
 const QUITS: &str = "close-window-on-quit";
 
 #[cfg(target_os = "macos")]
-pub fn settle_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Result<()> {
     use tauri::menu::{PredefinedMenuItem, Submenu};
-    let closes = MenuItem::with_id(app, CLOSES, "Close Window", true, Some("CmdOrCtrl+W"))?;
-    let quits = MenuItem::with_id(app, QUITS, "Close", true, Some("CmdOrCtrl+Q"))?;
+    let closes = MenuItem::with_id(
+        app,
+        CLOSES,
+        language.pick("Cerrar ventana", "Close Window", "关闭窗口"),
+        true,
+        Some("CmdOrCtrl+W"),
+    )?;
+    let quits = MenuItem::with_id(
+        app,
+        QUITS,
+        language.pick("Cerrar", "Close", "关闭"),
+        true,
+        Some("CmdOrCtrl+Q"),
+    )?;
     let ours = Submenu::with_items(
         app,
         "CoPanda",
         true,
         &[
-            &PredefinedMenuItem::hide(app, None)?,
-            &PredefinedMenuItem::minimize(app, None)?,
+            &PredefinedMenuItem::hide(
+                app,
+                Some(language.pick("Ocultar CoPanda", "Hide CoPanda", "隐藏 CoPanda")),
+            )?,
+            &PredefinedMenuItem::minimize(
+                app,
+                Some(language.pick("Minimizar", "Minimise", "最小化")),
+            )?,
             &PredefinedMenuItem::separator(app)?,
             &closes,
             &quits,
@@ -133,48 +165,42 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     )?;
     let edit = Submenu::with_items(
         app,
-        "Edit",
+        language.pick("Editar", "Edit", "编辑"),
         true,
         &[
-            &PredefinedMenuItem::undo(app, None)?,
-            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::undo(app, Some(language.pick("Deshacer", "Undo", "撤销")))?,
+            &PredefinedMenuItem::redo(app, Some(language.pick("Rehacer", "Redo", "重做")))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, None)?,
-            &PredefinedMenuItem::copy(app, None)?,
-            &PredefinedMenuItem::paste(app, None)?,
-            &PredefinedMenuItem::select_all(app, None)?,
+            &PredefinedMenuItem::cut(app, Some(language.pick("Cortar", "Cut", "剪切")))?,
+            &PredefinedMenuItem::copy(app, Some(language.pick("Copiar", "Copy", "复制")))?,
+            &PredefinedMenuItem::paste(app, Some(language.pick("Pegar", "Paste", "粘贴")))?,
+            &PredefinedMenuItem::select_all(
+                app,
+                Some(language.pick("Seleccionar todo", "Select All", "全选")),
+            )?,
         ],
     )?;
     app.set_menu(Menu::with_items(app, &[&ours, &edit])?)?;
-    app.on_menu_event(|app, event| {
-        if ![CLOSES, QUITS].contains(&event.id().as_ref()) {
-            return;
-        }
-        for window in app.webview_windows().into_values() {
-            if window.is_focused().unwrap_or(false) {
-                let _ = window.close();
-            }
-        }
-    });
+
     Ok(())
 }
 
-pub fn reword_tip<R: Runtime>(app: &AppHandle<R>, spanish: bool) {
+pub fn reword_tip<R: Runtime>(app: &AppHandle<R>, language: Language) {
     let shown = app
         .try_state::<Shown>()
         .and_then(|state| state.0.lock().ok().and_then(|shown| *shown));
-    tell_in(app, shown, spanish);
+    tell_in(app, shown, language);
 }
 
 pub fn tell<R: Runtime>(app: &AppHandle<R>, trouble: Option<cp_core::trouble::Trouble>) {
     let locale = crate::settings::settings().ok().and_then(|one| one.locale);
-    tell_in(app, trouble, spanish(locale.as_deref()));
+    tell_in(app, trouble, language_for(locale.as_deref()));
 }
 
 pub fn tell_in<R: Runtime>(
     app: &AppHandle<R>,
     trouble: Option<cp_core::trouble::Trouble>,
-    spanish: bool,
+    language: Language,
 ) {
     if let Some(state) = app.try_state::<Shown>()
         && let Ok(mut shown) = state.0.lock()
@@ -183,7 +209,7 @@ pub fn tell_in<R: Runtime>(
     }
     let said = trouble.map_or_else(
         || "CoPanda".to_owned(),
-        |what| format!("CoPanda: {}", what.worded(spanish)),
+        |what| format!("CoPanda: {}", what.worded_in(language)),
     );
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -193,14 +219,16 @@ pub fn tell_in<R: Runtime>(
     });
 }
 
-pub fn reword<R: Runtime>(app: &AppHandle<R>, spanish: bool) {
+pub fn reword<R: Runtime>(app: &AppHandle<R>, language: Language) {
+    #[cfg(target_os = "macos")]
+    let _ = settle_menu(app, language);
     let Some(items) = app.try_state::<Said<R>>() else {
         return;
     };
     let Ok(items) = items.0.lock() else {
         return;
     };
-    for (item, said) in items.iter().zip(worded(spanish)) {
+    for (item, said) in items.iter().zip(worded(language)) {
         let _ = item.set_text(said);
     }
 }

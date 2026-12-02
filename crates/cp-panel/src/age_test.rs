@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn chinese_ages_and_dates_use_local_units_and_order() {
+    let language = Language::Chinese;
+    assert_eq!(span_in(language, 30_000), "不足 1 分钟");
+    assert_eq!(span_in(language, 2 * HOUR), "2 小时");
+    assert_eq!(age_in(language, 2 * MINUTE, 0), "2 分钟前");
+    assert_eq!(when_said(When::Today, language), "今天");
+    assert_eq!(date_of(0, 0, 0, 0, language), "1月1日");
+    assert_eq!(date_of(366 * DAY, 0, 0, 0, language), "1970年1月1日");
+}
+
+#[test]
 fn the_age_reads_the_way_the_card_shows_it() {
     let now = 10 * DAY;
     assert_eq!(age_text(now, now - 5_000), "ahora");
@@ -157,4 +168,41 @@ fn an_item_from_before_a_clock_change_keeps_the_hour_it_was_copied_at() {
         "22:30",
         "the item's own offset sets its clock, not the one in force now"
     );
+}
+
+#[test]
+fn chinese_spans_and_ages_cover_every_unit() {
+    let zh = Language::Chinese;
+    assert_eq!(span_in(zh, 5 * MINUTE), "5 分钟");
+    assert_eq!(span_in(zh, 3 * DAY), "3 天");
+    assert_eq!(span_in(zh, 60 * DAY), "2 个月");
+    assert_eq!(span_in(zh, 800 * DAY), "2 年");
+    assert_eq!(age_in(zh, 30_000, 0), "刚刚");
+    assert_eq!(age_in(zh, 5 * HOUR, 0), "5 小时前");
+    assert_eq!(age_in(zh, DAY + HOUR, 0), "昨天");
+    assert_eq!(age_in(zh, 3 * DAY, 0), "3 天前");
+    assert_eq!(age_in(zh, 14 * DAY, 0), "2 周前");
+    assert_eq!(age_in(zh, 90 * DAY, 0), "3 个月前");
+    assert_eq!(age_in(zh, 800 * DAY, 0), "2 年前");
+    assert_eq!(when_said(When::Now, zh), "刚刚");
+    assert_eq!(when_said(When::Yesterday, zh), "昨天");
+    assert_eq!(when_said(When::Before, zh), "更早");
+}
+
+#[test]
+fn chinese_units_change_exactly_at_their_limits() {
+    let zh = Language::Chinese;
+    assert_eq!(span_in(zh, MINUTE - 1), "不足 1 分钟");
+    assert_eq!(span_in(zh, MINUTE), "1 分钟");
+    assert_eq!(span_in(zh, HOUR), "1 小时");
+    assert_eq!(span_in(zh, DAY), "1 天");
+    assert_eq!(span_in(zh, 30 * DAY), "1 个月");
+    assert_eq!(span_in(zh, 365 * DAY), "1 年");
+    assert_eq!(age_in(zh, MINUTE, 0), "1 分钟前");
+    assert_eq!(age_in(zh, HOUR, 0), "1 小时前");
+    assert_eq!(age_in(zh, DAY, 0), "昨天");
+    assert_eq!(age_in(zh, 2 * DAY, 0), "2 天前");
+    assert_eq!(age_in(zh, 7 * DAY, 0), "1 周前");
+    assert_eq!(age_in(zh, 30 * DAY, 0), "1 个月前");
+    assert_eq!(age_in(zh, 365 * DAY, 0), "1 年前");
 }

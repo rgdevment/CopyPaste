@@ -136,3 +136,21 @@ fn the_pinned_count_appears_in_the_text_when_there_are_several() {
     assert!(done(false, 25).contains("25"));
     assert!(done(true, 25).contains("25"));
 }
+
+#[test]
+fn the_sheet_speaks_chinese_with_words_of_its_own() {
+    let zh = Language::Chinese;
+    let en = Language::English;
+    assert_ne!(title(zh), title(en));
+    assert_ne!(warning(zh), warning(en));
+    assert_ne!(asks(zh), asks(en));
+    assert_ne!(failed(zh), failed(en));
+    assert_eq!(reach(zh, 7, 0), "删除 7 条记录，没有固定内容");
+    assert_eq!(reach(zh, 7, 2), "删除 7 条记录，保留 2 条固定内容");
+    assert_eq!(done(zh, 0), "历史记录已清空");
+    assert_eq!(done(zh, 3), "历史记录已清空 · 保留 3 条固定内容");
+    let asked = rows(zh, 7, 2);
+    assert_eq!(asked[0].label.as_str(), "取消");
+    assert_eq!(asked[1].label.as_str(), "清空");
+    assert_eq!(asked[1].preview.as_str(), reach(zh, 7, 2));
+}

@@ -1,29 +1,43 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+pub use cp_core::language::Language;
+use std::sync::atomic::{AtomicU8, Ordering};
 
-static ENGLISH: AtomicBool = AtomicBool::new(false);
+static LANGUAGE: AtomicU8 = AtomicU8::new(Language::Spanish as u8);
 
-pub fn english_for(locale: Option<&str>) -> bool {
+pub fn language_for(locale: Option<&str>) -> Language {
     let asked = locale
         .map(str::to_owned)
         .or_else(sys_locale::get_locale)
         .unwrap_or_default();
-    !asked.to_lowercase().starts_with("es")
+    Language::for_locale(&asked)
 }
 
-pub fn adopt_english(english: bool) {
-    ENGLISH.store(english, Ordering::Relaxed);
+pub fn adopt(language: Language) {
+    LANGUAGE.store(language as u8, Ordering::Relaxed);
 }
 
-pub fn in_english() -> bool {
-    ENGLISH.load(Ordering::Relaxed)
+pub fn current() -> Language {
+    language_of(LANGUAGE.load(Ordering::Relaxed))
 }
 
-pub fn pick(es: &'static str, en: &'static str) -> &'static str {
-    pick_in(in_english(), es, en)
+fn language_of(stored: u8) -> Language {
+    match stored {
+        0 => Language::Spanish,
+        2 => Language::Chinese,
+        _ => Language::English,
+    }
 }
 
-pub fn pick_in(english: bool, es: &'static str, en: &'static str) -> &'static str {
-    if english { en } else { es }
+pub fn pick(es: &'static str, en: &'static str, zh: &'static str) -> &'static str {
+    current().pick(es, en, zh)
+}
+
+pub fn pick_in(
+    language: impl Into<Language>,
+    es: &'static str,
+    en: &'static str,
+    zh: &'static str,
+) -> &'static str {
+    language.into().pick(es, en, zh)
 }
 
 #[cfg(test)]

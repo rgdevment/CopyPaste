@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
 import { caps, onMac, useKept } from "../core";
-import { inEnglish, sized, t } from "../locales";
+import { currentLanguage, sized, t } from "../locales";
 import panda from "../panda.svg";
 
 export const LASTS_MS = 10000;
@@ -21,7 +21,7 @@ function leave() {
 }
 
 function counted(value: number) {
-  return value.toLocaleString(inEnglish() ? "en" : "es");
+  return value.toLocaleString(currentLanguage());
 }
 
 export default function Ready() {

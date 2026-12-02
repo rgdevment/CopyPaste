@@ -153,3 +153,20 @@ fn a_shape_a_view_does_not_offer_is_not_remembered_for_it() {
          way to draw"
     );
 }
+
+#[test]
+fn every_way_has_a_chinese_name_of_its_own() {
+    for layout in [
+        Layout::Json,
+        Layout::Image,
+        Layout::Video,
+        Layout::Audio,
+        Layout::Link,
+    ] {
+        for way in ways_of(layout) {
+            let zh = label_of(*way, Language::Chinese);
+            assert_eq!(zh, way.zh);
+            assert_ne!(zh, label_of(*way, Language::English), "{}", way.key);
+        }
+    }
+}

@@ -41,7 +41,8 @@
         "installMode": "currentUser",
         "languages": [
           "English",
-          "Spanish"
+          "Spanish",
+          "SimpChinese"
         ],
         "displayLanguageSelector": false,
         "template": "installer.nsi"

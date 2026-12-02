@@ -52,6 +52,25 @@ impl Trouble {
         ALL.into_iter().find(|one| one.key() == key.trim())
     }
 
+    pub fn worded_in(self, language: crate::language::Language) -> &'static str {
+        match language {
+            crate::language::Language::Spanish => self.worded(true),
+            crate::language::Language::English => self.worded(false),
+            crate::language::Language::Chinese => match self {
+                Self::Unstarted => "面板无法启动",
+                Self::HistoryReplaced => "历史记录已损坏，已创建新的历史记录",
+                Self::HistoryUnopened => "无法打开历史记录",
+                Self::Undrawn => "无法绘制面板",
+                Self::Unwatched => "剪贴板监听未运行",
+                Self::Unemptied => "无法清空历史记录",
+                Self::ClipboardDenied => "系统不允许 CoPanda 读取剪贴板",
+                Self::Stopped => "面板已停止监听剪贴板",
+                Self::Unsteady => "面板无法保持运行，请重启 CoPanda",
+                Self::Unanswering => "面板没有响应",
+            },
+        }
+    }
+
     pub fn worded(self, spanish: bool) -> &'static str {
         let [es, en] = match self {
             Trouble::Unstarted => ["el panel no pudo arrancar", "the panel could not start"],
