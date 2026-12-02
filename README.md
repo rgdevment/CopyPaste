@@ -560,11 +560,11 @@ CoPanda should speak your language. Currently it supports English, Spanish, Simp
 
 ### Currently Supported Languages
 
-| Language           |  Tag  |  Status  | Translated by                                |
-| :----------------- | :---: | :------: | :------------------------------------------- |
-| Spanish (Chile)    | es-CL | Complete | [@rgdevment](https://github.com/rgdevment)   |
-| English (US)       | en-US | Complete | [@rgdevment](https://github.com/rgdevment)   |
-| Simplified Chinese | zh-CN | Complete | [@omiyilove](https://github.com/omiyilove)   |
+| Language            |  Tag  |  Status  | Translated by                                |
+| :------------------ | :---: | :------: | :------------------------------------------- |
+| Spanish (Chile)     | es-CL | Complete | [@rgdevment](https://github.com/rgdevment)   |
+| English (US)        | en-US | Complete | [@rgdevment](https://github.com/rgdevment)   |
+| Simplified Chinese  | zh-CN | Complete | [@omiyilove](https://github.com/omiyilove)   |
 | Traditional Chinese | zh-TW | Complete | [@omiyilove](https://github.com/omiyilove)   |
 
 ### How It Works
