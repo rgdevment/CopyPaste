@@ -23,7 +23,7 @@ pub fn found<R: Runtime>(app: &AppHandle<R>) {
 fn take_up_kept<R: Runtime>(app: &AppHandle<R>) {
     if let Ok(kept) = crate::settings::settings() {
         crate::keys::rebind(app, &kept);
-        crate::tray::reword(app, crate::tray::spanish(kept.locale.as_deref()));
+        crate::tray::reword(app, crate::tray::language_for(kept.locale.as_deref()));
     }
 }
 
