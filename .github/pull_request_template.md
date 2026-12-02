@@ -13,3 +13,7 @@
 ## Not covered
 
 <!-- What you could not try, so a reviewer knows where to look. -->
+
+<!-- Before opening: make sure every commit is signed (Verified on GitHub)
+and leave "Allow edits by maintainers" ticked below so we can add minor fixes
+or tests without rewriting your history. See CONTRIBUTING.md for setup. -->

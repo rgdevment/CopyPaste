@@ -70,7 +70,7 @@ merged.
    bash scripts/commits.sh upstream/main..HEAD
    python3 scripts/sidecar.py --debug        # the app carries the panel; build it first
    cargo fmt --all --check
-   cargo clippy --workspace --all-targets
+   cargo clippy --workspace --all-targets -- -D warnings
    cargo test --workspace
    cd app && npm ci && npm run lint && npm test
    ```
@@ -80,16 +80,28 @@ merged.
 6. **Open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
    CoPanda runs on Windows and macOS: if you have only one, say so and CI covers
-   the other. The checks wait for a maintainer to start them, on every pull
-   request and after every push to it. A pull request that changes `.github/`,
-   `scripts/`, a `package.json` or a `package-lock.json` also waits for a
-   maintainer to read those files and label it `ci: read`, again after every
-   push. Line coverage stays at 85% or more, and the lines you change go
-   through mutation testing.
+   the other.
+
+   Check that every commit is [signed](#commit-messages) before you push so
+   GitHub shows it as **Verified** — unsigned commits cannot be merged. When
+   you open the pull request, leave **Allow edits by maintainers** ticked so a
+   maintainer can add a test or tidy small details with a new commit on top,
+   without rewriting your commits or touching your authorship, sparing you
+   another round over minor things.
+
+   The checks wait for a maintainer to start them, on every pull request and
+   after every push to it. A pull request that changes `.github/`, `scripts/`,
+   a `package.json` or a `package-lock.json` also waits for a maintainer to
+   read those files and label it `ci: read`, again after every push. Line
+   coverage stays at 85% or more, and the lines you change go through mutation
+   testing.
 
 ### Translate
 
-Do you speak another language? Help us bring CoPanda to more people. Check the [localization guide](README.md#localization-help-translate-copanda) in the README.
+Translations live inside the application itself — check the
+[localization guide](README.md#localization-help-translate-copanda) in the README
+to bring CoPanda to another language. Repository documentation stays in English
+only, without translated copies such as `README.<lang>.md`.
 
 ### Improve Documentation
 
@@ -192,12 +204,16 @@ type(scope): the concrete change
   CLA below is signed once on the pull request, not on each commit.
 - **No links**, except `#123` for an issue or pull request of this repository.
 - Say what changed, not how it was found.
-- **Signed.** Every commit carries an SSH or GPG signature that GitHub shows as
-  Verified, and a check on the pull request fails on one that does not. This is
-  the key's signature, not a `Signed-off-by` line.
+
+**Signed commits.** Every commit carries an SSH, GPG or S/MIME signature that
+GitHub shows as **Verified** — unsigned commits cannot be merged. This is a
+key signature (`-S`), not a `Signed-off-by` or `Co-authored-by` trailer; commits
+carry no trailers and nothing under the subject line.
 
 To sign with the SSH key you already push with, add it to GitHub once more as a
-**Signing key** (Settings → SSH and GPG keys) and tell git to use it:
+**Signing key** (**Settings → SSH and GPG keys**) and tell git to use it, or
+use GPG or S/MIME as described in
+[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits):
 
 ```sh
 git config --global gpg.format ssh
@@ -206,7 +222,8 @@ git config --global commit.gpgsign true
 ```
 
 Commits made before that can be signed again without changing anything else,
-then pushed over the old ones:
+then pushed over the old ones (use `origin/main` if you have no `upstream`
+remote):
 
 ```sh
 git rebase --exec 'git commit --amend --no-edit -S' upstream/main
