@@ -23,7 +23,7 @@ pub fn warning(language: impl Into<Language> + Copy) -> &'static str {
         "no se puede deshacer",
         "it cannot be undone",
         "此操作无法撤销",
-        "此操作無法撤銷",
+        "此操作無法復原",
     )
 }
 

@@ -74,7 +74,7 @@ fn age_in(language: impl Into<Language> + Copy, now: i64, at: i64) -> String {
         return format!("{} {}", gone / DAY, say("d", "d", "天前", "天前"));
     }
     if gone < 30 * DAY {
-        return format!("{} {}", gone / (7 * DAY), say("sem", "w", "周前", "周前"));
+        return format!("{} {}", gone / (7 * DAY), say("sem", "w", "周前", "週前"));
     }
     if gone < 365 * DAY {
         return format!(

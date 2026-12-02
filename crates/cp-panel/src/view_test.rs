@@ -1309,10 +1309,10 @@ fn the_counts_and_the_empty_states_speak_traditional_chinese() {
     assert_eq!(empty_in(zh, "", false, true).0, "沒有此類型的內容");
     let (asked, hint) = empty_in(zh, "丟失", false, false);
     assert_eq!(asked, "沒有與「丟失」匹配的內容");
-    assert_eq!(hint, "嘗試縮短關鍵詞");
+    assert_eq!(hint, "嘗試縮短關鍵字");
     assert_eq!(
         empty_in(zh, "丟失", false, true).1,
-        "嘗試縮短關鍵詞，或移除篩選條件"
+        "嘗試縮短關鍵字，或移除篩選條件"
     );
     assert_eq!(
         empty_in(zh, "!!", false, false).1,
@@ -1352,6 +1352,7 @@ fn traditional_chinese_tags_and_form_names_match_the_panel() {
         ("音訊", Kind::Audio),
         ("影片", Kind::Video),
         ("令牌", Kind::Token),
+        ("權杖", Kind::Token),
     ] {
         assert_eq!(kind_from_word(word), Some(kind), "{word}");
     }
@@ -1360,12 +1361,18 @@ fn traditional_chinese_tags_and_form_names_match_the_panel() {
         (vec!["image".to_owned()], "報告 ".to_owned())
     );
     assert_eq!(sweeten("#資料夾 "), "k:folder ");
+    assert_eq!(sweeten("#權杖 "), "k:token ");
+    assert_eq!(
+        harvest("#權杖 報告 "),
+        (vec!["token".to_owned()], "報告 ".to_owned())
+    );
     for form in Form::ALL {
         let (_, en, _, zh_hant) = form_pair(form);
         assert!(!zh_hant.is_empty());
         assert_ne!(zh_hant, en, "{form:?}");
     }
     assert_eq!(label_pair(Some(Kind::Image)).3, "圖片");
+    assert_eq!(label_pair(Some(Kind::Token)).3, "權杖");
     let mut long = row(Some(Kind::Text));
     long.preview = "一\n二\n三".into();
     assert_eq!(

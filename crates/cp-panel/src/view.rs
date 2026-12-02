@@ -567,7 +567,7 @@ fn label_pair(kind: Option<Kind>) -> (&'static str, &'static str, &'static str, 
         Some(Kind::Folder) => ("Carpeta", "Folder", "文件夹", "資料夾"),
         Some(Kind::Audio) => ("Audio", "Audio", "音频", "音訊"),
         Some(Kind::Video) => ("Video", "Video", "视频", "影片"),
-        Some(Kind::Token) => ("Token", "Token", "令牌", "令牌"),
+        Some(Kind::Token) => ("Token", "Token", "令牌", "權杖"),
     }
 }
 
@@ -585,7 +585,7 @@ pub fn kind_from_word(word: &str) -> Option<Kind> {
         })
         .collect();
     let name = match folded.as_str() {
-        "令牌" => "token",
+        "令牌" | "權杖" => "token",
         "视频" | "影片" => "video",
         "音频" | "音訊" => "audio",
         "文件夹" | "資料夾" => "folder",
@@ -673,7 +673,7 @@ fn form_pair(form: Form) -> (&'static str, &'static str, &'static str, &'static 
         Form::ColorHsl => ("En hsl()", "In hsl()", "HSL 格式", "HSL 格式"),
         Form::ColorName => ("Por su nombre", "By its name", "颜色名称", "顏色名稱"),
         Form::LinkMarkdown => ("En Markdown", "In Markdown", "Markdown", "Markdown"),
-        Form::LinkDomain => ("Solo el dominio", "Domain only", "仅域名", "僅域名"),
+        Form::LinkDomain => ("Solo el dominio", "Domain only", "仅域名", "僅網域"),
         Form::LinkTitled => ("Con su título", "With its title", "带标题", "帶標題"),
         Form::CodeOneLine => (
             "Sin saltos de línea",
@@ -685,26 +685,26 @@ fn form_pair(form: Form) -> (&'static str, &'static str, &'static str, &'static 
             "Bloque Markdown",
             "Markdown block",
             "Markdown 代码块",
-            "Markdown 程式碼塊",
+            "Markdown 程式碼區塊",
         ),
         Form::CodeDedented => (
             "Sin indentación",
             "Without indentation",
             "移除缩进",
-            "移除縮進",
+            "移除縮排",
         ),
-        Form::TokenHeader => ("Como cabecera", "As a header", "请求头", "請求頭"),
-        Form::TokenClaims => ("Su contenido", "Its contents", "令牌内容", "令牌內容"),
-        Form::TokenCurl => ("Como curl", "As curl", "curl 命令", "curl 命令"),
+        Form::TokenHeader => ("Como cabecera", "As a header", "请求头", "要求標頭"),
+        Form::TokenClaims => ("Su contenido", "Its contents", "令牌内容", "權杖內容"),
+        Form::TokenCurl => ("Como curl", "As curl", "curl 命令", "curl 指令"),
         Form::ImageJpeg => ("Como JPEG", "As JPEG", "JPEG 图片", "JPEG 圖片"),
         Form::ImageOcr => (
             "El texto que leyó",
             "The text it read",
             "识别出的文本",
-            "識別出的文字",
+            "辨識出的文字",
         ),
         Form::Path => ("Su ruta", "Its path", "文件路径", "檔案路徑"),
-        Form::FileName => ("Su nombre", "Its name", "文件名", "檔案名"),
+        Form::FileName => ("Su nombre", "Its name", "文件名", "檔案名稱"),
         Form::TextQuote => ("Como cita", "As a quote", "引用", "引用"),
         Form::TextUpper => ("TODO EN MAYÚSCULAS", "ALL CAPS", "全部大写", "全部大寫"),
         Form::TextLower => (
@@ -730,7 +730,7 @@ pub fn shorthand_of(form: Form) -> Option<&'static str> {
 
 pub fn as_is_label(kind: Option<Kind>) -> &'static str {
     let (es, en, zh, zh_hant) = match kind {
-        Some(Kind::Token) => ("El token", "The token", "原始令牌", "原始令牌"),
+        Some(Kind::Token) => ("El token", "The token", "原始令牌", "原始權杖"),
         Some(Kind::File) | Some(Kind::Folder) => ("El archivo", "The file", "原始文件", "原始檔案"),
         Some(Kind::Image) => ("La imagen", "The image", "原始图片", "原始圖片"),
         Some(Kind::Link) => ("El enlace", "The link", "原始链接", "原始連結"),
@@ -895,7 +895,7 @@ fn empty_in(
                 "Prueba con menos letras o quita el filtro",
                 "Try fewer letters, or drop the filter",
                 "尝试缩短关键词，或移除筛选条件",
-                "嘗試縮短關鍵詞，或移除篩選條件",
+                "嘗試縮短關鍵字，或移除篩選條件",
             ),
         )
     } else {
@@ -905,7 +905,7 @@ fn empty_in(
                 "Prueba con menos letras",
                 "Try fewer letters",
                 "尝试缩短关键词",
-                "嘗試縮短關鍵詞",
+                "嘗試縮短關鍵字",
             ),
         )
     }

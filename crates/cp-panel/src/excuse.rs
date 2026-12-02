@@ -108,7 +108,7 @@ const fn denied_zh() -> &'static str {
 
 #[cfg(target_os = "macos")]
 const fn denied_zh_hant() -> &'static str {
-    "缺少輔助功能權限，內容仍在剪貼簿中"
+    "缺少輔助使用權限，內容仍在剪貼簿中"
 }
 
 #[cfg(not(target_os = "macos"))]

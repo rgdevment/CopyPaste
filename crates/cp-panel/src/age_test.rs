@@ -229,7 +229,7 @@ fn traditional_chinese_spans_and_ages_cover_every_unit() {
     assert_eq!(age_in(zh, 5 * HOUR, 0), "5 小時前");
     assert_eq!(age_in(zh, DAY + HOUR, 0), "昨天");
     assert_eq!(age_in(zh, 3 * DAY, 0), "3 天前");
-    assert_eq!(age_in(zh, 14 * DAY, 0), "2 周前");
+    assert_eq!(age_in(zh, 14 * DAY, 0), "2 週前");
     assert_eq!(age_in(zh, 90 * DAY, 0), "3 個月前");
     assert_eq!(age_in(zh, 800 * DAY, 0), "2 年前");
     assert_eq!(when_said(When::Now, zh), "剛剛");
@@ -250,7 +250,7 @@ fn traditional_chinese_units_change_exactly_at_their_limits() {
     assert_eq!(age_in(zh, HOUR, 0), "1 小時前");
     assert_eq!(age_in(zh, DAY, 0), "昨天");
     assert_eq!(age_in(zh, 2 * DAY, 0), "2 天前");
-    assert_eq!(age_in(zh, 7 * DAY, 0), "1 周前");
+    assert_eq!(age_in(zh, 7 * DAY, 0), "1 週前");
     assert_eq!(age_in(zh, 30 * DAY, 0), "1 個月前");
     assert_eq!(age_in(zh, 365 * DAY, 0), "1 年前");
 }
