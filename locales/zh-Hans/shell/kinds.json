@@ -1,0 +1,22 @@
+{
+  "text": "文本",
+  "code": "代码",
+  "json": "JSON",
+  "link": "链接",
+  "email": "电子邮件",
+  "phone": "电话号码",
+  "color": "颜色",
+  "ip": "IP",
+  "uuid": "UUID",
+  "image": "图片",
+  "file": "文件",
+  "folder": "文件夹",
+  "audio": "音频",
+  "video": "视频",
+  "token": "令牌",
+  "asIsToken": "原始令牌",
+  "asIsFile": "原始文件",
+  "asIsImage": "原始图片",
+  "asIsLink": "原始链接",
+  "asIsOther": "按原样"
+}

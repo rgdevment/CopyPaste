@@ -97,15 +97,7 @@ impl Quick {
         }
         crate::app::dress_theme(chooser.global::<crate::Theme>(), (self.reach)().kept);
         chooser.set_complaint(Default::default());
-        chooser.set_hints(
-            crate::say::pick(
-                "1-9 · ⏎ pegar · ←→ otro · esc",
-                "1-9 · ⏎ paste · ←→ another · esc",
-                "1-9 选择 · ⏎ 粘贴 · ←→ 切换 · Esc 关闭",
-                "1-9 選擇 · ⏎ 貼上 · ←→ 切換 · Esc 關閉",
-            )
-            .into(),
-        );
+        chooser.set_hints(crate::say::say(cp_core::words::panel::QUICK_HINTS).into());
         appear(chooser);
     }
 

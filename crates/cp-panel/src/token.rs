@@ -1,5 +1,6 @@
 use crate::say::Language;
 use cp_core::token::Claims;
+use cp_core::words::token;
 
 const REGISTERED: [&str; 7] = ["iss", "sub", "aud", "exp", "iat", "nbf", "jti"];
 const ROWS_AT_MOST: usize = 12;
@@ -21,8 +22,7 @@ pub fn spoken(said: &Said) -> String {
         .join(", ")
 }
 
-pub fn said_of(text: &str, now: i64, language: impl Into<Language> + Copy) -> Option<Said> {
-    let language = language.into();
+pub fn said_of(text: &str, now: i64, language: Language) -> Option<Said> {
     let claims = cp_core::token::claims_of(text)?;
     let (names, values) = table_of(&claims, now, language);
     Some(Said {
@@ -36,19 +36,13 @@ pub fn said_of(text: &str, now: i64, language: impl Into<Language> + Copy) -> Op
     })
 }
 
-pub fn rows_in(text: &str, now: i64, language: impl Into<Language> + Copy) -> usize {
-    let language = language.into();
+pub fn rows_in(text: &str, now: i64, language: Language) -> usize {
     said_of(text, now, language)
         .map(|said| said.names.lines().count())
         .unwrap_or(0)
 }
 
-fn table_of(
-    claims: &Claims,
-    now: i64,
-    language: impl Into<Language> + Copy,
-) -> (Vec<String>, Vec<String>) {
-    let language = language.into();
+fn table_of(claims: &Claims, now: i64, language: Language) -> (Vec<String>, Vec<String>) {
     let mut names = Vec::new();
     let mut values = Vec::new();
     let ordered = REGISTERED
@@ -79,19 +73,13 @@ fn table_of(
         values.push(said);
     }
     if over > 0 {
-        names.push(crate::say::pick_in(language, "y más", "and more", "更多", "更多").to_owned());
+        names.push(language.say(token::AND_MORE).to_owned());
         values.push(format!("+{over}"));
     }
     (names, values)
 }
 
-fn said_as(
-    name: &str,
-    value: &serde_json::Value,
-    now: i64,
-    language: impl Into<Language> + Copy,
-) -> String {
-    let language = language.into();
+fn said_as(name: &str, value: &serde_json::Value, now: i64, language: Language) -> String {
     if matches!(name, "exp" | "iat" | "nbf")
         && let Some(seconds) = value.as_i64()
     {
@@ -110,38 +98,29 @@ fn gap_between(at: i64, now: i64) -> i64 {
     i64::try_from(at.saturating_sub(now).unsigned_abs()).unwrap_or(i64::MAX)
 }
 
-fn moment_of(seconds: i64, now: i64, language: impl Into<Language> + Copy) -> String {
-    let language = language.into();
+fn moment_of(seconds: i64, now: i64, language: Language) -> String {
     let at = seconds.saturating_mul(1_000);
     let span = crate::age::span_in(language, gap_between(at, now));
-    match (at <= now, language) {
-        (true, Language::Chinese | Language::TraditionalChinese) => format!("{span}前"),
-        (false, Language::TraditionalChinese) => format!("{span}後"),
-        (false, Language::Chinese) => format!("{span}后"),
-        (true, Language::English) => format!("{span} ago"),
-        (true, Language::Spanish) => format!("hace {span}"),
-        (false, Language::English) => format!("in {span}"),
-        (false, Language::Spanish) => format!("en {span}"),
-    }
+    let said = if at <= now {
+        token::MOMENT_PAST
+    } else {
+        token::MOMENT_FUTURE
+    };
+    language.fill(said, &[("span", &span)])
 }
 
-fn life_of(claims: &Claims, now: i64, language: impl Into<Language> + Copy) -> String {
-    let language = language.into();
+fn life_of(claims: &Claims, now: i64, language: Language) -> String {
     let Some(seconds) = claims.expires_at() else {
         return String::new();
     };
     let at = seconds.saturating_mul(1_000);
     let span = crate::age::span_in(language, gap_between(at, now));
-    match (at <= now, language) {
-        (true, Language::TraditionalChinese) => format!("{span}前已過期"),
-        (true, Language::Chinese) => format!("{span}前已过期"),
-        (false, Language::TraditionalChinese) => format!("{span}後過期"),
-        (false, Language::Chinese) => format!("{span}后过期"),
-        (true, Language::English) => format!("{span} ago"),
-        (true, Language::Spanish) => format!("hace {span}"),
-        (false, Language::English) => format!("expires in {span}"),
-        (false, Language::Spanish) => format!("caduca en {span}"),
-    }
+    let said = if at <= now {
+        token::LIFE_PAST
+    } else {
+        token::LIFE_FUTURE
+    };
+    language.fill(said, &[("span", &span)])
 }
 
 fn one_line(said: &str) -> String {

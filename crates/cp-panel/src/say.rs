@@ -1,7 +1,12 @@
-pub use cp_core::language::Language;
+pub use cp_core::language::{Language, Text};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-static LANGUAGE: AtomicU8 = AtomicU8::new(Language::Spanish as u8);
+const UNSET: u8 = u8::MAX;
+const BEFORE_ANY_CHOICE: &str = "es";
+
+static LANGUAGE: AtomicU8 = AtomicU8::new(UNSET);
+static UNCHOSEN: OnceLock<Language> = OnceLock::new();
 
 pub fn language_for(locale: Option<&str>) -> Language {
     let asked = locale
@@ -12,7 +17,7 @@ pub fn language_for(locale: Option<&str>) -> Language {
 }
 
 pub fn adopt(language: Language) {
-    LANGUAGE.store(language as u8, Ordering::Relaxed);
+    LANGUAGE.store(language.index(), Ordering::Relaxed);
 }
 
 pub fn current() -> Language {
@@ -20,31 +25,12 @@ pub fn current() -> Language {
 }
 
 fn language_of(stored: u8) -> Language {
-    match stored {
-        0 => Language::Spanish,
-        2 => Language::Chinese,
-        3 => Language::TraditionalChinese,
-        _ => Language::English,
-    }
+    Language::from_index(stored)
+        .unwrap_or_else(|| *UNCHOSEN.get_or_init(|| Language::for_locale(BEFORE_ANY_CHOICE)))
 }
 
-pub fn pick(
-    es: &'static str,
-    en: &'static str,
-    zh: &'static str,
-    zh_hant: &'static str,
-) -> &'static str {
-    current().pick(es, en, zh, zh_hant)
-}
-
-pub fn pick_in(
-    language: impl Into<Language>,
-    es: &'static str,
-    en: &'static str,
-    zh: &'static str,
-    zh_hant: &'static str,
-) -> &'static str {
-    language.into().pick(es, en, zh, zh_hant)
+pub fn say(text: Text) -> &'static str {
+    current().say(text)
 }
 
 #[cfg(test)]

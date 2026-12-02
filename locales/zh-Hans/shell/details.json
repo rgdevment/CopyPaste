@@ -1,0 +1,12 @@
+{
+  "entries_other": "{{count}} 项",
+  "entriesOver": "超过 {{count}} 项",
+  "jsonKeys_other": "{{count}} 个键",
+  "jsonItems_other": "{{count}} 项",
+  "jsonDeep": "{{counted}}，深度 {{deep}} 层",
+  "moreLines_other": "… 另有 {{count}} 行",
+  "shownFirst": "共 {{total}} 行 · 仅显示开头",
+  "linesTotal": "共 {{total}} 行",
+  "moreThanShown": "另有 {{rest}} 行",
+  "nothingVisible": "没有可见文本"
+}

@@ -1,95 +1,66 @@
 use crate::layout::Layout;
-use crate::say::Language;
+use crate::say::{Language, Text};
+use cp_core::words::ways;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Way {
     pub key: &'static str,
-    pub es: &'static str,
-    pub en: &'static str,
-    pub zh: &'static str,
-    pub zh_hant: &'static str,
+    pub label: Text,
     pub recent: bool,
     pub plain: bool,
 }
 
 const KEYS: Way = Way {
     key: "keys",
-    es: "Claves",
-    en: "Keys",
-    zh: "键值",
-    zh_hant: "鍵值",
+    label: ways::KEYS,
     recent: false,
     plain: false,
 };
 const RAW: Way = Way {
     key: "raw",
-    es: "Crudo",
-    en: "Raw",
-    zh: "原始内容",
-    zh_hant: "原始內容",
+    label: ways::RAW,
     recent: false,
     plain: true,
 };
 const GRID: Way = Way {
     key: "grid",
-    es: "Rejilla",
-    en: "Grid",
-    zh: "网格",
-    zh_hant: "網格",
+    label: ways::GRID,
     recent: false,
     plain: false,
 };
 const ROWS: Way = Way {
     key: "rows",
-    es: "Lista",
-    en: "List",
-    zh: "列表",
-    zh_hant: "列表",
+    label: ways::ROWS,
     recent: false,
     plain: false,
 };
 const COVER: Way = Way {
     key: "cover",
-    es: "Carátula",
-    en: "Cover",
-    zh: "封面",
-    zh_hant: "封面",
+    label: ways::COVER,
     recent: false,
     plain: false,
 };
 const WAVE: Way = Way {
     key: "wave",
-    es: "Onda",
-    en: "Wave",
-    zh: "波形",
-    zh_hant: "波形",
+    label: ways::WAVE,
     recent: false,
     plain: false,
 };
 const TIGHT: Way = Way {
     key: "tight",
-    es: "Compacto",
-    en: "Compact",
-    zh: "紧凑",
-    zh_hant: "緊湊",
+    label: ways::TIGHT,
     recent: false,
     plain: true,
 };
 const BY_GROUP: Way = Way {
     key: "by-group",
-    es: "Por grupo",
-    en: "By group",
-    zh: "按组",
-    zh_hant: "按組",
+    label: ways::BY_GROUP,
     recent: false,
     plain: false,
 };
 const NEWEST: Way = Way {
     key: "newest",
-    es: "Recientes",
-    en: "Newest",
-    zh: "最近",
-    zh_hant: "最近",
+    label: ways::NEWEST,
     recent: true,
     plain: false,
 };
@@ -131,9 +102,8 @@ pub fn chosen(layout: Layout, key: &str) -> Way {
         .unwrap_or(NEWEST)
 }
 
-pub fn label_of(way: Way, language: impl Into<Language> + Copy) -> &'static str {
-    let language = language.into();
-    crate::say::pick_in(language, way.es, way.en, way.zh, way.zh_hant)
+pub fn label_of(way: Way, language: Language) -> &'static str {
+    language.say(way.label)
 }
 
 #[cfg(test)]

@@ -1,8 +1,9 @@
 use super::*;
+use crate::tongues::{en, es, zh, zh_hant};
 
 #[test]
 fn every_text_of_the_sheet_says_something_in_both_tongues() {
-    for english in [false, true] {
+    for english in [es(), en()] {
         for said in [
             title(english),
             warning(english),
@@ -16,26 +17,26 @@ fn every_text_of_the_sheet_says_something_in_both_tongues() {
 
 #[test]
 fn each_text_of_the_sheet_differs_between_the_tongues() {
-    assert_ne!(title(false), title(true));
-    assert_ne!(warning(false), warning(true));
-    assert_ne!(asks(false), asks(true));
-    assert_ne!(failed(false), failed(true));
+    assert_ne!(title(es()), title(en()));
+    assert_ne!(warning(es()), warning(en()));
+    assert_ne!(asks(es()), asks(en()));
+    assert_ne!(failed(es()), failed(en()));
 }
 
 #[test]
 fn the_title_is_the_question_and_the_warning_says_it_cannot_be_undone() {
-    assert_eq!(title(false), "¿VACIAR EL HISTORIAL?");
-    assert_eq!(title(true), "EMPTY THE HISTORY?");
-    assert_eq!(warning(false), "no se puede deshacer");
-    assert_eq!(warning(true), "it cannot be undone");
+    assert_eq!(title(es()), "¿VACIAR EL HISTORIAL?");
+    assert_eq!(title(en()), "EMPTY THE HISTORY?");
+    assert_eq!(warning(es()), "no se puede deshacer");
+    assert_eq!(warning(en()), "it cannot be undone");
 }
 
 #[test]
 fn the_footer_ask_and_the_complaint_name_the_history() {
-    assert_eq!(asks(false), "vaciar el historial");
-    assert_eq!(asks(true), "empty the history");
-    assert_eq!(failed(false), "no se pudo vaciar el historial");
-    assert_eq!(failed(true), "the history could not be emptied");
+    assert_eq!(asks(es()), "vaciar el historial");
+    assert_eq!(asks(en()), "empty the history");
+    assert_eq!(failed(es()), "no se pudo vaciar el historial");
+    assert_eq!(failed(en()), "the history could not be emptied");
 }
 
 #[test]
@@ -47,7 +48,7 @@ fn the_keys_of_the_two_answers_are_not_the_same() {
 
 #[test]
 fn cancel_is_the_first_row_so_enter_or_one_never_empties() {
-    for english in [false, true] {
+    for english in [es(), en()] {
         let sheet = rows(english, 12, 3);
         assert_eq!(sheet.len(), 2);
         assert_eq!(sheet[0].key.as_str(), KEEP);
@@ -57,7 +58,7 @@ fn cancel_is_the_first_row_so_enter_or_one_never_empties() {
 
 #[test]
 fn empty_is_the_second_row_and_carries_what_it_will_reach() {
-    for english in [false, true] {
+    for english in [es(), en()] {
         let sheet = rows(english, 12, 3);
         assert_eq!(sheet[1].key.as_str(), EMPTY);
         assert_eq!(sheet[1].preview.as_str(), reach(english, 12, 3));
@@ -66,15 +67,15 @@ fn empty_is_the_second_row_and_carries_what_it_will_reach() {
 
 #[test]
 fn cancel_has_no_preview() {
-    for english in [false, true] {
+    for english in [es(), en()] {
         assert!(rows(english, 12, 3)[0].preview.is_empty());
     }
 }
 
 #[test]
 fn the_row_labels_follow_the_tongue() {
-    let es = rows(false, 1, 0);
-    let en = rows(true, 1, 0);
+    let es = rows(es(), 1, 0);
+    let en = rows(en(), 1, 0);
     assert_eq!(es[0].label.as_str(), "Cancelar");
     assert_eq!(es[1].label.as_str(), "Vaciar");
     assert_eq!(en[0].label.as_str(), "Cancel");
@@ -83,64 +84,64 @@ fn the_row_labels_follow_the_tongue() {
 
 #[test]
 fn reach_in_spanish_tells_apart_none_one_and_many_pinned() {
-    assert_eq!(reach(false, 7, 0), "borra 7; no hay anclados");
-    assert_eq!(reach(false, 7, 1), "borra 7 y conserva 1 anclado");
-    assert_eq!(reach(false, 7, 4), "borra 7 y conserva 4 anclados");
+    assert_eq!(reach(es(), 7, 0), "borra 7; no hay anclados");
+    assert_eq!(reach(es(), 7, 1), "borra 7 y conserva 1 anclado");
+    assert_eq!(reach(es(), 7, 4), "borra 7 y conserva 4 anclados");
 }
 
 #[test]
 fn reach_in_english_tells_apart_none_and_some_pinned() {
-    assert_eq!(reach(true, 7, 0), "deletes 7; nothing is pinned");
-    assert_eq!(reach(true, 7, 1), "deletes 7 and keeps 1 pinned");
-    assert_eq!(reach(true, 7, 4), "deletes 7 and keeps 4 pinned");
+    assert_eq!(reach(en(), 7, 0), "deletes 7; nothing is pinned");
+    assert_eq!(reach(en(), 7, 1), "deletes 7 and keeps 1 pinned");
+    assert_eq!(reach(en(), 7, 4), "deletes 7 and keeps 4 pinned");
 }
 
 #[test]
 fn reach_with_nothing_loose_still_says_zero() {
-    assert!(reach(false, 0, 2).contains("borra 0"));
-    assert!(reach(true, 0, 2).contains("deletes 0"));
+    assert!(reach(es(), 0, 2).contains("borra 0"));
+    assert!(reach(en(), 0, 2).contains("deletes 0"));
 }
 
 #[test]
 fn reach_differs_between_the_tongues_for_every_pinned_count() {
     for pinned in [0, 1, 2] {
-        assert_ne!(reach(false, 5, pinned), reach(true, 5, pinned));
+        assert_ne!(reach(es(), 5, pinned), reach(en(), 5, pinned));
     }
 }
 
 #[test]
 fn done_in_spanish_tells_apart_none_one_and_many_pinned() {
-    assert_eq!(done(false, 0), "historial vacío");
-    assert_eq!(done(false, 1), "historial vacío · se queda 1 anclado");
-    assert_eq!(done(false, 5), "historial vacío · se quedan 5 anclados");
+    assert_eq!(done(es(), 0), "historial vacío");
+    assert_eq!(done(es(), 1), "historial vacío · se queda 1 anclado");
+    assert_eq!(done(es(), 5), "historial vacío · se quedan 5 anclados");
 }
 
 #[test]
 fn done_in_english_tells_apart_none_one_and_many_pinned() {
-    assert_eq!(done(true, 0), "history emptied");
-    assert_eq!(done(true, 1), "history emptied · 1 pinned item stays");
-    assert_eq!(done(true, 5), "history emptied · 5 pinned items stay");
+    assert_eq!(done(en(), 0), "history emptied");
+    assert_eq!(done(en(), 1), "history emptied · 1 pinned item stays");
+    assert_eq!(done(en(), 5), "history emptied · 5 pinned items stay");
 }
 
 #[test]
 fn done_differs_between_the_tongues_for_every_pinned_count() {
     for pinned in [0, 1, 2] {
-        assert_ne!(done(false, pinned), done(true, pinned));
+        assert_ne!(done(es(), pinned), done(en(), pinned));
     }
 }
 
 #[test]
 fn the_pinned_count_appears_in_the_text_when_there_are_several() {
-    assert!(reach(false, 3, 25).contains("25"));
-    assert!(reach(true, 3, 25).contains("25"));
-    assert!(done(false, 25).contains("25"));
-    assert!(done(true, 25).contains("25"));
+    assert!(reach(es(), 3, 25).contains("25"));
+    assert!(reach(en(), 3, 25).contains("25"));
+    assert!(done(es(), 25).contains("25"));
+    assert!(done(en(), 25).contains("25"));
 }
 
 #[test]
 fn the_sheet_speaks_chinese_with_words_of_its_own() {
-    let zh = Language::Chinese;
-    let en = Language::English;
+    let zh = zh();
+    let en = en();
     assert_ne!(title(zh), title(en));
     assert_ne!(warning(zh), warning(en));
     assert_ne!(asks(zh), asks(en));
@@ -157,8 +158,8 @@ fn the_sheet_speaks_chinese_with_words_of_its_own() {
 
 #[test]
 fn the_sheet_speaks_traditional_chinese_with_words_of_its_own() {
-    let zh = Language::TraditionalChinese;
-    let en = Language::English;
+    let zh = zh_hant();
+    let en = en();
     assert_ne!(title(zh), title(en));
     assert_ne!(warning(zh), warning(en));
     assert_ne!(asks(zh), asks(en));

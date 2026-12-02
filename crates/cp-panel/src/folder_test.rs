@@ -1,4 +1,5 @@
 use super::*;
+use crate::tongues::{en, es, zh, zh_hant};
 
 #[test]
 fn a_windows_path_splits_into_name_and_the_folder_above() {
@@ -67,8 +68,8 @@ fn counting_a_path_longer_than_the_windows_ceiling_answers_nothing_not_a_panic()
 
 #[test]
 fn a_folder_nobody_counted_yet_says_nothing() {
-    assert_eq!(said_in(None, false), "");
-    assert_eq!(said_in(Some(&std::collections::HashMap::new()), false), "");
+    assert_eq!(said_in(None, es()), "");
+    assert_eq!(said_in(Some(&std::collections::HashMap::new()), es()), "");
 }
 
 fn counted(seen: usize) -> std::collections::HashMap<String, String> {
@@ -77,19 +78,19 @@ fn counted(seen: usize) -> std::collections::HashMap<String, String> {
 
 #[test]
 fn what_was_counted_is_said_in_both_tongues() {
-    assert_eq!(said_in(Some(&counted(412)), false), "412 elementos");
-    assert_eq!(said_in(Some(&counted(412)), true), "412 entries");
-    assert_eq!(said_in(Some(&counted(1)), false), "1 elemento");
-    assert_eq!(said_in(Some(&counted(1)), true), "1 entry");
-    assert_eq!(said_in(Some(&counted(0)), false), "0 elementos");
+    assert_eq!(said_in(Some(&counted(412)), es()), "412 elementos");
+    assert_eq!(said_in(Some(&counted(412)), en()), "412 entries");
+    assert_eq!(said_in(Some(&counted(1)), es()), "1 elemento");
+    assert_eq!(said_in(Some(&counted(1)), en()), "1 entry");
+    assert_eq!(said_in(Some(&counted(0)), es()), "0 elementos");
 }
 
 #[test]
 fn a_count_that_hit_the_ceiling_admits_it_is_a_floor() {
-    let said = said_in(Some(&counted(UP_TO)), false);
+    let said = said_in(Some(&counted(UP_TO)), es());
     assert_eq!(said, format!("más de {UP_TO} elementos"));
     assert_eq!(
-        said_in(Some(&counted(UP_TO)), true),
+        said_in(Some(&counted(UP_TO)), en()),
         format!("more than {UP_TO} entries")
     );
 }
@@ -97,7 +98,7 @@ fn a_count_that_hit_the_ceiling_admits_it_is_a_floor() {
 #[test]
 fn a_value_that_is_not_a_number_is_ignored_rather_than_shown_raw() {
     let bad = std::collections::HashMap::from([(ENTRIES.to_owned(), "muchos".to_owned())]);
-    assert_eq!(said_in(Some(&bad), false), "");
+    assert_eq!(said_in(Some(&bad), es()), "");
 }
 
 #[test]
@@ -187,7 +188,7 @@ fn what_has_no_unit_gets_no_group_instead_of_a_wrong_one() {
 
 #[test]
 fn what_was_counted_is_said_in_chinese() {
-    let zh = Language::Chinese;
+    let zh = zh();
     assert_eq!(said_in(Some(&counted(412)), zh), "412 项");
     assert_eq!(said_in(Some(&counted(1)), zh), "1 项");
     assert_eq!(
@@ -198,7 +199,7 @@ fn what_was_counted_is_said_in_chinese() {
 
 #[test]
 fn what_was_counted_is_said_in_traditional_chinese() {
-    let zh = Language::TraditionalChinese;
+    let zh = zh_hant();
     assert_eq!(said_in(Some(&counted(412)), zh), "412 項");
     assert_eq!(said_in(Some(&counted(1)), zh), "1 項");
     assert_eq!(

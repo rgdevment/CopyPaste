@@ -1,4 +1,5 @@
 use super::*;
+use crate::tongues::{en, es, zh, zh_hant};
 
 fn seen<'a>(kind: Option<Kind>, body: &'a str) -> Seen<'a> {
     Seen {
@@ -96,10 +97,10 @@ fn the_opening_skips_blank_lines_and_drops_the_indent_they_share() {
 
 #[test]
 fn the_lines_are_counted_only_when_more_than_are_shown() {
-    assert_eq!(lines_said(1, 1, false), "");
-    assert_eq!(lines_said(2, 2, false), "");
-    assert_eq!(lines_said(12, 2, false), "12 líneas");
-    assert_eq!(lines_said(12, 2, true), "12 lines");
+    assert_eq!(lines_said(1, 1, es()), "");
+    assert_eq!(lines_said(2, 2, es()), "");
+    assert_eq!(lines_said(12, 2, es()), "12 líneas");
+    assert_eq!(lines_said(12, 2, en()), "12 lines");
 }
 
 #[test]
@@ -110,10 +111,10 @@ fn the_aside_joins_what_is_there_and_skips_what_is_not() {
 
 #[test]
 fn an_open_text_shows_up_to_twelve_lines_and_says_when_there_is_more() {
-    let short = opened_of(Face::Words(1), false, "hola", false);
+    let short = opened_of(Face::Words(1), false, "hola", es());
     assert_eq!((short.lines, short.more.as_str()), (1, ""));
     let long = "una línea de texto\n".repeat(20);
-    let opened = opened_of(Face::Words(2), false, &long, false);
+    let opened = opened_of(Face::Words(2), false, &long, es());
     assert_eq!(opened.lines, 12);
     assert_eq!(opened.more, "20 líneas · mostrando el comienzo");
 }
@@ -124,13 +125,13 @@ fn an_open_json_is_formatted_and_stops_at_six_lines() {
         Face::Keys(1),
         true,
         r#"{"a":1,"b":{"c":2},"d":[1,2],"e":"x"}"#,
-        false,
+        es(),
     );
     assert_eq!(opened.lines, 6);
     assert!(opened.text.starts_with("{\n  \"a\": 1,"), "{}", opened.text);
     assert_eq!(opened.text.lines().count(), 6);
     assert!(opened.more.starts_with("… "), "{}", opened.more);
-    let broken = opened_of(Face::Keys(1), true, "{no es json", false);
+    let broken = opened_of(Face::Keys(1), true, "{no es json", es());
     assert_eq!(broken.text, "{no es json");
 }
 
@@ -140,10 +141,10 @@ fn open_code_keeps_its_lines_and_counts_the_rest() {
         .map(|n| format!("line {n}"))
         .collect::<Vec<_>>()
         .join("\n");
-    let opened = opened_of(Face::Block(2), false, &code, true);
+    let opened = opened_of(Face::Block(2), false, &code, en());
     assert_eq!(opened.lines, 12);
     assert_eq!(opened.more, "… 3 more lines");
-    let one = opened_of(Face::Block(1), false, "only", false);
+    let one = opened_of(Face::Block(1), false, "only", es());
     assert_eq!((one.lines, one.more.as_str()), (1, ""));
 }
 
@@ -229,7 +230,7 @@ fn the_chosen_height_is_kept_between_one_and_three_lines() {
 
 #[test]
 fn an_open_card_says_what_it_left_out_in_chinese() {
-    let zh = Language::Chinese;
+    let zh = zh();
     let long = "一行文字\n".repeat(20);
     let words = opened_of(Face::Words(2), false, &long, zh);
     assert_eq!(words.more, "共 20 行 · 仅显示开头");
@@ -242,7 +243,7 @@ fn an_open_card_says_what_it_left_out_in_chinese() {
 
 #[test]
 fn an_open_card_says_what_it_left_out_in_traditional_chinese() {
-    let zh = Language::TraditionalChinese;
+    let zh = zh_hant();
     let long = "一行文字\n".repeat(20);
     let words = opened_of(Face::Words(2), false, &long, zh);
     assert_eq!(words.more, "共 20 行 · 僅顯示開頭");

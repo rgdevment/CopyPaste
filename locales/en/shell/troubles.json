@@ -1,0 +1,13 @@
+{
+  "unstarted": "the panel could not start",
+  "historyReplaced": "the history was damaged and a new one was started",
+  "historyUnopened": "the history could not be opened",
+  "undrawn": "the panel could not be drawn",
+  "unwatched": "nothing is watching the clipboard",
+  "unemptied": "the history could not be emptied",
+  "clipboardDenied": "the system does not let CoPanda read the clipboard",
+  "stopped": "the panel stopped watching the clipboard",
+  "unsteady": "the panel will not stay up; restart CoPanda",
+  "unanswering": "the panel is not answering",
+  "unreachable": "the folder the history lives in cannot be reached"
+}

@@ -95,11 +95,7 @@ pub fn chain(collection: &mut Collection, first: Reading) -> Vec<FamilyId> {
 }
 
 pub fn reading_for<'a>(language: Language, locales: impl IntoIterator<Item = &'a str>) -> Reading {
-    match language {
-        Language::Chinese => Reading::Simplified,
-        Language::TraditionalChinese => Reading::Traditional,
-        Language::Spanish | Language::English => first_reading(locales),
-    }
+    reading_of(language.code()).unwrap_or_else(|| first_reading(locales))
 }
 
 pub fn steer(language: Language) {

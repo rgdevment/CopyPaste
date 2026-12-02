@@ -1,5 +1,5 @@
 use super::{ROWS_AT_MOST, Said, rows_in, said_of, spoken};
-use crate::say::Language;
+use crate::tongues::{en, es, zh, zh_hant};
 
 const SECOND: i64 = 1_000;
 const HOUR: i64 = 3_600 * SECOND;
@@ -31,10 +31,10 @@ fn jwt(payload: &str) -> String {
 
 #[test]
 fn something_that_is_not_a_token_has_nothing_to_show() {
-    assert_eq!(said_of("sk-ant-api03-no-soy-un-jwt", 0, false), None);
-    assert_eq!(said_of("", 0, false), None);
+    assert_eq!(said_of("sk-ant-api03-no-soy-un-jwt", 0, es()), None);
+    assert_eq!(said_of("", 0, es()), None);
     assert_eq!(
-        rows_in("sk-ant-api03-no-soy-un-jwt", 0, false),
+        rows_in("sk-ant-api03-no-soy-un-jwt", 0, es()),
         0,
         "una clave de API no tiene nada que descifrar, asi que no pide ni una fila"
     );
@@ -42,26 +42,26 @@ fn something_that_is_not_a_token_has_nothing_to_show() {
 
 #[test]
 fn a_token_says_who_it_is_for_and_who_signed_it() {
-    let said = said_of(&jwt(r#"{"sub":"rodrigo","iss":"cloudflare"}"#), 0, false)
+    let said = said_of(&jwt(r#"{"sub":"rodrigo","iss":"cloudflare"}"#), 0, es())
         .expect("un jwt se descifra");
     assert_eq!(said.who, "rodrigo · cloudflare");
 }
 
 #[test]
 fn a_token_with_only_an_issuer_does_not_leave_a_dangling_separator() {
-    let said = said_of(&jwt(r#"{"iss":"cloudflare"}"#), 0, false).expect("un jwt");
+    let said = said_of(&jwt(r#"{"iss":"cloudflare"}"#), 0, es()).expect("un jwt");
     assert_eq!(said.who, "cloudflare");
 }
 
 #[test]
 fn a_live_token_says_how_long_it_has_left() {
-    let said = said_of(&jwt(r#"{"exp":7200}"#), HOUR, false).expect("un jwt");
+    let said = said_of(&jwt(r#"{"exp":7200}"#), HOUR, es()).expect("un jwt");
     assert_eq!(said.life, "caduca en 1 h");
 }
 
 #[test]
 fn a_dead_token_says_how_long_ago_it_died() {
-    let said = said_of(&jwt(r#"{"exp":3600}"#), 3 * HOUR, false).expect("un jwt");
+    let said = said_of(&jwt(r#"{"exp":3600}"#), 3 * HOUR, es()).expect("un jwt");
     assert_eq!(
         said.life, "hace 2 h",
         "the badge already shouts CADUCADO, so the line says only how long ago"
@@ -70,7 +70,7 @@ fn a_dead_token_says_how_long_ago_it_died() {
 
 #[test]
 fn a_token_without_an_expiry_promises_no_countdown() {
-    let said = said_of(&jwt(r#"{"sub":"rodrigo"}"#), 0, false).expect("un jwt");
+    let said = said_of(&jwt(r#"{"sub":"rodrigo"}"#), 0, es()).expect("un jwt");
     assert_eq!(said.life, "");
 }
 
@@ -79,7 +79,7 @@ fn the_registered_claims_read_in_the_order_people_expect() {
     let said = said_of(
         &jwt(r#"{"scope":"read","exp":7200,"sub":"rodrigo","iss":"cloudflare"}"#),
         0,
-        false,
+        es(),
     )
     .expect("un jwt");
     assert_eq!(said.names, "iss\nsub\nexp\nscope");
@@ -90,7 +90,7 @@ fn the_two_columns_always_have_the_same_number_of_lines() {
     let payload = r#"{"iss":"a","sub":"b","aud":"c","exp":1,"iat":2,"nbf":3,"jti":"d",
         "scope":"read write","role":"admin","email":"yo@ejemplo.cl","tier":"pro",
         "deep":{"one":1},"list":[1,2],"extra":"x","more":"y"}"#;
-    let said = said_of(&jwt(payload), 0, false).expect("un jwt");
+    let said = said_of(&jwt(payload), 0, es()).expect("un jwt");
     assert_eq!(
         said.names.lines().count(),
         said.values.lines().count(),
@@ -105,7 +105,7 @@ fn a_payload_longer_than_the_card_says_how_many_it_left_out() {
         payload.push_str(&format!("\"k{one}\":\"v\","));
     }
     payload.push_str("\"sub\":\"rodrigo\"}");
-    let said = said_of(&jwt(&payload), 0, false).expect("un jwt");
+    let said = said_of(&jwt(&payload), 0, es()).expect("un jwt");
     assert_eq!(said.names.lines().count(), ROWS_AT_MOST + 1);
     assert!(
         said.names.ends_with("y más"),
@@ -117,7 +117,7 @@ fn a_payload_longer_than_the_card_says_how_many_it_left_out() {
 
 #[test]
 fn a_value_with_line_breaks_is_flattened_so_the_columns_stay_paired() {
-    let said = said_of(&jwt("{\"note\":\"dos\\nlineas\"}"), 0, false).expect("un jwt");
+    let said = said_of(&jwt("{\"note\":\"dos\\nlineas\"}"), 0, es()).expect("un jwt");
     assert_eq!(said.values, "dos lineas");
 }
 
@@ -126,7 +126,7 @@ fn a_nested_value_is_marked_and_not_spilled_into_the_cell() {
     let said = said_of(
         &jwt(r#"{"deep":{"one":1,"two":2},"list":[1,2,3]}"#),
         0,
-        false,
+        es(),
     )
     .expect("un jwt");
     assert_eq!(said.values, "{ … }\n[ … ]");
@@ -134,16 +134,16 @@ fn a_nested_value_is_marked_and_not_spilled_into_the_cell() {
 
 #[test]
 fn the_dates_read_as_a_distance_and_not_as_a_number_of_seconds() {
-    let said = said_of(&jwt(r#"{"iat":3600,"exp":10800}"#), 2 * HOUR, false).expect("un jwt");
+    let said = said_of(&jwt(r#"{"iat":3600,"exp":10800}"#), 2 * HOUR, es()).expect("un jwt");
     assert_eq!(said.values, "en 1 h\nhace 1 h");
 }
 
 #[test]
 fn the_row_count_matches_the_table_the_card_will_draw() {
     let payload = r#"{"iss":"a","sub":"b","exp":1,"scope":"read"}"#;
-    let said = said_of(&jwt(payload), 0, false).expect("un jwt");
+    let said = said_of(&jwt(payload), 0, es()).expect("un jwt");
     assert_eq!(
-        rows_in(&jwt(payload), 0, false),
+        rows_in(&jwt(payload), 0, es()),
         said.names.lines().count(),
         "el modelo reserva alto por esta cuenta, asi que si miente la tarjeta se corta"
     );
@@ -151,7 +151,7 @@ fn the_row_count_matches_the_table_the_card_will_draw() {
 
 #[test]
 fn english_says_it_in_english() {
-    let said = said_of(&jwt(r#"{"exp":7200,"iat":0}"#), HOUR, true).expect("un jwt");
+    let said = said_of(&jwt(r#"{"exp":7200,"iat":0}"#), HOUR, en()).expect("un jwt");
     assert_eq!(said.life, "expires in 1 h");
     assert_eq!(said.values, "in 1 h\n1 h ago");
 }
@@ -172,7 +172,7 @@ fn a_said_with_nothing_in_it_is_what_default_gives() {
 #[test]
 fn the_token_from_the_screen_probe_reads() {
     let real = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJjbG91ZGZsYXJlIiwic3ViIjoicm9kcmlnbyIsImF1ZCI6ImNvcHlwYXN0ZSIsImV4cCI6MTc5MDk1MjkxNiwiaWF0IjoxNzkwOTQ1MTE2LCJzY29wZSI6InJlYWQgd3JpdGUiLCJyb2xlIjoiYWRtaW4ifQ.bWFyY2EtZGUtcHJ1ZWJhLW5vLXZhbGlkYQ";
-    let said = said_of(real, 1_790_945_716_000, false).expect("el token de la pantalla");
+    let said = said_of(real, 1_790_945_716_000, es()).expect("el token de la pantalla");
     assert_eq!(said.who, "rodrigo \u{b7} cloudflare");
     assert_eq!(said.names, "iss\nsub\naud\nexp\niat\nscope\nrole");
     assert_eq!(said.life, "caduca en 2 h");
@@ -180,8 +180,7 @@ fn the_token_from_the_screen_probe_reads() {
 
 #[test]
 fn a_claim_with_nothing_in_it_does_not_take_a_line() {
-    let said =
-        said_of(&jwt(r#"{"iss":"","sub":"rodrigo","aud":"   "}"#), 0, false).expect("un jwt");
+    let said = said_of(&jwt(r#"{"iss":"","sub":"rodrigo","aud":"   "}"#), 0, es()).expect("un jwt");
     assert_eq!(
         said.names, "sub",
         "una clave vacia ocupa una linea para no decir nada, y la tarjeta se mide por lineas"
@@ -198,7 +197,7 @@ fn a_claim_with_an_absurd_moment_does_not_bring_the_panel_down() {
         9_223_372_036_854_775,
     ] {
         let payload = format!(r#"{{"exp":{seconds},"iat":{seconds}}}"#);
-        let said = said_of(&jwt(&payload), 1_760_000_000_000, false)
+        let said = said_of(&jwt(&payload), 1_760_000_000_000, es())
             .expect("a token with a number nobody meant is still a token");
         assert!(!said.life.is_empty());
         assert!(!said.values.is_empty());
@@ -215,7 +214,7 @@ fn the_claims_that_did_not_fit_are_counted_only_if_they_had_something_to_say() {
         payload.push_str(&format!("\"z{one:02}\":\"\","));
     }
     payload.push_str("\"sub\":\"rodrigo\"}");
-    let said = said_of(&jwt(&payload), 0, false).expect("un jwt");
+    let said = said_of(&jwt(&payload), 0, es()).expect("un jwt");
     assert_eq!(said.names.lines().count(), ROWS_AT_MOST + 1);
     assert!(
         said.values.ends_with("+3"),
@@ -243,7 +242,7 @@ fn a_token_says_its_age_and_its_expiry_in_chinese() {
         r#"{{"exp":{},"sub":"lin"}}"#,
         (now - 2 * HOUR) / SECOND
     ));
-    let said = said_of(&gone, now, Language::Chinese).expect("a jwt");
+    let said = said_of(&gone, now, zh()).expect("a jwt");
     assert_eq!(said.life, "2 小时前已过期");
     assert!(
         said.values.lines().any(|one| one == "2 小时前"),
@@ -254,7 +253,7 @@ fn a_token_says_its_age_and_its_expiry_in_chinese() {
         r#"{{"exp":{},"sub":"lin"}}"#,
         (now + 3 * HOUR) / SECOND
     ));
-    let said = said_of(&ahead, now, Language::Chinese).expect("a jwt");
+    let said = said_of(&ahead, now, zh()).expect("a jwt");
     assert_eq!(said.life, "3 小时后过期");
     assert!(
         said.values.lines().any(|one| one == "3 小时后"),
@@ -270,7 +269,7 @@ fn a_payload_longer_than_the_card_says_so_in_chinese() {
         payload.push_str(&format!("\"k{one}\":\"v\","));
     }
     payload.push_str("\"sub\":\"lin\"}");
-    let said = said_of(&jwt(&payload), 0, Language::Chinese).expect("a jwt");
+    let said = said_of(&jwt(&payload), 0, zh()).expect("a jwt");
     assert!(said.names.ends_with("更多"), "{}", said.names);
 }
 
@@ -281,7 +280,7 @@ fn a_token_says_its_age_and_its_expiry_in_traditional_chinese() {
         r#"{{"exp":{},"sub":"lin"}}"#,
         (now - 2 * HOUR) / SECOND
     ));
-    let said = said_of(&gone, now, Language::TraditionalChinese).expect("a jwt");
+    let said = said_of(&gone, now, zh_hant()).expect("a jwt");
     assert_eq!(said.life, "2 小時前已過期");
     assert!(
         said.values.lines().any(|one| one == "2 小時前"),
@@ -292,7 +291,7 @@ fn a_token_says_its_age_and_its_expiry_in_traditional_chinese() {
         r#"{{"exp":{},"sub":"lin"}}"#,
         (now + 3 * HOUR) / SECOND
     ));
-    let said = said_of(&ahead, now, Language::TraditionalChinese).expect("a jwt");
+    let said = said_of(&ahead, now, zh_hant()).expect("a jwt");
     assert_eq!(said.life, "3 小時後過期");
     assert!(
         said.values.lines().any(|one| one == "3 小時後"),
@@ -308,6 +307,6 @@ fn a_payload_longer_than_the_card_says_so_in_traditional_chinese() {
         payload.push_str(&format!("\"k{one}\":\"v\","));
     }
     payload.push_str("\"sub\":\"lin\"}");
-    let said = said_of(&jwt(&payload), 0, Language::TraditionalChinese).expect("a jwt");
+    let said = said_of(&jwt(&payload), 0, zh_hant()).expect("a jwt");
     assert!(said.names.ends_with("更多"), "{}", said.names);
 }

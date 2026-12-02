@@ -29,3 +29,8 @@ pub mod watching;
 pub use capture::Captured;
 pub use formats::Family;
 pub use kind::Kind;
+pub use language::words;
+
+#[cfg(test)]
+#[path = "../words/maker.rs"]
+mod maker;

@@ -1,29 +1,24 @@
 use super::*;
+use cp_core::words::panel;
 
 #[test]
 fn a_manual_choice_does_not_depend_on_the_system_language() {
-    assert_eq!(language_for(Some("en-GB")), Language::English);
-    assert_eq!(language_for(Some("es-CL")), Language::Spanish);
-    assert_eq!(language_for(Some("ZH_hans_CN")), Language::Chinese);
-    assert_eq!(language_for(Some("fr")), Language::English);
+    assert_eq!(language_for(Some("en-GB")).code(), "en");
+    assert_eq!(language_for(Some("es-CL")).code(), "es");
+    assert_eq!(language_for(Some("ZH_hans_CN")).code(), "zh-Hans");
+    assert_eq!(language_for(Some("fr")).code(), "en");
 }
 
 #[test]
 fn what_was_chosen_is_what_is_said() {
-    assert_eq!(pick_in(false, "hola", "hello", "你好", "你好"), "hola");
-    assert_eq!(pick_in(true, "hola", "hello", "你好", "你好"), "hello");
-    assert_eq!(
-        pick_in(Language::Chinese, "hola", "hello", "你好", "你好"),
-        "你好"
-    );
+    assert_eq!(Language::for_locale("es").say(panel::PASTE_IT), "Pegar");
+    assert_eq!(Language::EN.say(panel::PASTE_IT), "Paste");
+    assert_eq!(Language::for_locale("zh-Hans").say(panel::PASTE_IT), "粘贴");
 }
 
 #[test]
 fn the_panel_uses_the_adopted_language() {
-    assert_eq!(
-        pick("hola", "hello", "你好", "你好"),
-        pick_in(current(), "hola", "hello", "你好", "你好")
-    );
+    assert_eq!(say(panel::PASTE_IT), current().say(panel::PASTE_IT));
     let now = current();
     adopt(now);
     assert_eq!(current(), now);
@@ -31,13 +26,12 @@ fn the_panel_uses_the_adopted_language() {
 
 #[test]
 fn every_language_comes_back_from_what_is_stored() {
-    for language in [
-        Language::Spanish,
-        Language::English,
-        Language::Chinese,
-        Language::TraditionalChinese,
-    ] {
-        assert_eq!(language_of(language as u8), language);
+    for language in Language::ALL {
+        assert_eq!(language_of(language.index()), *language);
     }
-    assert_eq!(language_of(u8::MAX), Language::English);
+    assert_eq!(
+        language_of(UNSET).code(),
+        "es",
+        "before the settings are read the panel speaks as it always did"
+    );
 }

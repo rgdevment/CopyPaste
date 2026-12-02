@@ -1,4 +1,5 @@
 use cp_core::language::Language;
+use cp_core::words::tray as words;
 use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
@@ -19,22 +20,13 @@ pub fn language_for(locale: Option<&str>) -> Language {
 }
 
 fn worded(language: Language) -> [&'static str; 4] {
-    match language {
-        Language::TraditionalChinese => ["顯示面板", "設定…", "重新啟動面板", "結束 CoPanda"],
-        Language::Chinese => ["显示面板", "设置…", "重启面板", "退出 CoPanda"],
-        Language::Spanish => [
-            "Mostrar el panel",
-            "Ajustes…",
-            "Reiniciar el panel",
-            "Salir de CoPanda",
-        ],
-        Language::English => [
-            "Show the panel",
-            "Settings…",
-            "Restart the panel",
-            "Quit CoPanda",
-        ],
-    }
+    [
+        words::SHOW_PANEL,
+        words::SETTINGS,
+        words::RESTART_PANEL,
+        words::QUIT,
+    ]
+    .map(|one| language.say(one))
 }
 
 #[cfg(target_os = "macos")]
@@ -135,14 +127,14 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri:
     let closes = MenuItem::with_id(
         app,
         CLOSES,
-        language.pick("Cerrar ventana", "Close Window", "关闭窗口", "關閉視窗"),
+        language.say(words::CLOSE_WINDOW),
         true,
         Some("CmdOrCtrl+W"),
     )?;
     let quits = MenuItem::with_id(
         app,
         QUITS,
-        language.pick("Cerrar", "Close", "关闭", "關閉"),
+        language.say(words::CLOSE),
         true,
         Some("CmdOrCtrl+Q"),
     )?;
@@ -151,19 +143,8 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri:
         "CoPanda",
         true,
         &[
-            &PredefinedMenuItem::hide(
-                app,
-                Some(language.pick(
-                    "Ocultar CoPanda",
-                    "Hide CoPanda",
-                    "隐藏 CoPanda",
-                    "隱藏 CoPanda",
-                )),
-            )?,
-            &PredefinedMenuItem::minimize(
-                app,
-                Some(language.pick("Minimizar", "Minimise", "最小化", "最小化")),
-            )?,
+            &PredefinedMenuItem::hide(app, Some(language.say(words::HIDE)))?,
+            &PredefinedMenuItem::minimize(app, Some(language.say(words::MINIMISE)))?,
             &PredefinedMenuItem::separator(app)?,
             &closes,
             &quits,
@@ -171,22 +152,16 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri:
     )?;
     let edit = Submenu::with_items(
         app,
-        language.pick("Editar", "Edit", "编辑", "編輯"),
+        language.say(words::EDIT),
         true,
         &[
-            &PredefinedMenuItem::undo(
-                app,
-                Some(language.pick("Deshacer", "Undo", "撤销", "復原")),
-            )?,
-            &PredefinedMenuItem::redo(app, Some(language.pick("Rehacer", "Redo", "重做", "重做")))?,
+            &PredefinedMenuItem::undo(app, Some(language.say(words::UNDO)))?,
+            &PredefinedMenuItem::redo(app, Some(language.say(words::REDO)))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, Some(language.pick("Cortar", "Cut", "剪切", "剪下")))?,
-            &PredefinedMenuItem::copy(app, Some(language.pick("Copiar", "Copy", "复制", "複製")))?,
-            &PredefinedMenuItem::paste(app, Some(language.pick("Pegar", "Paste", "粘贴", "貼上")))?,
-            &PredefinedMenuItem::select_all(
-                app,
-                Some(language.pick("Seleccionar todo", "Select All", "全选", "全選")),
-            )?,
+            &PredefinedMenuItem::cut(app, Some(language.say(words::CUT)))?,
+            &PredefinedMenuItem::copy(app, Some(language.say(words::COPY)))?,
+            &PredefinedMenuItem::paste(app, Some(language.say(words::PASTE)))?,
+            &PredefinedMenuItem::select_all(app, Some(language.say(words::SELECT_ALL)))?,
         ],
     )?;
     app.set_menu(Menu::with_items(app, &[&ours, &edit])?)?;

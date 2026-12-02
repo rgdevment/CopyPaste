@@ -1,4 +1,5 @@
 use super::*;
+use crate::tongues::{en, es, zh, zh_hant};
 use slint::fontique_012::fontique::{CollectionOptions, QueryFamily, QueryStatus, SourceCache};
 
 fn system() -> Collection {
@@ -145,12 +146,12 @@ fn a_japanese_reader_keeps_a_japanese_font_and_still_gets_simplified_characters(
 fn a_chosen_chinese_script_sets_the_reading_whatever_the_system_speaks() {
     for locales in [vec!["en-US"], vec!["ja-JP"], vec!["ko-KR", "zh-TW"], vec![]] {
         assert_eq!(
-            reading_for(Language::Chinese, locales.iter().copied()),
+            reading_for(zh(), locales.iter().copied()),
             Reading::Simplified,
             "{locales:?}"
         );
         assert_eq!(
-            reading_for(Language::TraditionalChinese, locales.iter().copied()),
+            reading_for(zh_hant(), locales.iter().copied()),
             Reading::Traditional,
             "{locales:?}"
         );
@@ -159,7 +160,7 @@ fn a_chosen_chinese_script_sets_the_reading_whatever_the_system_speaks() {
 
 #[test]
 fn spanish_and_english_readers_keep_the_reading_their_system_leads_with() {
-    for language in [Language::Spanish, Language::English] {
+    for language in [es(), en()] {
         assert_eq!(reading_for(language, ["ja-JP"]), Reading::Japanese);
         assert_eq!(reading_for(language, ["ko-KR"]), Reading::Korean);
         assert_eq!(

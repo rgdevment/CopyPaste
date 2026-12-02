@@ -257,7 +257,7 @@ fn back<R: Runtime>(app: &AppHandle<R>) {
 }
 
 fn gave_up<R: Runtime>(app: &AppHandle<R>, reason: Reason) {
-    crate::note::note(reason.worded(false));
+    crate::note::note(reason.worded_in(cp_core::language::Language::EN));
     trouble_is(app, reason);
     crate::tray::tell(app, Some(reason));
 }

@@ -1,0 +1,18 @@
+{
+  "showPanel": "Mostrar el panel",
+  "settings": "Ajustes…",
+  "restartPanel": "Reiniciar el panel",
+  "quit": "Salir de CoPanda",
+  "closeWindow": "Cerrar ventana",
+  "close": "Cerrar",
+  "hide": "Ocultar CoPanda",
+  "minimise": "Minimizar",
+  "edit": "Editar",
+  "undo": "Deshacer",
+  "redo": "Rehacer",
+  "cut": "Cortar",
+  "copy": "Copiar",
+  "paste": "Pegar",
+  "selectAll": "Seleccionar todo",
+  "reportText": "Texto"
+}

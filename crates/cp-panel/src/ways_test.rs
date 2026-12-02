@@ -1,4 +1,5 @@
 use super::*;
+use crate::tongues::{en, es, zh, zh_hant};
 
 #[test]
 fn the_general_view_has_no_second_control_to_offer() {
@@ -102,11 +103,12 @@ fn a_plain_way_is_never_an_ordering() {
 fn nothing_is_left_untranslated() {
     for layout in Layout::ALL {
         for way in ways_of(layout) {
-            assert!(!way.es.is_empty(), "{} has no spanish", way.key);
-            assert!(!way.en.is_empty(), "{} has no english", way.key);
-            assert_ne!(way.es, way.en, "{} was left in one tongue", way.key);
-            assert_eq!(label_of(*way, false), way.es);
-            assert_eq!(label_of(*way, true), way.en);
+            let (spanish, english) = (es().say(way.label), en().say(way.label));
+            assert!(!spanish.is_empty(), "{} has no spanish", way.key);
+            assert!(!english.is_empty(), "{} has no english", way.key);
+            assert_ne!(spanish, english, "{} was left in one tongue", way.key);
+            assert_eq!(label_of(*way, es()), spanish);
+            assert_eq!(label_of(*way, en()), english);
         }
     }
 }
@@ -164,9 +166,9 @@ fn every_way_has_a_chinese_name_of_its_own() {
         Layout::Link,
     ] {
         for way in ways_of(layout) {
-            let zh = label_of(*way, Language::Chinese);
-            assert_eq!(zh, way.zh);
-            assert_ne!(zh, label_of(*way, Language::English), "{}", way.key);
+            let zh = label_of(*way, zh());
+            assert_eq!(zh, crate::tongues::four(way.label).2);
+            assert_ne!(zh, label_of(*way, en()), "{}", way.key);
         }
     }
 }
@@ -181,9 +183,9 @@ fn every_way_has_a_traditional_chinese_name_of_its_own() {
         Layout::Link,
     ] {
         for way in ways_of(layout) {
-            let zh = label_of(*way, Language::TraditionalChinese);
-            assert_eq!(zh, way.zh_hant);
-            assert_ne!(zh, label_of(*way, Language::English), "{}", way.key);
+            let zh = label_of(*way, zh_hant());
+            assert_eq!(zh, crate::tongues::four(way.label).3);
+            assert_ne!(zh, label_of(*way, en()), "{}", way.key);
         }
     }
 }

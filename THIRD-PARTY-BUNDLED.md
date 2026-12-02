@@ -40,7 +40,7 @@ with the crates that carry it.
 | `scheduler` | 0.28.0 | MIT |
 | `uc.micro` | 3.0.0 | MIT |
 
-## In the core (428 crates)
+## In the core (432 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -172,11 +172,15 @@ with the crates that carry it.
 | `icu_collections` | 2.4.0 | Unicode-3.0 |
 | `icu_decimal` | 2.4.0 | Unicode-3.0 |
 | `icu_decimal_data` | 2.4.0 | Unicode-3.0 |
+| `icu_locale` | 2.4.0 | Unicode-3.0 |
 | `icu_locale_core` | 2.4.0 | Unicode-3.0 |
+| `icu_locale_data` | 2.4.0 | Unicode-3.0 |
 | `icu_locale_fallback` | 2.4.0 | Unicode-3.0 |
 | `icu_locale_fallback_data` | 2.4.0 | Unicode-3.0 |
 | `icu_normalizer` | 2.4.0 | Unicode-3.0 |
 | `icu_normalizer_data` | 2.4.0 | Unicode-3.0 |
+| `icu_plurals` | 2.4.0 | Unicode-3.0 |
+| `icu_plurals_data` | 2.4.0 | Unicode-3.0 |
 | `icu_properties` | 2.4.0 | Unicode-3.0 |
 | `icu_properties_data` | 2.4.0 | Unicode-3.0 |
 | `icu_provider` | 2.4.0 | Unicode-3.0 |
