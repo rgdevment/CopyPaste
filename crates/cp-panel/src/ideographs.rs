@@ -94,7 +94,6 @@ pub fn chain(collection: &mut Collection, first: Reading) -> Vec<FamilyId> {
     chain
 }
 
-// a reader who picked a Chinese script in Settings sees its shapes, whatever the system speaks
 pub fn reading_for<'a>(language: Language, locales: impl IntoIterator<Item = &'a str>) -> Reading {
     match language {
         Language::Chinese => Reading::Simplified,
