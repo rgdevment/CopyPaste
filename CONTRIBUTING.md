@@ -82,11 +82,9 @@ merged.
    CoPanda runs on Windows and macOS: if you have only one, say so and CI covers
    the other.
 
-   Check that every commit is [signed](#commit-messages) before you push so
-   GitHub shows it as **Verified** — unsigned commits cannot be merged. When
-   you open the pull request, leave **Allow edits by maintainers** ticked so a
-   maintainer can add a test or tidy small details with a new commit on top,
-   without rewriting your commits or touching your authorship, sparing you
+   When you open the pull request, leave **Allow edits by maintainers** ticked
+   so a maintainer can add a test or tidy small details with a new commit on
+   top, without rewriting your commits or touching your authorship, sparing you
    another round over minor things.
 
    The checks wait for a maintainer to start them, on every pull request and
@@ -205,10 +203,12 @@ type(scope): the concrete change
 - **No links**, except `#123` for an issue or pull request of this repository.
 - Say what changed, not how it was found.
 
-**Signed commits.** Every commit carries an SSH, GPG or S/MIME signature that
-GitHub shows as **Verified** — unsigned commits cannot be merged. This is a
-key signature (`-S`), not a `Signed-off-by` or `Co-authored-by` trailer; commits
-carry no trailers and nothing under the subject line.
+**Signing commits (optional).** Signing commits with an SSH, GPG or S/MIME
+key is optional on pull requests — GitHub signs the squash commit when it
+lands on `main`. If you like your commits to show as **Verified** on your
+profile, use a key signature (`-S`), never a `Signed-off-by` or
+`Co-authored-by` trailer (commits carry no trailers and nothing under the
+subject line).
 
 To sign with the SSH key you already push with, add it to GitHub once more as a
 **Signing key** (**Settings → SSH and GPG keys**) and tell git to use it, or
@@ -219,15 +219,6 @@ use GPG or S/MIME as described in
 git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/id_ed25519.pub
 git config --global commit.gpgsign true
-```
-
-Commits made before that can be signed again without changing anything else,
-then pushed over the old ones (use `origin/main` if you have no `upstream`
-remote):
-
-```sh
-git rebase --exec 'git commit --amend --no-edit -S' upstream/main
-git push --force-with-lease
 ```
 
 A pull request's title follows the same rule, because the squash keeps it as
