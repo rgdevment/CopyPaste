@@ -411,21 +411,21 @@ pub fn aside_of(row: &Listed, knows: &Knows<'_>, meta: Option<&MetaOfOne>) -> St
             ])
         }
         Some(Kind::Token) => joined(&[&token.who, &token.life]),
-        Some(Kind::Text | Kind::Code) => more_than_shown(row),
+        Some(Kind::Text | Kind::Code) => more_than_shown(crate::say::current(), row),
         _ => String::new(),
     }
 }
 
-fn more_than_shown(row: &Listed) -> String {
+fn more_than_shown(language: Language, row: &Listed) -> String {
     let lines = row.preview.lines().count();
     if lines <= 1 || says_nothing(row) {
         return String::new();
     }
     let rest = lines - 1;
-    if crate::say::current() == Language::Chinese {
+    if language == Language::Chinese {
         return format!("另有 {rest} 行");
     }
-    if crate::say::current() == Language::English {
+    if language == Language::English {
         format!("+{rest} more lines")
     } else {
         format!("+{rest} líneas más")
@@ -752,7 +752,11 @@ fn chip(key: &str, label: &str, count: i64, selected: bool) -> Chip {
 }
 
 pub fn compact(count: i64) -> String {
-    if crate::say::current() == Language::Chinese && count >= 10_000 {
+    compact_in(crate::say::current(), count)
+}
+
+fn compact_in(language: Language, count: i64) -> String {
+    if language == Language::Chinese && count >= 10_000 {
         let (value, unit) = if count >= 100_000_000 {
             (count as f64 / 100_000_000.0, "亿")
         } else {

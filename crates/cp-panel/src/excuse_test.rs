@@ -100,3 +100,12 @@ fn what_could_not_be_opened_or_named_is_told_apart() {
     assert_ne!(said[1], said[2]);
     assert_ne!(said[0], said[2]);
 }
+
+#[test]
+fn every_excuse_in_chinese_says_the_copy_is_still_there() {
+    for failure in EVERY {
+        let said = why_not(failure, Language::Chinese);
+        assert!(said.ends_with("内容仍在剪贴板中"), "{failure:?}: {said}");
+        assert_ne!(said, why_not(failure, Language::English), "{failure:?}");
+    }
+}

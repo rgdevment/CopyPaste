@@ -226,3 +226,16 @@ fn the_chosen_height_is_kept_between_one_and_three_lines() {
     assert_eq!(shut_lines_within(2), 2);
     assert_eq!(shut_lines_within(7), 3);
 }
+
+#[test]
+fn an_open_card_says_what_it_left_out_in_chinese() {
+    let zh = Language::Chinese;
+    let long = "一行文字\n".repeat(20);
+    let words = opened_of(Face::Words(2), false, &long, zh);
+    assert_eq!(words.more, "共 20 行 · 仅显示开头");
+    let code = "let one = 1;\n".repeat(15);
+    let block = opened_of(Face::Block(2), false, &code, zh);
+    assert_eq!(block.more, "… 另有 3 行");
+    assert_eq!(lines_said(12, 2, zh), "共 12 行");
+    assert_eq!(lines_said(1, 1, zh), "");
+}

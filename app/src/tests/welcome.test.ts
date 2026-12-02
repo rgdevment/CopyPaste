@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { landing } from "../App";
 import { asKeys, caps } from "../core";
 import news from "../news.json";
-import { newestStable, steps, toldFor } from "../ui/Welcome";
+import { headline, newestStable, steps, toldFor } from "../ui/Welcome";
 
 describe("the welcome", () => {
   it("brings the 2.x history before anything else and the permission before the shortcut", () => {
@@ -37,6 +37,15 @@ describe("the welcome", () => {
     expect(toldFor(["0.0.1"], false, false)).toEqual([]);
   });
 
+  it("tells the news and its headline in Simplified Chinese", () => {
+    const [first] = news;
+    expect(toldFor([first.version], "zh-CN", false)[0].told.map((one) => one.title)).toEqual(
+      first.zh.map((one) => one.title),
+    );
+    expect(headline("3.2.0", "zh-CN")).toBe("CopyPaste 现已更名为 CoPanda");
+    expect(headline("3.2.0", "en")).toBe("CopyPaste is now CoPanda");
+  });
+
   it("names each platform's key, and leaves no gap unfilled", () => {
     for (const one of news) {
       for (const mac of [false, true]) {
@@ -56,10 +65,11 @@ describe("the welcome", () => {
     expect(onWindows.told.some((one) => one.said.includes("F2"))).toBe(true);
   });
 
-  it("says the same in Spanish and in English for every version", () => {
+  it("says the same in Spanish, English and Chinese for every version", () => {
     for (const one of news) {
       expect(one.es.length, one.version).toBe(one.en.length);
-      for (const said of [...one.es, ...one.en]) {
+      expect(one.zh.length, one.version).toBe(one.en.length);
+      for (const said of [...one.es, ...one.en, ...one.zh]) {
         expect(said.title.trim().length, one.version).toBeGreaterThan(0);
         expect(said.said.trim().length, one.version).toBeGreaterThan(0);
       }

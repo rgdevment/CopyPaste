@@ -68,3 +68,11 @@ fn the_line_names_the_version_in_either_language() {
     assert_eq!(line_of("3.0.4", false), "CoPanda 3.0.4 está lista");
     assert_eq!(line_of("3.0.4", true), "CoPanda 3.0.4 is ready");
 }
+
+#[test]
+fn the_waiting_version_is_announced_in_chinese() {
+    assert_eq!(
+        line_of("3.7.0", Language::Chinese),
+        "CoPanda 3.7.0 已可更新"
+    );
+}

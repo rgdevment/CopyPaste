@@ -25,3 +25,11 @@ fn the_panel_uses_the_adopted_language() {
     adopt(now);
     assert_eq!(current(), now);
 }
+
+#[test]
+fn every_language_comes_back_from_what_is_stored() {
+    for language in [Language::Spanish, Language::English, Language::Chinese] {
+        assert_eq!(language_of(language as u8), language);
+    }
+    assert_eq!(language_of(u8::MAX), Language::English);
+}

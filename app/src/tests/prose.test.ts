@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { t } from "../locales";
+import { adopt, t } from "../locales";
 import { asProse } from "../ui/Bits";
 
 describe("asProse", () => {
@@ -32,5 +32,14 @@ describe("asProse", () => {
     expect(said).toContain("la pegaste. El resto");
     expect(said).toContain("ya no los tiene. La 2");
     expect(said).toContain("cruza igual. El panel");
+  });
+
+  it("closes Chinese sentences with the full-width stop and no space between them", () => {
+    adopt("zh-CN");
+    try {
+      expect(asProse(["第一句", "第二句。", "第三句？"])).toBe("第一句。第二句。第三句？");
+    } finally {
+      adopt("es");
+    }
   });
 });

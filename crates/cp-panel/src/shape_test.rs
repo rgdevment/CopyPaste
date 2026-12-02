@@ -193,3 +193,12 @@ fn a_brace_or_a_comma_inside_a_string_does_not_cut_its_value() {
     let said = said_of(r#"{"a": "x, {y}", "b": 2}"#, false).expect("json");
     assert_eq!(said.pairs, r#"a: "x, {y}", b: 2"#);
 }
+
+#[test]
+fn what_the_row_says_about_json_in_chinese() {
+    let zh = Language::Chinese;
+    let deep = said_of(r#"{"id":1,"cliente":{"plan":"pro"}}"#, zh).expect("json");
+    assert_eq!(deep.counted, "2 个键，深度 2 层");
+    assert_eq!(said_of(r#"{"id":1}"#, zh).expect("json").counted, "1 个键");
+    assert_eq!(said_of("[1,2,3]", zh).expect("json").counted, "3 项");
+}

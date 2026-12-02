@@ -16,7 +16,11 @@ pub fn adopt(language: Language) {
 }
 
 pub fn current() -> Language {
-    match LANGUAGE.load(Ordering::Relaxed) {
+    language_of(LANGUAGE.load(Ordering::Relaxed))
+}
+
+fn language_of(stored: u8) -> Language {
+    match stored {
         0 => Language::Spanish,
         2 => Language::Chinese,
         _ => Language::English,
