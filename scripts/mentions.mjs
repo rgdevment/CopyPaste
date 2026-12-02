@@ -97,27 +97,19 @@ const main = async () => {
   const body = commentFor(whereText, pathsFound);
 
   const said = (await pages(`repos/${repo}/issues/${number}/comments`, 10)).find(
-    (one) => one.user?.type === "Bot" && one.body?.startsWith(marker),
+    (one) => one.user?.login === "github-actions[bot]" && one.body?.startsWith(marker),
   );
   if (body && said) await api(`repos/${repo}/issues/comments/${said.id}`, { method: "PATCH", body: JSON.stringify({ body }) });
   else if (body) await api(`repos/${repo}/issues/${number}/comments`, { method: "POST", body: JSON.stringify({ body }) });
   else if (said) await api(`repos/${repo}/issues/comments/${said.id}`, { method: "DELETE" });
 
   const found = whereText.length + pathsFound.length;
-  await api(`repos/${repo}/check-runs`, {
-    method: "POST",
-    body: JSON.stringify({
-      name: "Mentions",
-      head_sha: pull.head.sha,
-      status: "completed",
-      conclusion: found ? "neutral" : "success",
-      output: {
-        title: found ? "A small ask is waiting on the pull request" : "Nothing to ask",
-        summary: found ? "The comment on the pull request says what and where." : "Nothing in the pull request needs a change.",
-      },
-    }),
-  });
-  console.log(found ? `${found} place(s) asked about in the comment` : "nothing to ask");
+  if (found) {
+    console.log(`${found} place(s) asked about in the comment on the pull request`);
+    process.exitCode = 1;
+  } else {
+    console.log("nothing to ask");
+  }
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
