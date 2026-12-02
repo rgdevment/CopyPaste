@@ -101,6 +101,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>) {
 pub fn show<R: Runtime>(app: &AppHandle<R>) {
     match shown(app) {
         Showing::Done | Showing::Waiting => {}
+        Showing::Away => crate::tray::surface_at(app, Some("history")),
         Showing::GaveUp => {
             gave_up(app, Reason::Unsteady);
         }
@@ -114,6 +115,7 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) {
 enum Showing {
     Done,
     Waiting,
+    Away,
     GaveUp,
     Refused,
 }
@@ -122,6 +124,9 @@ fn shown<R: Runtime>(app: &AppHandle<R>) -> Showing {
     allow(app);
     if say(app, "show").is_ok() {
         return Showing::Done;
+    }
+    if crate::elsewhere::away() {
+        return Showing::Away;
     }
     match asked_again(app) {
         crate::reviving::Verdict::Wait { .. } => return Showing::Waiting,
@@ -195,9 +200,24 @@ fn come_back<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
     let mut told = false;
+    let mut missed = false;
     loop {
         if turn.leaving || still_there(app) {
             break;
+        }
+        if crate::elsewhere::away() {
+            missed = true;
+            if trouble(app) != Some(Reason::Unreachable) {
+                gave_up(app, Reason::Unreachable);
+            }
+            turn = match state
+                .nudge
+                .wait_timeout(turn, crate::reviving::LOOKS_FOR_THE_FOLDER_EVERY)
+            {
+                Ok((turn, _)) => turn,
+                Err(_) => return,
+            };
+            continue;
         }
         let left = match asked_again(app) {
             crate::reviving::Verdict::Light { .. } => {
@@ -219,6 +239,11 @@ fn come_back<R: Runtime>(app: &AppHandle<R>) {
         };
     }
     turn.coming_back = false;
+    let recovered = missed && !turn.leaving;
+    drop(turn);
+    if recovered && still_there(app) {
+        crate::elsewhere::found(app);
+    }
 }
 
 fn back<R: Runtime>(app: &AppHandle<R>) {

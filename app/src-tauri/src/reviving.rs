@@ -3,6 +3,7 @@ use std::time::Duration;
 pub const AT_MOST: u32 = 5;
 pub const FIRST_WAIT: Duration = Duration::from_millis(250);
 pub const FORGETS_AFTER: Duration = Duration::from_secs(60);
+pub const LOOKS_FOR_THE_FOLDER_EVERY: Duration = Duration::from_secs(3);
 
 const ASKED_TO_END: i32 = 15;
 const COULD_NOT_START: i32 = 1;

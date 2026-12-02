@@ -35,6 +35,7 @@ describe("what the panel's trouble says", () => {
     "stopped",
     "unsteady",
     "unanswering",
+    "unreachable",
   ];
 
   it("gives every key the panel sends its own words in both languages", () => {

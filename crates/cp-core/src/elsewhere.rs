@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 pub const POINTER: &str = "lives-in.txt";
 pub const HISTORY: &str = "history.db";
+pub const ENDS_WHILE_AWAY: i32 = 75;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lives {

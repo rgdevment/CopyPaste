@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use cp_core::elsewhere::Lives as Found;
-use tauri::Emitter;
+use tauri::{AppHandle, Emitter, Runtime};
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -9,6 +9,22 @@ pub struct Lives {
     path: String,
     usual: bool,
     unreachable: Option<String>,
+}
+
+pub fn away() -> bool {
+    matches!(crate::settings::lives(), Some(Found::Unreachable(_)))
+}
+
+pub fn found<R: Runtime>(app: &AppHandle<R>) {
+    take_up_kept(app);
+    let _ = app.emit("found", ());
+}
+
+fn take_up_kept<R: Runtime>(app: &AppHandle<R>) {
+    if let Ok(kept) = crate::settings::settings() {
+        crate::keys::rebind(app, &kept);
+        crate::tray::reword(app, crate::tray::spanish(kept.locale.as_deref()));
+    }
 }
 
 #[tauri::command]
@@ -95,6 +111,7 @@ fn moving(app: &tauri::AppHandle, to: Option<String>) -> Result<Moved, String> {
         ));
     }
     let moved = landed?;
+    take_up_kept(app);
     let _ = app.emit("moved", ());
     Ok(moved)
 }

@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 pub use platform::{
     Dragged, Listening, THUMBNAILS_FILES, Watching, activated, ahead_now, capture_insisting,
     clicks_activate, content_of, data_dir, double_click, drag_out, dress, forward, front, ground,
-    hand_back, holds_front, host, in_front, keep_awake, media_of, ocr_available, on_foreground,
-    open_link, open_path, ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole,
-    screen_of, sequence, system_is_light, text_in, thumb_of_file, thumbs_dir, to_clipboard,
-    towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    hand_back, holds_front, host, in_front, keep_awake, lives, media_of, ocr_available,
+    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
+    rebuilds_whole, screen_of, sequence, system_is_light, text_in, thumb_of_file, thumbs_dir,
+    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,6 +100,10 @@ mod platform {
 
     pub fn data_dir() -> Option<PathBuf> {
         cp_win_sys::paths::data_dir()
+    }
+
+    pub fn lives() -> Option<cp_core::elsewhere::Lives> {
+        cp_win_sys::paths::lives()
     }
 
     pub fn thumbs_dir() -> Option<PathBuf> {
@@ -381,6 +385,10 @@ mod platform {
 
     pub fn data_dir() -> Option<PathBuf> {
         cp_mac_sys::paths::data_dir()
+    }
+
+    pub fn lives() -> Option<cp_core::elsewhere::Lives> {
+        cp_mac_sys::paths::lives()
     }
 
     pub fn thumbs_dir() -> Option<PathBuf> {

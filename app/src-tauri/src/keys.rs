@@ -81,9 +81,14 @@ pub fn unread() -> Config {
 
 pub fn raise<R: Runtime>(app: &AppHandle<R>, config: &Config) {
     app.manage(Bound::default());
+    rebind(app, config);
+}
+
+pub fn rebind<R: Runtime>(app: &AppHandle<R>, config: &Config) {
     for role in Role::ALL {
         let said = role.of(config);
         if said.is_empty() {
+            release(app, role);
             continue;
         }
         match bind(app, role, said) {

@@ -505,6 +505,19 @@ impl Notice {
     }
 }
 
+fn leave_if_away() {
+    if let Some(cp_core::elsewhere::Lives::Unreachable(dir)) = here::lives() {
+        crate::note::trouble(
+            Trouble::Unreachable,
+            &format!(
+                "the folder the history lives in, {}, cannot be reached any more",
+                dir.display()
+            ),
+        );
+        std::process::exit(cp_core::elsewhere::ENDS_WHILE_AWAY);
+    }
+}
+
 fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> {
     if !item.is_comparable() {
         note("a copy with nothing readable in it was not stored, there was nothing to paste back");
@@ -514,6 +527,7 @@ fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> 
         Ok(Some(id)) => {
             if let Err(why) = store.reactivate(id, at) {
                 note(&format!("the repeat of {id} did not rise: {why}"));
+                leave_if_away();
             }
             return Some(id);
         }
@@ -526,6 +540,7 @@ fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> 
         Ok(id) => id,
         Err(why) => {
             note(&format!("what was copied could not be stored: {why}"));
+            leave_if_away();
             return None;
         }
     };

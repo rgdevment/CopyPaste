@@ -105,6 +105,8 @@ const ES = {
   panelStopped: "dejó de vigilar el portapapeles",
   panelUnsteady: "no se mantiene abierto; reinicia CoPanda",
   panelUnanswering: "no responde",
+  panelUnreachable:
+    "no llega a la carpeta donde vive el historial; vuelve solo cuando esté disponible otra vez",
   panelUnknown: "algo salió mal",
   keysTaken:
     "Otro programa ya usa esa combinación, así que el panel no se abre con ella. Elige otra cuando puedas cambiarla",
@@ -524,6 +526,8 @@ const EN: Record<Said, string> = {
   panelStopped: "it stopped watching the clipboard",
   panelUnsteady: "it will not stay up; restart CoPanda",
   panelUnanswering: "it is not answering",
+  panelUnreachable:
+    "it cannot reach the folder the history lives in; it comes back by itself once the folder is there again",
   panelUnknown: "something went wrong",
   keysTaken:
     "Another program already uses that combination, so the panel will not open with it. Pick another one when you can change it",
@@ -1027,6 +1031,7 @@ const PANEL_TROUBLE: Record<string, Said> = {
   stopped: "panelStopped",
   unsteady: "panelUnsteady",
   unanswering: "panelUnanswering",
+  unreachable: "panelUnreachable",
 };
 
 const STILL_KEEPING = new Set(["history-replaced", "unemptied"]);
