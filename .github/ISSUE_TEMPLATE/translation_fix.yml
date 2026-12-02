@@ -1,0 +1,37 @@
+name: "✏️ Translation fix"
+description: "A word or sentence in CoPanda is wrong, awkward or missing in your language"
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A wrong or awkward text is easy to fix, and you can fix it yourself from the GitHub website
+        without programming: see [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md).
+        If you would rather not, tell us here and someone will.
+  - type: input
+    id: language
+    attributes:
+      label: "Language"
+      description: "The language, or its code if you know it."
+      placeholder: "Spanish (es)"
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: "Where you see it"
+      description: "The window, menu or message, and the exact words that are wrong. A screenshot helps."
+      placeholder: "In Settings, General: the button says \"Salir\" where it should say \"Cerrar\"."
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: "What it should say"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "CoPanda version (optional)"
+      description: "It is at the bottom of Settings."

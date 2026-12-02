@@ -1,0 +1,9 @@
+{
+  "title": "Ajustes",
+  "greeting": "Hola, {{name}}",
+  "days_one": "hace {{count}} día",
+  "days_other": "hace {{count}} días",
+  "tray": {
+    "quit": "Salir"
+  }
+}

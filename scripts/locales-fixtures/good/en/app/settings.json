@@ -1,0 +1,9 @@
+{
+  "title": "Settings",
+  "greeting": "Hello, {{name}}",
+  "days_one": "{{count}} day ago",
+  "days_other": "{{count}} days ago",
+  "tray": {
+    "quit": "Quit"
+  }
+}

@@ -576,43 +576,15 @@ CoPanda should speak your language. Currently it supports English, Spanish, Simp
 
 ### Help Add a New Language
 
-Translations live beside the interface that uses them. The settings window uses
-keyed dictionaries; the native interfaces use the shared `Language` enum.
+A language is a folder of text files in `locales/`, and adding one touches no code. You can make it all from the GitHub website, and a check explains in plain words what is missing or wrong. [TRANSLATING.md](TRANSLATING.md) has the steps.
 
-#### Where the words are
-
-| File | What speaks through it |
-| :--- | :--- |
-| `app/src/locales.ts`, `app/src/locales.zh.ts`, `app/src/locales.zh-Hant.ts` | Settings, onboarding, permissions, updates, shortcuts and accessibility labels. Both Chinese dictionaries have exactly the same keys and placeholders. |
-| `app/src/news.json` | Every built-in release note, including its headline when present. |
-| `crates/cp-core/src/language.rs`, `trouble.rs` | Shared language detection and native error messages. |
-| `crates/cp-panel/src/say.rs`, `view.rs` | The panel's language state, kinds, paste forms, empty states, counts and search tags. |
-| `crates/cp-panel/src/age.rs`, `ways.rs`, `excuse.rs`, `folder.rs`, `shape.rs`, `token.rs`, `face.rs`, `emptying.rs`, `newer.rs`, `app.rs`, `quick.rs`, `handing.rs` | Dates, views, paste failures, previews, confirmation sheets and smaller panel messages. |
-| `app/src-tauri/src/tray.rs`, `report.rs` | Tray entries, tooltip errors, macOS menus and the report file picker. |
-| `app/src-tauri/installer.nsi`, `tauri.conf.json`, `Info.plist` | Windows installer messages and the languages advertised by each platform. |
-
-In Rust `Language::pick` and `say::pick` choose from Spanish, English,
-Simplified Chinese and Traditional Chinese. Functions accepting an explicit language use that choice
-rather than guessing from whether English is enabled. In TypeScript the `ES`,
-`EN`, `ZH` and `ZH_HANT` dictionaries share the `Said` keys. The installer selects its
-messages with `$LANGUAGE`.
-
-#### Steps to add a language
-
-1. **Create a branch** from main.
-2. **Extend the language choice.** Add the language to the shared Rust enum,
-   the settings dictionaries, automatic detection and the language selector.
-3. **Translate every surface above**, keeping keys, identifiers, copied data
-   and placeholders such as `{one}`, `{two}` and `{name}` unchanged.
-4. **Check it** with `cargo test -p cp-panel` and `npm test` from `app`, and
-   check the native tray and installer on their respective systems.
-5. **Submit a pull request.**
+Missing texts are not a problem: each one falls back from your region to the base language and then to English. You can also [ask for a new language](https://github.com/rgdevment/CopyPaste/issues/new?template=new_translation.yml) or [report a wrong translation](https://github.com/rgdevment/CopyPaste/issues/new?template=translation_fix.yml).
 
 #### Translation Guidelines
 
 - Keep translations concise — UI space is limited
 - Use a neutral tone, and address the reader informally
-- Preserve placeholders like `{one}`
+- Preserve placeholders like `{{name}}`
 - Don't translate brand names (CoPanda, Windows, etc.)
 - Don't change the keys, only what they say
 

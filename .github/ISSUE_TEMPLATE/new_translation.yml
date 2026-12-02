@@ -1,0 +1,44 @@
+name: "🌍 New translation"
+description: "Add CoPanda in a language it does not speak yet"
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for wanting CoPanda in your language. You do not need to know how to program:
+        a translation is a folder of text files, and you can do it all from the GitHub website.
+        The steps are in [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md).
+
+        You may open this issue first to say you are working on it, so nobody repeats the work, or
+        skip it and open the pull request straight away.
+  - type: input
+    id: language
+    attributes:
+      label: "Language"
+      description: "The language in English and in its own words."
+      placeholder: "Portuguese (Brazil), Português (Brasil)"
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: "Language code"
+      description: "The folder name: the language, plus the region only if your words differ by region. Examples: es, pt-BR, fr, de, zh-Hant."
+      placeholder: "pt-BR"
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: "Who will translate it"
+      options:
+        - "I will, and I will open the pull request"
+        - "I will, but I need help with GitHub"
+        - "I would like someone else to do it"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Anything else (optional)"
+      description: "Regional differences, words you are unsure about, or whether you want to translate only part of it first."
