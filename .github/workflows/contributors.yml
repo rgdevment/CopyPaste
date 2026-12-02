@@ -17,30 +17,6 @@ jobs:
     steps:
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
 
-  signed:
-    name: every commit on the pull request is signed
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - name: GitHub verifies a signature on each commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          unsigned=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/commits" \
-            --jq '.[] | select(.commit.verification.verified | not) | "\(.sha[0:7]) \(.commit.verification.reason)"')
-          if [ -n "$unsigned" ]; then
-            echo "::error::these commits carry no signature GitHub can verify; CONTRIBUTING says how to sign them and sign them again"
-            printf '%s\n' "$unsigned" | sed 's/^/  /'
-            exit 1
-          fi
-          echo "every commit carries a signature GitHub verified"
-
   welcome:
     name: a first pull request is told what happens next
     if: >-
@@ -61,11 +37,12 @@ jobs:
           WELCOME: >-
             Thanks for your first pull request to CoPanda! The checks wait for a maintainer to start
             them, on this pull request and after every push to it, so they may show as waiting for a
-            while. If it changes `.github/`, `scripts/`, a `package.json` or a `package-lock.json`, a
-            maintainer also reads those files and labels it `ci: read`. Meanwhile,
+            while. If it changes `.github/`, `scripts/`, a `package.json` or a `package-lock.json`,
+            a maintainer also reads those files and labels it `ci: read`. Meanwhile, please leave
+            **Allow edits by maintainers** ticked in the sidebar so a maintainer can add a test or
+            minor fix on top without rewriting your history.
             [CONTRIBUTING](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md) lists
-            what CI runs and how to run it on your machine, and how to sign your commits with your
-            key, which a check asks of each one. The CLA check asks you to sign the agreement once.
+            what CI runs and how to run it on your machine, and the CLA check asks you to sign once.
         run: |
           set -euo pipefail
           opened=$(gh api --paginate "repos/$GH_REPO/pulls?state=all&per_page=100" \

@@ -1,6 +1,6 @@
 # Contributing to CoPanda
 
-Thank you for considering contributing to **CoPanda**! 🎉
+Thank you for considering contributing to **CoPanda**!
 
 This project exists thanks to people like you. Whether it's your first open source contribution or you're an experienced developer—**everyone is welcome here**.
 
@@ -26,7 +26,7 @@ It is also dual licensed: anyone who wants to redistribute it inside a product o
 
 ---
 
-## 🛠 How Can I Contribute?
+## How Can I Contribute?
 
 In many ways! Code is just one of them:
 
@@ -70,7 +70,7 @@ merged.
    bash scripts/commits.sh upstream/main..HEAD
    python3 scripts/sidecar.py --debug        # the app carries the panel; build it first
    cargo fmt --all --check
-   cargo clippy --workspace --all-targets
+   cargo clippy --workspace --all-targets -- -D warnings
    cargo test --workspace
    cd app && npm ci && npm run lint && npm test
    ```
@@ -80,16 +80,26 @@ merged.
 6. **Open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
    CoPanda runs on Windows and macOS: if you have only one, say so and CI covers
-   the other. The checks wait for a maintainer to start them, on every pull
-   request and after every push to it. A pull request that changes `.github/`,
-   `scripts/`, a `package.json` or a `package-lock.json` also waits for a
-   maintainer to read those files and label it `ci: read`, again after every
-   push. Line coverage stays at 85% or more, and the lines you change go
-   through mutation testing.
+   the other.
+
+   When you open the pull request, leave **Allow edits by maintainers** ticked
+   so a maintainer can add a test or tidy small details with a new commit on
+   top, without rewriting your commits or touching your authorship, sparing you
+   another round over minor things.
+
+   The checks wait for a maintainer to start them, on every pull request and
+   after every push to it. A pull request that changes `.github/`, `scripts/`,
+   a `package.json` or a `package-lock.json` also waits for a maintainer to
+   read those files and label it `ci: read`, again after every push. Line
+   coverage stays at 85% or more, and the lines you change go through mutation
+   testing.
 
 ### Translate
 
-Do you speak another language? Help us bring CoPanda to more people. Check the [localization guide](README.md#localization-help-translate-copanda) in the README.
+Translations live inside the application itself — check the
+[localization guide](README.md#localization-help-translate-copanda) in the README
+to bring CoPanda to another language. Repository documentation stays in English
+only, without translated copies such as `README.<lang>.md`.
 
 ### Improve Documentation
 
@@ -192,25 +202,23 @@ type(scope): the concrete change
   CLA below is signed once on the pull request, not on each commit.
 - **No links**, except `#123` for an issue or pull request of this repository.
 - Say what changed, not how it was found.
-- **Signed.** Every commit carries an SSH or GPG signature that GitHub shows as
-  Verified, and a check on the pull request fails on one that does not. This is
-  the key's signature, not a `Signed-off-by` line.
+
+**Signing commits (optional).** Signing commits with an SSH, GPG or S/MIME
+key is optional on pull requests — GitHub signs the squash commit when it
+lands on `main`. If you like your commits to show as **Verified** on your
+profile, use a key signature (`-S`), never a `Signed-off-by` or
+`Co-authored-by` trailer (commits carry no trailers and nothing under the
+subject line).
 
 To sign with the SSH key you already push with, add it to GitHub once more as a
-**Signing key** (Settings → SSH and GPG keys) and tell git to use it:
+**Signing key** (**Settings → SSH and GPG keys**) and tell git to use it, or
+use GPG or S/MIME as described in
+[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits):
 
 ```sh
 git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/id_ed25519.pub
 git config --global commit.gpgsign true
-```
-
-Commits made before that can be signed again without changing anything else,
-then pushed over the old ones:
-
-```sh
-git rebase --exec 'git commit --amend --no-edit -S' upstream/main
-git push --force-with-lease
 ```
 
 A pull request's title follows the same rule, because the squash keeps it as
@@ -279,22 +287,21 @@ packagers are welcome. See [COMMERCIAL.md](COMMERCIAL.md).
 
 ## Code of Conduct
 
-We want this to be a safe and welcoming space for everyone. Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
+We want this to be a safe and welcoming space for everyone. Everyone
+participating follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-**TL;DR:** Be respectful, be constructive, assume good intentions.
+---
+
+## Security
+
+Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
 
 ---
 
 ## Questions?
 
-- **Issues** — For questions, ideas, suggestions and bugs
-- **Email** — <rgdevment@tisty.app> for sensitive matters
+- **[Issues](https://github.com/rgdevment/CopyPaste/issues/new/choose)** — For
+  questions, ideas, suggestions and bugs.
+- **Email** — <rgdevment@tisty.app> for sensitive matters.
 
-**Remember:** There are no stupid questions. If you have doubts, ask. We're here to help.
-
----
-
-<div align="center">
-  <p><strong>Thank you for being part of CoPanda. 💙</strong></p>
-  <p><em>— Mario (rgdevment)</em></p>
-</div>
+There are no stupid questions. If you have doubts, ask. We're here to help.
