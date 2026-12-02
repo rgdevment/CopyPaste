@@ -90,15 +90,10 @@ pub fn said_in(
         say("elementos", "entries", "项", "項")
     };
     if seen >= UP_TO {
-        return if language == Language::TraditionalChinese {
-            format!("超過 {seen} {what}")
-        } else if language == Language::Chinese {
-            format!("超过 {seen} {what}")
-        } else if language == Language::English {
-            format!("more than {seen} {what}")
-        } else {
-            format!("más de {seen} {what}")
-        };
+        return format!(
+            "{} {seen} {what}",
+            say("más de", "more than", "超过", "超過")
+        );
     }
     format!("{seen} {what}")
 }

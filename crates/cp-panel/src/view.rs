@@ -422,10 +422,7 @@ fn more_than_shown(language: Language, row: &Listed) -> String {
         return String::new();
     }
     let rest = lines - 1;
-    if language == Language::TraditionalChinese {
-        return format!("另有 {rest} 行");
-    }
-    if language == Language::Chinese {
+    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
         return format!("另有 {rest} 行");
     }
     if language == Language::English {
@@ -785,19 +782,17 @@ pub fn compact(count: i64) -> String {
 }
 
 fn compact_in(language: Language, count: i64) -> String {
-    if language == Language::TraditionalChinese && count >= 10_000 {
+    if matches!(language, Language::Chinese | Language::TraditionalChinese) && count >= 10_000 {
         let (value, unit) = if count >= 100_000_000 {
-            (count as f64 / 100_000_000.0, "億")
+            (
+                count as f64 / 100_000_000.0,
+                crate::say::pick_in(language, "亿", "亿", "亿", "億"),
+            )
         } else {
-            (count as f64 / 10_000.0, "萬")
-        };
-        return format!("{}{unit}", format!("{value:.1}").trim_end_matches(".0"));
-    }
-    if language == Language::Chinese && count >= 10_000 {
-        let (value, unit) = if count >= 100_000_000 {
-            (count as f64 / 100_000_000.0, "亿")
-        } else {
-            (count as f64 / 10_000.0, "万")
+            (
+                count as f64 / 10_000.0,
+                crate::say::pick_in(language, "万", "万", "万", "萬"),
+            )
         };
         return format!("{}{unit}", format!("{value:.1}").trim_end_matches(".0"));
     }

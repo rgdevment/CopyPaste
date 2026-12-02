@@ -15,7 +15,6 @@ impl Language {
         match parts.first().copied() {
             Some("es") => Self::Spanish,
             Some("zh") => match parts.get(1).copied() {
-                Some("hans") => Self::Chinese,
                 Some("hant") => Self::TraditionalChinese,
                 Some("tw" | "hk" | "mo") => Self::TraditionalChinese,
                 _ => Self::Chinese,
