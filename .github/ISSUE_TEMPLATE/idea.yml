@@ -1,6 +1,6 @@
 name: "💡 Idea"
 description: "Something CoPanda could do, or do better"
-labels: ["enhancement"]
+labels: ["idea"]
 body:
   - type: markdown
     attributes:
