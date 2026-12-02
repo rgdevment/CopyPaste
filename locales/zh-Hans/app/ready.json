@@ -1,0 +1,12 @@
+{
+  "readyTitle": "CoPanda 已就绪",
+  "readyWatching": "正在记录剪贴板内容",
+  "readySaved": "已保存",
+  "readyToday": "今天",
+  "readyPinned": "已固定",
+  "readyOnDisk": "磁盘占用",
+  "readyEmpty": "还没有保存内容。复制一些内容，它就会出现在这里。",
+  "readyOpenWith": "打开快捷键",
+  "readyShow": "显示历史记录",
+  "readySettings": "设置"
+}

@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { asKeys, caps, type Kept, onMac, RELEASES, type Trust, useKept, useKeys } from "../core";
-import { currentLanguage, fill, items, type Language, oneKey, panelKey, t } from "../locales";
+import { currentLanguage, items, type Language, oneKey, panelKey, t } from "../locales";
 import news from "../news.json";
 import panda from "../panda.svg";
 import Chrome from "./Chrome";
@@ -57,7 +57,7 @@ export function newestStable(versions: string[] = news.map((one) => one.version)
 
 export function toldFor(
   versions: string[],
-  language: boolean | Language,
+  language: Language,
   mac: boolean,
 ): { version: string; told: Told[] }[] {
   return versions.flatMap((version) => {
@@ -66,13 +66,13 @@ export function toldFor(
       return [];
     }
     const told = (
-      language === "zh-TW"
+      language === "zh-Hant"
         ? found.zhHant
-        : language === "zh-CN"
+        : language === "zh-Hans"
           ? found.zh
-          : language === true || language === "en"
-            ? found.en
-            : found.es
+          : language === "es"
+            ? found.es
+            : found.en
     ).map((one) => ({
       ...one,
       said: one.said.replace("{name}", oneKey("name", mac)),
@@ -81,16 +81,16 @@ export function toldFor(
   });
 }
 
-export function headline(version: string | undefined, language: boolean | Language): string {
+export function headline(version: string | undefined, language: Language): string {
   const named = news.find((one) => one.version === version)?.headline;
   if (named) {
-    return language === "zh-TW"
+    return language === "zh-Hant"
       ? named.zhHant
-      : language === "zh-CN"
+      : language === "zh-Hans"
         ? named.zh
-        : language === true || language === "en"
-          ? named.en
-          : named.es;
+        : language === "es"
+          ? named.es
+          : named.en;
   }
   return t("welcomeNewsTitle");
 }
@@ -337,7 +337,9 @@ function TryIt({
         <Heading
           over={over}
           title={t("welcomeKeysTaken")}
-          said={fill(spare.length > 0 ? "welcomeKeysTakenWhy" : "welcomeKeysTakenAlone", shown)}
+          said={t(spare.length > 0 ? "welcomeKeysTakenWhy" : "welcomeKeysTakenAlone", {
+            keys: shown,
+          })}
         />
         {spare.length > 0 && (
           <div className="welcome-spare">
@@ -489,7 +491,7 @@ function Bring({ old, dots, next }: { old: Former | null; dots: ReactNode; next:
     setBusy(true);
     invoke<Crossed>("bring_former", { at: Date.now() })
       .then((one) => {
-        setSaid(fill("welcomeFormerCame", items(one.added)));
+        setSaid(t("welcomeFormerCame", { items: items(one.added) }));
         setCame(true);
       })
       .catch(() => setSaid(t("welcomeFormerFailed")))
@@ -614,7 +616,7 @@ function Dots({ all, at }: { all: Step[]; at: number }) {
     <div
       className="welcome-dots"
       role="img"
-      aria-label={fill("welcomeStep", `${at + 1} / ${all.length}`)}
+      aria-label={t("welcomeStep", { step: `${at + 1} / ${all.length}` })}
     >
       {all.map((one, index) => (
         <span key={one} className={index === at ? "on" : undefined} />

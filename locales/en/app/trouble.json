@@ -1,0 +1,16 @@
+{
+  "panelTrouble": "The panel is not working: {{problem}}. Nothing you copy is being kept until this is fixed",
+  "panelNotice": "A note from the panel: {{problem}}. What you copy is still being kept",
+  "panelUnstarted": "it could not start",
+  "panelHistoryReplaced": "the history was damaged and a new one was started",
+  "panelHistoryUnopened": "the history could not be opened",
+  "panelUndrawn": "it could not be drawn",
+  "panelUnwatched": "nothing is watching the clipboard",
+  "panelUnemptied": "the history could not be emptied",
+  "panelClipboardDenied": "the system does not let CoPanda read the clipboard",
+  "panelStopped": "it stopped watching the clipboard",
+  "panelUnsteady": "it will not stay up; restart CoPanda",
+  "panelUnanswering": "it is not answering",
+  "panelUnreachable": "it cannot reach the folder the history lives in; it comes back by itself once the folder is there again",
+  "panelUnknown": "something went wrong"
+}

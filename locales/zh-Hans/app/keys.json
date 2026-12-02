@@ -1,0 +1,23 @@
+{
+  "keysWhy": "在任意位置按下：选中的内容会粘贴到刚才输入的位置",
+  "keysChange": "更改",
+  "keysAsk": "请按下要使用的组合键",
+  "keysStop": "保持不变",
+  "keysTaken": "该组合键已被其他程序占用，无法打开面板。请更换组合键",
+  "keysFree": "以下组合键目前可用：",
+  "bandAnywhere": "全局快捷键",
+  "keysAsCopied": "按原样粘贴",
+  "keysAsCopiedWhy": "保留原有格式，粘贴最近复制的内容",
+  "keysPlain": "粘贴为纯文本",
+  "keysPlainWhy": "无需打开面板，直接将最近复制的内容粘贴为无格式文本",
+  "keysForms": "选择粘贴格式…",
+  "keysFormsWhy": "在指针旁显示最近复制内容的可用粘贴格式，按数字选择",
+  "keysOff": "未设置",
+  "keysSet": "设置",
+  "keysClear": "移除",
+  "keysTwice": "该组合键已用于 CoPanda 的另一项快捷键，请更换",
+  "keysSystem": "该组合键用于各应用的复制、剪切或粘贴，请更换",
+  "keysTakenPaste": "该组合键已被其他程序占用，因此此快捷键无响应。请更换组合键",
+  "keysTable": "面板快捷键一览",
+  "keysTableWhy": "以下快捷键在面板打开时生效"
+}

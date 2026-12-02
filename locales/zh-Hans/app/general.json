@@ -1,0 +1,22 @@
+{
+  "bandTongue": "语言",
+  "bandDoes": "行为",
+  "tongue": "语言",
+  "tongueWhy": "默认跟随系统，也可以手动选择",
+  "tongueTheirs": "跟随系统",
+  "wakeWhy": "登录后启动 CoPanda，并在托盘中待命",
+  "wakeTheirs": "Windows 已禁用 CoPanda 的开机启动。请在“设置 › 应用 › 启动”中启用。",
+  "wakeManaged": "CoPanda 的启动由 Windows 管理，请在“设置 › 应用 › 启动”中修改。",
+  "hides": "点击其他位置时隐藏",
+  "hidesWhy": "点击其他窗口后，面板会自动隐藏",
+  "pasteWith": "粘贴方式",
+  "pasteWithWhy": "单击模式下，点击卡片即可粘贴，Shift + 单击粘贴为纯文本；右方向键展开卡片",
+  "pasteWithDouble": "双击",
+  "pasteWithSingle": "单击",
+  "wakeTheirsMac": "请在“系统设置 › 通用 › 登录项”中允许 CoPanda",
+  "trustGranted": "已授权：选中的内容将自动粘贴",
+  "trustMissing": "未授权时，选中的内容会留在剪贴板中，需自行粘贴",
+  "trustAsk": "授权",
+  "trustOpen": "打开系统设置",
+  "trustSecure": "密码输入框已打开，此时任何应用都无法代你粘贴"
+}

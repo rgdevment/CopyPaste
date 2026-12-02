@@ -1,0 +1,23 @@
+{
+  "keysWhy": "Press it anywhere: what you pick is pasted where you were typing",
+  "keysChange": "Change",
+  "keysAsk": "Press the combination you want",
+  "keysStop": "Leave it as it is",
+  "keysTaken": "Another program already uses that combination, so the panel will not open with it. Pick another one when you can change it",
+  "keysFree": "These are free right now:",
+  "bandAnywhere": "ANYWHERE",
+  "keysAsCopied": "Paste as copied",
+  "keysAsCopiedWhy": "The usual one: pastes the last thing just as you copied it",
+  "keysPlain": "Paste as plain text",
+  "keysPlainWhy": "Pastes the last thing as text alone, no formatting, without opening the panel",
+  "keysForms": "Paste as…",
+  "keysFormsWhy": "Shows the ways to paste the last thing next to the pointer; pick one with a number",
+  "keysOff": "Not set",
+  "keysSet": "Set",
+  "keysClear": "Remove",
+  "keysTwice": "Another CoPanda shortcut already uses that combination. Pick another",
+  "keysSystem": "That combination copies, cuts or pastes in every app. Pick another",
+  "keysTakenPaste": "Another program already uses that combination, so this shortcut does not answer. Pick another when you can change it",
+  "keysTable": "What the panel answers to",
+  "keysTableWhy": "These keys work while the panel is open"
+}

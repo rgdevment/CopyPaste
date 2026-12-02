@@ -9,7 +9,7 @@ import {
   whereItLives,
   wornFonts,
 } from "./core";
-import { fill, panelTroubleSaid, t } from "./locales";
+import { panelTroubleSaid, t } from "./locales";
 import About from "./ui/About";
 import Appearance from "./ui/Appearance";
 import Backup from "./ui/Backup";
@@ -104,7 +104,7 @@ export default function App() {
               onClick={() => setWhere("about")}
             >
               <i />
-              {fill("updateGoTo", named)}
+              {t("updateGoTo", { name: named })}
             </button>
           )}
           <button type="button" aria-current={where === "about"} onClick={() => setWhere("about")}>
@@ -125,7 +125,7 @@ export default function App() {
           )}
           {away && where !== "history" && (
             <p className="alarm">
-              {fill("whereUnreachable", away)}
+              {t("whereUnreachable", { path: away })}
               <button type="button" className="mild" onClick={look}>
                 {t("tryAgain")}
               </button>

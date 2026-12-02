@@ -1,0 +1,16 @@
+{
+  "panelTrouble": "El panel no está funcionando: {{problem}}. Lo copiado no se está guardando hasta que se resuelva",
+  "panelNotice": "Aviso del panel: {{problem}}. Lo que copias se sigue guardando",
+  "panelUnstarted": "no pudo arrancar",
+  "panelHistoryReplaced": "el historial estaba dañado y se empezó uno nuevo",
+  "panelHistoryUnopened": "no se pudo abrir el historial",
+  "panelUndrawn": "no se pudo dibujar",
+  "panelUnwatched": "nada está vigilando el portapapeles",
+  "panelUnemptied": "no se pudo vaciar el historial",
+  "panelClipboardDenied": "el sistema no deja que CoPanda lea el portapapeles",
+  "panelStopped": "dejó de vigilar el portapapeles",
+  "panelUnsteady": "no se mantiene abierto; reinicia CoPanda",
+  "panelUnanswering": "no responde",
+  "panelUnreachable": "no llega a la carpeta donde vive el historial; vuelve solo cuando esté disponible otra vez",
+  "panelUnknown": "algo salió mal"
+}

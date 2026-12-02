@@ -12,7 +12,7 @@ import {
   storageUsed,
   whereItLives,
 } from "../core";
-import { fill, sized, t } from "../locales";
+import { sized, t } from "../locales";
 import { Band, Line, wentWrong } from "./Bits";
 
 const KEPT = [7, 30, 90];
@@ -63,8 +63,8 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
     setMoving(true);
     try {
       const done = await moveData(to);
-      const behind = done.stayed > 0 ? ` · ${fill("whereLeftBehind", String(done.stayed))}` : "";
-      setMoved(fill(done.adopted ? "whereAdopted" : "whereMoved", done.path) + behind);
+      const behind = done.stayed > 0 ? ` · ${t("whereLeftBehind", { count: done.stayed })}` : "";
+      setMoved(t(done.adopted ? "whereAdopted" : "whereMoved", { path: done.path }) + behind);
     } catch (why) {
       setMoved(wentWrong("failedMove", why));
     } finally {
@@ -104,7 +104,7 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
         more={
           <>
             {lives?.unreachable && (
-              <div className="alarm">{fill("whereUnreachable", lives.unreachable)}</div>
+              <div className="alarm">{t("whereUnreachable", { path: lives.unreachable })}</div>
             )}
             <div className="said-plain">
               {moving ? t("whereMoving") : (moved ?? t("whereEmptyOnly"))}
@@ -177,7 +177,7 @@ function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: num
         >
           {DAYS.map((days) => (
             <option key={days} value={String(days)}>
-              {fill("keepsDays", String(days))}
+              {t("keepsDays", { count: days })}
             </option>
           ))}
           <option value="0">{t("keepsForever")}</option>
@@ -191,7 +191,7 @@ function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: num
           mb > 0 && used !== null ? (
             <>
               <div className="said-plain">
-                {fill("quotaUsed", sized(used), sized(mb * A_MEGABYTE))}
+                {t("quotaUsed", { used: sized(used), total: sized(mb * A_MEGABYTE) })}
               </div>
               {nearLimit(used, mb) && <div className="said-plain">{t("quotaNear")}</div>}
             </>

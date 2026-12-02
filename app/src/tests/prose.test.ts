@@ -35,7 +35,7 @@ describe("asProse", () => {
   });
 
   it("closes Chinese sentences with the full-width stop and no space between them", () => {
-    adopt("zh-CN");
+    adopt("zh-Hans");
     try {
       expect(asProse(["第一句", "第二句。", "第三句？"])).toBe("第一句。第二句。第三句？");
     } finally {

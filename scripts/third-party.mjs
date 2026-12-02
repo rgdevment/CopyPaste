@@ -96,11 +96,38 @@ const noticed = (at) => {
   return drafted(at, pkg, told(pkg));
 };
 
+// peers are not followed: i18next lists typescript as an optional peer and it only ships in dev
+const reached = (packages) => {
+  const found = new Set();
+  const lookup = (from, name) => {
+    for (let at = from; ; at = at.slice(0, at.lastIndexOf("/node_modules/")) || "") {
+      const candidate = `${at ? `${at}/` : ""}node_modules/${name}`;
+      if (packages[candidate]) return candidate;
+      if (!at) return null;
+    }
+  };
+  const visit = (at) => {
+    if (found.has(at)) return;
+    found.add(at);
+    const one = packages[at];
+    for (const name of Object.keys({ ...one.dependencies, ...one.optionalDependencies })) {
+      const next = lookup(at, name);
+      if (next) visit(next);
+    }
+  };
+  for (const name of Object.keys(packages[""].dependencies ?? {})) {
+    const at = lookup("", name);
+    if (at) visit(at);
+  }
+  return found;
+};
+
 const shipped = () => {
   const lock = JSON.parse(readFileSync(join(root, "app", "package-lock.json"), "utf8"));
+  const packages = lock.packages ?? {};
   const seen = new Map();
-  for (const [at, one] of Object.entries(lock.packages ?? {})) {
-    if (!at || one.dev || one.devOptional || one.extraneous) continue;
+  for (const at of reached(packages)) {
+    const one = packages[at];
     const name = one.name ?? at.slice(at.lastIndexOf("node_modules/") + 13);
     if (!name) continue;
     const version = one.version ?? "?";
