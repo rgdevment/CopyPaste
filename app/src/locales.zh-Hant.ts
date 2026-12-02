@@ -315,7 +315,8 @@ export const ZH_HANT: Record<Said, string> = {
   welcomeKeysDone: "就是這樣打開",
   welcomeKeysDoneWhy: "隨時可在「設定 › 鍵盤快速鍵」中更改。",
   welcomeKeysTaken: "此快速鍵已被佔用",
-  welcomeKeysTakenWhy: "此電腦上的其他應用程式正在使用 {one}。請選擇以下可用組合鍵，我們會再次嘗試。",
+  welcomeKeysTakenWhy:
+    "此電腦上的其他應用程式正在使用 {one}。請選擇以下可用組合鍵，我們會再次嘗試。",
   welcomeKeysTakenAlone:
     "此電腦上的其他應用程式正在使用 {one}，請在「設定 › 鍵盤快速鍵」中選擇其他組合鍵。",
   welcomeKeysOwn: "也可以在「設定 › 鍵盤快速鍵」中自定義。",
