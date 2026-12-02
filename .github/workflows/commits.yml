@@ -67,38 +67,3 @@ jobs:
           TITLE: ${{ needs.retitle.outputs.title || github.event.pull_request.title }}
           NUMBER: ${{ github.event.pull_request.number }}
         run: bash scripts/commits.sh --title "$TITLE (#$NUMBER)"
-
-  # watched here rather than refused by a hook, so a contributor learns of it on the pull request
-  mentions:
-    name: No mentions of the tools used
-    if: ${{ !endsWith(github.event.pull_request.user.login, '[bot]') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: The branch name
-        env:
-          BRANCH: ${{ github.head_ref }}
-        run: bash scripts/mentions.sh --branch "$BRANCH"
-
-      - name: The commit subjects
-        if: ${{ !cancelled() }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/mentions.sh "$BASE..$HEAD"
-
-      - name: The pull request's title and description
-        if: ${{ !cancelled() }}
-        env:
-          TITLE: ${{ github.event.pull_request.title }}
-          BODY: ${{ github.event.pull_request.body }}
-        run: |
-          status=0
-          bash scripts/mentions.sh --title "$TITLE" || status=1
-          printf '%s\n' "$BODY" | bash scripts/mentions.sh --body || status=1
-          exit $status

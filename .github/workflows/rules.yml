@@ -71,7 +71,7 @@ jobs:
 
       - name: The mentions check does what its tests say
         if: ${{ !cancelled() }}
-        run: bash scripts/mentions.test.sh
+        run: node --test scripts/mentions.test.mjs
 
       - name: The commit check does what its tests say
         if: ${{ !cancelled() }}

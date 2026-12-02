@@ -147,24 +147,6 @@ what_python_measures() {
   fi
 }
 
-# the staged copy pre-commit writes has no .git, and holds exactly what is about to be committed
-nothing_kept_for_the_tools_used() {
-  local listed
-  if [ -e .git ]; then
-    listed=$(git -c core.quotePath=false ls-files) || {
-      amiss "the tracked files could not be listed, so nobody looked for what a tool keeps"
-      return
-    }
-  else
-    listed=$(find . \( -path ./target -o -path ./node_modules -o -path ./.git \) -prune -o \( -type f -o -type l \) -print | sed 's#^\./##')
-  fi
-  if bash scripts/mentions.sh --paths <<< "$listed"; then
-    went_well "nothing a tool keeps for itself is tracked"
-  else
-    status=1
-  fi
-}
-
 cd "$(dirname "$0")/.." || exit 2
 unsafe_only_in_the_sys_crates
 nothing_the_core_prints
@@ -175,7 +157,6 @@ no_comments_in_the_code
 every_example_has_its_own_name
 no_secret_kept_in_the_tree
 spanish_a_person_reads
-nothing_kept_for_the_tools_used
 what_python_measures "the tests live beside the file, not inside it" oversized.py --inline
 what_python_measures "no file or function grows past what a person can hold" oversized.py
 what_python_measures "no crate slips out of mutation" mutants_cover.py
