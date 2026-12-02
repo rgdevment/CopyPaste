@@ -8,6 +8,8 @@ import {
   spoken,
   t,
 } from "../locales";
+import { ZH_HANT } from "../locales.zh-Hant";
+import news from "../news.json";
 
 describe("the language the window speaks", () => {
   afterEach(() => adopt("es"));
@@ -147,5 +149,46 @@ describe("what the panel's trouble says", () => {
     adopt("en");
     expect(panelTroubleSaid("the panel is not answering")).toContain("something went wrong");
     expect(panelTroubleSaid("toString")).toContain("something went wrong");
+  });
+});
+
+describe("the Traditional Chinese wording", () => {
+  afterEach(() => adopt("es"));
+
+  const MAINLAND = [
+    /應用(?!程式)/,
+    /圖標/,
+    /選單欄/,
+    /劉海/,
+    /文檔/,
+    /網路連接/,
+    /信息/,
+    /操作系統/,
+    /卸載/,
+    /應用包/,
+    /系統系統匣/,
+    /[“”]/,
+  ];
+
+  const stray = (text: string) => MAINLAND.filter((term) => term.test(text)).map(String);
+
+  it("says Enter for the return key to a zh-TW reader", () => {
+    adopt("zh-TW");
+    expect(spoken("⏎")).toBe("Enter");
+  });
+
+  it("keeps mainland terms and curly quotes out of the Traditional dictionary", () => {
+    for (const [key, text] of Object.entries(ZH_HANT)) {
+      expect(stray(text), key).toEqual([]);
+    }
+  });
+
+  it("keeps mainland terms and curly quotes out of the Traditional news", () => {
+    for (const entry of news as { version: string; zhHant?: { title: string; said: string }[] }[]) {
+      for (const one of entry.zhHant ?? []) {
+        expect(stray(one.title), `${entry.version} ${one.title}`).toEqual([]);
+        expect(stray(one.said), `${entry.version} ${one.title}`).toEqual([]);
+      }
+    }
   });
 });

@@ -879,7 +879,7 @@ fn empty_in(
         "Nada coincide con «{}»",
         "Nothing matches “{}”",
         "没有与“{}”匹配的内容",
-        "沒有與“{}”匹配的內容",
+        "沒有與「{}」匹配的內容",
     )
     .replace("{}", &shown);
     if !query.chars().any(char::is_alphanumeric) {

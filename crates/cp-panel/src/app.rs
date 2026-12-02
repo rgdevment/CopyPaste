@@ -1241,7 +1241,7 @@ pub fn busy() -> &'static str {
             "una app dejó de responder con lo copiado; reinicia CoPanda",
             "an app stopped answering about what it copied; restart CoPanda",
             "来源应用无响应，请重启 CoPanda",
-            "來源應用無回應，請重啟 CoPanda",
+            "來源應用程式無回應，請重啟 CoPanda",
         );
     }
     crate::say::pick(

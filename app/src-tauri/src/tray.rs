@@ -176,11 +176,11 @@ pub fn settle_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri:
         &[
             &PredefinedMenuItem::undo(
                 app,
-                Some(language.pick("Deshacer", "Undo", "撤销", "撤銷")),
+                Some(language.pick("Deshacer", "Undo", "撤销", "復原")),
             )?,
             &PredefinedMenuItem::redo(app, Some(language.pick("Rehacer", "Redo", "重做", "重做")))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, Some(language.pick("Cortar", "Cut", "剪切", "剪切")))?,
+            &PredefinedMenuItem::cut(app, Some(language.pick("Cortar", "Cut", "剪切", "剪下")))?,
             &PredefinedMenuItem::copy(app, Some(language.pick("Copiar", "Copy", "复制", "複製")))?,
             &PredefinedMenuItem::paste(app, Some(language.pick("Pegar", "Paste", "粘贴", "貼上")))?,
             &PredefinedMenuItem::select_all(

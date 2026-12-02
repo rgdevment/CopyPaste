@@ -1000,7 +1000,7 @@ const PANEL_ROWS = [
     es: "abrir la seleccionada fuera",
     en: "open the selected one outside",
     zh: "用外部应用打开选中的内容",
-    zhHant: "用外部應用打開選取的內容",
+    zhHant: "用外部應用程式打開選取的內容",
   },
   {
     id: "unfold",
@@ -1188,7 +1188,7 @@ const SPOKEN_ZH_HANT: Record<string, string> = {
   "⌥": "Option",
   "⇧": "Shift",
   "⌃": "Control",
-  "⏎": "回車",
+  "⏎": "Enter",
   "⌫": "退格",
   "⇥": "Tab",
   "→": "右方向鍵",
