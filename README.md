@@ -217,6 +217,7 @@ If you care about privacy and control, this clipboard manager is made for you. R
 - **Filter by Kind:** Pick a kind from the strip, hold the modifier to add kinds instead of swapping them, or type `#image` straight into the search box.
 - **Pin Important Items:** What you pin stays at the top, and nothing sweeps it away — not age, not the quota, not emptying the history.
 - **Empty It from the Panel:** The trash button next to the gear clears the history after asking, and keeps what you pinned.
+- **Keep It Where You Want:** Settings → History → Move… puts the history in an empty folder of your choice, on another drive for instance, and Back to the usual one brings it home.
 - **Backup and Restore:** Export everything to a single `.cpbackup` file and import it anywhere, without losing what is already there.
 - **Start with Your Session:** Optionally launch at login, on Windows and on macOS, without admin rights.
 - **A Welcome That Teaches:** First run walks through the shortcut, where the app lives and how the panel works — and on a Mac, through the one permission it needs to paste for you.
