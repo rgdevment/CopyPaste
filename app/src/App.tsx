@@ -1,6 +1,14 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
-import { useChoices, useKept, useTrouble, useWaiting, wearFonts, wornFonts } from "./core";
+import {
+  useChoices,
+  useKept,
+  useTrouble,
+  useWaiting,
+  wearFonts,
+  whereItLives,
+  wornFonts,
+} from "./core";
 import { fill, panelTroubleSaid, t } from "./locales";
 import About from "./ui/About";
 import Appearance from "./ui/Appearance";
@@ -36,6 +44,26 @@ export default function App() {
   const panelTrouble = useTrouble();
   const waiting = useWaiting();
   const named = waiting?.ready?.version || null;
+  const [away, setAway] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (kept || !trouble) {
+      setAway(null);
+      return;
+    }
+    let current = true;
+    whereItLives()
+      .then((lives) => {
+        if (current && lives.unreachable) {
+          setAway(lives.unreachable);
+          setWhere("history");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [kept, trouble]);
 
   useEffect(() => {
     const asked = listen<string>("rail", (event) => {
@@ -87,9 +115,17 @@ export default function App() {
 
         <main className="pane">
           {panelTrouble && <p className="alarm">{panelTroubleSaid(panelTrouble)}</p>}
-          {trouble && (
+          {trouble && !away && (
             <p className="alarm">
               {trouble}
+              <button type="button" className="mild" onClick={look}>
+                {t("tryAgain")}
+              </button>
+            </p>
+          )}
+          {away && where !== "history" && (
+            <p className="alarm">
+              {fill("whereUnreachable", away)}
               <button type="button" className="mild" onClick={look}>
                 {t("tryAgain")}
               </button>
@@ -98,7 +134,7 @@ export default function App() {
           {kept && where === "general" && <General kept={kept} change={change} />}
           {kept && where === "look" && <Appearance kept={kept} change={change} choices={choices} />}
           {kept && where === "keys" && <Keys kept={kept} change={change} />}
-          {kept && where === "history" && <History kept={kept} change={change} />}
+          {where === "history" && <History kept={kept} change={change} />}
           {where === "backup" && <Backup />}
           {where === "about" && <About kept={kept} change={change} />}
         </main>

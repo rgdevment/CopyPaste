@@ -18,13 +18,9 @@ import { Band, Line, wentWrong } from "./Bits";
 const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
 
-export default function History({
-  kept,
-  change,
-}: {
-  kept: Kept;
-  change: (what: Partial<Kept>) => void;
-}) {
+type Change = (what: Partial<Kept>) => void;
+
+export default function History({ kept, change }: { kept: Kept | null; change: Change }) {
   const [lives, setLives] = useState<Lives | null>(null);
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState<string | null>(null);
@@ -32,10 +28,6 @@ export default function History({
   const [sure, setSure] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [used, setUsed] = useState<number | null>(null);
-  const days = kept["keeps-days"];
-  const DAYS = KEPT.includes(days) || days === 0 ? KEPT : [...KEPT, days].sort((a, b) => a - b);
-  const mb = kept["images-quota-mb"];
-  const QUOTAS = QUOTA.includes(mb) ? QUOTA : [...QUOTA, mb].sort((a, b) => a - b);
 
   const weigh = useCallback(() => {
     storageUsed()
@@ -50,6 +42,13 @@ export default function History({
   }, []);
 
   useEffect(look, [look]);
+
+  useEffect(() => {
+    const found = listen("found", look);
+    return () => {
+      void found.then((drop) => drop());
+    };
+  }, [look]);
 
   const move = async (back: boolean) => {
     setMoved(null);
@@ -95,6 +94,79 @@ export default function History({
     <>
       <h1>{t("railHistory")}</h1>
 
+      {kept && <Keeping kept={kept} change={change} used={used} />}
+
+      <Band says={t("bandWhere")} />
+
+      <Line
+        says={t("where")}
+        why={<span className="path">{where ?? t("whereUnknown")}</span>}
+        more={
+          <>
+            {lives?.unreachable && (
+              <div className="alarm">{fill("whereUnreachable", lives.unreachable)}</div>
+            )}
+            <div className="said-plain">
+              {moving ? t("whereMoving") : (moved ?? t("whereEmptyOnly"))}
+            </div>
+          </>
+        }
+      >
+        <button
+          type="button"
+          className="mild"
+          disabled={!where || Boolean(lives?.unreachable)}
+          onClick={() => {
+            if (where) void revealItemInDir(where).catch(() => {});
+          }}
+        >
+          {t("whereOpen")}
+        </button>
+        {lives && !lives.usual && (
+          <button type="button" className="mild" disabled={moving} onClick={() => void move(true)}>
+            {t("whereUsual")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="mild"
+          disabled={!where || moving}
+          onClick={() => void move(false)}
+        >
+          {t("whereMove")}
+        </button>
+      </Line>
+
+      <Line says={t("empty")} why={said ?? t("emptyWhy")}>
+        <button
+          type="button"
+          className="grave"
+          onClick={() => {
+            if (!sure) {
+              setSure(true);
+              return;
+            }
+            setSure(false);
+            empty()
+              .then(() => setSaid(t("emptyGone")))
+              .catch((why) => setSaid(wentWrong("failedEmpty", why)));
+          }}
+        >
+          {sure ? t("emptySure") : t("emptyDo")}
+        </button>
+      </Line>
+    </>
+  );
+}
+
+function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: number | null }) {
+  const days = kept["keeps-days"];
+  const DAYS = KEPT.includes(days) || days === 0 ? KEPT : [...KEPT, days].sort((a, b) => a - b);
+  const mb = kept["images-quota-mb"];
+  const QUOTAS = QUOTA.includes(mb) ? QUOTA : [...QUOTA, mb].sort((a, b) => a - b);
+
+  return (
+    <>
       <Band says={t("bandKeeps")} />
 
       <Line says={t("keeps")} why={t("keepsWhy")}>
@@ -137,66 +209,6 @@ export default function History({
             </option>
           ))}
         </select>
-      </Line>
-
-      <Band says={t("bandWhere")} />
-
-      <Line
-        says={t("where")}
-        why={<span className="path">{where ?? t("whereUnknown")}</span>}
-        more={
-          <>
-            {lives?.unreachable && (
-              <div className="alarm">{fill("whereUnreachable", lives.unreachable)}</div>
-            )}
-            <div className="said-plain">
-              {moving ? t("whereMoving") : (moved ?? t("whereEmptyOnly"))}
-            </div>
-          </>
-        }
-      >
-        <button
-          type="button"
-          className="mild"
-          disabled={!where}
-          onClick={() => {
-            if (where) void revealItemInDir(where).catch(() => {});
-          }}
-        >
-          {t("whereOpen")}
-        </button>
-        {lives && !lives.usual && (
-          <button type="button" className="mild" disabled={moving} onClick={() => void move(true)}>
-            {t("whereUsual")}
-          </button>
-        )}
-        <button
-          type="button"
-          className="mild"
-          disabled={!where || moving}
-          onClick={() => void move(false)}
-        >
-          {t("whereMove")}
-        </button>
-      </Line>
-
-      <Line says={t("empty")} why={said ?? t("emptyWhy")}>
-        <button
-          type="button"
-          className="grave"
-          onClick={() => {
-            if (!sure) {
-              setSure(true);
-              return;
-            }
-            setSure(false);
-            empty()
-              .then(() => setSaid(t("emptyGone")))
-              .catch((why) => setSaid(wentWrong("failedEmpty", why)));
-          }}
-        >
-          {sure ? t("emptySure") : t("emptyDo")}
-        </button>
       </Line>
     </>
   );

@@ -170,6 +170,13 @@ export function useKept() {
   useEffect(look, [look]);
 
   useEffect(() => {
+    const heard = ["moved", "found"].map((name) => listen(name, look));
+    return () => {
+      for (const one of heard) void one.then((drop) => drop());
+    };
+  }, [look]);
+
+  useEffect(() => {
     const heard = listen<Kept>("kept", (event) => {
       if (pending.current === 0) {
         land(event.payload);
