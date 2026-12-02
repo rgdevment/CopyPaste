@@ -11,6 +11,7 @@ mod folder;
 mod group;
 mod handing;
 mod here;
+mod ideographs;
 mod kept;
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 mod landing;

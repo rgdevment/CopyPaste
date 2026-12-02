@@ -74,6 +74,7 @@ struct Request {
 impl App {
     pub fn start(store: Store, options: Options) -> Result<(Panel, Self), slint::PlatformError> {
         let panel = Panel::new()?;
+        crate::ideographs::steer();
         let fonts = cp_config::look::choices_here();
         let kept = crate::kept::read(&fonts);
         crate::say::adopt_english(kept.english);
