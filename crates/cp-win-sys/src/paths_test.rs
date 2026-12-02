@@ -14,7 +14,7 @@ fn everything_hangs_from_one_folder() {
 
 #[test]
 fn the_data_folder_is_local_and_never_roaming() {
-    let root = data_dir().expect("LOCALAPPDATA");
+    let root = usual_dir().expect("LOCALAPPDATA");
     let text = root.to_string_lossy().to_ascii_lowercase();
     assert!(text.contains("local"), "{text}");
     assert!(

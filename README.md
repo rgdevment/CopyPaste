@@ -167,6 +167,10 @@ folder with the history, the files behind it and its settings:
 
 **macOS** — `~/Library/Application Support/CopyPaste/`
 
+Settings → History → **Move…** puts it in an empty folder of your choice, and
+**Back to the usual one** brings it home. Only a small `lives-in.txt` stays in
+the usual folder, saying where the rest went.
+
 | What | Where |
 | :--- | :---- |
 | History | `history.db` |
@@ -438,7 +442,7 @@ No. CoPanda works fully offline. Outside the Microsoft Store it makes a lightwei
 No. There's intentionally no cloud sync. Your copy history stays on the device where you copied it. This is a local-first copy tool, not a cloud service.
 
 **Where is my clipboard history stored?**
-Windows: `%LOCALAPPDATA%\CopyPaste\` — macOS: `~/Library/Application Support/CopyPaste/`. Each folder contains the database, images, config, and logs.
+Windows: `%LOCALAPPDATA%\CopyPaste\` — macOS: `~/Library/Application Support/CopyPaste/`. Each folder contains the database, images, config, and logs. You can move it to another folder from Settings → History.
 
 **What platforms does this copy-paste tool support?**
 Windows 10/11 and macOS (Ventura 13.3+).

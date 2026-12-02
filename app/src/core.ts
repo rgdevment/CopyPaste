@@ -170,6 +170,13 @@ export function useKept() {
   useEffect(look, [look]);
 
   useEffect(() => {
+    const heard = ["moved", "found"].map((name) => listen(name, look));
+    return () => {
+      for (const one of heard) void one.then((drop) => drop());
+    };
+  }, [look]);
+
+  useEffect(() => {
     const heard = listen<Kept>("kept", (event) => {
       if (pending.current === 0) {
         land(event.payload);
@@ -255,8 +262,22 @@ export function asKeys(shortcut: string, mac: boolean): string {
   }, "");
 }
 
+export type Lives = { path: string; usual: boolean; unreachable: string | null };
+
 export function whereItLives() {
-  return invoke<string>("where_it_lives");
+  return invoke<Lives>("where_it_lives");
+}
+
+export type Moved = {
+  path: string;
+  files: number;
+  bytes: number;
+  stayed: number;
+  adopted: boolean;
+};
+
+export function moveData(to: string | null) {
+  return invoke<Moved>("move_data", { to });
 }
 
 export function storageUsed() {

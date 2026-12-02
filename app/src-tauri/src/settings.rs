@@ -46,6 +46,51 @@ pub fn folder() -> Option<PathBuf> {
     }
 }
 
+pub fn lives() -> Option<cp_core::elsewhere::Lives> {
+    #[cfg(windows)]
+    {
+        cp_win_sys::paths::lives()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        cp_mac_sys::paths::lives()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        None
+    }
+}
+
+pub fn pointer_places() -> Vec<PathBuf> {
+    #[cfg(windows)]
+    {
+        cp_win_sys::paths::pointer_places()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        cp_mac_sys::paths::pointer_places()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        Vec::new()
+    }
+}
+
+pub fn usual_folder() -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        cp_win_sys::paths::usual_dir()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        cp_mac_sys::paths::usual_dir()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        None
+    }
+}
+
 pub fn policy() -> cp_store::Policy {
     let Some(path) = folder()
         .map(|dir| cp_config::at(&dir))
@@ -180,12 +225,6 @@ pub fn storage_used() -> Result<i64, String> {
         return Ok(0);
     };
     Ok(store.usage().map_err(|why| why.to_string())?.bytes)
-}
-
-#[tauri::command]
-pub fn where_it_lives() -> Result<String, String> {
-    let dir = folder().ok_or_else(nowhere)?;
-    Ok(dir.to_string_lossy().into_owned())
 }
 
 #[derive(serde::Serialize)]

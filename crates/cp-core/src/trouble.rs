@@ -10,9 +10,10 @@ pub enum Trouble {
     Stopped,
     Unsteady,
     Unanswering,
+    Unreachable,
 }
 
-pub const ALL: [Trouble; 10] = [
+pub const ALL: [Trouble; 11] = [
     Trouble::Unstarted,
     Trouble::HistoryReplaced,
     Trouble::HistoryUnopened,
@@ -23,6 +24,7 @@ pub const ALL: [Trouble; 10] = [
     Trouble::Stopped,
     Trouble::Unsteady,
     Trouble::Unanswering,
+    Trouble::Unreachable,
 ];
 
 impl Trouble {
@@ -42,6 +44,7 @@ impl Trouble {
             Trouble::Stopped => "stopped",
             Trouble::Unsteady => "unsteady",
             Trouble::Unanswering => "unanswering",
+            Trouble::Unreachable => "unreachable",
         }
     }
 
@@ -85,6 +88,10 @@ impl Trouble {
                 "the panel will not stay up; restart CoPanda",
             ],
             Trouble::Unanswering => ["el panel no responde", "the panel is not answering"],
+            Trouble::Unreachable => [
+                "la carpeta del historial no está disponible",
+                "the folder the history lives in cannot be reached",
+            ],
         };
         if spanish { es } else { en }
     }

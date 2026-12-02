@@ -105,6 +105,8 @@ const ES = {
   panelStopped: "dejó de vigilar el portapapeles",
   panelUnsteady: "no se mantiene abierto; reinicia CoPanda",
   panelUnanswering: "no responde",
+  panelUnreachable:
+    "no llega a la carpeta donde vive el historial; vuelve solo cuando esté disponible otra vez",
   panelUnknown: "algo salió mal",
   keysTaken:
     "Otro programa ya usa esa combinación, así que el panel no se abre con ella. Elige otra cuando puedas cambiarla",
@@ -148,6 +150,17 @@ const ES = {
   where: "Carpeta de datos",
   whereUnknown: "No se pudo averiguar",
   whereOpen: "Abrir carpeta",
+  whereMove: "Mover…",
+  whereUsual: "Volver a la de siempre",
+  whereEmptyOnly:
+    "Elige una carpeta vacía: el historial, las imágenes y los ajustes se mudan allí, y lo de CopyPaste 2 se queda donde está. Una carpeta que ya tiene un historial de CoPanda se vuelve a usar tal cual",
+  whereMoving: "Mudando los datos…",
+  whereMoved: "Listo, tus datos viven ahora en {one}",
+  whereAdopted:
+    "Listo, se usa el historial que ya estaba en {one}; el anterior se quedó donde estaba",
+  whereLeftBehind: "{one} cosas no se pudieron borrar de la carpeta anterior",
+  whereUnreachable:
+    "{one} no está disponible, así que no se guarda nada nuevo hasta que vuelva. Puedes volver a la de siempre o elegir otra",
   empty: "Vaciar el historial",
   emptyWhy: "Borra todo lo copiado y conserva lo que hayas anclado. No se puede deshacer",
   emptyDo: "Vaciar",
@@ -185,6 +198,7 @@ const ES = {
   failedCross: "No se pudo traer el historial de CopyPaste 2",
   failedDrop: "No se pudieron borrar los datos de CopyPaste 2",
   failedEmpty: "No se pudo vaciar el historial",
+  failedMove: "No se pudieron mover tus datos",
   inTheLog: "el registro dice por qué",
   formerCame: "Llegaron {one}",
   formerCameOn: "Ya lo trajiste el {one}",
@@ -512,6 +526,8 @@ const EN: Record<Said, string> = {
   panelStopped: "it stopped watching the clipboard",
   panelUnsteady: "it will not stay up; restart CoPanda",
   panelUnanswering: "it is not answering",
+  panelUnreachable:
+    "it cannot reach the folder the history lives in; it comes back by itself once the folder is there again",
   panelUnknown: "something went wrong",
   keysTaken:
     "Another program already uses that combination, so the panel will not open with it. Pick another one when you can change it",
@@ -556,6 +572,17 @@ const EN: Record<Said, string> = {
   where: "Data folder",
   whereUnknown: "Could not be found",
   whereOpen: "Open folder",
+  whereMove: "Move…",
+  whereUsual: "Back to the usual one",
+  whereEmptyOnly:
+    "Choose an empty folder: the history, pictures and settings move there, and what belongs to CopyPaste 2 stays where it is. A folder that already holds a CoPanda history is used as it is",
+  whereMoving: "Moving your data…",
+  whereMoved: "Done, your data now lives in {one}",
+  whereAdopted:
+    "Done, the history already in {one} is used now; the previous one stayed where it was",
+  whereLeftBehind: "{one} things could not be removed from the old folder",
+  whereUnreachable:
+    "{one} is not reachable, so nothing new is saved until it is back. You can go back to the usual one or choose another",
   empty: "Empty the history",
   emptyWhy: "Deletes everything you copied and keeps whatever you pinned. It cannot be undone",
   emptyDo: "Empty",
@@ -594,6 +621,7 @@ const EN: Record<Said, string> = {
   failedCross: "The CopyPaste 2 history could not be brought over",
   failedDrop: "The CopyPaste 2 data could not be deleted",
   failedEmpty: "The history could not be emptied",
+  failedMove: "Your data could not be moved",
   inTheLog: "the log says why",
   formerCame: "{one} came over",
   formerCameOn: "You brought it over on {one}",
@@ -1003,6 +1031,7 @@ const PANEL_TROUBLE: Record<string, Said> = {
   stopped: "panelStopped",
   unsteady: "panelUnsteady",
   unanswering: "panelUnanswering",
+  unreachable: "panelUnreachable",
 };
 
 const STILL_KEEPING = new Set(["history-replaced", "unemptied"]);

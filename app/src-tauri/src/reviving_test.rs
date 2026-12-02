@@ -107,3 +107,13 @@ fn a_panel_that_fell_is_told_from_one_that_was_asked_to_end() {
         "the system ends its programs this way when the session closes"
     );
 }
+
+#[test]
+fn a_panel_that_ended_because_the_folder_was_away_is_brought_back() {
+    assert!(fell(Some(cp_core::elsewhere::ENDS_WHILE_AWAY), None));
+}
+
+#[test]
+fn a_panel_that_could_not_start_stays_down() {
+    assert!(!fell(Some(1), None));
+}

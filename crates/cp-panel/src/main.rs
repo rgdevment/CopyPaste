@@ -74,8 +74,8 @@ fn main() {
     let options = match Options::from_args() {
         Ok(options) => options,
         Err(why) => {
-            note::trouble(Trouble::Unstarted, why);
-            std::process::exit(1);
+            note::trouble(why.trouble, &why.said);
+            std::process::exit(why.code);
         }
     };
     note::note(&format!("starting over {}", options.db.display()));
@@ -139,7 +139,7 @@ pub struct Options {
 }
 
 impl Options {
-    fn from_args() -> Result<Self, &'static str> {
+    fn from_args() -> Result<Self, Unstarted> {
         let mut db = None;
         let mut measure = false;
         let mut serve = false;
@@ -157,7 +157,7 @@ impl Options {
         let db = match db {
             Some(db) => db,
             None if measure => seeded(),
-            None => where_it_lives().ok_or("the folder the history lives in was not found")?,
+            None => history_in(here::lives())?,
         };
         Ok(Self {
             db,
@@ -173,8 +173,32 @@ fn seeded() -> PathBuf {
     std::env::temp_dir().join("cp-seed").join("history.db")
 }
 
-fn where_it_lives() -> Option<PathBuf> {
-    here::data_dir().map(|dir| dir.join("history.db"))
+#[derive(Debug, PartialEq, Eq)]
+struct Unstarted {
+    trouble: Trouble,
+    code: i32,
+    said: String,
+}
+
+fn history_in(found: Option<cp_core::elsewhere::Lives>) -> Result<PathBuf, Unstarted> {
+    match found {
+        Some(cp_core::elsewhere::Lives::Unreachable(dir)) => Err(Unstarted {
+            trouble: Trouble::Unreachable,
+            code: cp_core::elsewhere::ENDS_WHILE_AWAY,
+            said: format!(
+                "the folder the history lives in, {}, cannot be reached",
+                dir.display()
+            ),
+        }),
+        Some(cp_core::elsewhere::Lives::Usual(dir) | cp_core::elsewhere::Lives::Chosen(dir)) => {
+            Ok(dir.join(cp_core::elsewhere::HISTORY))
+        }
+        None => Err(Unstarted {
+            trouble: Trouble::Unstarted,
+            code: 1,
+            said: "the folder the history lives in was not found".to_owned(),
+        }),
+    }
 }
 
 #[cfg(test)]

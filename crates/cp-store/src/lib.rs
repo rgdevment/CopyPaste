@@ -1,5 +1,6 @@
 pub mod backup;
 pub mod blobs;
+pub mod carry;
 pub mod enrich;
 pub mod legacy;
 pub mod query;
@@ -38,6 +39,10 @@ pub enum Error {
     NotABackup,
     #[error("a copy cannot be written over the history it is copying")]
     OntoItself,
+    #[error("{path} already holds other files: choose an empty folder")]
+    FolderInUse { path: String },
+    #[error("the data cannot be moved into the folder it is in, nor around it")]
+    IntoItself,
     #[error("the file is not CopyPaste 2's history")]
     NotTheFormerOne,
     #[error("the backup is at format {found} and this version understands up to {supported}")]

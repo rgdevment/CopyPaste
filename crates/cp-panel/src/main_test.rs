@@ -633,3 +633,40 @@ fn a_tall_panel_holds_odd_cards_in_every_density_contrast_and_light() {
     let failed = every_look_of(cp_config::PanelSize::Tall);
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
+
+#[test]
+fn a_history_in_an_unreachable_folder_ends_with_the_away_code_and_names_the_folder() {
+    let dir = PathBuf::from("E:/Llavero/CoPanda");
+    let failed = history_in(Some(cp_core::elsewhere::Lives::Unreachable(dir.clone())))
+        .expect_err("an unreachable folder cannot hold the history");
+    assert_eq!(failed.code, cp_core::elsewhere::ENDS_WHILE_AWAY);
+    assert_eq!(failed.trouble, Trouble::Unreachable);
+    assert!(failed.said.contains(&dir.display().to_string()));
+}
+
+#[test]
+fn the_away_code_is_neither_a_clean_end_nor_a_failed_start() {
+    assert_ne!(cp_core::elsewhere::ENDS_WHILE_AWAY, 0);
+    assert_ne!(cp_core::elsewhere::ENDS_WHILE_AWAY, 1);
+}
+
+#[test]
+fn a_history_in_a_reachable_folder_is_the_database_inside_it() {
+    let dir = PathBuf::from("D:/Datos/CoPanda");
+    let expected = dir.join("history.db");
+    assert_eq!(
+        history_in(Some(cp_core::elsewhere::Lives::Chosen(dir.clone()))),
+        Ok(expected.clone())
+    );
+    assert_eq!(
+        history_in(Some(cp_core::elsewhere::Lives::Usual(dir))),
+        Ok(expected)
+    );
+}
+
+#[test]
+fn a_history_without_any_folder_found_is_a_failed_start() {
+    let failed = history_in(None).expect_err("no folder, no history");
+    assert_eq!(failed.code, 1);
+    assert_eq!(failed.trouble, Trouble::Unstarted);
+}
