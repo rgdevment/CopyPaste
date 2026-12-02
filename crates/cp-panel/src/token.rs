@@ -115,8 +115,7 @@ fn moment_of(seconds: i64, now: i64, language: impl Into<Language> + Copy) -> St
     let at = seconds.saturating_mul(1_000);
     let span = crate::age::span_in(language, gap_between(at, now));
     match (at <= now, language) {
-        (true, Language::TraditionalChinese) => format!("{span}前"),
-        (true, Language::Chinese) => format!("{span}前"),
+        (true, Language::Chinese | Language::TraditionalChinese) => format!("{span}前"),
         (false, Language::TraditionalChinese) => format!("{span}後"),
         (false, Language::Chinese) => format!("{span}后"),
         (true, Language::English) => format!("{span} ago"),

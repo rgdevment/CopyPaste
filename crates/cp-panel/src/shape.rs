@@ -209,10 +209,12 @@ fn counted_text(shape: &Shape, language: impl Into<Language> + Copy) -> String {
     if shape.deep <= 1 {
         return how_many;
     }
-    if language == Language::TraditionalChinese {
-        format!("{how_many}，深度 {} 層", shape.deep)
-    } else if language == Language::Chinese {
-        format!("{how_many}，深度 {} 层", shape.deep)
+    if matches!(language, Language::Chinese | Language::TraditionalChinese) {
+        format!(
+            "{how_many}，深度 {} {}",
+            shape.deep,
+            say("层", "层", "层", "層")
+        )
     } else if language == Language::English {
         format!("{how_many}, {} levels deep", shape.deep)
     } else {
