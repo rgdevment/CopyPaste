@@ -26,7 +26,7 @@
   "failedMove": "无法移动数据",
   "inTheLog": "详情见日志",
   "betaTake": "接收测试版本",
-  "betaWarns": "提前体验新功能，但可能遇到问题。你可以随时退出。",
+  "betaWarns": "提前体验新功能，但可能遇到问题。你可以随时停止接收测试版本。",
   "aboutAlternative": "AlternativeTo",
   "tryAgain": "重试",
   "updateOffline": "暂时无法检查更新。请检查网络连接后重试。",

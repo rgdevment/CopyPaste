@@ -13,7 +13,7 @@
   "pasteWithWhy": "单击模式下，点击卡片即可粘贴，Shift + 单击粘贴为纯文本；右方向键展开卡片",
   "pasteWithDouble": "双击",
   "pasteWithSingle": "单击",
-  "wakeTheirsMac": "请在“系统设置 › 通用 › 登录项”中允许 CoPanda",
+  "wakeTheirsMac": "请在“系统设置 › 通用”的“登录项”或“登录项与扩展”中允许 CoPanda",
   "trustGranted": "已授权：选中的内容将自动粘贴",
   "trustMissing": "未授权时，选中的内容会留在剪贴板中，需自行粘贴",
   "trustAsk": "授权",

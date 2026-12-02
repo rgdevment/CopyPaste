@@ -10,7 +10,7 @@
   "ageHours": "{{count}} 小時前",
   "ageYesterday": "昨天",
   "ageDays": "{{count}} 天前",
-  "ageWeeks": "{{count}} 周前",
+  "ageWeeks": "{{count}} 週前",
   "ageMonths": "{{count}} 個月前",
   "ageYears": "{{count}} 年前",
   "whenNow": "剛剛",

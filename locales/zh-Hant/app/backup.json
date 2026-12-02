@@ -31,7 +31,7 @@
   "formerCameSwept": "{{items}} 因超過保留時間被清理",
   "formerCameCrowded": "{{items}} 因超過圖片空間上限被清理",
   "formerUnreadable": "無法讀取：{{detail}}",
-  "formerStays": "唯讀取 CopyPaste 2 的資料，不會修改或刪除原檔案",
+  "formerStays": "僅讀取 CopyPaste 2 的資料，不會修改或刪除原檔案",
   "formerDrop": "刪除 CopyPaste 2 資料",
   "formerDropSure": "確認刪除",
   "formerDropWhy": "將刪除舊版的歷史紀錄、圖片和設定。你複製過的原始檔案不會受到影響",
@@ -43,6 +43,6 @@
   "inRefused": "{{items}} 無法匯入",
   "inElsewhere": "備份來自另一種作業系統，部分內容的貼上效果可能不同",
   "inDone": "已匯入：{{items}}",
-  "inAlready": "{{items}} 已存在，未重復匯入",
+  "inAlready": "{{items}} 已存在，未重複匯入",
   "inNothing": "檔案中的內容已全部存在"
 }
