@@ -109,9 +109,9 @@ When you explicitly click one of the links in **Settings → About**, CoPanda op
 - **Sponsor the project** → `https://github.com/sponsors/rgdevment`
 - **Buy me a coffee** → `https://buymeacoffee.com/rgdevment`
 - **Rate it on the Store** (Windows only) → opens the Microsoft Store app on CoPanda's review page
-- **Other tools** → `https://www.tisty.app/` and `https://www.linkunbound.app/`
+- **Other tools** → `https://www.tisty.app/` and `https://www.tabear.app/`
 
-The same goes for a link you open from a card in the panel. If [LinkUnbound](https://github.com/rgdevment/LinkUnbound) is installed, these web links go through it so it can pick the browser; otherwise they go straight to your default browser.
+The same goes for a link you open from a card in the panel. If [TaBear](https://www.tabear.app/) is installed, these web links go through it so it can pick the browser; otherwise they go straight to your default browser.
 
 These are standard browser navigations initiated by your action — CoPanda does not make these requests itself.
 
@@ -156,7 +156,7 @@ A few features read something else on your computer. All of it stays local:
 
 - **Importing CopyPaste 2's history** (Settings → Backup, or the welcome tour) reads the 2.x database and pictures from disk, only when you ask. Nothing of the 2.x is changed or uploaded.
 - **Pasting a picture into a terminal** works by checking which application is in front when you paste, so the picture can arrive as its file path. That check is a local look at the foreground process; nothing about it is stored or sent.
-- **Opening a web link** goes through [LinkUnbound](https://github.com/rgdevment/LinkUnbound) if it is installed. CoPanda only checks whether it is there.
+- **Opening a web link** goes through [TaBear](https://www.tabear.app/) if it is installed. CoPanda only checks whether it is there.
 
 ---
 

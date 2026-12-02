@@ -15,10 +15,10 @@ import {
   type Underway,
   useUpdate,
 } from "../core";
-import linkunbound from "../linkunbound.svg";
 import { type Said, t } from "../locales";
 import { composed } from "../markdown";
 import panda from "../panda.svg";
+import tabear from "../tabear.svg";
 import tisty from "../tisty.svg";
 import { Knob, Line } from "./Bits";
 import { CloudOff, Code, Gift, Info, Key } from "./Icons";
@@ -244,10 +244,10 @@ const TOOLS = [
     at: "https://www.tisty.app/",
   },
   {
-    name: "LinkUnbound",
-    icon: linkunbound,
-    says: "toolLinkUnbound",
-    at: "https://www.linkunbound.app/",
+    name: "TaBear",
+    icon: tabear,
+    says: "toolTaBear",
+    at: "https://www.tabear.app/",
   },
 ];
 
@@ -464,8 +464,8 @@ export default function About({
           <span style={{ flex: 1, minWidth: 0 }}>
             <b>{tool.name}</b>
             <span>
-              {unbound && tool.name === "LinkUnbound"
-                ? t("toolLinkUnboundHere")
+              {unbound && tool.name === "TaBear"
+                ? t("toolTaBearHere")
                 : t(tool.says as "toolTisty")}
             </span>
           </span>

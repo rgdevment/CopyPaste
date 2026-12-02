@@ -205,7 +205,7 @@ If you care about privacy and control, this clipboard manager is made for you. R
 - **Finds Text Inside Images:** A screenshot is searchable by what it says, read on your machine by the system itself — Vision on macOS, `Windows.Media.Ocr` on Windows. Nothing is uploaded to read it.
 - **Paste It as Something Else:** The same card pasted as plain text, or in another of the forms it carries, without touching what is stored.
 - **Copy Without Pasting:** Put a card back on the clipboard and paste it yourself, later, wherever you want.
-- **Open with Default App:** Files, images, links, emails and phone numbers open in whatever your system already uses. Links go through [LinkUnbound](https://github.com/rgdevment/LinkUnbound) when you have it installed, and to your browser when you do not.
+- **Open with Default App:** Files, images, links, emails and phone numbers open in whatever your system already uses. Links go through [TaBear](https://www.tabear.app/) when you have it installed, and to your browser when you do not.
 - **Drag to Other Apps:** Drag any image, file, folder, audio or video card straight into another app — a browser upload zone, a chat, an editor, a folder. An image keeps the name you gave its card, or a unique one, so an upload form never turns down a second one as a duplicate `image.png`.
 - **Images Land the Way the App Expects:** Paste a picture into a terminal and it arrives as the path to its file, on Windows and on macOS; editors with a terminal of their own (VS Code and the like) keep receiving the image. On Windows, an image pasted into a browser arrives with its own name, the same as a drag.
 
@@ -665,9 +665,9 @@ I build free, open source tools focused on privacy and productivity. If you like
   </tr>
   <tr>
     <td width="96" align="center">
-      <a href="https://www.linkunbound.app/"><img src="app/src/linkunbound.svg" alt="LinkUnbound the bear" width="72"/></a>
+      <a href="https://www.tabear.app/"><img src="app/src/tabear.svg" alt="TaBear the bear" width="72"/></a>
     </td>
-    <td><b><a href="https://www.linkunbound.app/">LinkUnbound</a></b> — A browser picker that opens every link in the right browser, by your rules or from a small picker by the cursor. Windows and macOS.</td>
+    <td><b><a href="https://www.tabear.app/">TaBear</a></b> — A browser picker that opens every link in the right browser, by your rules or from a small picker by the cursor. Windows and macOS.</td>
   </tr>
 </table>
 
