@@ -30,6 +30,7 @@ fn fit(panel: &Panel, screen: Option<crate::here::Pointer>) {
 }
 
 pub fn ready(panel: &Panel) {
+    crate::ideographs::steer(crate::say::current());
     crate::view::dress_words(panel);
     panel.invoke_fresh_start();
     resize(panel, crate::here::pointer().or_else(|| own_screen(panel)));

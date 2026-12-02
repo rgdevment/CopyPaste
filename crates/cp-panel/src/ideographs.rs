@@ -1,6 +1,10 @@
+use crate::say::Language;
 use slint::fontique_012::fontique::{Collection, FallbackKey, FamilyId, Script};
+use std::sync::atomic::{AtomicU8, Ordering};
 
 const HAN: Script = Script::from_bytes(*b"Hani");
+
+static STEERED: AtomicU8 = AtomicU8::new(u8::MAX);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reading {
@@ -90,9 +94,21 @@ pub fn chain(collection: &mut Collection, first: Reading) -> Vec<FamilyId> {
     chain
 }
 
-pub fn steer() {
+// a reader who picked a Chinese script in Settings sees its shapes, whatever the system speaks
+pub fn reading_for<'a>(language: Language, locales: impl IntoIterator<Item = &'a str>) -> Reading {
+    match language {
+        Language::Chinese => Reading::Simplified,
+        Language::TraditionalChinese => Reading::Traditional,
+        Language::Spanish | Language::English => first_reading(locales),
+    }
+}
+
+pub fn steer(language: Language) {
     let locales = sys_locale::get_locales().collect::<Vec<_>>();
-    let first = first_reading(locales.iter().map(String::as_str));
+    let first = reading_for(language, locales.iter().map(String::as_str));
+    if STEERED.swap(first as u8, Ordering::Relaxed) == first as u8 {
+        return;
+    }
     let mut collection = slint::fontique_012::shared_collection();
     let families = chain(&mut collection, first);
     let names = families

@@ -140,3 +140,32 @@ fn a_japanese_reader_keeps_a_japanese_font_and_still_gets_simplified_characters(
         );
     }
 }
+
+#[test]
+fn a_chosen_chinese_script_sets_the_reading_whatever_the_system_speaks() {
+    for locales in [vec!["en-US"], vec!["ja-JP"], vec!["ko-KR", "zh-TW"], vec![]] {
+        assert_eq!(
+            reading_for(Language::Chinese, locales.iter().copied()),
+            Reading::Simplified,
+            "{locales:?}"
+        );
+        assert_eq!(
+            reading_for(Language::TraditionalChinese, locales.iter().copied()),
+            Reading::Traditional,
+            "{locales:?}"
+        );
+    }
+}
+
+#[test]
+fn spanish_and_english_readers_keep_the_reading_their_system_leads_with() {
+    for language in [Language::Spanish, Language::English] {
+        assert_eq!(reading_for(language, ["ja-JP"]), Reading::Japanese);
+        assert_eq!(reading_for(language, ["ko-KR"]), Reading::Korean);
+        assert_eq!(
+            reading_for(language, ["en-US", "zh-TW"]),
+            Reading::Traditional
+        );
+        assert_eq!(reading_for(language, []), Reading::Simplified);
+    }
+}
