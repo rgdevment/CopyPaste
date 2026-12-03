@@ -39,12 +39,6 @@
       "minimumWebview2Version": "111.0.0.0",
       "nsis": {
         "installMode": "currentUser",
-        "languages": [
-          "English",
-          "Spanish",
-          "SimpChinese",
-          "TradChinese"
-        ],
         "displayLanguageSelector": false,
         "template": "installer.nsi"
       }

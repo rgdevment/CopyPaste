@@ -7,10 +7,15 @@ on:
       - "app/src-tauri/installer.nsi"
       - "app/src-tauri/tauri.conf.json"
       - "app/src-tauri/tauri.windows.conf.json"
+      - "app/src-tauri/Info.plist"
       - "app/src-tauri/Cargo.toml"
       - "app/src-tauri/build.rs"
       - "app/package.json"
       - "scripts/sidecar.py"
+      - "scripts/installer-locales.mjs"
+      - "scripts/platform-languages.json"
+      - "scripts/tauri.mjs"
+      - "locales/*/shell/installer.json"
       - "Cargo.toml"
       - ".github/actions/sidecar/action.yml"
       - ".github/workflows/bundle.yml"
@@ -50,8 +55,10 @@ jobs:
             echo "packaging=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          watched='^(app/src-tauri/(installer\.nsi|tauri(\.windows)?\.conf\.json|Cargo\.toml|build\.rs)'
+          watched='^(app/src-tauri/(installer\.nsi|tauri(\.windows)?\.conf\.json|Info\.plist|Cargo\.toml|build\.rs)'
           watched+='|app/package\.json|scripts/sidecar\.py|Cargo\.toml$'
+          watched+='|scripts/(installer-locales\.mjs|platform-languages\.json|tauri\.mjs)$'
+          watched+='|locales/[^/]+/shell/installer\.json$'
           watched+='|\.github/actions/sidecar/action\.yml$'
           watched+='|\.github/workflows/(bundle|release)\.yml$)'
           from=$(git merge-base "$BASE" HEAD)

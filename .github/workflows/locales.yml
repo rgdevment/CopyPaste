@@ -5,6 +5,9 @@ on:
     paths:
       - "locales/**"
       - "scripts/locales*"
+      - "scripts/installer-locales*"
+      - "scripts/platform-languages.json"
+      - "scripts/tauri.mjs"
       - ".github/workflows/locales.yml"
 
 permissions:
@@ -34,3 +37,7 @@ jobs:
       - name: The check does what its tests say
         if: ${{ !cancelled() }}
         run: node --test scripts/locales.test.mjs
+
+      - name: The installer texts come out as the tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/installer-locales.test.mjs

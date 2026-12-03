@@ -245,7 +245,7 @@ Function PageReinstall
     StrCpy $R1 "$(olderOrUnknownVersionInstalled)"
     StrCpy $R2 "$(uninstallBeforeInstalling)"
     StrCpy $R3 "$(dontUninstall)"
-    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(choowHowToInstall)"
+    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(chooseHowToInstall)"
   ; Downgrading
   ${ElseIf} $R0 = -1
     StrCpy $R1 "$(newerVersionInstalled)"
@@ -255,7 +255,7 @@ Function PageReinstall
     !else
       StrCpy $R3 "$(dontUninstallDowngrade)"
     !endif
-    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(choowHowToInstall)"
+    !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(chooseHowToInstall)"
   ${Else}
     Abort
   ${EndIf}
@@ -478,6 +478,9 @@ FunctionEnd
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
+!ifndef COPANDA_LOCALES
+  !error "The installer texts come from locales/: build it with npm run tauri, not with tauri directly."
+!endif
 
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode
@@ -664,29 +667,13 @@ SectionEnd
 
   ${If} $R5 == "1"
   ${AndIf} $R0 == ""
-    ${If} $LANGUAGE == ${LANG_SPANISH}
-      StrCpy $R1 "CopyPaste 2 de Microsoft Store guarda tu historial dentro de su paquete, y quitarlo lo borraría, así que se queda instalado. Si sigue abierto, las dos versiones se pelearán por el mismo atajo.$\n$\n¿Cerrarlo ahora?"
-    ${ElseIf} $LANGUAGE == ${LANG_TRADCHINESE}
-      StrCpy $R1 "從 Microsoft Store 安裝的 CopyPaste 2 將歷史紀錄儲存在套件內，解除安裝會刪除歷史紀錄，因此將保留舊版。若舊版仍在執行，兩個版本會爭用同一快速鍵。$\n$\n現在關閉舊版嗎？"
-    ${ElseIf} $LANGUAGE == ${LANG_SIMPCHINESE}
-      StrCpy $R1 "从 Microsoft Store 安装的 CopyPaste 2 将历史记录保存在应用包内，卸载会删除历史记录，因此将保留旧版。若旧版仍在运行，两个版本会争用同一快捷键。$\n$\n现在关闭旧版吗？"
-    ${Else}
-      StrCpy $R1 "CopyPaste 2 from the Microsoft Store keeps your history inside its package, and removing it would delete it, so it stays installed. If it keeps running, both versions will fight over the same shortcut.$\n$\nClose it now?"
-    ${EndIf}
+    StrCpy $R1 "$(formerStoreKeeps)"
     MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON1 "$R1" IDNO former_stays
     nsExec::Exec 'taskkill.exe /F /T /IM CopyPaste.exe'
     Goto former_stays
   ${EndIf}
 
-  ${If} $LANGUAGE == ${LANG_SPANISH}
-    StrCpy $R1 "CopyPaste 2 sigue instalado. Si se queda, las dos versiones se pelearán por el mismo atajo.$\n$\n¿Cerrarlo y quitarlo ahora? Tu historial no se toca."
-  ${ElseIf} $LANGUAGE == ${LANG_TRADCHINESE}
-    StrCpy $R1 "CopyPaste 2 仍已安裝。兩個版本同時存在時會爭用同一快速鍵。$\n$\n現在關閉並解除安裝舊版嗎？歷史紀錄將保持不變。"
-  ${ElseIf} $LANGUAGE == ${LANG_SIMPCHINESE}
-    StrCpy $R1 "CopyPaste 2 仍已安装。两个版本同时存在时会争用同一快捷键。$\n$\n现在关闭并卸载旧版吗？历史记录将保持不变。"
-  ${Else}
-    StrCpy $R1 "CopyPaste 2 is still installed. If it stays, both versions will fight over the same shortcut.$\n$\nClose and remove it now? Your history is left untouched."
-  ${EndIf}
+  StrCpy $R1 "$(formerStillInstalled)"
   MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON1 "$R1" IDNO former_stays
 
   ReadRegStr $R6 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "CopyPaste"
@@ -700,15 +687,7 @@ SectionEnd
     Pop $R3
     Pop $R7
     ${If} $R3 != 0
-      ${If} $LANGUAGE == ${LANG_SPANISH}
-        StrCpy $R1 "CopyPaste 2 de Microsoft Store no se pudo quitar. Puedes hacerlo desde Configuración › Aplicaciones; tu historial no se toca."
-      ${ElseIf} $LANGUAGE == ${LANG_TRADCHINESE}
-        StrCpy $R1 "無法解除安裝 Microsoft Store 版 CopyPaste 2。你可以在「設定 › 應用程式」中解除安裝，歷史紀錄將保持不變。"
-      ${ElseIf} $LANGUAGE == ${LANG_SIMPCHINESE}
-        StrCpy $R1 "无法卸载 Microsoft Store 版 CopyPaste 2。你可以在“设置 › 应用”中卸载，历史记录将保持不变。"
-      ${Else}
-        StrCpy $R1 "CopyPaste 2 from the Microsoft Store could not be removed. You can do it from Settings › Apps; your history is left untouched."
-      ${EndIf}
+      StrCpy $R1 "$(formerStoreFailed)"
       MessageBox MB_OK|MB_ICONEXCLAMATION "$R1"
     ${EndIf}
   ${EndIf}

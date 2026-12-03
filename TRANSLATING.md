@@ -62,6 +62,13 @@ So a regional folder can hold only the words that differ. If `es-CL` has the sam
 says everything the same as `es`. The checker lists the texts still missing as warnings, and they
 do not stop the pull request.
 
+## The Windows installer
+
+`shell/installer.json` holds the words of the Windows installer. Translate it like any other file, and keep
+each `\n`: it starts a new line in the message. The installer exists in a language only when
+[NSIS](https://github.com/nsis-dev/nsis/tree/master/Contrib/Language%20files), the tool that builds it,
+knows that language; otherwise it shows in English, and the rest of the app is still in yours.
+
 ## What stops a pull request
 
 These are errors, and the checker shows each with its file and line:
