@@ -1,3 +1,5 @@
+use tauri::Manager;
+
 mod backup;
 #[cfg(any(target_os = "macos", test))]
 mod bundle;
@@ -28,8 +30,8 @@ pub fn run() {
         return;
     }
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            welcome::reopened(app);
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            again(app, &argv, &cwd);
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
@@ -97,6 +99,7 @@ pub fn run() {
             keys::raise(app.handle(), &kept.unwrap_or_else(keys::unread));
             welcome::raise(app.handle(), fresh);
             update::keep_looking(app.handle());
+            app.manage(Started);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -117,6 +120,22 @@ pub fn run() {
             ..
         } => welcome::reopened(app),
         _ => {}
+    });
+}
+
+struct Started;
+
+fn again(app: &tauri::AppHandle, argv: &[String], cwd: &str) {
+    if app.try_state::<Started>().is_none() {
+        note::note(&format!(
+            "a second start came while this one was starting and was let go: {argv:?} from {cwd}"
+        ));
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let here = app.clone();
+        let _ = app.run_on_main_thread(move || welcome::reopened(&here));
     });
 }
 
