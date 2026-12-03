@@ -19,7 +19,7 @@
   "whereMoved": "完成，資料現已存放在 {{path}}",
   "whereAdopted": "完成，現已使用 {{path}} 中原有的歷史紀錄；先前的資料仍保留在原處",
   "whereLeftBehind_other": "舊資料夾中有 {{count}} 項內容無法刪除",
-  "emptyWhy": "刪除所有複製紀錄，保留固定的內容。此操作無法撤銷",
+  "emptyWhy": "刪除所有複製紀錄，保留固定的內容。此操作無法復原",
   "emptyDo": "清空",
   "emptySure": "確認清空？",
   "emptyGone": "已清空歷史紀錄"

@@ -1310,10 +1310,10 @@ fn the_counts_and_the_empty_states_speak_traditional_chinese() {
     assert_eq!(empty_in(zh, "", false, true).0, "沒有此類型的內容");
     let (asked, hint) = empty_in(zh, "丟失", false, false);
     assert_eq!(asked, "沒有與「丟失」匹配的內容");
-    assert_eq!(hint, "嘗試縮短關鍵詞");
+    assert_eq!(hint, "嘗試縮短關鍵字");
     assert_eq!(
         empty_in(zh, "丟失", false, true).1,
-        "嘗試縮短關鍵詞，或移除篩選條件"
+        "嘗試縮短關鍵字，或移除篩選條件"
     );
     assert_eq!(
         empty_in(zh, "!!", false, false).1,
