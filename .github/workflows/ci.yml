@@ -25,6 +25,7 @@ jobs:
     outputs:
       rust: ${{ steps.look.outputs.rust }}
       window: ${{ steps.look.outputs.window }}
+      words: ${{ steps.look.outputs.words }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -37,32 +38,12 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT" != "pull_request" ]; then
-            echo "rust=true" >> "$GITHUB_OUTPUT"
-            echo "window=true" >> "$GITHUB_OUTPUT"
+            printf 'rust=true\nwindow=true\nwords=false\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          aside='^(app/src/|app/(biome\.json|index\.html|package(-lock)?\.json|stryker\.config\.json'
-          aside+='|tsconfig(\.node)?\.json|vite\.config\.ts)$|hooks/|packaging/|resources/|[^/]+\.md$'
-          aside+='|package(-lock)?\.json$|\.markdownlint(-cli2\.jsonc|\.yaml)$|\.editorconfig$|\.github/ISSUE_TEMPLATE/'
-          aside+='|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$'
-          aside+='|\.github/(oversized|not-this-spanish|v2-release-pubkey)\.txt$|\.github/bridge/'
-          aside+='|\.github/workflows/(advisories|bundle|caches|cla|cla-recheck|commits|contributors|feed|mutants'
-          aside+='|mutants-sweep|outside-ci|release|rules)\.yml$'
-          aside+='|scripts/(branches|commits|mutants-report|news|rules|signed_for|verify_manifest|verify_update)\.sh$'
-          aside+='|scripts/(fill_manifest|generations|mutants_cover|mutants_score|oversized|workflows_parse)\.py$'
-          aside+='|scripts/third-party\.mjs$|scripts/licences/)'
-          # the Rust reads these with include_str!, so they are Rust wherever they live
-          included='^(app/src/(news\.json|locales\.ts)|THIRD-PARTY-(BUNDLED|LICENSES)\.md|\.github/updater-retired\.pub)$'
           from=$(git merge-base "$BASE" HEAD)
           changed=$(git diff --name-only "$from" HEAD)
-          first=$( { echo "$changed" | grep -E "$included"; echo "$changed" | grep -vE "$aside"; } \
-            | grep -v '^$' | head -1 || true)
-          [ -n "$first" ] && rust=true || rust=false
-          echo "rust=$rust" >> "$GITHUB_OUTPUT"
-          window=$rust
-          echo "$changed" | grep -qE '^app/' && window=true
-          echo "window=$window" >> "$GITHUB_OUTPUT"
-          echo "the first path Rust has to answer for: ${first:-none}"
+          printf '%s\n' "$changed" | bash scripts/changes.sh >> "$GITHUB_OUTPUT"
 
   check:
     name: test / ${{ matrix.os }}
@@ -104,11 +85,35 @@ jobs:
       - if: runner.os == 'Windows'
         run: cargo run -p cp-win --example win_probe
 
+  words:
+    name: the translated words, in the crates that print them
+    needs: changes
+    if: needs.changes.outputs.words == 'true'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Rust, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: workspace
+          save-if: false
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: nextest
+
+      - uses: ./.github/actions/sidecar
+
+      - run: cargo nextest run -p cp-core -p cp-panel -p cp-gui --no-tests=pass
+
   # a matrix job skipped by its if reports under its unexpanded name, so the ruleset asks this one instead
   tests:
     name: tests
     if: always()
-    needs: [changes, check]
+    needs: [changes, check, words]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -117,10 +122,14 @@ jobs:
           LOOKED: ${{ needs.changes.result }}
           RUST: ${{ needs.changes.outputs.rust }}
           RESULT: ${{ needs.check.result }}
+          WORDS: ${{ needs.changes.outputs.words }}
+          SAID: ${{ needs.words.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           [ "$RESULT" = "success" ] || { [ "$RUST" = "false" ] && [ "$RESULT" = "skipped" ]; } \
             || { echo "::error::the tests ended as $RESULT"; exit 1; }
+          [ "$SAID" = "success" ] || { [ "$WORDS" = "false" ] && [ "$SAID" = "skipped" ]; } \
+            || { echo "::error::the translated words ended as $SAID"; exit 1; }
 
   lint:
     name: fmt

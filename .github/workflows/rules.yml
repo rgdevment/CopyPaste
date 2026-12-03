@@ -81,6 +81,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash scripts/commits.test.sh
 
+      - name: The split of what CI runs does what its tests say
+        if: ${{ !cancelled() }}
+        run: bash scripts/changes.test.sh
+
       # nothing else looks at a subject that reached main without a pull request
       - name: The subject that landed
         if: github.event_name == 'push'
