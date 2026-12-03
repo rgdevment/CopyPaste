@@ -685,42 +685,42 @@
     "version": "3.8.0",
     "es": [
       {
-        "title": "CoPanda en chino tradicional",
-        "said": "el panel, Ajustes, la bienvenida y el instalador ahora están en chino tradicional, con las palabras de Taiwán. Elígelo en Ajustes › General › Idioma, o deja que siga el idioma de tu equipo: Taiwán, Hong Kong y Macao lo eligen solos."
+        "title": "CoPanda en chino, gracias a omiyi",
+        "said": "omiyi (@omiyilove en GitHub) tradujo CoPanda al chino simplificado, ahora suma el chino tradicional con las palabras de Taiwán y pulió los dos. Elígelo en Ajustes › General › Idioma, o deja que siga el idioma de tu equipo: Taiwán, Hong Kong y Macao reciben el tradicional solos."
       },
       {
-        "title": "Traduce CoPanda a tu idioma",
-        "said": "todos los textos viven en archivos fáciles de editar, uno por idioma. Copia la carpeta del inglés, traduce lo que quieras y abre un PR desde la web de GitHub, sin instalar nada ni saber programar. Lo que falte se ve en inglés mientras tanto."
+        "title": "Ayúdanos a traducir CoPanda a tu idioma",
+        "said": "¿hablas otro idioma? Traducir ahora es muy sencillo: todos los textos viven en archivos fáciles de editar, una carpeta por idioma. Copia la carpeta del inglés, traduce lo que quieras y abre un PR desde la web de GitHub, sin instalar nada ni saber programar. Lo que falte se ve en inglés mientras tanto."
       }
     ],
     "en": [
       {
-        "title": "CoPanda in Traditional Chinese",
-        "said": "the panel, Settings, the welcome and the installer now speak Traditional Chinese, in the words used in Taiwan. Pick it in Settings › General › Language, or let it follow your computer: Taiwan, Hong Kong and Macao get it on their own."
+        "title": "CoPanda in Chinese, thanks to omiyi",
+        "said": "omiyi (@omiyilove on GitHub) translated CoPanda into Simplified Chinese, now adds Traditional Chinese in the words used in Taiwan, and polished both. Pick it in Settings › General › Language, or let it follow your computer: Taiwan, Hong Kong and Macao get Traditional on their own."
       },
       {
-        "title": "Translate CoPanda into your language",
-        "said": "every text lives in easy-to-edit files, one folder per language. Copy the English folder, translate what you like and open a pull request from the GitHub website, with nothing to install and no code to know. Whatever is missing shows in English meanwhile."
+        "title": "Help translate CoPanda into your language",
+        "said": "speak another language? Translating is now simple: every text lives in easy-to-edit files, one folder per language. Copy the English folder, translate what you like and open a pull request from the GitHub website, with nothing to install and no code to know. Whatever is missing shows in English meanwhile."
       }
     ],
     "zh": [
       {
-        "title": "CoPanda 支持繁体中文",
-        "said": "面板、设置、欢迎引导和安装程序现已支持繁体中文，并使用台湾的常用词。可在“设置 › 常规 › 语言”中选择，也可以跟随系统语言：台湾、香港和澳门会自动使用繁体中文。"
+        "title": "CoPanda 中文版，感谢 omiyi",
+        "said": "omiyi（GitHub 上的 @omiyilove）将 CoPanda 翻译成了简体中文，现在又加入了使用台湾常用词的繁体中文，并润色了两种文字。可在“设置 › 常规 › 语言”中选择，也可以跟随系统语言：台湾、香港和澳门会自动使用繁体中文。"
       },
       {
-        "title": "把 CoPanda 翻译成你的语言",
-        "said": "所有文字都放在易于编辑的文件中，每种语言一个文件夹。复制英文文件夹，翻译你想翻译的内容，然后在 GitHub 网页上提交 PR，无需安装任何东西，也不用会编程。尚未翻译的内容会先显示英文。"
+        "title": "欢迎把 CoPanda 翻译成你的语言",
+        "said": "你会说其他语言吗？现在翻译非常简单：所有文字都放在易于编辑的文件中，每种语言一个文件夹。复制英文文件夹，翻译你想翻译的内容，然后在 GitHub 网页上提交 PR，无需安装任何东西，也不用会编程。尚未翻译的内容会先显示英文。"
       }
     ],
     "zhHant": [
       {
-        "title": "CoPanda 支援繁體中文",
-        "said": "面板、設定、歡迎導覽和安裝程式現已支援繁體中文，並使用台灣的常用詞。可在「設定 › 一般 › 語言」中選擇，也可以跟隨系統語言：台灣、香港和澳門會自動使用繁體中文。"
+        "title": "CoPanda 中文版，感謝 omiyi",
+        "said": "omiyi（GitHub 上的 @omiyilove）將 CoPanda 翻譯成了簡體中文，現在又加入了使用台灣常用詞的繁體中文，並潤飾了兩種文字。可在「設定 › 一般 › 語言」中選擇，也可以跟隨系統語言：台灣、香港和澳門會自動使用繁體中文。"
       },
       {
-        "title": "把 CoPanda 翻譯成你的語言",
-        "said": "所有文字都放在容易編輯的檔案中，每種語言一個資料夾。複製英文資料夾，翻譯你想翻譯的內容，然後在 GitHub 網頁上提交 PR，不必安裝任何東西，也不用會寫程式。尚未翻譯的內容會先顯示英文。"
+        "title": "歡迎把 CoPanda 翻譯成你的語言",
+        "said": "你會說其他語言嗎？現在翻譯非常簡單：所有文字都放在容易編輯的檔案中，每種語言一個資料夾。複製英文資料夾，翻譯你想翻譯的內容，然後在 GitHub 網頁上提交 PR，不必安裝任何東西，也不用會寫程式。尚未翻譯的內容會先顯示英文。"
       }
     ]
   }
