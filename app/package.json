@@ -13,7 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "lint": "biome check src",
     "format": "biome check src --write",
-    "tauri": "tauri",
+    "tauri": "node ../scripts/tauri.mjs",
     "mutants": "stryker run"
   },
   "dependencies": {

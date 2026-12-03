@@ -77,6 +77,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/locales.test.mjs
 
+      - name: The installer texts come out as the tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/installer-locales.test.mjs
+
       - name: The commit check does what its tests say
         if: ${{ !cancelled() }}
         run: bash scripts/commits.test.sh
