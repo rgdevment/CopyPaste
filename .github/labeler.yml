@@ -23,3 +23,9 @@ github_actions:
       - any-glob-to-any-file:
           - .github/workflows/**
           - .github/actions/**
+
+translation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - locales/**
+          - TRANSLATING.md
