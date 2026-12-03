@@ -319,7 +319,7 @@ limitations under the License.
 
 ## Text 4
 
-Carried by `adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.18, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -624,7 +624,7 @@ END OF TERMS AND CONDITIONS
 
 ## Text 10
 
-Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `field-offset` 0.3.6, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.4, `linebender_resource_handle` 0.1.1, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `naga` 30.0.2, `naga-types` 30.0.2, `num-conv` 0.2.2, `pin-project` 1.2.0, `pin-project-lite` 0.2.18, `portable-atomic` 1.15.0, `range-alloc` 0.1.5, `raw-window-handle` 0.6.2, `resvg` 0.49.0, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri` 2.12.7, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-shell` 2.6.0, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `time` 0.3.55, `time-core` 0.1.9, `usvg` 0.49.0, `wgpu` 30.0.2, `wgpu-core` 30.0.2, `wgpu-core-deps-apple` 30.0.2, `wgpu-core-deps-windows-linux-android` 30.0.2, `wgpu-hal` 30.0.2, `wgpu-naga-bridge` 30.0.2, `wgpu-types` 30.0.2.
+Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `field-offset` 0.3.6, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.4, `linebender_resource_handle` 0.1.1, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `naga` 30.0.2, `naga-types` 30.0.2, `num-conv` 0.2.2, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `range-alloc` 0.1.5, `raw-window-handle` 0.6.2, `resvg` 0.49.0, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri` 2.12.7, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-shell` 2.6.0, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `time` 0.3.55, `time-core` 0.1.9, `usvg` 0.49.0, `wgpu` 30.0.2, `wgpu-core` 30.0.2, `wgpu-core-deps-apple` 30.0.2, `wgpu-core-deps-windows-linux-android` 30.0.2, `wgpu-hal` 30.0.2, `wgpu-naga-bridge` 30.0.2, `wgpu-types` 30.0.2.
 
 ```text
 Apache License
