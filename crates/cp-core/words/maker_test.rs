@@ -257,6 +257,23 @@ fn a_group_size_that_is_not_a_number_of_two_or_more_fails() {
 }
 
 #[test]
+fn a_decimals_limit_that_is_not_a_number_of_one_or_more_fails() {
+    for limit in ["0", "diez", "-1"] {
+        let problems = problems_of(&[
+            EN_META,
+            (
+                "en/shell/numbers.json",
+                &format!(r#"{{"decimalsBelow": "{limit}"}}"#),
+            ),
+        ]);
+        assert!(
+            says(&problems, "whole number of at least 1"),
+            "{limit}: {problems:?}"
+        );
+    }
+}
+
+#[test]
 fn a_missing_key_only_warns_with_how_much_is_translated() {
     let dir = tree(&[
         EN_META,

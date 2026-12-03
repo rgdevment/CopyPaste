@@ -731,11 +731,20 @@ fn compact_in(language: Language, count: i64) -> String {
     let Some(unit) = unit else {
         return count.to_string();
     };
-    let value = if count / step >= 10 {
+    let decimals_below = language
+        .say(numbers::DECIMALS_BELOW)
+        .trim()
+        .parse::<i64>()
+        .unwrap_or(10)
+        .max(1);
+    let value = if count / step >= decimals_below {
         (count / step).to_string()
     } else {
-        let shown = format!("{:.1}", count as f64 / step as f64);
-        shown.trim_end_matches(".0").to_owned()
+        let tenths = i128::from(count) * 10 / i128::from(step);
+        match tenths % 10 {
+            0 => (tenths / 10).to_string(),
+            tenth => format!("{}.{tenth}", tenths / 10),
+        }
     };
     language.fill(numbers::COMPACT, &[("value", &value), ("unit", &unit)])
 }

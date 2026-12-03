@@ -401,7 +401,7 @@ fn big_counts_are_shortened_so_the_pill_stays_a_pill() {
     assert_eq!(compact(1_250), "1.2k");
     assert_eq!(compact(50_000), "50k");
     assert_eq!(compact(1_000), "1k");
-    assert_eq!(compact(9_999), "10k");
+    assert_eq!(compact(9_999), "9.9k");
     assert_eq!(compact(1_500_000), "1500k");
     assert_eq!(count_text(0), "sin elementos");
     assert_eq!(count_text(1), "1 elemento");
@@ -1243,9 +1243,9 @@ fn large_counts_read_in_chinese_units() {
     assert_eq!(compact_in(zh, 999), "999");
     assert_eq!(compact_in(zh, 10_000), "1万");
     assert_eq!(compact_in(zh, 15_000), "1.5万");
-    assert_eq!(compact_in(zh, 99_999_999), "9999万");
+    assert_eq!(compact_in(zh, 99_999_999), "9999.9万");
     assert_eq!(compact_in(zh, 1_500), "1500");
-    assert_eq!(compact_in(zh, 123_456), "12万");
+    assert_eq!(compact_in(zh, 123_456), "12.3万");
     assert_eq!(compact_in(zh, 100_000_000), "1亿");
     assert_eq!(compact_in(zh, 250_000_000), "2.5亿");
     assert_eq!(compact_in(en(), 15_000), "15k");
@@ -1325,9 +1325,10 @@ fn the_counts_and_the_empty_states_speak_traditional_chinese() {
 fn large_counts_read_in_traditional_chinese_units() {
     let zh = zh_hant();
     assert_eq!(compact_in(zh, 999), "999");
+    assert_eq!(compact_in(zh, 123_456), "12.3萬");
     assert_eq!(compact_in(zh, 10_000), "1萬");
     assert_eq!(compact_in(zh, 15_000), "1.5萬");
-    assert_eq!(compact_in(zh, 99_999_999), "9999萬");
+    assert_eq!(compact_in(zh, 99_999_999), "9999.9萬");
     assert_eq!(compact_in(zh, 100_000_000), "1億");
     assert_eq!(compact_in(zh, 250_000_000), "2.5億");
     assert_eq!(compact_in(en(), 15_000), "15k");

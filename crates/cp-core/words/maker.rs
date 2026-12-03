@@ -11,6 +11,7 @@ pub const REFERENCE: &str = "en";
 pub const SEARCH: &str = "search";
 pub const NUMBERS: &str = "numbers";
 pub const GROUP_SIZE: &str = "groupSize";
+pub const DECIMALS_BELOW: &str = "decimalsBelow";
 pub const FORMS: [&str; 6] = ["zero", "one", "two", "few", "many", "other"];
 const OTHER: usize = 5;
 const ZERO: usize = 0;
@@ -379,6 +380,19 @@ fn check(dir: &Path, tongue: &Tongue, reference: &[Base], problems: &mut Problem
                 problems.add(
                     &file,
                     format!("«{GROUP_SIZE}» is a whole number of at least 2"),
+                );
+            }
+            if group == NUMBERS
+                && key == DECIMALS_BELOW
+                && value
+                    .trim()
+                    .parse::<i64>()
+                    .ok()
+                    .is_none_or(|below| below < 1)
+            {
+                problems.add(
+                    &file,
+                    format!("«{DECIMALS_BELOW}» is a whole number of at least 1"),
                 );
             }
         }
