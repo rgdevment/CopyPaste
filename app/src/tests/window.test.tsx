@@ -590,7 +590,7 @@ describe("the window", () => {
     }
   });
 
-  it("links go out through the same door, the one that knows about LinkUnbound", async () => {
+  it("links go out through the same door, the one that knows about TaBear", async () => {
     const who = userEvent.setup();
     const { invoke } = await import("@tauri-apps/api/core");
     render(<App />);
@@ -602,13 +602,18 @@ describe("the window", () => {
     );
   });
 
-  it("without LinkUnbound it is recommended, and with it it only says links already open through it", async () => {
+  it("without TaBear it is recommended, and with it it only says links already open through it", async () => {
     const who = userEvent.setup();
     const { invoke } = await import("@tauri-apps/api/core");
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Acerca de" }));
     expect(await screen.findByText(/Elige con qué navegador se abre cada enlace/)).toBeDefined();
     expect(screen.queryByText(/tus enlaces salen por él/)).toBeNull();
+    await who.click(screen.getByRole("button", { name: /TaBear/ }));
+    expect(invoke).toHaveBeenCalledWith(
+      "open_web",
+      expect.objectContaining({ url: "https://www.tabear.app/" }),
+    );
 
     const real = vi.mocked(invoke).getMockImplementation();
     vi.mocked(invoke).mockImplementation((what: string, args?: unknown) => {

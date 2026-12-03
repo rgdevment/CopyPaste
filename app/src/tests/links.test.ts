@@ -5,7 +5,7 @@ import { LINKS } from "../ui/About";
 type Allowed = { url: string };
 type Permission = string | { identifier: string; allow?: Allowed[] };
 
-const TOOLS = ["https://www.tisty.app/", "https://www.linkunbound.app/"];
+const TOOLS = ["https://www.tisty.app/", "https://www.tabear.app/"];
 
 function allowed(): string[] {
   const said = readFileSync("src-tauri/capabilities/default.json", "utf8");
@@ -42,5 +42,10 @@ describe("the links in About", () => {
     for (const url of TOOLS) {
       expect(url.startsWith("https://github.com/")).toBe(false);
     }
+  });
+
+  it("keeps allowing the previous LinkUnbound domain for redirects", () => {
+    const patterns = allowed();
+    expect(patterns.some((one) => covers(one, "https://www.linkunbound.app/"))).toBe(true);
   });
 });
