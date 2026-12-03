@@ -1,5 +1,6 @@
 {
   "groupSize": "10000",
   "groupUnits": "万, 亿",
+  "decimalsBelow": "10000",
   "compact": "{{value}}{{unit}}"
 }
