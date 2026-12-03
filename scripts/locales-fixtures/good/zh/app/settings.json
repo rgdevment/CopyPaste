@@ -1,0 +1,5 @@
+{
+  "title": "设置",
+  "greeting": "你好，{{name}}",
+  "days_other": "{{count}} 天前"
+}
