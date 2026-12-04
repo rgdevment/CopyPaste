@@ -127,9 +127,13 @@ fn an_image_is_kept_once_with_a_thumbnail() {
         std::path::Path::new(&thumb).starts_with(sandbox.data_dir()),
         "the thumbnail went to the scratch history, not the user's"
     );
+    let before = copies[0].touched;
     clip::set_image(&clip::png_of(640, 480, 10));
-    clip::set_text("after the repeated image");
-    panel.wait_copy("after the repeated image");
+    panel.wait_for("the repeated image to be read", |copies| {
+        copies
+            .iter()
+            .any(|one| one.kind == Some(Kind::Image) && one.touched > before)
+    });
     let images = panel
         .copies()
         .iter()
@@ -165,10 +169,21 @@ fn copied_files_are_kept_by_their_paths() {
             .is_some_and(|one| one.preview.contains("ñandú.bin"))
     });
     assert!(copies[0].preview.contains("budget 2026.txt"));
+    assert_eq!(copies[0].kind, Some(Kind::File));
+    let list = if cfg!(target_os = "windows") {
+        "CF_HDROP"
+    } else {
+        "public.file-url"
+    };
     assert!(
-        matches!(copies[0].kind, Some(Kind::File | Kind::Text | Kind::Code)),
-        "a list of files is a file, got {:?}",
-        copies[0].kind
+        copies[0].item.format(list).is_some(),
+        "the list of files was kept as {list}: {:?}",
+        copies[0]
+            .item
+            .formats
+            .iter()
+            .map(|one| &one.id)
+            .collect::<Vec<_>>()
     );
     calm(&mut panel, &sandbox);
 }
@@ -180,6 +195,12 @@ fn a_copy_the_app_hides_is_never_kept() {
     let sandbox = Sandbox::new();
     let mut panel = sandbox.start();
     clip::set_concealed_text("hunter2-password-manager-secret");
+    until("the panel to read and refuse the secret", || {
+        sandbox
+            .log_text()
+            .contains("a copy was dropped")
+            .then_some(())
+    });
     clip::set_text("a copy after the secret");
     panel.wait_copy("a copy after the secret");
     let copies = panel.copies();
@@ -322,7 +343,6 @@ fn showing_and_hiding_the_panel_leaves_it_working() {
         "the panel reported trouble: {:?}",
         panel.said()
     );
-    let log = sandbox.log_text();
     assert!(panel.quit().success());
     until("the clean end in the log", || {
         sandbox
@@ -330,7 +350,7 @@ fn showing_and_hiding_the_panel_leaves_it_working() {
             .contains("the panel closed cleanly")
             .then_some(())
     });
-    assert!(!log.contains("panic"));
+    assert!(!sandbox.log_text().contains("panic"));
 }
 
 #[test]
@@ -391,7 +411,7 @@ fn the_app_starts_its_panel_and_keeps_what_is_copied() {
     });
     assert!(app.alive(), "the app is still up");
     assert!(!sandbox.log_text().contains("panic"));
-    drop(app);
+    app.stop();
     until("the panel to follow the app out", || {
         sandbox
             .log_text()

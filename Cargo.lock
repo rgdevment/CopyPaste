@@ -1270,6 +1270,7 @@ dependencies = [
  "i-slint-backend-winit",
  "image",
  "raw-window-handle",
+ "rusqlite",
  "serde_json",
  "slint",
  "slint-build",

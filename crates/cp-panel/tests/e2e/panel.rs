@@ -1,4 +1,3 @@
-use cp_store::{Filter, Store};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -240,6 +239,7 @@ pub struct Copy {
     pub text: String,
     pub preview: String,
     pub thumb: Option<String>,
+    pub touched: i64,
     pub item: cp_core::item::Item,
 }
 
@@ -271,27 +271,92 @@ pub fn copies_in(db: &Path) -> Vec<Copy> {
 }
 
 fn rows_in(db: &Path, probes: bool) -> Vec<Copy> {
-    let Ok(store) = Store::open(db) else {
+    use rusqlite::{Connection, OpenFlags};
+    let Ok(conn) = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY) else {
         return Vec::new();
     };
-    let Ok(page) = store.list(&Filter::default(), 500, None) else {
-        return Vec::new();
-    };
-    page.rows
-        .into_iter()
-        .filter(|row| probes || !row.preview.starts_with(READY_MARK))
-        .filter_map(|row| {
-            let item = store.item(row.id).ok().flatten()?;
-            Some(Copy {
-                id: row.id,
-                kind: row.kind,
-                text: text_in(&item),
-                preview: row.preview,
-                thumb: row.thumb_path,
-                item,
-            })
-        })
-        .collect()
+    let _ = conn.busy_timeout(Duration::from_secs(2));
+    read_rows(&conn, db.parent().map(|dir| dir.join("blobs")), probes).unwrap_or_default()
+}
+
+fn read_rows(
+    conn: &rusqlite::Connection,
+    blobs: Option<PathBuf>,
+    probes: bool,
+) -> rusqlite::Result<Vec<Copy>> {
+    let mut items = conn.prepare(
+        "SELECT id, kind, preview_text, thumb_path, MAX(modified_at, COALESCE(last_used_at, 0))
+         FROM items WHERE deleted_at IS NULL ORDER BY 5 DESC, id DESC",
+    )?;
+    let mut formats = conn.prepare(
+        "SELECT format, size_bytes, inline_data, digest FROM item_formats
+         WHERE item_id = ?1 ORDER BY format",
+    )?;
+    let rows = items.query_map([], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, Option<String>>(1)?,
+            row.get::<_, Option<String>>(2)?,
+            row.get::<_, Option<String>>(3)?,
+            row.get::<_, i64>(4)?,
+        ))
+    })?;
+    let mut copies = Vec::new();
+    for row in rows {
+        let (id, kind, preview, thumb, touched) = row?;
+        let preview = preview.unwrap_or_default();
+        if !probes && preview.starts_with(READY_MARK) {
+            continue;
+        }
+        let mut item_formats = Vec::new();
+        let held = formats.query_map([id], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, Option<i64>>(1)?,
+                row.get::<_, Option<Vec<u8>>>(2)?,
+                row.get::<_, Option<String>>(3)?,
+            ))
+        })?;
+        for format in held {
+            let (format, size, inline, digest) = format?;
+            let payload = match (inline, digest) {
+                (Some(bytes), _) => cp_core::item::Payload::Inline(bytes),
+                (None, Some(digest)) => match blob_at(blobs.as_deref(), &digest) {
+                    Some(bytes) => cp_core::item::Payload::Blob(bytes),
+                    None => cp_core::item::Payload::Announced {
+                        size: size.map(|size| size as usize),
+                    },
+                },
+                (None, None) => cp_core::item::Payload::Absent,
+            };
+            item_formats.push(cp_core::item::Format {
+                id: format,
+                payload,
+            });
+        }
+        let item = cp_core::item::Item {
+            kind: kind.as_deref().and_then(cp_core::kind::Kind::from_name),
+            formats: item_formats,
+        };
+        copies.push(Copy {
+            id,
+            kind: item.kind,
+            text: text_in(&item),
+            preview,
+            thumb,
+            touched,
+            item,
+        });
+    }
+    Ok(copies)
+}
+
+fn blob_at(root: Option<&Path>, digest: &str) -> Option<Vec<u8>> {
+    if digest.len() < 4 || !digest.is_ascii() {
+        return None;
+    }
+    let path = root?.join(&digest[0..2]).join(&digest[2..4]).join(digest);
+    std::fs::read(path).ok()
 }
 
 impl Sandbox {
@@ -348,6 +413,8 @@ pub fn keeps_copies(db: &Path, said: &dyn Fn() -> String) {
 
 pub struct App {
     child: Child,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    log: PathBuf,
 }
 
 impl App {
@@ -359,29 +426,56 @@ impl App {
                     panel_exe().with_file_name(format!("cp-gui{}", std::env::consts::EXE_SUFFIX));
                 beside.is_file().then_some(beside)
             })?;
-        let child = Command::new(exe)
+        let mut command = Command::new(exe);
+        command
             .envs(
                 sandbox
                     .command()
                     .get_envs()
-                    .filter_map(|(k, v)| Some((k, v?))),
+                    .filter_map(|(key, value)| Some((key, value?))),
             )
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("the app starts");
-        Some(Self { child })
+            .stderr(Stdio::null());
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        let child = command.spawn().expect("the app starts");
+        Some(Self {
+            child,
+            log: sandbox.log(),
+        })
     }
 
     pub fn alive(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
     }
+
+    pub fn stop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
 }
 
 impl Drop for App {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.stop();
+        #[cfg(unix)]
+        let _ = Command::new("kill")
+            .args(["-9", "--", &format!("-{}", self.child.id())])
+            .output();
+        #[cfg(windows)]
+        {
+            let log = std::fs::read_to_string(&self.log).unwrap_or_default();
+            let panels = log
+                .lines()
+                .filter(|line| line.contains("starting over"))
+                .filter_map(|line| line.split_whitespace().nth(1));
+            for pid in panels {
+                let _ = Command::new("taskkill")
+                    .args(["/F", "/FI", &format!("PID eq {pid}")])
+                    .args(["/FI", "IMAGENAME eq cp-panel.exe"])
+                    .output();
+            }
+        }
     }
 }
