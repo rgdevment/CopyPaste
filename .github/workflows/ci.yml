@@ -85,6 +85,47 @@ jobs:
       - if: runner.os == 'Windows'
         run: cargo run -p cp-win --example win_probe
 
+  # whole binaries against the runner's one clipboard, so they run here and nowhere else, one at a time
+  e2e:
+    name: end to end / ${{ matrix.os }}
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Rust, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: workspace
+          save-if: false
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: nextest
+
+      - uses: ./.github/actions/sidecar
+
+      - name: The panel and the app, as a user would run them
+        run: cargo build -p cp-panel -p cp-gui
+      - name: Every run keeps its panel log, in case one fails
+        shell: bash
+        run: echo "CP_E2E_KEEP=$RUNNER_TEMP/e2e-logs" >> "$GITHUB_ENV"
+      - run: cargo nextest run -p cp-panel --test e2e --run-ignored only --test-threads 1 --no-tests=fail --no-fail-fast
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-logs-${{ matrix.os }}
+          path: ${{ runner.temp }}/e2e-logs
+          if-no-files-found: ignore
+          retention-days: 7
+
   words:
     name: the translated words, in the crates that print them
     needs: changes
@@ -113,7 +154,7 @@ jobs:
   tests:
     name: tests
     if: always()
-    needs: [changes, check, words]
+    needs: [changes, check, e2e, words]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -122,12 +163,15 @@ jobs:
           LOOKED: ${{ needs.changes.result }}
           RUST: ${{ needs.changes.outputs.rust }}
           RESULT: ${{ needs.check.result }}
+          WALKED: ${{ needs.e2e.result }}
           WORDS: ${{ needs.changes.outputs.words }}
           SAID: ${{ needs.words.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           [ "$RESULT" = "success" ] || { [ "$RUST" = "false" ] && [ "$RESULT" = "skipped" ]; } \
             || { echo "::error::the tests ended as $RESULT"; exit 1; }
+          [ "$WALKED" = "success" ] || { [ "$RUST" = "false" ] && [ "$WALKED" = "skipped" ]; } \
+            || { echo "::error::the end to end tests ended as $WALKED"; exit 1; }
           [ "$SAID" = "success" ] || { [ "$WORDS" = "false" ] && [ "$SAID" = "skipped" ]; } \
             || { echo "::error::the translated words ended as $SAID"; exit 1; }
 
@@ -252,7 +296,7 @@ jobs:
 
       - run: cargo llvm-cov --no-report --workspace
       - run: cargo llvm-cov --no-report run -p cp-mac --example mac_probe
-      - run: cargo llvm-cov report --lcov --output-path lcov-rust.info --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|src-tauri[/\]src[/\]'
+      - run: cargo llvm-cov report --lcov --output-path lcov-rust.info --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|cp-panel[/\]tests[/\]|src-tauri[/\]src[/\]'
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -281,7 +325,7 @@ jobs:
           retention-days: 1
       - name: The threshold is asked after the measuring, so a dip still ships the report
         if: always()
-        run: cargo llvm-cov report --fail-under-lines 85 --summary-only --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|src-tauri[/\]src[/\]'
+        run: cargo llvm-cov report --fail-under-lines 85 --summary-only --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|cp-panel[/\]tests[/\]|src-tauri[/\]src[/\]'
 
   coverage-windows:
     name: coverage / the Windows crates
@@ -310,7 +354,7 @@ jobs:
         shell: pwsh
         run: Set-Clipboard -Value "cp-probe"
       - run: cargo llvm-cov --no-report run -p cp-win --example win_probe
-      - run: cargo llvm-cov report --lcov --output-path lcov-win.info --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|src-tauri[/\]src[/\]'
+      - run: cargo llvm-cov report --lcov --output-path lcov-win.info --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|cp-panel[/\]tests[/\]|src-tauri[/\]src[/\]'
       - name: Every path is relative to the repository, which is what Sonar reads
         if: always()
         shell: bash
@@ -324,7 +368,7 @@ jobs:
           retention-days: 1
       - name: The threshold is asked after the measuring, so a dip still ships the report
         if: always()
-        run: cargo llvm-cov report --fail-under-lines 85 --summary-only --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|src-tauri[/\]src[/\]'
+        run: cargo llvm-cov report --fail-under-lines 85 --summary-only --ignore-filename-regex 'cp-panel[/\]src[/\](app|handing|here|main|measure|orders|reaching|showing)\.rs|_test\.rs$|cp-panel[/\]tests[/\]|src-tauri[/\]src[/\]'
 
   sonar:
     name: sonarcloud
@@ -374,8 +418,8 @@ jobs:
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.sources=crates,app/src,app/src-tauri/src
             -Dsonar.tests=crates,app/src,app/src-tauri/src
-            -Dsonar.test.inclusions=app/src/**/*.test.ts,app/src/**/*.test.tsx,app/src/tests/**,crates/**/*_test.rs,app/src-tauri/src/**/*_test.rs
-            -Dsonar.exclusions=crates/*/examples/**,crates/*/build.rs,crates/**/*_test.rs,app/src-tauri/src/**/*_test.rs
+            -Dsonar.test.inclusions=app/src/**/*.test.ts,app/src/**/*.test.tsx,app/src/tests/**,crates/**/*_test.rs,crates/*/tests/**,app/src-tauri/src/**/*_test.rs
+            -Dsonar.exclusions=crates/*/examples/**,crates/*/build.rs,crates/**/*_test.rs,crates/*/tests/**,app/src-tauri/src/**/*_test.rs
             -Dsonar.rust.lcov.reportPaths=lcov-rust.info,lcov-win.info
             -Dsonar.javascript.lcov.reportPaths=app/coverage/lcov.info
             -Dsonar.rust.clippy.enabled=false

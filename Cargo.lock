@@ -1270,12 +1270,14 @@ dependencies = [
  "i-slint-backend-winit",
  "image",
  "raw-window-handle",
+ "rusqlite",
  "serde_json",
  "slint",
  "slint-build",
  "symphonia",
  "sys-locale",
  "tempfile",
+ "unicode-normalization",
  "unicode-segmentation",
 ]
 
