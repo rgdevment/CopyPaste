@@ -16,6 +16,7 @@
     "lint:md": "markdownlint-cli2",
     "format:md": "markdownlint-cli2 --fix",
     "notices": "node scripts/third-party.mjs",
-    "locales": "node scripts/locales.mjs"
+    "locales": "node scripts/locales.mjs",
+    "translate": "node scripts/translate.mjs"
   }
 }

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { annotation, check, parents, parseJson, plain, summary, variables } from "./locales.mjs";
+import { annotation, check, codeProblem, parents, parseJson, plain, summary, variables } from "./locales.mjs";
 
 const good = path.join(path.dirname(fileURLToPath(import.meta.url)), "locales-fixtures", "good");
 
@@ -201,4 +201,33 @@ test("the summary lists every language with its percentage", () => {
   const text = summary(check(good, "locales"));
   assert.match(text, /\| 中文 \(`zh`\) \| 60% \| 3 of 5 \|/);
   assert.match(text, /No errors/);
+});
+
+test("codeProblem accepts real codes and explains the rest", () => {
+  for (const code of ["fr", "pt-BR", "es-419", "zh-Hant", "zh-Hant-TW"]) assert.equal(codeProblem(code), null, code);
+  assert.match(codeProblem("pt-br"), /not a language code/);
+  assert.match(codeProblem("EN"), /not a language code/);
+  assert.match(codeProblem("english"), /not a language code/);
+  assert.match(codeProblem("iw"), /written as he today.*Use he/);
+});
+
+test("a misnamed language folder is an error on that folder", () => {
+  const result = sandbox(({ write }) => {
+    write("pt-br/meta.json", '{ "name": "Português" }');
+    write("pt-br/app/settings.json", "{}");
+    write("pt-br/shell/panel.json", "{}");
+  });
+  const own = errors(result).filter((e) => e.file === "locales/pt-br");
+  assert.equal(own.length, 1);
+  assert.match(own[0].message, /not a language code/);
+  assert.match(own[0].message, /cannot pick a folder named like this/);
+});
+
+test("an obsolete folder name is an error that gives the current one", () => {
+  const result = sandbox(({ write }) => {
+    write("iw/meta.json", '{ "name": "Hebrew" }');
+    write("iw/app/settings.json", "{}");
+    write("iw/shell/panel.json", "{}");
+  });
+  assert.match(errors(result).find((e) => e.file === "locales/iw").message, /Use he as the folder name/);
 });
