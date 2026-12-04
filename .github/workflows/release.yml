@@ -1669,12 +1669,26 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           TAG: ${{ github.ref_name }}
           INSTALLERS: '^copanda-installer-.*-windows-x86_64\.exe$'
-          KEEP: "5"
         run: |
           set -euo pipefail
           if ! komac list-versions "$PACKAGE" > /dev/null; then
             echo "::error::$PACKAGE is not in winget-pkgs, so there is nothing to add a version to"
             exit 1
+          fi
+          if komac list-versions "$PACKAGE" --json | jq -e --arg v "$VERSION" 'index($v) != null' > /dev/null; then
+            echo "::notice::$PACKAGE $VERSION is already in winget-pkgs, so nothing is sent"
+            exit 0
+          fi
+          if ! sent=$(gh api -X GET search/issues \
+            -f q="repo:microsoft/winget-pkgs is:pr in:title \"$PACKAGE version $VERSION\"" \
+            --jq '.items[] | select(.state == "open" or .pull_request.merged_at != null)
+              | select(.title | endswith(" " + env.PACKAGE + " version " + env.VERSION)) | .html_url'); then
+            echo "::error::GitHub search did not answer, so it is not known whether $VERSION is already sent"
+            exit 1
+          fi
+          if [ -n "$sent" ]; then
+            echo "::notice::$PACKAGE $VERSION already has a pull request in winget-pkgs, so nothing is sent: $sent"
+            exit 0
           fi
           mapfile -t urls < <(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
             --jq '.assets[] | select(.name | test(env.INSTALLERS)) | .browser_download_url')
@@ -1684,9 +1698,4 @@ jobs:
           fi
           komac sync-fork
           komac update "$PACKAGE" --version "$VERSION" --urls "${urls[@]}" --submit
-          komac cleanup --only-merged
-          mapfile -t old < <(komac list-versions "$PACKAGE" --json | jq -r '.[]' | head -n "-$((KEEP - 1))")
-          for one in "${old[@]}"; do
-            komac remove "$PACKAGE" --version "$one" \
-              --reason "This version is older than the $KEEP the publisher keeps in winget." --submit
-          done
+          komac cleanup --only-merged || echo "::warning::komac could not clean up the merged branches of the fork"
