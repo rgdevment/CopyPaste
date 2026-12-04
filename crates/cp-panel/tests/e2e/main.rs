@@ -164,10 +164,27 @@ fn copied_files_are_kept_by_their_paths() {
     std::fs::write(&one, b"numbers").expect("a file");
     std::fs::write(&other, b"bytes").expect("a file");
     clip::set_files(&[one, other]);
-    let copies = panel.wait_for("the files", |copies| {
+    let copies = poll(panel::WAIT, || {
+        let copies = panel.copies();
         copies
             .first()
             .is_some_and(|one| one.kind == Some(Kind::File))
+            .then_some(copies)
+    })
+    .unwrap_or_else(|| {
+        let seen: Vec<_> = panel
+            .copies()
+            .iter()
+            .map(|one| {
+                let formats: Vec<_> = one.item.formats.iter().map(|f| f.id.clone()).collect();
+                format!("{:?} {:?} {formats:?}", one.kind, one.preview)
+            })
+            .collect();
+        panic!(
+            "gave up waiting for the files; kept: {seen:?}
+{}",
+            sandbox.log_text()
+        )
     });
     let preview: String = copies[0].preview.nfc().collect();
     for name in ["budget 2026.txt", "ñandú.bin"] {

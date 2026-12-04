@@ -242,15 +242,29 @@ mod imp {
     }
 
     pub fn set_files(paths: &[PathBuf]) {
-        let urls = paths_text(paths)
+        let urls: Vec<String> = paths_text(paths)
             .iter()
-            .map(|path| format!("$.NSURL.fileURLWithPath($({}))", quoted(path)))
-            .collect::<Vec<_>>()
-            .join(", ");
-        jxa(&format!(
-            "ObjC.import('AppKit'); var pb = $.NSPasteboard.generalPasteboard; pb.clearContents; \
-             pb.writeObjects([{urls}]);"
-        ));
+            .map(|path| file_url(path))
+            .collect();
+        let items: Vec<Vec<(&str, &str)>> = urls
+            .iter()
+            .map(|url| vec![("public.file-url", url.as_str())])
+            .collect();
+        retry("the files", || {
+            cp_mac_sys::pasteboard::Pasteboard::general_from_any_thread().write_items(&items)
+        });
+    }
+
+    fn file_url(path: &str) -> String {
+        let mut url = String::from("file://");
+        for byte in path.bytes() {
+            if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+                url.push(byte as char);
+            } else {
+                url.push_str(&format!("%{byte:02X}"));
+            }
+        }
+        url
     }
 
     pub fn set_concealed_text(text: &str) {

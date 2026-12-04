@@ -117,7 +117,7 @@ jobs:
       - name: Every run keeps its panel log, in case one fails
         shell: bash
         run: echo "CP_E2E_KEEP=$RUNNER_TEMP/e2e-logs" >> "$GITHUB_ENV"
-      - run: cargo nextest run -p cp-panel --test e2e --run-ignored only --test-threads 1 --no-tests=fail
+      - run: cargo nextest run -p cp-panel --test e2e --run-ignored only --test-threads 1 --no-tests=fail --no-fail-fast
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
