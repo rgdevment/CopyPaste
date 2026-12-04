@@ -24,15 +24,15 @@ first=$( { echo "$changed" | grep -E "$read_by_rust"; echo "$changed" | grep -vE
   | grep -v '^$' | head -1 || true)
 [ -n "$first" ] && rust=true || rust=false
 window=$rust
-echo "$changed" | grep -qE '^app/' && window=true
+grep -qE '^app/' <<< "$changed" && window=true
 words=false
-[ "$rust" = "false" ] && echo "$changed" | grep -qE "$words_in" && words=true
+[ "$rust" = "false" ] && grep -qE "$words_in" <<< "$changed" && words=true
 front=$window
-echo "$changed" | grep -qE "$read_by_window" && front=true
+grep -qE "$read_by_window" <<< "$changed" && front=true
 installer=$front
-echo "$changed" | grep -qE "$read_by_installer" && installer=true
+grep -qE "$read_by_installer" <<< "$changed" && installer=true
 notices=$rust
-echo "$changed" | grep -qE "$read_by_notices" && notices=true
+grep -qE "$read_by_notices" <<< "$changed" && notices=true
 
 echo "rust=$rust"
 echo "window=$window"

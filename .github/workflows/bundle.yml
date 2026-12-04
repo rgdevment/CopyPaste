@@ -56,7 +56,8 @@ jobs:
             exit 0
           fi
           from=$(git merge-base "$BASE" HEAD)
-          said=$(git diff --name-only "$from" HEAD | bash scripts/changes.sh)
+          changed=$(git diff --name-only "$from" HEAD)
+          said=$(printf '%s\n' "$changed" | bash scripts/changes.sh)
           installer=$(printf '%s\n' "$said" | sed -n 's/^installer=//p')
           case "$installer" in
             true|false) echo "packaging=$installer" >> "$GITHUB_OUTPUT" ;;

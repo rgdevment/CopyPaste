@@ -44,6 +44,12 @@ reaches 'rust=false window=false words=false front=false installer=false notices
 reaches 'rust=true window=true words=false front=true installer=true notices=true' '.github/workflows/ci.yml'
 reaches 'rust=false window=true words=false front=true installer=true notices=false' 'app/src/App.tsx'
 
+big=locales/es/app/common.json
+for i in $(seq 1 20000); do
+  big+=$'\n'"NOTE_a_rather_long_markdown_file_name_number_$i.md"
+done
+reaches 'rust=false window=false words=false front=true installer=true notices=false' "$big"
+
 if [ "$failed" -gt 0 ]; then
   printf '%s of %s change checks failed\n' "$failed" "$total"
   exit 1
