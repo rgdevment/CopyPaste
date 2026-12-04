@@ -192,6 +192,21 @@ export const parents = (code) => {
   return out;
 };
 
+export function codeProblem(code) {
+  if (!/^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\d{3}))?$/.test(code)) {
+    return `"${code}" is not a language code. Write the language in two or three lowercase letters, then a region in capitals if your words differ by country: fr, pt-BR, es-419, zh-Hant.`;
+  }
+  let locale;
+  try {
+    locale = new Intl.Locale(code);
+  } catch {
+    return `"${code}" is not a language code that exists.`;
+  }
+  const spelled = [locale.language, locale.script, locale.region].filter(Boolean).join("-");
+  if (spelled !== code) return `"${code}" is written as ${spelled} today. Use ${spelled} as the folder name.`;
+  return null;
+}
+
 const isJsonFile = (dir, f) => f.endsWith(".json") && fs.statSync(path.join(dir, f)).isFile();
 
 const listJson = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => isJsonFile(dir, f)).sort() : []);
@@ -296,6 +311,8 @@ export function check(dir, shown = dir.replace(/\\/g, "/")) {
   const names = new Map();
   for (const code of codes) {
     const base = `${shown}/${code}`;
+    const misnamed = codeProblem(code);
+    if (misnamed) add("error", base, undefined, `${misnamed} The app cannot pick a folder named like this.`);
     const metaFile = path.join(dir, code, "meta.json");
     if (!fs.existsSync(metaFile)) {
       add("error", base, undefined, "This folder has no meta.json, so the language does not exist yet. Copy en/meta.json and change the name.");

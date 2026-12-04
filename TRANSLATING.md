@@ -1,29 +1,95 @@
 # Translating CoPanda
 
-You do not need to know how to program. A language is a folder of small text files, and you can make
-all of it from the GitHub website. A checker tells you, in plain words and with the line, if
-something is wrong.
+You do not need to know how to program. A language is a folder of small text files, copied from English
+and translated. A checker tells you, in plain words and with the line, if something is wrong.
 
-## Add a new language
+You need a GitHub account, and nothing else. Then pick one of three ways: they are all equally good and
+all end in the same pull request, which is how your words reach the app.
+
+| Way | Best if you | Install |
+| :-- | :-- | :-- |
+| [The GitHub website](#on-the-github-website) | change a few words, or add a language one file at a time | nothing |
+| [github.dev](#in-githubdev) | want a real editor, with every file side by side, in the browser | nothing |
+| [`npm run translate`](#on-your-computer) | have a copy of the repository and your own editor | Git and Node |
+
+## Make a GitHub account
+
+1. Go to [github.com/signup](https://github.com/signup).
+2. Type your email, a password and a username. The username is public: it shows on your pull request.
+3. Solve the check GitHub shows and press **Create account**.
+4. GitHub emails you a code. Type it in the page, and the account is ready.
+
+It is free. You only need it once, for any project on GitHub.
+
+## Choose your language code
+
+The code is the name of your folder: `fr`, `de`, `pt-BR`, `es-419`, `zh-Hant`. Use the language alone (`pt`)
+when one translation serves everybody, and add the region (`pt-BR`) only when your words differ by country.
+The language goes in lowercase and the region in capitals, as in these examples.
+
+If [`locales`](locales) already has a folder for your language, translate inside it instead.
+
+## On the GitHub website
 
 1. Open the [`locales`](locales) folder and look at `en`. It is English, and every other language copies it.
-2. Choose your folder name, the language code: `fr`, `de`, `pt-BR`, `es-CL`, `zh-Hant`. Use the language
-   alone (`pt`) when one translation serves everybody, and add the region (`pt-BR`) only when your words
-   differ by country.
-3. **Add file**, **Create new file**, and type `locales/<code>/meta.json` as the name. Put in it:
+2. **Add file**, **Create new file**, and type `locales/<code>/meta.json` as the name. Put in it:
 
    ```json
    { "name": "Português (Brasil)" }
    ```
 
    The name is the language written in its own words. It is what people see in the language selector.
-4. Do the same for every file inside `en/app` and `en/shell`: create `locales/<code>/app/<same name>.json` and
+3. Do the same for every file inside `en/app` and `en/shell`: create `locales/<code>/app/<same name>.json` and
    `locales/<code>/shell/<same name>.json`, paste the English text, and translate it. Every language has the
    same files as English. If you want to start small, you can leave a file as `{}`.
-5. **Commit changes**, choose to create a new branch, and open the pull request.
+
+   GitHub saves one file at a time. For the first one it makes a fork, your own copy of the repository,
+   and a branch: press **Propose changes**. Add the other files on that same branch of your fork, not
+   on CoPanda's page, so they all go in one pull request.
+4. When the files are there, open the pull request from your fork: **Contribute**, **Open pull request**.
+
+## In github.dev
+
+github.dev is the code editor of GitHub, inside the browser. It saves nothing on your computer.
+
+1. Sign in to GitHub, open [CoPanda](https://github.com/rgdevment/CopyPaste) and press **Fork**, then
+   **Create fork**. Your copy is where you can save; the pull request takes it back to CoPanda.
+2. In your fork, press the `.` key, or change `github.com` to `github.dev` in the address. The editor opens.
+3. Click the branch name at the bottom left, choose **Create new branch**, and name it, for example
+   `translate-fr`.
+4. In the files on the left, right-click `locales`, **New Folder**, and name it with your code. Right-click
+   `locales/en/app`, **Copy**, right-click your new folder, **Paste**, and do the same with `locales/en/shell`.
+   Add `locales/<code>/meta.json` with the name of your language, as shown in the steps above.
+5. Translate the files. Edits are kept in the browser until you commit.
+6. Open **Source Control** on the left (the icon with branches), write a short message such as
+   `Add French`, and press **Commit & Push**.
+7. Back on github.com, your fork shows the branch you just pushed: press **Compare & pull request**, then
+   **Create pull request**.
+
+## On your computer
+
+With a copy of the repository and [Node](https://nodejs.org) 20 or newer installed, from the repository's folder:
+
+```sh
+npm run translate -- fr
+```
+
+It makes `locales/fr/` with a copy of every English file and a `meta.json` waiting for the name of your
+language. If the folder is already there, it changes nothing. Then it stays watching: every time you save
+a file in that folder, it checks your language again and prints each problem with its file and line.
+Press Ctrl+C to stop. The copied English counts as translated, so the percentage starts at 100%: what you
+leave in English simply shows in English.
+
+`npm run locales` checks every language once and prints the percentage of each. When you are done, commit
+in a new branch, push it to your fork and open the pull request, as with any change.
+
+## After the pull request
 
 The check runs on its own. It marks each problem on the file and line, and a table shows how much of
 your language is done. Fix what it marks by editing the file in the pull request, and it runs again.
+
+The first time, a bot asks you to sign the [contributor agreement](CLA.md): post the comment it shows.
+You keep the copyright on your words, and you sign only once.
 
 ## Fix a translation
 
@@ -78,13 +144,4 @@ These are errors, and the checker shows each with its file and line:
 - a key that English does not have, which is usually a typo in the key
 - a `{{word}}` that is lost, added or misspelled
 - a `meta.json` without `name`
-
-## Check it on your computer
-
-If you work with a copy of the repository and have Node installed:
-
-```sh
-npm run locales
-```
-
-It prints the same messages and the percentage of each language.
+- a folder whose name is not a language code, such as `pt-br` or `french`

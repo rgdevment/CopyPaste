@@ -10,7 +10,7 @@ aside+='|\.github/workflows/(advisories|bundle|caches|cla|cla-recheck|commits|co
 aside+='|mutants-sweep|outside-ci|release|rules)\.yml$'
 aside+='|scripts/(branches|commits|mutants-report|news|rules|signed_for|verify_manifest|verify_update)\.sh$'
 aside+='|scripts/(fill_manifest|generations|mutants_cover|mutants_score|oversized|workflows_parse)\.py$'
-aside+='|scripts/locales(\.test)?\.mjs$|scripts/third-party\.mjs$|scripts/licences/|locales/)'
+aside+='|scripts/(locales|translate)(\.test)?\.mjs$|scripts/third-party\.mjs$|scripts/licences/|locales/)'
 # English names every word the crates ask for, so a word added or dropped there can break any crate
 read_by_rust='^(app/src/(news\.json|locales\.ts)|THIRD-PARTY-(BUNDLED|LICENSES)\.md|\.github/updater-retired\.pub'
 read_by_rust+='|locales/en/shell/.+)$'

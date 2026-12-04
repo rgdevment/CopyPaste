@@ -28,6 +28,7 @@ reaches 'rust=true window=true words=false' 'locales/es/app/common.json\ncrates/
 reaches 'rust=true window=true words=false' 'locales/es/shell/panel.json\nscripts/changes.sh'
 reaches 'rust=false window=true words=false' 'locales/es/app/common.json\napp/src/languages.ts'
 reaches 'rust=false window=false words=false' 'scripts/locales.mjs\n.github/workflows/locales.yml'
+reaches 'rust=false window=false words=false' 'scripts/translate.mjs\nscripts/translate.test.mjs\npackage.json'
 reaches 'rust=true window=true words=false' 'app/src/locales.ts'
 reaches 'rust=true window=true words=false' 'crates/cp-core/build.rs'
 reaches 'rust=false window=false words=false' 'README.md'
