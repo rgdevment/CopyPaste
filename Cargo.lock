@@ -1277,6 +1277,7 @@ dependencies = [
  "symphonia",
  "sys-locale",
  "tempfile",
+ "unicode-normalization",
  "unicode-segmentation",
 ]
 

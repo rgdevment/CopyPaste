@@ -4,6 +4,7 @@ mod panel;
 use cp_core::kind::Kind;
 use panel::{Panel, Sandbox, poll, until};
 use std::time::Duration;
+use unicode_normalization::UnicodeNormalization;
 
 const DAY_MS: i64 = 86_400_000;
 
@@ -166,10 +167,16 @@ fn copied_files_are_kept_by_their_paths() {
     let copies = panel.wait_for("the files", |copies| {
         copies
             .first()
-            .is_some_and(|one| one.preview.contains("ñandú.bin"))
+            .is_some_and(|one| one.kind == Some(Kind::File))
     });
-    assert!(copies[0].preview.contains("budget 2026.txt"));
-    assert_eq!(copies[0].kind, Some(Kind::File));
+    let preview: String = copies[0].preview.nfc().collect();
+    for name in ["budget 2026.txt", "ñandú.bin"] {
+        assert!(
+            preview.contains(name),
+            "{name} is in the preview: {:?}",
+            copies[0].preview
+        );
+    }
     let list = if cfg!(target_os = "windows") {
         "CF_HDROP"
     } else {

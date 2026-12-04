@@ -31,6 +31,7 @@ cp-mac.workspace = true
 tempfile.workspace = true
 image.workspace = true
 rusqlite.workspace = true
+unicode-normalization.workspace = true
 i-slint-backend-testing.workspace = true
 
 [build-dependencies]
