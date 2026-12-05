@@ -723,5 +723,32 @@
         "said": "你會說其他語言嗎？現在翻譯非常簡單：所有文字都放在容易編輯的檔案中，每種語言一個資料夾。複製英文資料夾，翻譯你想翻譯的內容，然後在 GitHub 網頁上提交 PR，不必安裝任何東西，也不用會寫程式。尚未翻譯的內容會先顯示英文。"
       }
     ]
+  },
+  {
+    "version": "3.9.0",
+    "es": [
+      {
+        "title": "Un ícono nuevo",
+        "said": "CoPanda estrena imagen: una pila de tarjetas con la marca CP, más limpia y nítida en la barra de tareas, la bandeja, el Dock y el panel."
+      }
+    ],
+    "en": [
+      {
+        "title": "A new icon",
+        "said": "CoPanda has a new look: a stack of cards with the CP mark, cleaner and sharper in the taskbar, the tray, the Dock and the panel."
+      }
+    ],
+    "zh": [
+      {
+        "title": "全新图标",
+        "said": "CoPanda 换上了新形象：一叠带有 CP 标志的卡片，在任务栏、托盘、程序坞和面板中更简洁、更清晰。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "全新圖示",
+        "said": "CoPanda 換上了新形象：一疊帶有 CP 標誌的卡片，在工作列、系統匣、Dock 和面板中更簡潔、更清晰。"
+      }
+    ]
   }
 ]
