@@ -1,9 +1,22 @@
 name: Mutants sweep
 
+# one platform a night keeps every shard well inside its three hours, and Sunday counts the week
 on:
   schedule:
-    - cron: "0 4 * * 0"
+    - cron: "0 4 * * 0-3"
   workflow_dispatch:
+    inputs:
+      slice:
+        description: "auto runs the slice of today's weekday; all runs every slice and scores it"
+        type: choice
+        default: auto
+        options:
+          - auto
+          - macos
+          - windows
+          - window
+          - score
+          - all
 
 permissions:
   contents: read
@@ -16,14 +29,40 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  plan:
+    name: which slice runs tonight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      slice: ${{ steps.pick.outputs.slice }}
+    steps:
+      - id: pick
+        env:
+          ASKED: ${{ inputs.slice || 'auto' }}
+        run: |
+          slice="$ASKED"
+          if [ "$slice" = "auto" ]; then
+            case "$(date -u +%u)" in
+              1) slice=macos ;;
+              2) slice=windows ;;
+              3) slice=window ;;
+              7) slice=score ;;
+              *) echo "::error::no slice of the sweep belongs to weekday $(date -u +%u)"; exit 1 ;;
+            esac
+          fi
+          echo "slice=$slice" >> "$GITHUB_OUTPUT"
+          echo "tonight: $slice"
+
   core:
-    name: the crates macOS can build / shard ${{ matrix.shard }} of 2
+    name: the crates macOS can build / shard ${{ matrix.shard }} of 4
+    needs: plan
+    if: needs.plan.outputs.slice == 'macos' || needs.plan.outputs.slice == 'all'
     runs-on: macos-15
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -41,18 +80,20 @@ jobs:
         with:
           tool: nextest
 
-      - name: Half of every mutant the pure crates carry
+      - name: A quarter of every mutant the pure crates carry
         id: run
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           set +e
-          cargo mutants -p cp-core -p cp-store -p cp-config -p cp-mac --shard $(( ${{ matrix.shard }} - 1 ))/2 --no-times -j 2
+          cargo mutants -p cp-core -p cp-store -p cp-config -p cp-mac --shard $(( SHARD - 1 ))/4 --no-times -j 2
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: the crates macOS can build, shard ${{ matrix.shard }} of 2
+          TITLE: the crates macOS can build, shard ${{ matrix.shard }} of 4
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -63,13 +104,15 @@ jobs:
           retention-days: 14
 
   windows:
-    name: the crates Windows can build / shard ${{ matrix.shard }} of 2
+    name: the crates Windows can build / shard ${{ matrix.shard }} of 6
+    needs: plan
+    if: needs.plan.outputs.slice == 'windows' || needs.plan.outputs.slice == 'all'
     runs-on: windows-2025
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -87,12 +130,14 @@ jobs:
         with:
           tool: nextest
 
-      - name: Half of every mutant the Windows crate carries
+      - name: A sixth of every mutant the Windows crates carry
         id: run
         shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           set +e
-          cargo mutants -p cp-win -p cp-panel --shard $(( ${{ matrix.shard }} - 1 ))/2 --no-times -j 2
+          cargo mutants -p cp-win -p cp-panel --shard $(( SHARD - 1 ))/6 --no-times -j 2
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -100,7 +145,7 @@ jobs:
         shell: bash
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: the crates Windows can build, shard ${{ matrix.shard }} of 2
+          TITLE: the crates Windows can build, shard ${{ matrix.shard }} of 6
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -112,6 +157,8 @@ jobs:
 
   front:
     name: the window / shard ${{ matrix.shard }} of 2
+    needs: plan
+    if: needs.plan.outputs.slice == 'window' || needs.plan.outputs.slice == 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
@@ -154,7 +201,8 @@ jobs:
                 }' \
             | paste -sd, -)
           echo "$list"
-          npx stryker run --mutate "$list" --concurrency 4 \
+          # in place, because the tests read files beside app/ that a sandboxed copy of app/ does not have
+          npx stryker run --mutate "$list" --concurrency 4 --inPlace \
             --reporters progress-append-only,clear-text,json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -167,23 +215,48 @@ jobs:
 
   score:
     name: what the whole sweep came to
-    if: always() && !cancelled()
-    needs: [core, windows, front]
+    needs: [plan, core, windows, front]
+    if: >-
+      !cancelled() && needs.plan.result == 'success'
+      && (needs.plan.outputs.slice == 'score' || needs.plan.outputs.slice == 'all')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 # zizmor: ignore[artipacked] the credential is what writes the score branch below
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.plan.outputs.slice == 'all'
         with:
           pattern: mutants-*
           path: outcomes
 
+      - name: The newest of every shard the week's nights left on main
+        if: needs.plan.outputs.slice == 'score'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          mkdir -p outcomes
+          runs=$(gh run list --workflow mutants-sweep.yml --branch main --created ">=$since" \
+            --limit 50 --json databaseId --jq '.[].databaseId')
+          for run in $runs; do
+            names=$(gh api --paginate "repos/$GH_REPO/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.expired | not) | select(.name | startswith("mutants-")) | .name')
+            for name in $names; do
+              [ -d "outcomes/$name" ] && continue
+              gh run download "$run" --name "$name" --dir "outcomes/$name"
+              echo "$name from run $run"
+            done
+          done
+
       - name: Every shard told as one number
         env:
-          WANT: 4
+          WANT: 10
           WANT_WINDOW: 2
         run: python3 scripts/mutants_score.py
 

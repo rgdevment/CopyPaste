@@ -17,22 +17,38 @@ reaches() {
   fi
 }
 
-reaches 'rust=false window=false words=false' 'locales/es/app/common.json'
-reaches 'rust=false window=false words=true' 'locales/es/shell/panel.json'
-reaches 'rust=false window=false words=true' 'locales/fr/meta.json\nlocales/fr/app/common.json\nlocales/fr/shell/tray.json'
-reaches 'rust=false window=false words=true' 'locales/zh-Hant/shell/panel.json\nTRANSLATING.md'
-reaches 'rust=false window=false words=false' 'locales/en/app/common.json'
-reaches 'rust=true window=true words=false' 'locales/en/shell/panel.json'
-reaches 'rust=true window=true words=false' 'locales/es/shell/panel.json\ncrates/cp-core/src/language.rs'
-reaches 'rust=true window=true words=false' 'locales/es/app/common.json\ncrates/cp-panel/src/say.rs'
-reaches 'rust=true window=true words=false' 'locales/es/shell/panel.json\nscripts/changes.sh'
-reaches 'rust=false window=true words=false' 'locales/es/app/common.json\napp/src/languages.ts'
-reaches 'rust=false window=false words=false' 'scripts/locales.mjs\n.github/workflows/locales.yml'
-reaches 'rust=false window=false words=false' 'scripts/translate.mjs\nscripts/translate.test.mjs\npackage.json'
-reaches 'rust=true window=true words=false' 'app/src/locales.ts'
-reaches 'rust=true window=true words=false' 'crates/cp-core/build.rs'
-reaches 'rust=false window=false words=false' 'README.md'
-reaches 'rust=false window=false words=false' ''
+reaches 'rust=false window=false words=false front=true installer=true notices=false' 'locales/es/app/common.json'
+reaches 'rust=false window=false words=true front=true installer=true notices=false' 'locales/es/shell/panel.json'
+reaches 'rust=false window=false words=true front=true installer=true notices=false' 'locales/fr/meta.json\nlocales/fr/app/common.json\nlocales/fr/shell/tray.json'
+reaches 'rust=false window=false words=true front=true installer=true notices=false' 'locales/zh-Hant/shell/panel.json\nTRANSLATING.md'
+reaches 'rust=false window=false words=false front=true installer=true notices=false' 'locales/en/app/common.json'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' 'locales/en/shell/panel.json'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' 'locales/es/shell/panel.json\ncrates/cp-core/src/language.rs'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' 'locales/es/app/common.json\ncrates/cp-panel/src/say.rs'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' 'locales/es/shell/panel.json\nscripts/changes.sh'
+reaches 'rust=false window=true words=false front=true installer=true notices=false' 'locales/es/app/common.json\napp/src/languages.ts'
+reaches 'rust=false window=false words=false front=false installer=false notices=false' 'scripts/locales.mjs\n.github/workflows/locales.yml'
+reaches 'rust=false window=false words=false front=false installer=false notices=true' 'scripts/translate.mjs\nscripts/translate.test.mjs\npackage.json'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' 'app/src/locales.ts'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' 'crates/cp-core/build.rs'
+reaches 'rust=false window=false words=false front=false installer=false notices=false' 'README.md'
+reaches 'rust=false window=false words=false front=false installer=false notices=false' ''
+reaches 'rust=false window=false words=false front=false installer=false notices=false' 'README.md'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' 'newdir/thing.txt'
+reaches 'rust=false window=false words=false front=true installer=true notices=false' 'locales/es/app/common.json'
+reaches 'rust=false window=false words=true front=true installer=true notices=false' 'locales/es/shell/installer.json'
+reaches 'rust=false window=false words=false front=false installer=true notices=false' '.github/workflows/release.yml'
+reaches 'rust=false window=true words=false front=true installer=true notices=true' 'app/package-lock.json'
+reaches 'rust=false window=false words=false front=false installer=false notices=true' 'scripts/third-party.mjs'
+reaches 'rust=false window=false words=false front=false installer=false notices=true' 'scripts/licences/MIT.txt'
+reaches 'rust=true window=true words=false front=true installer=true notices=true' '.github/workflows/ci.yml'
+reaches 'rust=false window=true words=false front=true installer=true notices=false' 'app/src/App.tsx'
+
+big=locales/es/app/common.json
+for i in $(seq 1 20000); do
+  big+=$'\n'"NOTE_a_rather_long_markdown_file_name_number_$i.md"
+done
+reaches 'rust=false window=false words=false front=true installer=true notices=false' "$big"
 
 if [ "$failed" -gt 0 ]; then
   printf '%s of %s change checks failed\n' "$failed" "$total"

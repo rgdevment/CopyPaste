@@ -15,17 +15,29 @@ aside+='|scripts/(locales|translate)(\.test)?\.mjs$|scripts/third-party\.mjs$|sc
 read_by_rust='^(app/src/(news\.json|locales\.ts)|THIRD-PARTY-(BUNDLED|LICENSES)\.md|\.github/updater-retired\.pub'
 read_by_rust+='|locales/en/shell/.+)$'
 words_in='^locales/[^/]+/(shell/.+|meta\.json)$'
+read_by_window='^locales/'
+read_by_installer='^(locales/[^/]+/shell/installer\.json|\.github/workflows/(bundle|release)\.yml)$'
+read_by_notices='^(app/package(-lock)?\.json|package(-lock)?\.json|scripts/third-party\.mjs|scripts/licences/)'
 
 changed=$(cat)
 first=$( { echo "$changed" | grep -E "$read_by_rust"; echo "$changed" | grep -vE "$aside"; } \
   | grep -v '^$' | head -1 || true)
 [ -n "$first" ] && rust=true || rust=false
 window=$rust
-echo "$changed" | grep -qE '^app/' && window=true
+grep -qE '^app/' <<< "$changed" && window=true
 words=false
-[ "$rust" = "false" ] && echo "$changed" | grep -qE "$words_in" && words=true
+[ "$rust" = "false" ] && grep -qE "$words_in" <<< "$changed" && words=true
+front=$window
+grep -qE "$read_by_window" <<< "$changed" && front=true
+installer=$front
+grep -qE "$read_by_installer" <<< "$changed" && installer=true
+notices=$rust
+grep -qE "$read_by_notices" <<< "$changed" && notices=true
 
 echo "rust=$rust"
 echo "window=$window"
 echo "words=$words"
+echo "front=$front"
+echo "installer=$installer"
+echo "notices=$notices"
 echo "the first path Rust has to answer for: ${first:-none}" >&2

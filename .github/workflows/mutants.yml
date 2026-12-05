@@ -48,14 +48,17 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: What the branch changed in the crates
+      - name: What the branch changed in the crates this shard mutates
         id: touched
         shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+          CRATES: ${{ matrix.crates }}
         run: |
+          set -euo pipefail
           from=$(git merge-base "$BASE" HEAD)
-          git diff "$from" -- crates > branch.diff
+          read -ra named <<< "${CRATES//-p /crates/}"
+          git diff "$from" -- "${named[@]}" > branch.diff
           if [ -s branch.diff ]; then echo "any=yes" >> "$GITHUB_OUTPUT"; fi
 
       - name: Rust, from rust-toolchain.toml
