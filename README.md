@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="resources/brand/icon_app_256.png" width="140" height="140" alt="CoPanda — Free Open Source Clipboard Manager for Windows and macOS"/>
+  <img src="resources/brand/svg/copanda.svg" width="140" height="140" alt="CoPanda — Free Open Source Clipboard Manager for Windows and macOS"/>
 
   <h1>CoPanda (formerly CopyPaste) — Free Open Source Clipboard Manager</h1>
   <p><em>An extra thumb for your clipboard.</em></p>
