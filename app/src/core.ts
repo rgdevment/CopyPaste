@@ -396,8 +396,12 @@ export function useTrouble() {
   return said;
 }
 
-export function empty(): Promise<void> {
-  return invoke<void>("empty");
+export const SPANS = ["hour", "week", "month", "all"] as const;
+
+export type Span = (typeof SPANS)[number];
+
+export function empty(span: Span): Promise<void> {
+  return invoke<void>("empty", { span });
 }
 
 export type Keys = { wanted: string; bound: boolean };

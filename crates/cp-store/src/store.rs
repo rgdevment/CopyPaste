@@ -85,6 +85,10 @@ pub struct Page {
 
 pub const TOUCHED: &str = "MAX(items.modified_at, COALESCE(items.last_used_at, 0))";
 
+pub(crate) fn loose_since() -> String {
+    format!("{TOUCHED} >= ?1 AND items.pinned = 0 AND items.deleted_at IS NULL")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Order {
     #[default]
@@ -1160,6 +1164,13 @@ impl Store {
 
     pub fn clear_all_unpinned(&self, at: i64) -> Result<usize> {
         let doomed = self.ids_where("pinned = 0 AND deleted_at IS NULL", &[])?;
+        let removed = self.erase_all(&doomed, at)?;
+        self.checkpoint_briefly()?;
+        Ok(removed)
+    }
+
+    pub fn clear_since(&self, cutoff: i64, at: i64) -> Result<usize> {
+        let doomed = self.ids_where(&loose_since(), &[&cutoff])?;
         let removed = self.erase_all(&doomed, at)?;
         self.checkpoint_briefly()?;
         Ok(removed)

@@ -25,16 +25,16 @@ fn each_text_of_the_sheet_differs_between_the_tongues() {
 
 #[test]
 fn the_title_is_the_question_and_the_warning_says_it_cannot_be_undone() {
-    assert_eq!(title(es()), "¿VACIAR EL HISTORIAL?");
-    assert_eq!(title(en()), "EMPTY THE HISTORY?");
+    assert_eq!(title(es()), "¿BORRAR EL HISTORIAL?");
+    assert_eq!(title(en()), "CLEAR THE HISTORY?");
     assert_eq!(warning(es()), "no se puede deshacer");
     assert_eq!(warning(en()), "it cannot be undone");
 }
 
 #[test]
 fn the_footer_ask_and_the_complaint_name_the_history() {
-    assert_eq!(asks(es()), "vaciar el historial");
-    assert_eq!(asks(en()), "empty the history");
+    assert_eq!(asks(es()), "borrar el historial");
+    assert_eq!(asks(en()), "clear the history");
     assert_eq!(failed(es()), "no se pudo vaciar el historial");
     assert_eq!(failed(en()), "the history could not be emptied");
 }
@@ -46,40 +46,158 @@ fn the_keys_of_the_two_answers_are_not_the_same() {
     assert_ne!(KEEP, EMPTY);
 }
 
+fn loose() -> Loose {
+    Loose {
+        hour: 2,
+        week: 5,
+        month: 9,
+        all: 12,
+        pinned: 3,
+    }
+}
+
 #[test]
 fn cancel_is_the_first_row_so_enter_or_one_never_empties() {
-    for english in [es(), en()] {
-        let sheet = rows(english, 12, 3);
-        assert_eq!(sheet.len(), 2);
+    for english in [es(), en(), zh(), zh_hant()] {
+        let sheet = rows(english, &loose());
+        assert_eq!(sheet.len(), 5);
         assert_eq!(sheet[0].key.as_str(), KEEP);
         assert_ne!(sheet[0].key.as_str(), EMPTY);
     }
 }
 
 #[test]
-fn empty_is_the_second_row_and_carries_what_it_will_reach() {
-    for english in [es(), en()] {
-        let sheet = rows(english, 12, 3);
-        assert_eq!(sheet[1].key.as_str(), EMPTY);
-        assert_eq!(sheet[1].preview.as_str(), reach(english, 12, 3));
+fn the_rows_go_cancel_then_hour_week_month_then_everything() {
+    let keys: Vec<String> = rows(en(), &loose())
+        .iter()
+        .map(|row| row.key.to_string())
+        .collect();
+    assert_eq!(keys, [KEEP, HOUR, WEEK, MONTH, EMPTY]);
+}
+
+#[test]
+fn each_period_row_previews_how_many_it_reaches() {
+    for english in [es(), en(), zh(), zh_hant()] {
+        let sheet = rows(english, &loose());
+        assert_eq!(sheet[1].preview.as_str(), reaching(english, 2));
+        assert_eq!(sheet[2].preview.as_str(), reaching(english, 5));
+        assert_eq!(sheet[3].preview.as_str(), reaching(english, 9));
+    }
+}
+
+#[test]
+fn everything_is_the_last_row_and_carries_what_it_will_reach() {
+    for english in [es(), en(), zh(), zh_hant()] {
+        let sheet = rows(english, &loose());
+        assert_eq!(sheet[4].key.as_str(), EMPTY);
+        assert_eq!(sheet[4].preview.as_str(), reach(english, 12, 3));
     }
 }
 
 #[test]
 fn cancel_has_no_preview() {
     for english in [es(), en()] {
-        assert!(rows(english, 12, 3)[0].preview.is_empty());
+        assert!(rows(english, &loose())[0].preview.is_empty());
     }
 }
 
 #[test]
 fn the_row_labels_follow_the_tongue() {
-    let es = rows(es(), 1, 0);
-    let en = rows(en(), 1, 0);
-    assert_eq!(es[0].label.as_str(), "Cancelar");
-    assert_eq!(es[1].label.as_str(), "Vaciar");
-    assert_eq!(en[0].label.as_str(), "Cancel");
-    assert_eq!(en[1].label.as_str(), "Empty");
+    let es = rows(es(), &loose());
+    let en = rows(en(), &loose());
+    let labels = |sheet: &[crate::FormRow]| {
+        sheet
+            .iter()
+            .map(|row| row.label.to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        labels(&es),
+        [
+            "Cancelar",
+            "La última hora",
+            "La última semana",
+            "El último mes",
+            "Todo"
+        ]
+    );
+    assert_eq!(
+        labels(&en),
+        [
+            "Cancel",
+            "Last hour",
+            "Last week",
+            "Last month",
+            "Everything"
+        ]
+    );
+}
+
+#[test]
+fn reaching_tells_apart_none_one_and_many() {
+    assert_eq!(reaching(en(), 0), "nothing to delete");
+    assert_eq!(reaching(en(), 1), "deletes 1");
+    assert_eq!(reaching(en(), 6), "deletes 6");
+    assert_eq!(reaching(es(), 0), "nada que borrar");
+    assert_eq!(reaching(es(), 6), "borra 6");
+}
+
+#[test]
+fn cleared_says_how_many_went() {
+    assert_eq!(cleared(en(), 0), "there was nothing to delete in that time");
+    assert_eq!(cleared(en(), 1), "1 item deleted");
+    assert_eq!(cleared(en(), 4), "4 items deleted");
+    assert_eq!(cleared(es(), 0), "no había nada que borrar en ese tiempo");
+    assert_eq!(cleared(es(), 1), "se borró 1 elemento");
+    assert_eq!(cleared(es(), 4), "se borraron 4 elementos");
+    assert_eq!(cleared(zh(), 0), "这段时间内没有可删除的内容");
+    assert_eq!(cleared(zh(), 4), "已删除 4 条记录");
+    assert_eq!(cleared(zh_hant(), 4), "已刪除 4 條紀錄");
+}
+
+#[test]
+fn the_periods_become_cutoffs_counted_back_from_now() {
+    let now = 10_000_000_000;
+    assert_eq!(span_of(HOUR, now), Some(Span::Since(now - 3_600_000)));
+    assert_eq!(span_of(WEEK, now), Some(Span::Since(now - 604_800_000)));
+    assert_eq!(span_of(MONTH, now), Some(Span::Since(now - 2_592_000_000)));
+    assert_eq!(span_of(EMPTY, now), Some(Span::All));
+}
+
+#[test]
+fn keep_and_unknown_keys_are_no_span() {
+    assert_eq!(span_of(KEEP, 1), None);
+    assert_eq!(span_of("year", 1), None);
+    assert_eq!(span_of("", 1), None);
+    assert_eq!(span_of("HOUR", 1), None);
+}
+
+#[test]
+fn orders_accept_the_five_forms() {
+    assert_eq!(ordered("empty"), Some(EMPTY));
+    assert_eq!(ordered("empty hour"), Some(HOUR));
+    assert_eq!(ordered("empty week"), Some(WEEK));
+    assert_eq!(ordered("empty month"), Some(MONTH));
+    assert_eq!(ordered("empty empty"), Some(EMPTY));
+}
+
+#[test]
+fn orders_refuse_everything_else() {
+    for said in [
+        "empty year",
+        "emptyhour",
+        "empty  hour",
+        "emptied",
+        "empty ",
+        "empty hour ",
+        " empty",
+        "Empty",
+        "hour",
+        "",
+        "keep",
+    ] {
+        assert_eq!(ordered(said), None, "«{said}» is not an order");
+    }
 }
 
 #[test]
@@ -150,10 +268,19 @@ fn the_sheet_speaks_chinese_with_words_of_its_own() {
     assert_eq!(reach(zh, 7, 2), "删除 7 条记录，保留 2 条固定内容");
     assert_eq!(done(zh, 0), "历史记录已清空");
     assert_eq!(done(zh, 3), "历史记录已清空 · 保留 3 条固定内容");
-    let asked = rows(zh, 7, 2);
+    let asked = rows(
+        zh,
+        &Loose {
+            hour: 1,
+            week: 2,
+            month: 3,
+            all: 7,
+            pinned: 2,
+        },
+    );
     assert_eq!(asked[0].label.as_str(), "取消");
-    assert_eq!(asked[1].label.as_str(), "清空");
-    assert_eq!(asked[1].preview.as_str(), reach(zh, 7, 2));
+    assert_eq!(asked[4].preview.as_str(), reach(zh, 7, 2));
+    assert_eq!(asked[1].preview.as_str(), reaching(zh, 1));
 }
 
 #[test]
@@ -168,8 +295,17 @@ fn the_sheet_speaks_traditional_chinese_with_words_of_its_own() {
     assert_eq!(reach(zh, 7, 2), "刪除 7 條紀錄，保留 2 條固定內容");
     assert_eq!(done(zh, 0), "歷史紀錄已清空");
     assert_eq!(done(zh, 3), "歷史紀錄已清空 · 保留 3 條固定內容");
-    let asked = rows(zh, 7, 2);
+    let asked = rows(
+        zh,
+        &Loose {
+            hour: 1,
+            week: 2,
+            month: 3,
+            all: 7,
+            pinned: 2,
+        },
+    );
     assert_eq!(asked[0].label.as_str(), "取消");
-    assert_eq!(asked[1].label.as_str(), "清空");
-    assert_eq!(asked[1].preview.as_str(), reach(zh, 7, 2));
+    assert_eq!(asked[4].preview.as_str(), reach(zh, 7, 2));
+    assert_eq!(asked[1].preview.as_str(), reaching(zh, 1));
 }

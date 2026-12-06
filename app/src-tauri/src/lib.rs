@@ -140,8 +140,8 @@ fn again(app: &tauri::AppHandle, argv: &[String], cwd: &str) {
 }
 
 #[tauri::command]
-fn empty(app: tauri::AppHandle) -> Result<(), String> {
-    panel::empty(&app)
+fn empty(app: tauri::AppHandle, span: Option<String>) -> Result<(), String> {
+    panel::empty(&app, span.as_deref())
 }
 
 #[tauri::command]

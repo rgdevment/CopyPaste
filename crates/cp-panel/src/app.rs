@@ -1,4 +1,5 @@
 use crate::aside::Leaving;
+use crate::emptying::span_of;
 use crate::handing::{forms_of, hand_over, paste_as};
 use crate::here;
 use crate::landing::Towards;
@@ -287,8 +288,8 @@ impl App {
                     refresh(&ui, &state);
                 }
                 Asking::Emptying => {
-                    if key.as_str() == crate::emptying::EMPTY {
-                        empty_asked(&ui, &state);
+                    if let Some(span) = span_of(key.as_str(), now_ms()) {
+                        empty_asked(&ui, &state, span);
                     }
                 }
             }
@@ -697,9 +698,9 @@ impl App {
         });
         let ui = self.ui.clone();
         let state = self.state.clone();
-        panel.on_emptied(move || {
-            if let Some(ui) = ui.upgrade() {
-                empty_out(&ui, &state);
+        panel.on_emptied(move |key| {
+            if let (Some(ui), Some(span)) = (ui.upgrade(), span_of(key.as_str(), now_ms())) {
+                empty_out(&ui, &state, span);
             }
         });
         let ui = self.ui.clone();
@@ -1229,13 +1230,13 @@ fn open_sheet(ui: &Panel, title: &str, rows: Vec<FormRow>) {
 
 fn ask_to_empty(ui: &Panel, state: &Rc<RefCell<State>>) {
     let language = crate::say::current();
-    let Ok((loose, pinned)) = state.borrow().store.loose_and_pinned() else {
+    let Ok(loose) = crate::emptying::loose_of(&state.borrow().store, now_ms()) else {
         complain(ui, crate::emptying::failed(language));
         return;
     };
-    if loose == 0 {
+    if loose.all == 0 {
         ui.set_can_empty(false);
-        complain(ui, &crate::emptying::done(language, pinned));
+        complain(ui, &crate::emptying::done(language, loose.pinned));
         return;
     }
     state.borrow_mut().asking = Asking::Emptying;
@@ -1246,15 +1247,19 @@ fn ask_to_empty(ui: &Panel, state: &Rc<RefCell<State>>) {
     open_sheet(
         ui,
         crate::emptying::title(language),
-        crate::emptying::rows(language, loose, pinned),
+        crate::emptying::rows(language, &loose),
     );
     arm_sheet(state, ui);
 }
 
-fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>) {
+fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>, span: crate::emptying::Span) {
     let language = crate::say::current();
-    if !empty_out(ui, state) {
+    let Some(gone) = empty_out(ui, state, span) else {
         complain(ui, crate::emptying::failed(language));
+        return;
+    };
+    if let crate::emptying::Span::Since(_) = span {
+        complain(ui, &crate::emptying::cleared(language, gone));
         return;
     }
     let pinned = state
@@ -1265,20 +1270,25 @@ fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>) {
     complain(ui, &crate::emptying::done(language, pinned));
 }
 
-fn empty_out(ui: &Panel, state: &Rc<RefCell<State>>) -> bool {
+fn empty_out(ui: &Panel, state: &Rc<RefCell<State>>, span: crate::emptying::Span) -> Option<i64> {
     let store = state.borrow().store.clone();
-    let emptied = match store.clear_all_unpinned(now_ms()) {
+    let now = now_ms();
+    let cleared = match span {
+        crate::emptying::Span::All => store.clear_all_unpinned(now),
+        crate::emptying::Span::Since(cutoff) => store.clear_since(cutoff, now),
+    };
+    let emptied = match cleared {
         Ok(gone) => {
             note(&format!("{gone} unpinned items were emptied out"));
             crate::note::tell(&format!("emptied {gone}"));
-            true
+            Some(i64::try_from(gone).unwrap_or(i64::MAX))
         }
         Err(why) => {
             crate::note::trouble(
                 cp_core::trouble::Trouble::Unemptied,
                 &format!("the history could not be emptied: {why}"),
             );
-            false
+            None
         }
     };
     refresh(ui, state);

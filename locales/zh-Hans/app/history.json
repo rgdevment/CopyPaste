@@ -19,8 +19,14 @@
   "whereMoved": "完成，数据现在位于 {{path}}",
   "whereAdopted": "完成，现在使用 {{path}} 中已有的历史记录；之前的历史记录保留在原处",
   "whereLeftBehind_other": "有 {{count}} 项无法从旧文件夹中删除",
-  "emptyWhy": "删除所有复制记录，保留固定的内容。此操作无法撤销",
-  "emptyDo": "清空",
-  "emptySure": "确认清空？",
-  "emptyGone": "已清空历史记录"
+  "emptyWhy": "删除所选时间内的复制记录，保留固定的内容。此操作无法撤销",
+  "emptyDo": "删除",
+  "emptySure": "确认删除？",
+  "emptyGone": "已清空历史记录",
+  "emptyGoneSome": "已删除这段时间内的复制记录",
+  "emptySpan": "删除范围",
+  "emptyHour": "过去一小时",
+  "emptyWeek": "过去一周",
+  "emptyMonth": "过去一个月",
+  "emptyAll": "全部"
 }

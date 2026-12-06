@@ -105,7 +105,8 @@ describe("the space of the history in Settings", () => {
     asked.usedBytes = 4 * A_GIGABYTE;
     render(<History kept={kept(5120)} change={vi.fn()} />);
     expect(await screen.findByText("El historial ocupa 4 GB de 5 GB")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Vaciar" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "all");
+    await userEvent.click(screen.getByRole("button", { name: "Borrar" }));
     await userEvent.click(screen.getByRole("button", { name: "¿Seguro?" }));
     expect(await screen.findByText("Listo, el historial quedó vacío")).toBeInTheDocument();
     expect(screen.getByText("El historial ocupa 4 GB de 5 GB")).toBeInTheDocument();

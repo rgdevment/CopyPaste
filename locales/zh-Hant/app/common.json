@@ -15,7 +15,7 @@
   "keys": "面板快速鍵",
   "where": "資料存放位置",
   "whereUnreachable": "無法存取 {{path}}，恢復可用前不會儲存新內容。可以回到預設位置或選擇其他資料夾",
-  "empty": "清空歷史紀錄",
+  "empty": "清除歷史紀錄",
   "former": "CopyPaste 2 資料",
   "failedLook": "無法讀取 CopyPaste 2 的舊資料",
   "failedOut": "無法寫入備份檔案",

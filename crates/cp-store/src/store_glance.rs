@@ -26,6 +26,14 @@ impl Store {
         })
     }
 
+    pub fn loose_count_since(&self, cutoff: i64) -> Result<i64> {
+        Ok(self.db.query_row(
+            &format!("SELECT COUNT(*) FROM items WHERE {}", super::loose_since()),
+            [cutoff],
+            |row| row.get(0),
+        )?)
+    }
+
     pub fn loose_and_pinned(&self) -> Result<(i64, i64)> {
         Ok(self.db.query_row(
             "SELECT COALESCE(SUM(pinned = 0), 0), COALESCE(SUM(pinned), 0)

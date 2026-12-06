@@ -21,6 +21,8 @@
   "rowDropTagKeys": "Retroceso",
   "rowRemove": "borrar la seleccionada",
   "rowRemoveKeys": "Supr",
+  "rowClear": "borrar el historial por periodo",
+  "rowClearKeys": "Ctrl + Mayús + Supr",
   "rowPin": "anclar o desanclar",
   "rowPinKeys": "Ctrl + P",
   "rowName": "ponerle nombre a la seleccionada",

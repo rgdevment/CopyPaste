@@ -77,6 +77,7 @@ const PANEL_ROWS = [
   { id: "tags" },
   { id: "drop-tag", mac: "⌫" },
   { id: "remove", mac: "⌘⌫" },
+  { id: "clear", mac: "⌘⇧⌫" },
   { id: "pin", mac: "⌘P" },
   { id: "name", mac: "⌘E" },
   { id: "open-out", mac: "⌘O" },

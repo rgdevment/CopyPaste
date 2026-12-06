@@ -15,7 +15,7 @@
   "keys": "Panel shortcut",
   "where": "Data folder",
   "whereUnreachable": "{{path}} is not reachable, so nothing new is saved until it is back. You can go back to the usual one or choose another",
-  "empty": "Empty the history",
+  "empty": "Clear the history",
   "former": "CopyPaste 2 data",
   "failedLook": "What CopyPaste 2 left behind could not be read",
   "failedOut": "The copy could not be written",

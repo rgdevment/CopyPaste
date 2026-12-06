@@ -19,8 +19,14 @@
   "whereMoved": "完成，資料現已存放在 {{path}}",
   "whereAdopted": "完成，現已使用 {{path}} 中原有的歷史紀錄；先前的資料仍保留在原處",
   "whereLeftBehind_other": "舊資料夾中有 {{count}} 項內容無法刪除",
-  "emptyWhy": "刪除所有複製紀錄，保留固定的內容。此操作無法復原",
-  "emptyDo": "清空",
-  "emptySure": "確認清空？",
-  "emptyGone": "已清空歷史紀錄"
+  "emptyWhy": "刪除所選時間內的複製紀錄，保留固定的內容。此操作無法復原",
+  "emptyDo": "刪除",
+  "emptySure": "確認刪除？",
+  "emptyGone": "已清空歷史紀錄",
+  "emptyGoneSome": "已刪除這段時間內的複製紀錄",
+  "emptySpan": "刪除範圍",
+  "emptyHour": "過去一小時",
+  "emptyWeek": "過去一週",
+  "emptyMonth": "過去一個月",
+  "emptyAll": "全部"
 }

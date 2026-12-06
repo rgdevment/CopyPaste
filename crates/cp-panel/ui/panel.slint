@@ -125,7 +125,7 @@ export component Panel inherits Window {
         grid.ensure-row-visible(floor(row / 2), ScrollBehavior.instant);
     }
     callback fresh-start();
-    callback emptied();
+    callback emptied(string);
     callback ask-empty();
     callback plain-asked();
     callback forms-asked();
@@ -405,6 +405,14 @@ export component Panel inherits Window {
                                         && root.query == ""
                                         && root.tags.length > 0 {
                                         root.drop-tag("");
+                                        return accept;
+                                    }
+                                    if ((!Theme.apple && event.text == Key.Delete)
+                                            || (Theme.apple && event.text == Key.Backspace))
+                                        && event.modifiers.control && event.modifiers.shift {
+                                        if root.can-empty {
+                                            root.ask-empty();
+                                        }
                                         return accept;
                                     }
                                     if ((!Theme.apple && event.text == Key.Delete)

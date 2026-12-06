@@ -15,7 +15,7 @@
   "keys": "Atajo del panel",
   "where": "Carpeta de datos",
   "whereUnreachable": "{{path}} no está disponible, así que no se guarda nada nuevo hasta que vuelva. Puedes volver a la de siempre o elegir otra",
-  "empty": "Vaciar el historial",
+  "empty": "Borrar el historial",
   "former": "Datos de CopyPaste 2",
   "failedLook": "No se pudo leer lo que dejó CopyPaste 2",
   "failedOut": "No se pudo escribir la copia",
