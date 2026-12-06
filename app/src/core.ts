@@ -49,6 +49,7 @@ export type Kept = {
   "bubble-size"?: BubbleSize;
   "updates-itself"?: boolean | null;
   "updates-itself-put-off"?: string | null;
+  "keeps-private-windows"?: boolean;
 };
 
 export type Offered = { id: string; label: string; css: string };

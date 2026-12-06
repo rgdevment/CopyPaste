@@ -31,6 +31,26 @@ pub fn line_of(version: &str, language: Language) -> String {
     )
 }
 
+pub fn show_strips(ui: &crate::Panel, private: bool) {
+    ui.set_private_line(private_line(private).into());
+    ui.set_update_line(newer_line().into());
+}
+
+pub fn private_line(private: bool) -> &'static str {
+    if private {
+        crate::say::say(cp_core::words::panel::PRIVATE_ON)
+    } else {
+        ""
+    }
+}
+
+fn newer_line() -> String {
+    crate::here::data_dir()
+        .and_then(|dir| waiting_in(&dir, env!("CARGO_PKG_VERSION")))
+        .map(|version| line_of(&version, crate::say::current()))
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 #[path = "newer_test.rs"]
 mod tests;

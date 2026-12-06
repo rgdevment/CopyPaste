@@ -79,3 +79,9 @@ fn the_waiting_version_is_announced_in_chinese() {
 fn the_waiting_version_is_announced_in_traditional_chinese() {
     assert_eq!(line_of("3.7.0", zh_hant()), "CoPanda 3.7.0 已可更新");
 }
+
+#[test]
+fn the_private_notice_is_said_only_while_private_windows_are_kept() {
+    assert!(!private_line(true).is_empty());
+    assert!(private_line(false).is_empty());
+}

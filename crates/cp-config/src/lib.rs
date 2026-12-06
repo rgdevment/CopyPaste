@@ -110,6 +110,7 @@ pub struct Config {
     pub bubble_size: BubbleSize,
     pub updates_itself: Option<bool>,
     pub updates_itself_put_off: Option<String>,
+    pub keeps_private_windows: bool,
 }
 
 mod count {
@@ -163,6 +164,7 @@ impl Default for Config {
             bubble_size: BubbleSize::default(),
             updates_itself: None,
             updates_itself_put_off: None,
+            keeps_private_windows: false,
         }
     }
 }

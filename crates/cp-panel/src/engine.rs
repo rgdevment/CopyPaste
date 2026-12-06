@@ -2,6 +2,7 @@ use crate::dressing::Copied;
 use crate::here;
 use crate::note::note;
 use cp_core::capture::{Captured, Unreadable};
+use cp_core::formats::Refusal;
 use cp_core::item::Item;
 use cp_core::kind::Kind;
 use cp_core::resting::Rest;
@@ -24,6 +25,7 @@ impl Engine {
         changed: impl Fn(i64) + Send + 'static,
     ) -> Result<Self, cp_store::Error> {
         let store = Store::open(db)?;
+        forget_private(&store);
         let rest = Arc::new(Rest::new());
         let waking = rest.clone();
         let mut notice = Notice::default();
@@ -91,6 +93,7 @@ const WAVE_HIGH: u32 = 64;
 const RECHECK: std::time::Duration = std::time::Duration::from_secs(5);
 const LATER: i64 = 60_000;
 const SWEEPS_EVERY: std::time::Duration = std::time::Duration::from_secs(3_600);
+const PRIVATE_SWEEPS_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
 
 type Changed = Box<dyn Fn(i64) + Send>;
 
@@ -126,9 +129,14 @@ fn serve(
     changed: &dyn Fn(i64),
 ) -> usize {
     let mut swept = std::time::Instant::now() - SWEEPS_EVERY;
+    let mut forgot = std::time::Instant::now() - PRIVATE_SWEEPS_EVERY;
     let mut rounds = 0;
     while !rest.closed() {
         rounds += 1;
+        if forgot.elapsed() >= PRIVATE_SWEEPS_EVERY {
+            forget_private(store);
+            forgot = std::time::Instant::now();
+        }
         if swept.elapsed() >= SWEEPS_EVERY {
             sweep(store, thumbs);
             swept = std::time::Instant::now();
@@ -158,6 +166,18 @@ fn catch_up(store: &Store) {
             }
             Err(why) => note(&format!("what is unmeasured could not be looked at: {why}")),
         }
+    }
+}
+
+fn forget_private(store: &Store) {
+    match store.expire_private(crate::app::now_ms()) {
+        Ok(0) => {}
+        Ok(gone) => note(&format!(
+            "{gone} copied in a private window went, their time was up"
+        )),
+        Err(why) => note(&format!(
+            "what was copied in a private window could not be let go: {why}"
+        )),
     }
 }
 
@@ -433,9 +453,10 @@ fn give_up(store: &Store, id: i64, job: &str, why: &str, at: i64) -> bool {
 
 fn kept(store: &Store, notice: &mut Notice) -> Option<(i64, Option<Copied>)> {
     let before = here::sequence();
-    let item = taken(here::capture_insisting(), here::unreadable, notice)?;
+    let captured = privately_if_asked(here::capture_insisting(), keeps_private);
+    let (item, private) = taken(captured, here::unreadable, notice)?;
     let from = here::in_front();
-    let id = keep(store, &item, crate::app::now_ms(), from.as_deref())?;
+    let id = keep(store, &item, crate::app::now_ms(), from.as_deref(), private)?;
     let copied = Copied::of(before, here::sequence(), id, &item);
     if copied.is_none() && item.kind == Some(Kind::Image) && before.is_some() {
         note(&format!(
@@ -445,15 +466,33 @@ fn kept(store: &Store, notice: &mut Notice) -> Option<(i64, Option<Copied>)> {
     Some((id, copied))
 }
 
+fn privately_if_asked(captured: Captured, keeps: fn() -> bool) -> Captured {
+    match captured {
+        Captured::Refused(Refusal::Declined(_)) if keeps() => here::capture_private(),
+        other => other,
+    }
+}
+
+fn keeps_private() -> bool {
+    here::KEEPS_PRIVATE
+        && here::data_dir()
+            .and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok())
+            .is_some_and(|kept| kept.keeps_private_windows)
+}
+
 fn taken(
     captured: Captured,
     unreadable: fn() -> Option<Unreadable>,
     notice: &mut Notice,
-) -> Option<Item> {
+) -> Option<(Item, bool)> {
     let item = match captured {
         Captured::Kept(item) => {
             notice.readable_again();
-            item
+            (item, false)
+        }
+        Captured::Private(item) => {
+            notice.readable_again();
+            (item, true)
         }
         Captured::Refused(_) => {
             let from = here::in_front().unwrap_or_else(|| "an unknown app".to_owned());
@@ -518,12 +557,17 @@ fn leave_if_away() {
     }
 }
 
-fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> {
+fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>, private: bool) -> Option<i64> {
     if !item.is_comparable() {
         note("a copy with nothing readable in it was not stored, there was nothing to paste back");
         return None;
     }
-    match store.find_by_hash(item) {
+    if private && let Err(why) = store.expire_private(at) {
+        note(&format!(
+            "what was copied in a private window could not be let go: {why}"
+        ));
+    }
+    match store.find_kept(item, private) {
         Ok(Some(id)) => {
             if let Err(why) = store.reactivate(id, at) {
                 note(&format!("the repeat of {id} did not rise: {why}"));
@@ -537,7 +581,12 @@ fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> 
             "whether it was already here could not be looked up: {why}"
         )),
     }
-    let id = match store.insert_item(&name_for(at, item), item, &preview_of(item), at) {
+    let inserted = if private {
+        store.insert_private(&name_for(at, item), item, &preview_of(item), at)
+    } else {
+        store.insert_item(&name_for(at, item), item, &preview_of(item), at)
+    };
+    let id = match inserted {
         Ok(id) => id,
         Err(why) => {
             note(&format!("what was copied could not be stored: {why}"));

@@ -18,7 +18,8 @@ pub use schema::SCHEMA_VERSION;
 pub use store::restrict;
 pub use store::{
     A_DAY, AppCount, Broken, Cursor, Facet, Filter, FoundIn, Glance, Listed, More, Order,
-    PREVIEW_CHARS, PREVIEW_UP_TO, Page, Policy, Restricted, Snippet, Store, Swept, Usage,
+    PREVIEW_CHARS, PREVIEW_UP_TO, PRIVATE, PRIVATE_FOR, Page, Policy, Restricted, Snippet, Store,
+    Swept, Usage,
 };
 
 #[derive(Debug, thiserror::Error)]

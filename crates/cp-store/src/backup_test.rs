@@ -720,3 +720,67 @@ fn measured(store: &Store) -> Counted {
         ocr: one("SELECT COUNT(*) FROM items WHERE deleted_at IS NULL AND ocr_text IS NOT NULL"),
     }
 }
+
+#[test]
+fn what_was_kept_privately_never_reaches_a_backup() {
+    let (there, store) = somewhere("history.db");
+    store
+        .insert_item("open", &text("open"), "open", 1_000)
+        .expect("stored");
+    let secret = store
+        .insert_private("closed", &text("closed"), "closed", 2_000)
+        .expect("stored");
+    store.set_meta(secret, "note", "hidden").expect("meta");
+    let backup = there.path().join("mine.cpbackup");
+    let made = write(&store, &backup, 3_000).expect("exported");
+    assert_eq!(made.items, 1);
+    assert_eq!(read(&backup).expect("read").items, 1);
+
+    let copy = Connection::open(&backup).expect("opened");
+    let count = |sql: &str| -> i64 { copy.query_row(sql, [], |row| row.get(0)).expect("counted") };
+    assert_eq!(count("SELECT COUNT(*) FROM items"), 1);
+    assert_eq!(count("SELECT COUNT(*) FROM item_formats"), 1);
+    assert_eq!(count("SELECT COUNT(*) FROM item_meta"), 0);
+    drop(copy);
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    let brought = bring(&backup, &landed, 5_000, &quietly).expect("imported");
+    assert_eq!(brought.added, 1);
+    assert!(
+        landed
+            .find_by_hash(&text("open"))
+            .expect("searched")
+            .is_some()
+    );
+    assert!(
+        landed
+            .find_by_hash(&text("closed"))
+            .expect("searched")
+            .is_none()
+    );
+}
+
+#[test]
+fn a_private_twin_does_not_stop_a_regular_item_from_coming_back() {
+    let (there, store) = somewhere("history.db");
+    store
+        .insert_item("open", &text("twin"), "twin", 1_000)
+        .expect("stored");
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, 2_000).expect("exported");
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    landed
+        .insert_private("closed", &text("twin"), "twin", 3_000)
+        .expect("stored");
+    let brought = bring(&backup, &landed, 4_000, &quietly).expect("imported");
+    assert_eq!(brought.added, 1);
+    assert!(
+        landed
+            .find_kept(&text("twin"), false)
+            .expect("searched")
+            .is_some()
+    );
+}

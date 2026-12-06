@@ -74,9 +74,11 @@ fn written_at(store: &Store, to: &Path, at: i64) -> Result<Made> {
 
     let copy = Connection::open(to)?;
     copy.execute_batch(
-        "CREATE TABLE backup_blobs (digest TEXT PRIMARY KEY, bytes BLOB NOT NULL);
+        "PRAGMA secure_delete = ON;
+         CREATE TABLE backup_blobs (digest TEXT PRIMARY KEY, bytes BLOB NOT NULL);
          CREATE TABLE backup_note (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
     )?;
+    leave_private_out(&copy)?;
 
     let blobs = store.blobs();
     let mut kept = 0;
@@ -120,6 +122,25 @@ fn written_at(store: &Store, to: &Path, at: i64) -> Result<Made> {
         missing,
         bytes: weighed(to),
     })
+}
+
+fn leave_private_out(copy: &Connection) -> Result<()> {
+    let private = "SELECT item_id FROM item_meta WHERE key = ?1";
+    for table in ["item_formats", "pending_work"] {
+        copy.execute(
+            &format!("DELETE FROM {table} WHERE item_id IN ({private})"),
+            [crate::PRIVATE],
+        )?;
+    }
+    copy.execute(
+        &format!("DELETE FROM items WHERE id IN ({private})"),
+        [crate::PRIVATE],
+    )?;
+    copy.execute(
+        "DELETE FROM item_meta WHERE item_id NOT IN (SELECT id FROM items)",
+        [],
+    )?;
+    Ok(())
 }
 
 #[cfg(target_os = "windows")]
@@ -200,7 +221,7 @@ fn carry(source: &Store, into: &Store, row: &crate::Listed, at: i64) -> Result<b
     let Some(item) = source.item(row.id)? else {
         return Ok(false);
     };
-    if into.find_by_hash(&item)?.is_some() {
+    if into.find_kept(&item, false)?.is_some() {
         return Ok(false);
     }
     if !item.is_comparable() && taken(into, &named(source, row.id, at)) {

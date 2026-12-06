@@ -20,8 +20,16 @@ const _: () = assert!(PATIENCE.as_millis() < 30_000);
 
 pub fn capture_within(patience: std::time::Duration) -> Captured {
     let counted = clipboard::reading();
-    reading::anything_within(patience, move || capture_counted(&counted))
-        .unwrap_or(Captured::TooSlow)
+    reading::anything_within(patience, move || {
+        capture_counted(&counted, Windows::Refused)
+    })
+    .unwrap_or(Captured::TooSlow)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Windows {
+    Refused,
+    Kept,
 }
 
 pub fn capture_insisting(patience: std::time::Duration, retry: cp_core::watch::Retry) -> Captured {
@@ -30,23 +38,36 @@ pub fn capture_insisting(patience: std::time::Duration, retry: cp_core::watch::R
         patience,
         std::time::Duration::ZERO,
         sequence_now,
-        begin_counted,
+        || begin_counted(Windows::Refused),
     )
 }
 
-fn begin_counted() -> reading::Pending<Captured> {
+pub fn capture_private_insisting(
+    patience: std::time::Duration,
+    retry: cp_core::watch::Retry,
+) -> Captured {
+    insisting_afresh(
+        retry,
+        patience,
+        std::time::Duration::ZERO,
+        sequence_now,
+        || begin_counted(Windows::Kept),
+    )
+}
+
+fn begin_counted(windows: Windows) -> reading::Pending<Captured> {
     let counted = clipboard::reading();
-    reading::begin(move || capture_counted(&counted))
+    reading::begin(move || capture_counted(&counted, windows))
 }
 
 pub fn capture_now() -> Captured {
     let counted = clipboard::reading();
-    capture_counted(&counted)
+    capture_counted(&counted, Windows::Refused)
 }
 
-fn capture_counted(counted: &clipboard::Reading) -> Captured {
+fn capture_counted(counted: &clipboard::Reading, windows: Windows) -> Captured {
     let gathered = match Clipboard::within(counted) {
-        Some(clipboard) => gather(&clipboard),
+        Some(clipboard) => gather(&clipboard, windows),
         None => return Captured::Busy,
     };
     let captured = gathered.finished();
@@ -69,7 +90,7 @@ fn sequence_now() -> i64 {
 }
 
 pub fn capture(clipboard: &Clipboard) -> Captured {
-    gather(clipboard).finished()
+    gather(clipboard, Windows::Refused).finished()
 }
 
 enum Bitmap {
@@ -79,24 +100,36 @@ enum Bitmap {
 
 enum Gathered {
     Done(Captured),
-    Kept { item: Item, bitmap: Option<Bitmap> },
+    Kept {
+        item: Item,
+        bitmap: Option<Bitmap>,
+        private: bool,
+    },
 }
 
 impl Gathered {
     fn finished(self) -> Captured {
         match self {
             Gathered::Done(captured) => captured,
-            Gathered::Kept { mut item, bitmap } => {
+            Gathered::Kept {
+                mut item,
+                bitmap,
+                private,
+            } => {
                 if let Some(png) = bitmap.and_then(|bitmap| transcoded(&item.formats, &bitmap)) {
                     item.formats.push(png);
                 }
-                Captured::Kept(item)
+                if private {
+                    Captured::Private(item)
+                } else {
+                    Captured::Kept(item)
+                }
             }
         }
     }
 }
 
-fn gather(clipboard: &Clipboard) -> Gathered {
+fn gather(clipboard: &Clipboard, windows: Windows) -> Gathered {
     let ids = clipboard.offered();
     if ids.is_empty() {
         return Gathered::Done(Captured::Nothing);
@@ -107,9 +140,11 @@ fn gather(clipboard: &Clipboard) -> Gathered {
     if let Some(refusal) = CATALOG.refusal(&offered) {
         return Gathered::Done(Captured::Refused(refusal));
     }
-    if let Some(refusal) = asked_not_to_be_kept(clipboard, &ids, &names) {
-        return Gathered::Done(Captured::Refused(refusal));
-    }
+    let private = match asked_not_to_be_kept(clipboard, &ids, &names) {
+        None => false,
+        Some(_) if windows == Windows::Kept && privately_browsed(clipboard, &ids, &names) => true,
+        Some(refusal) => return Gathered::Done(Captured::Refused(refusal)),
+    };
 
     let virtual_only = virtual_files::offered_without_a_drop(&offered);
     let family = CATALOG
@@ -117,7 +152,9 @@ fn gather(clipboard: &Clipboard) -> Gathered {
         .or_else(|| virtual_only.then_some(Family::Files));
     let mut formats: Vec<Format> = Vec::new();
     for (id, name) in ids.iter().zip(&names) {
-        if formats.iter().any(|kept| kept.id == *name) {
+        if formats.iter().any(|kept| kept.id == *name)
+            || (private && crate::private::LEFT_OUT.contains(&name.as_str()))
+        {
             continue;
         }
         let payload = payload_for(clipboard, family, *id, name, &offered);
@@ -137,7 +174,21 @@ fn gather(clipboard: &Clipboard) -> Gathered {
             formats,
         },
         bitmap,
+        private,
     }
+}
+
+fn privately_browsed(clipboard: &Clipboard, ids: &[u32], names: &[String]) -> bool {
+    let owner = clipboard
+        .owner()
+        .and_then(cp_win_sys::source::process_of)
+        .and_then(cp_win_sys::source::name_of);
+    let source = ids
+        .iter()
+        .zip(names)
+        .find(|(_, name)| name.as_str() == crate::private::SOURCE)
+        .and_then(|(id, _)| read(clipboard, *id));
+    crate::private::browsed(owner.as_deref(), source.as_deref())
 }
 
 fn asked_not_to_be_kept(clipboard: &Clipboard, ids: &[u32], names: &[String]) -> Option<Refusal> {

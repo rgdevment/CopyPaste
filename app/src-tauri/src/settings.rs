@@ -174,6 +174,32 @@ pub fn keep(app: tauri::AppHandle, config: Config) -> Result<Config, String> {
     said
 }
 
+pub fn private_off<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    match turned_private_off(folder().as_deref()) {
+        Ok(false) => {}
+        Ok(true) => {
+            if let Ok(now) = settings() {
+                let _ = tauri::Emitter::emit(app, "kept", now);
+            }
+        }
+        Err(why) => crate::note::note(&format!(
+            "keeping what is copied in private windows could not be turned off: {why}"
+        )),
+    }
+}
+
+pub fn turned_private_off(dir: Option<&std::path::Path>) -> Result<bool, String> {
+    let dir = dir.ok_or_else(nowhere)?;
+    let path = cp_config::at(dir);
+    let mut config = cp_config::read(&path).map_err(|why| why.to_string())?;
+    if !config.keeps_private_windows {
+        return Ok(false);
+    }
+    config.keeps_private_windows = false;
+    cp_config::write(&path, &config).map_err(|why| why.to_string())?;
+    Ok(true)
+}
+
 fn written(app: &tauri::AppHandle, config: Config) -> Result<Config, String> {
     let dir = folder().ok_or_else(nowhere)?;
     let path = cp_config::at(&dir);
@@ -303,3 +329,7 @@ pub fn former(at: i64) -> Result<Option<Former>, String> {
     }
     Ok(Some(former))
 }
+
+#[cfg(test)]
+#[path = "settings_test.rs"]
+mod tests;

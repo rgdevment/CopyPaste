@@ -6,6 +6,7 @@ use crate::watch::{Retried, Retry, insist};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Captured {
     Kept(Item),
+    Private(Item),
     Refused(Refusal),
     Nothing,
     TooSlow,

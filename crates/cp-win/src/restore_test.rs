@@ -422,3 +422,75 @@ fn a_snipping_tool_screenshot_with_its_clipboard_plumbing_goes_back_whole() {
     };
     assert!(rebuilt_whole(&snip));
 }
+
+fn a_private_item() -> Item {
+    Item {
+        kind: Some(cp_core::kind::Kind::Text),
+        formats: vec![
+            Format {
+                id: SYNTHETIC_TEXT.into(),
+                payload: Payload::Inline(b"private".to_vec()),
+            },
+            inline("CanIncludeInClipboardHistory", &[0, 0, 0, 0]),
+        ],
+    }
+}
+
+#[test]
+fn an_item_that_asked_to_stay_out_of_the_history_is_kept_privately() {
+    assert!(kept_privately(&a_private_item()));
+}
+
+#[test]
+fn other_items_are_not_kept_privately() {
+    let plain = Item {
+        kind: Some(cp_core::kind::Kind::Text),
+        formats: vec![inline(SYNTHETIC_TEXT, b"plain")],
+    };
+    assert!(!kept_privately(&plain));
+    let allowed = Item {
+        kind: Some(cp_core::kind::Kind::Text),
+        formats: vec![
+            inline(SYNTHETIC_TEXT, b"plain"),
+            inline("CanIncludeInClipboardHistory", &[1, 0, 0, 0]),
+        ],
+    };
+    assert!(!kept_privately(&allowed));
+}
+
+#[test]
+fn a_private_item_goes_back_without_a_trace_in_the_history_but_not_unwatched() {
+    let ready = ready_for(&a_private_item());
+    for name in UNRECORDED {
+        let id = id_of(name).expect("a format the system registers");
+        assert_eq!(
+            ready
+                .owned
+                .iter()
+                .filter(|(kept, bytes)| *kept == id && *bytes == 0u32.to_le_bytes())
+                .count(),
+            1,
+            "{name}"
+        );
+        assert_eq!(
+            ready.owned.iter().filter(|(kept, _)| *kept == id).count(),
+            1
+        );
+    }
+    for name in [UNWATCHED, WORN] {
+        let id = id_of(name).expect("a format the system registers");
+        assert!(!ready.offers(id), "{name}");
+    }
+}
+
+#[test]
+fn a_normal_item_goes_back_with_none_of_the_history_marks() {
+    let ready = ready_for(&Item {
+        kind: Some(cp_core::kind::Kind::Text),
+        formats: vec![inline(SYNTHETIC_TEXT, b"plain")],
+    });
+    for name in UNRECORDED.iter().chain([&UNWATCHED, &WORN]) {
+        let id = id_of(name).expect("a format the system registers");
+        assert!(!ready.offers(id), "{name}");
+    }
+}

@@ -58,6 +58,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
             hides: false,
             one_click: true,
             where_left: false,
+            private: false,
             look: Look::default(),
         }
     );
@@ -87,6 +88,7 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
         hides: false,
         one_click: true,
         where_left: true,
+        private: false,
         look: Look {
             accent: cp_config::Accent::Rose,
             ..Look::default()
@@ -285,4 +287,19 @@ fn the_look_carries_the_bubble_choice() {
     assert_eq!(bubble.color, cp_config::BubbleColor::Mint);
     assert_eq!(bubble.shape, cp_config::BubbleShape::Straight);
     assert_eq!(bubble.size, cp_config::BubbleSize::Large);
+}
+
+#[test]
+fn private_windows_are_kept_only_where_asked_and_possible() {
+    let off = resolve(Some(&cp_config::Config::default()), &fonts());
+    assert!(!off.private);
+    assert!(!resolve(None, &fonts()).private);
+    let asked = cp_config::Config {
+        keeps_private_windows: true,
+        ..cp_config::Config::default()
+    };
+    assert_eq!(
+        resolve(Some(&asked), &fonts()).private,
+        crate::here::KEEPS_PRIVATE
+    );
 }

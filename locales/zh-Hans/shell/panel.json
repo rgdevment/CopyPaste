@@ -80,5 +80,8 @@
   "atOf": "第 {{at}} 条，共 {{count}} 条",
   "footerOpen": "粘贴 · →：放大 · ←：收起",
   "footerBig": "粘贴 · ↑↓：切换 · ←：返回",
-  "bubbleLines_other": "全文 · {{count}} 行"
+  "bubbleLines_other": "全文 · {{count}} 行",
+  "privateOn": "你已开启保存在隐私窗口中复制的内容。你的密码或其他私密数据可能会留在历史记录中。私密内容最多保留 12 小时，之后会自动删除",
+  "privateOff": "关闭",
+  "privateLeft": "私密 · {{left}}"
 }
