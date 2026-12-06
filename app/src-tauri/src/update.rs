@@ -335,7 +335,12 @@ pub fn feeds_for(version: &str) -> Vec<&'static str> {
 
 pub async fn fetched() -> Result<String, String> {
     if rustls::crypto::CryptoProvider::get_default().is_none() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        #[allow(
+            deprecated,
+            reason = "the only other provider builds C code on every platform, and a manifest fetch gains nothing from post-quantum key exchange"
+        )]
+        let provider = rustls::crypto::ring::default_provider();
+        let _ = provider.install_default();
     }
     let offline = |why: &dyn std::fmt::Display| {
         crate::note::note(&format!("the release manifest could not be read: {why}"));

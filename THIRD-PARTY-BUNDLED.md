@@ -40,7 +40,7 @@ with the crates that carry it.
 | `scheduler` | 0.28.0 | MIT |
 | `uc.micro` | 3.0.0 | MIT |
 
-## In the core (432 crates)
+## In the core (434 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -64,11 +64,11 @@ with the crates that carry it.
 | `bit-vec` | 0.9.1 | Apache-2.0 OR MIT |
 | `bitflags` | 1.3.2 | MIT/Apache-2.0 |
 | `bitflags` | 2.13.2 | MIT OR Apache-2.0 |
-| `blake3` | 1.8.8 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
+| `blake3` | 1.8.9 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
 | `block2` | 0.5.1 | MIT |
 | `block2` | 0.6.2 | MIT |
-| `brotli` | 9.1.3 | BSD-3-Clause AND MIT |
-| `brotli-decompressor` | 6.4.1 | BSD-3-Clause/MIT |
+| `brotli` | 9.1.5 | BSD-3-Clause AND MIT |
+| `brotli-decompressor` | 6.4.2 | BSD-3-Clause/MIT |
 | `bytemuck` | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | `byteorder-lite` | 0.1.0 | Unlicense OR MIT |
 | `bytes` | 1.12.2 | MIT |
@@ -76,7 +76,7 @@ with the crates that carry it.
 | `cfg-if` | 1.0.5 | MIT OR Apache-2.0 |
 | `cgl` | 0.3.2 | MIT / Apache-2.0 |
 | `chrono` | 0.4.45 | MIT OR Apache-2.0 |
-| `clipboard-win` | 5.4.3 | BSL-1.0 |
+| `clipboard-win` | 5.5.0 | BSL-1.0 |
 | `clru` | 0.6.3 | MIT |
 | `codespan-reporting` | 0.13.1 | Apache-2.0 |
 | `color_quant` | 1.1.0 | MIT |
@@ -156,7 +156,7 @@ with the crates that carry it.
 | `hashbrown` | 0.17.2 | MIT OR Apache-2.0 |
 | `hashlink` | 0.12.2 | MIT OR Apache-2.0 |
 | `htmlparser` | 0.2.1 | MIT OR Apache-2.0 |
-| `http` | 1.5.0 | MIT OR Apache-2.0 |
+| `http` | 1.6.0 | MIT OR Apache-2.0 |
 | `http-body` | 1.1.0 | MIT |
 | `http-body-util` | 0.1.5 | MIT |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 |
@@ -189,7 +189,7 @@ with the crates that carry it.
 | `idna` | 1.1.0 | MIT OR Apache-2.0 |
 | `idna_adapter` | 1.2.2 | Apache-2.0 OR MIT |
 | `image` | 0.25.10 | MIT OR Apache-2.0 |
-| `image-webp` | 0.2.4 | MIT OR Apache-2.0 |
+| `image-webp` | 0.2.5 | MIT OR Apache-2.0 |
 | `imagesize` | 0.15.0 | MIT |
 | `indexmap` | 2.14.2 | Apache-2.0 OR MIT |
 | `infer` | 0.22.0 | MIT |
@@ -265,11 +265,11 @@ with the crates that carry it.
 | `open` | 5.4.5 | MIT |
 | `option-ext` | 0.2.0 | MPL-2.0 |
 | `ordered-float` | 5.5.1 | MIT |
-| `os_pipe` | 1.2.3 | MIT |
+| `os_pipe` | 1.2.4 | MIT |
 | `osakit` | 0.3.1 | MIT OR Apache-2.0 |
 | `parking_lot` | 0.12.5 | MIT OR Apache-2.0 |
 | `parking_lot_core` | 0.9.12 | MIT OR Apache-2.0 |
-| `parlance` | 0.1.1 | Apache-2.0 OR MIT |
+| `parlance` | 0.1.2 | Apache-2.0 OR MIT |
 | `parley` | 0.12.0 | Apache-2.0 OR MIT |
 | `parley_data` | 0.12.0 | Apache-2.0 OR MIT |
 | `parley_emoji` | 0.12.0 | MIT |
@@ -312,7 +312,7 @@ with the crates that carry it.
 | `rusqlite` | 0.43.0 | MIT |
 | `rustc-hash` | 1.1.0 | Apache-2.0/MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| `rustls` | 0.23.46 | Apache-2.0 OR ISC OR MIT |
+| `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
 | `rustls-webpki` | 0.103.17 | ISC |
@@ -363,7 +363,7 @@ with the crates that carry it.
 | `symphonia-format-ogg` | 0.6.1 | MPL-2.0 |
 | `symphonia-format-riff` | 0.6.1 | MPL-2.0 |
 | `symphonia-metadata` | 0.6.1 | MPL-2.0 |
-| `sync_wrapper` | 1.0.2 | Apache-2.0 |
+| `sync_wrapper` | 1.0.3 | Apache-2.0 |
 | `sys-locale` | 0.3.2 | MIT OR Apache-2.0 |
 | `system-configuration` | 0.7.0 | MIT OR Apache-2.0 |
 | `system-configuration-sys` | 0.6.0 | MIT OR Apache-2.0 |
@@ -443,11 +443,13 @@ with the crates that carry it.
 | `windows-collections` | 0.3.2 | MIT OR Apache-2.0 |
 | `windows-core` | 0.62.2 | MIT OR Apache-2.0 |
 | `windows-future` | 0.3.2 | MIT OR Apache-2.0 |
+| `windows-link` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 |
 | `windows-numerics` | 0.3.1 | MIT OR Apache-2.0 |
 | `windows-registry` | 0.6.1 | MIT OR Apache-2.0 |
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
+| `windows-sys` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.60.2 | MIT OR Apache-2.0 |

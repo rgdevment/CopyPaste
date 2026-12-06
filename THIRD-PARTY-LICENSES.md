@@ -2,7 +2,7 @@
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 
-The licence texts of the 432 crates named in
+The licence texts of the 434 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/CopyPaste/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
 the crates that carry it: 255 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
@@ -387,7 +387,7 @@ THE SOFTWARE.
 
 ## Text 7
 
-Carried by `alloc-no-stdlib` 3.0.0, `brotli` 9.1.3, `brotli-decompressor` 6.4.1.
+Carried by `alloc-no-stdlib` 3.0.0, `brotli` 9.1.5, `brotli-decompressor` 6.4.2.
 
 ```text
 Copyright (c) 2016 Dropbox, Inc.
@@ -624,7 +624,7 @@ END OF TERMS AND CONDITIONS
 
 ## Text 10
 
-Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `field-offset` 0.3.6, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.4, `linebender_resource_handle` 0.1.1, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `naga` 30.0.2, `naga-types` 30.0.2, `num-conv` 0.2.2, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `range-alloc` 0.1.5, `raw-window-handle` 0.6.2, `resvg` 0.49.0, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri` 2.12.7, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-shell` 2.6.0, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `time` 0.3.55, `time-core` 0.1.9, `usvg` 0.49.0, `wgpu` 30.0.2, `wgpu-core` 30.0.2, `wgpu-core-deps-apple` 30.0.2, `wgpu-core-deps-windows-linux-android` 30.0.2, `wgpu-hal` 30.0.2, `wgpu-naga-bridge` 30.0.2, `wgpu-types` 30.0.2.
+Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `field-offset` 0.3.6, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.5, `linebender_resource_handle` 0.1.1, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `naga` 30.0.2, `naga-types` 30.0.2, `num-conv` 0.2.2, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `range-alloc` 0.1.5, `raw-window-handle` 0.6.2, `resvg` 0.49.0, `simdutf8` 0.1.5, `sync_wrapper` 1.0.3, `tauri` 2.12.7, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-shell` 2.6.0, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `time` 0.3.55, `time-core` 0.1.9, `usvg` 0.49.0, `wgpu` 30.0.2, `wgpu-core` 30.0.2, `wgpu-core-deps-apple` 30.0.2, `wgpu-core-deps-windows-linux-android` 30.0.2, `wgpu-hal` 30.0.2, `wgpu-naga-bridge` 30.0.2, `wgpu-types` 30.0.2.
 
 ```text
 Apache License
@@ -868,7 +868,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 13
 
-Carried by `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `base64` 0.23.1, `bitflags` 1.3.2, `bitflags` 2.13.2, `cfg-if` 1.0.5, `cgl` 0.3.2, `core-foundation` 0.10.1, `core-foundation` 0.9.4, `core-foundation-sys` 0.8.7, `core-graphics` 0.23.2, `core-graphics` 0.25.0, `core-graphics-types` 0.1.3, `core-graphics-types` 0.2.0, `core_detect` 1.0.0, `critical-section` 1.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `data-url` 0.3.2, `either` 1.19.0, `equivalent` 1.0.3, `errno` 0.3.15, `euclid` 0.22.14, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `fontique` 0.12.0, `form_urlencoded` 1.2.3, `gif` 0.14.2, `glob` 0.3.4, `global-hotkey` 0.8.0, `glow` 0.18.0, `hashbrown` 0.16.1, `hashbrown` 0.17.2, `htmlparser` 0.2.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `itertools` 0.15.0, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lazy_static` 1.5.1, `lock_api` 0.4.14, `log` 0.4.35, `mime` 0.3.18, `muda` 0.20.0, `muda` 0.21.2, `num-complex` 0.4.6, `num-traits` 0.2.19, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `parlance` 0.1.1, `parley` 0.12.0, `parley_data` 0.12.0, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-lite` 0.1.9, `regex-syntax` 0.8.12, `renderdoc-sys` 1.1.0, `roxmltree` 0.21.2, `rustc-hash` 1.1.0, `rustix` 1.1.6, `rustls` 0.23.46, `scoped-tls-hkt` 0.1.5, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `simplecss` 0.2.2, `smallvec` 1.16.6, `smol_str` 0.2.2, `socket2` 0.6.5, `spin_on` 0.1.1, `stable_deref_trait` 1.2.1, `svgtypes` 0.16.2, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tray-icon` 0.25.1, `unicase` 2.10.0, `unicode-bidi` 0.3.18, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `unicode-vo` 0.1.0, `unicode-width` 0.2.3, `url` 2.5.9, `uuid` 1.29.3, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.57.4, `xattr` 1.7.0.
+Carried by `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `base64` 0.23.1, `bitflags` 1.3.2, `bitflags` 2.13.2, `cfg-if` 1.0.5, `cgl` 0.3.2, `core-foundation` 0.10.1, `core-foundation` 0.9.4, `core-foundation-sys` 0.8.7, `core-graphics` 0.23.2, `core-graphics` 0.25.0, `core-graphics-types` 0.1.3, `core-graphics-types` 0.2.0, `core_detect` 1.0.0, `critical-section` 1.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `data-url` 0.3.2, `either` 1.19.0, `equivalent` 1.0.3, `errno` 0.3.15, `euclid` 0.22.14, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `fontique` 0.12.0, `form_urlencoded` 1.2.3, `gif` 0.14.2, `glob` 0.3.4, `global-hotkey` 0.8.0, `glow` 0.18.0, `hashbrown` 0.16.1, `hashbrown` 0.17.2, `htmlparser` 0.2.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `itertools` 0.15.0, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lazy_static` 1.5.1, `lock_api` 0.4.14, `log` 0.4.35, `mime` 0.3.18, `muda` 0.20.0, `muda` 0.21.2, `num-complex` 0.4.6, `num-traits` 0.2.19, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `parlance` 0.1.2, `parley` 0.12.0, `parley_data` 0.12.0, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-lite` 0.1.9, `regex-syntax` 0.8.12, `renderdoc-sys` 1.1.0, `roxmltree` 0.21.2, `rustc-hash` 1.1.0, `rustix` 1.1.6, `rustls` 0.23.48, `scoped-tls-hkt` 0.1.5, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `simplecss` 0.2.2, `smallvec` 1.16.6, `smol_str` 0.2.2, `socket2` 0.6.5, `spin_on` 0.1.1, `stable_deref_trait` 1.2.1, `svgtypes` 0.16.2, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tray-icon` 0.25.1, `unicase` 2.10.0, `unicode-bidi` 0.3.18, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `unicode-vo` 0.1.0, `unicode-width` 0.2.3, `url` 2.5.9, `uuid` 1.29.3, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.57.4, `xattr` 1.7.0.
 
 ```text
 Apache License
@@ -1492,7 +1492,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 21
 
-Carried by `blake3` 1.8.8.
+Carried by `blake3` 1.8.9.
 
 ```text
 Apache License
@@ -1700,7 +1700,7 @@ Apache License
 
 ## Text 22
 
-Carried by `blake3` 1.8.8.
+Carried by `blake3` 1.8.9.
 
 ```text
 Apache License
@@ -1925,7 +1925,7 @@ Software.
 
 ## Text 23
 
-Carried by `blake3` 1.8.8, `constant_time_eq` 0.6.2, `dunce` 1.0.5.
+Carried by `blake3` 1.8.9, `constant_time_eq` 0.6.2, `dunce` 1.0.5.
 
 ```text
 Creative Commons Legal Code
@@ -2109,7 +2109,7 @@ SOFTWARE.
 
 ## Text 26
 
-Carried by `brotli` 9.1.3.
+Carried by `brotli` 9.1.5.
 
 ```text
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
@@ -2619,7 +2619,7 @@ limitations under the License.
 
 ## Text 36
 
-Written out for `clipboard-win` 5.4.3, from the licence the manifest declares: the crate ships no licence file.
+Written out for `clipboard-win` 5.5.0, from the licence the manifest declares: the crate ships no licence file.
 
 ```text
 Boost Software License - Version 1.0 - August 17th, 2003
@@ -5510,7 +5510,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 ## Text 75
 
-Carried by `fdeflate` 0.3.7, `image` 0.25.10, `image-webp` 0.2.4.
+Carried by `fdeflate` 0.3.7, `image` 0.25.10, `image-webp` 0.2.5.
 
 ```text
 MIT License
@@ -7168,7 +7168,7 @@ SOFTWARE.
 
 ## Text 105
 
-Carried by `http` 1.5.0.
+Carried by `http` 1.6.0.
 
 ```text
 Apache License
@@ -7376,7 +7376,7 @@ limitations under the License.
 
 ## Text 106
 
-Carried by `http` 1.5.0.
+Carried by `http` 1.6.0.
 
 ```text
 Copyright (c) 2017 http-rs authors
@@ -7492,7 +7492,7 @@ THE SOFTWARE.
 
 ## Text 110
 
-Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.46.
+Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
 
 ```text
 ISC License (ISC)
@@ -7514,7 +7514,7 @@ THIS SOFTWARE.
 
 ## Text 111
 
-Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.46.
+Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
 
 ```text
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -10527,7 +10527,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 152
 
-Carried by `os_pipe` 1.2.3, `shared_child` 1.1.2.
+Carried by `os_pipe` 1.2.4, `shared_child` 1.1.2.
 
 ```text
 The MIT License (MIT)
@@ -10585,7 +10585,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 154
 
-Carried by `parlance` 0.1.1, `parley` 0.12.0, `parley_data` 0.12.0.
+Carried by `parlance` 0.1.2, `parley` 0.12.0, `parley_data` 0.12.0.
 
 ```text
 Copyright 2020 the Parley Authors
@@ -15570,7 +15570,7 @@ SOFTWARE.
 
 ## Text 244
 
-Carried by `windows` 0.62.2, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.2.1, `windows-version` 0.1.7, `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1.
+Carried by `windows` 0.62.2, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.101.0, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.101.0, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.2.1, `windows-version` 0.1.7, `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1.
 
 ```text
 Apache License
@@ -15778,7 +15778,7 @@ Apache License
 
 ## Text 245
 
-Carried by `windows` 0.62.2, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.2.1, `windows-version` 0.1.7, `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1.
+Carried by `windows` 0.62.2, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.101.0, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.101.0, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.2.1, `windows-version` 0.1.7, `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1.
 
 ```text
 MIT License
