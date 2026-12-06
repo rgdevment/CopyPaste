@@ -30,7 +30,7 @@ with the crates that carry it.
 | `@tauri-apps/plugin-opener` | 2.7.3 | MIT OR Apache-2.0 |
 | `argparse` | 3.0.4 | PSF-2.0 |
 | `entities` | 8.1.0 | BSD-2-Clause |
-| `i18next` | 27.2.10 | MIT |
+| `i18next` | 27.2.11 | MIT |
 | `linkify-it` | 6.1.0 | MIT |
 | `markdown-it` | 15.0.3 | MIT |
 | `mdurl` | 2.1.0 | MIT |
@@ -812,7 +812,7 @@ THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRE
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### `i18next` 27.2.10 — MIT
+### `i18next` 27.2.11 — MIT
 
 ```text
 LICENSE
