@@ -6,6 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 pub const PAGE: usize = 120;
+pub const REACHES_PAGES: usize = 5;
 const AHEAD: usize = 40;
 
 #[derive(Debug, Clone, Copy)]
@@ -209,6 +210,17 @@ impl Rows {
 
     pub fn index_of(&self, id: i64) -> Option<usize> {
         self.rows.borrow().iter().position(|row| row.id == id)
+    }
+
+    pub fn reach(&self, id: i64) -> Option<usize> {
+        loop {
+            if let Some(found) = self.index_of(id) {
+                return Some(found);
+            }
+            if self.loaded() >= PAGE * REACHES_PAGES || self.load_page() == 0 {
+                return None;
+            }
+        }
     }
 
     pub fn renew(&self, id: i64) -> bool {

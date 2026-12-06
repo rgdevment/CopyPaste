@@ -28,6 +28,8 @@ export component Panel inherits Window {
     in property <string> sheet-title;
     in-out property <length> sheet-anchor;
     in-out property <length> sheet-span;
+    in-out property <int> first-seen: 0;
+    in-out property <int> last-seen: 0;
     in property <string> sheet-subject;
     in property <string> sheet-kind;
     in property <string> layout: "everything";
@@ -104,6 +106,13 @@ export component Panel inherits Window {
         list.content-y = 0px;
         grid.content-y = 0px;
         root.gliding = was;
+        root.first-seen = 0;
+        root.last-seen = 0;
+    }
+    callback bring-row(int);
+    bring-row(row) => {
+        list.ensure-row-visible(row, ScrollBehavior.instant);
+        grid.ensure-row-visible(floor(row / 2), ScrollBehavior.instant);
     }
     callback fresh-start();
     callback emptied();
@@ -658,10 +667,24 @@ export component Panel inherits Window {
                     animate content-y { duration: root.gliding ? 110ms : 0ms; easing: ease-out; }
                     for card[index] in root.cards : Rectangle {
                         property <bool> mine: index == root.current;
+                        property <bool> heads-view: self.y + list.content-y <= 0px
+                            && self.y + self.height + list.content-y > 0px;
                         init => {
                             if (self.mine) {
                                 root.sheet-anchor = self.y;
                                 root.sheet-span = self.height;
+                            }
+                        }
+                        changed heads-view => {
+                            if (self.heads-view) {
+                                root.first-seen = index;
+                            }
+                        }
+                        property <bool> tails-view: self.y + list.content-y < list.visible-height
+                            && self.y + self.height + list.content-y >= list.visible-height;
+                        changed tails-view => {
+                            if (self.tails-view) {
+                                root.last-seen = index;
                             }
                         }
                         changed mine => {

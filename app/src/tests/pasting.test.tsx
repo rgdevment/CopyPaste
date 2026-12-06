@@ -39,6 +39,28 @@ describe("pasting with a click", () => {
   });
 });
 
+describe("where the panel opens", () => {
+  it("is the newest while the file says nothing about it", async () => {
+    adopt("en");
+    render(<General kept={kept} change={vi.fn()} />);
+    expect(await screen.findByLabelText("Open the panel at")).toHaveValue("newest");
+  });
+
+  it("shows what the file chose", async () => {
+    adopt("en");
+    render(<General kept={{ ...kept, "opens-at": "where-left" }} change={vi.fn()} />);
+    expect(await screen.findByLabelText("Open the panel at")).toHaveValue("where-left");
+  });
+
+  it("is saved as where-left when it is chosen", async () => {
+    adopt("es");
+    const change = vi.fn(() => Promise.resolve());
+    render(<General kept={kept} change={change} />);
+    await userEvent.selectOptions(await screen.findByLabelText("Abrir el panel en"), "where-left");
+    await waitFor(() => expect(change).toHaveBeenCalledWith({ "opens-at": "where-left" }));
+  });
+});
+
 describe("the keys the panel lists", () => {
   it("swap opening and pasting for click and Shift + click with one click", () => {
     adopt("en");

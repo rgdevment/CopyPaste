@@ -64,6 +64,14 @@ pub enum PasteWith {
     SingleClick,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum OpensAt {
+    #[default]
+    Newest,
+    WhereLeft,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Config {
@@ -75,6 +83,8 @@ pub struct Config {
     pub hides_when_left: bool,
     #[serde(with = "look::lenient")]
     pub paste_with: PasteWith,
+    #[serde(with = "look::lenient")]
+    pub opens_at: OpensAt,
     #[serde(with = "count")]
     pub keeps_days: Option<u16>,
     #[serde(with = "count", default)]
@@ -129,6 +139,7 @@ impl Default for Config {
             forms_shortcut: FORMS_SHORTCUT.to_owned(),
             hides_when_left: true,
             paste_with: PasteWith::default(),
+            opens_at: OpensAt::default(),
             keeps_days: Some(KEEPS_DAYS),
             images_quota_mb: Some(IMAGES_QUOTA_MB),
             welcomed: None,
