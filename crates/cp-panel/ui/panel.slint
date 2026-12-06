@@ -49,6 +49,8 @@ export component Panel inherits Window {
     in property <bool> pinned-on;
     in property <bool> filtered;
     in-out property <string> query;
+    in property <string> kind-hint;
+    in property <bool> kind-ready;
     in-out property <int> current: -1;
     in-out property <int> naming: -1;
     changed naming => {
@@ -290,6 +292,12 @@ export component Panel inherits Window {
                                         root.sheet-open = false;
                                         return reject;
                                     }
+                                    if root.kind-ready
+                                        && (event.text == Key.Tab || event.text == Key.Return)
+                                        && !event.modifiers.shift && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                                        root.search(root.query + " ");
+                                        return accept;
+                                    }
                                     if event.text == Key.F1
                                         || (Theme.apple && event.text == "," && event.modifiers.control) {
                                         root.ask-settings();
@@ -410,6 +418,16 @@ export component Panel inherits Window {
                                 text: Words.hint;
                                 color: Theme.placeholder;
                                 font-size: Theme.fs-body;
+                            }
+                            if root.kind-hint != "" : Text {
+                                x: parent.width - self.width;
+                                height: parent.height;
+                                width: min(self.preferred-width, parent.width / 2);
+                                vertical-alignment: center;
+                                overflow: elide;
+                                text: root.kind-hint;
+                                color: root.kind-ready ? Theme.accent : Theme.placeholder;
+                                font-size: Theme.fs-small;
                             }
                         }
                     }

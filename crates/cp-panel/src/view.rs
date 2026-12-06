@@ -2,6 +2,7 @@ use crate::age::age_text;
 use crate::say::{Language, Text};
 use crate::{Card, Chip};
 use cp_core::kind::Kind;
+use cp_core::language::KindMatch;
 use cp_core::paste_as::Form;
 use cp_core::search::Excerpt;
 use cp_core::token::Claims;
@@ -557,10 +558,58 @@ fn kind_text(kind: Option<Kind>) -> Text {
     }
 }
 
+#[cfg(test)]
 pub fn kind_from_word(word: &str) -> Option<Kind> {
+    match hash_of(word) {
+        Hash::Kind(kind) => Some(kind),
+        Hash::Kept | Hash::Dropped | Hash::Unknown => None,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Hash {
+    Kind(Kind),
+    Kept,
+    Dropped,
+    Unknown,
+}
+
+fn hash_of(word: &str) -> Hash {
     let folded = cp_core::language::folded(word);
-    let name = cp_core::language::kind_named(&folded).unwrap_or(&folded);
-    Kind::from_name(name)
+    if starts_a_color(&folded) {
+        return Hash::Kept;
+    }
+    let matched = cp_core::language::kind_matching(&folded);
+    let named = match matched {
+        KindMatch::Named(name) => Kind::from_name(name),
+        KindMatch::Several | KindMatch::Nothing => Kind::from_name(&folded),
+    };
+    if let Some(kind) = named {
+        return Hash::Kind(kind);
+    }
+    if !folded.chars().all(char::is_alphabetic) || not_a_kind(&folded) {
+        return Hash::Kept;
+    }
+    if matched == KindMatch::Several {
+        Hash::Dropped
+    } else {
+        Hash::Unknown
+    }
+}
+
+fn not_a_kind(folded: &str) -> bool {
+    matches!(folded.len(), 3 | 4 | 6 | 8) && folded.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn starts_a_color(folded: &str) -> bool {
+    cp_store::query::COLORS
+        .iter()
+        .any(|(color, _)| color.starts_with(folded))
+}
+
+fn hashed(token: &str) -> Option<(&str, Hash)> {
+    let word = token.strip_prefix('#')?;
+    (!word.is_empty()).then(|| (word, hash_of(word)))
 }
 
 pub fn harvest(query: &str) -> (Vec<String>, String) {
@@ -570,8 +619,10 @@ pub fn harvest(query: &str) -> (Vec<String>, String) {
     let mut kept = Vec::new();
     for (at, token) in tokens.iter().enumerate() {
         let last = at + 1 == tokens.len();
-        match token.strip_prefix('#').and_then(kind_from_word) {
-            Some(kind) if !(last && still_typing) => taken.push(kind.as_str().to_owned()),
+        match hashed(token) {
+            Some((_, Hash::Kind(kind))) if !(last && still_typing) => {
+                taken.push(kind.as_str().to_owned());
+            }
             _ => kept.push(*token),
         }
     }
@@ -586,14 +637,15 @@ pub fn sweeten(query: &str) -> String {
     let spaced = query.ends_with(char::is_whitespace);
     let sweet = query
         .split_whitespace()
-        .map(|token| {
+        .filter_map(|token| {
             let (sign, rest) = match token.strip_prefix('-') {
                 Some(rest) => ("-", rest),
                 None => ("", token),
             };
-            match rest.strip_prefix('#').and_then(kind_from_word) {
-                Some(kind) => format!("{sign}k:{}", kind.as_str()),
-                None => token.to_owned(),
+            match hashed(rest) {
+                Some((_, Hash::Kind(kind))) => Some(format!("{sign}k:{}", kind.as_str())),
+                Some((_, Hash::Dropped | Hash::Unknown)) => None,
+                Some((_, Hash::Kept)) | None => Some(token.to_owned()),
             }
         })
         .collect::<Vec<_>>()
@@ -602,6 +654,41 @@ pub fn sweeten(query: &str) -> String {
         sweet + " "
     } else {
         sweet
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KindHint {
+    pub said: String,
+    pub ready: bool,
+}
+
+pub fn kind_hint(query: &str) -> KindHint {
+    kind_hint_in(crate::say::current(), query)
+}
+
+fn kind_hint_in(language: Language, query: &str) -> KindHint {
+    let typing = !query.ends_with(char::is_whitespace);
+    if typing && let Some((_, Hash::Kind(kind))) = query.split_whitespace().last().and_then(hashed)
+    {
+        let label = language.say(kind_text(Some(kind)));
+        return KindHint {
+            said: language.fill(panel::KIND_SUGGEST, &[("kind", &label)]),
+            ready: true,
+        };
+    }
+    let unknown = query.split_whitespace().find_map(|token| {
+        match hashed(token.strip_prefix('-').unwrap_or(token)) {
+            Some((word, Hash::Unknown)) => Some(word),
+            _ => None,
+        }
+    });
+    match unknown {
+        Some(word) => KindHint {
+            said: language.fill(panel::KIND_UNKNOWN, &[("name", &shorten(word))]),
+            ready: false,
+        },
+        None => KindHint::default(),
     }
 }
 

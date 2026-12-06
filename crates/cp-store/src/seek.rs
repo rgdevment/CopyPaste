@@ -1,5 +1,5 @@
 use crate::Result;
-use crate::store::{Clauses, Filter, Order};
+use crate::store::{Clauses, Filter};
 use cp_core::search::{Term, holds, terms_of};
 use cp_core::typo::{distance, tolerance};
 use rusqlite::functions::FunctionFlags;
@@ -10,8 +10,6 @@ pub(crate) const EVERYWHERE: &str = "items.search_text || ' ' || items.search_la
 
 const WORDLESS: &str =
     "(items.search_label = '' AND (items.kind IS 'image' OR items.search_text = ''))";
-
-const WEIGHED: &str = "bm25(items_fts, 1.0, 2.0, 0.3, 0.5)";
 
 const GUESSES: usize = 8;
 
@@ -83,15 +81,8 @@ fn decode(text: &str) -> Vec<Term> {
         .collect()
 }
 
-pub(crate) fn rank_of(filter: &Filter, terms: &[Term]) -> Option<String> {
-    if terms.is_empty() {
-        return None;
-    }
-    Some(if filter.order == Order::Recent {
-        format!("(CASE WHEN {WORDLESS} THEN 1000000.0 ELSE 0.0 END + {WEIGHED})")
-    } else {
-        WORDLESS.into()
-    })
+pub(crate) fn rank_of(terms: &[Term]) -> Option<String> {
+    (!terms.is_empty()).then(|| WORDLESS.into())
 }
 
 pub(crate) fn terms_for(db: &Connection, filter: &Filter) -> Result<Option<Vec<Term>>> {

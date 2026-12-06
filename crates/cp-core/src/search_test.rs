@@ -37,7 +37,7 @@ fn whole(word: &str) -> Term {
 }
 
 #[test]
-fn a_word_followed_by_a_space_is_whole_and_the_one_being_typed_is_not() {
+fn every_word_is_a_prefix_even_when_followed_by_a_space() {
     let wholes = |query| {
         terms_of(query)
             .into_iter()
@@ -45,9 +45,9 @@ fn a_word_followed_by_a_space_is_whole_and_the_one_being_typed_is_not() {
             .collect::<Vec<_>>()
     };
     assert_eq!(wholes("jira"), vec![false]);
-    assert_eq!(wholes("jira "), vec![true]);
-    assert_eq!(wholes("jira abr"), vec![true, false]);
-    assert_eq!(wholes("jira !!"), vec![true]);
+    assert_eq!(wholes("jira "), vec![false]);
+    assert_eq!(wholes("jira abr"), vec![false, false]);
+    assert_eq!(wholes("jira !!"), vec![false]);
 }
 
 #[test]
