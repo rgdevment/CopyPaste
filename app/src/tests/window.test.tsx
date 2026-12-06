@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -414,11 +414,66 @@ describe("the window", () => {
     const { invoke } = await import("@tauri-apps/api/core");
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
-    const wipe = await screen.findByRole("button", { name: "Vaciar" });
+    const wipe = await screen.findByRole("button", { name: "Borrar" });
     await userEvent.click(wipe);
     expect(vi.mocked(invoke).mock.calls.some(([what]) => what === "empty")).toBe(false);
     await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
     expect(vi.mocked(invoke).mock.calls.some(([what]) => what === "empty")).toBe(true);
+  });
+
+  it("offers four periods to clear, starting with the last hour", async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
+    const span = await screen.findByRole("combobox", { name: "Qué borrar" });
+    const options = within(span)
+      .getAllByRole("option")
+      .map((one) => (one as HTMLOptionElement).value);
+    expect(options).toEqual(["hour", "week", "month", "all"]);
+    expect((span as HTMLSelectElement).value).toBe("hour");
+  });
+
+  it("clears the period that was chosen", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
+    const first = vi
+      .mocked(invoke)
+      .mock.calls.filter(([what]) => what === "empty")
+      .pop();
+    expect(first?.[1]).toEqual({ span: "hour" });
+    expect(await screen.findByText("Listo, se borró lo copiado en ese tiempo")).toBeTruthy();
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "month");
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
+    const second = vi
+      .mocked(invoke)
+      .mock.calls.filter(([what]) => what === "empty")
+      .pop();
+    expect(second?.[1]).toEqual({ span: "month" });
+  });
+
+  it("says the history is empty only after clearing everything", async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "all");
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
+    expect(await screen.findByText("Listo, el historial quedó vacío")).toBeTruthy();
+  });
+
+  it("changing the period takes back the question and nothing is cleared", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
+    expect(screen.getByRole("button", { name: "¿Seguro?" })).toBeTruthy();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "week");
+    expect(screen.queryByRole("button", { name: "¿Seguro?" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Borrar" })).toBeTruthy();
+    expect(vi.mocked(invoke).mock.calls.some(([what]) => what === "empty")).toBe(false);
   });
 
   it("does not claim to be up to date while nobody has checked", async () => {

@@ -330,8 +330,20 @@ pub fn hide<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-pub fn empty<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
-    say(app, "empty").map_err(|said| {
+pub fn empty_order(span: Option<&str>) -> Option<&'static str> {
+    match span {
+        None | Some("all") => Some("empty"),
+        Some("hour") => Some("empty hour"),
+        Some("week") => Some("empty week"),
+        Some("month") => Some("empty month"),
+        Some(_) => None,
+    }
+}
+
+pub fn empty<R: Runtime>(app: &AppHandle<R>, span: Option<&str>) -> Result<(), String> {
+    let order =
+        empty_order(span).ok_or_else(|| "that span of the history is unknown".to_owned())?;
+    say(app, order).map_err(|said| {
         if let Said::Broken = said {
             bring_back(app);
         }

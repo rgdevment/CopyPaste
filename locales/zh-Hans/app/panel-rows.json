@@ -21,6 +21,8 @@
   "rowDropTagKeys": "退格",
   "rowRemove": "删除选中的记录",
   "rowRemoveKeys": "删除",
+  "rowClear": "按时间范围清除历史记录",
+  "rowClearKeys": "Ctrl + Shift + 删除",
   "rowPin": "固定或取消固定",
   "rowPinKeys": "Ctrl + P",
   "rowName": "为选中的记录命名",

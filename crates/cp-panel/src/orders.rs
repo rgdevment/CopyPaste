@@ -80,8 +80,11 @@ pub fn listen(
                         }
                     });
                 }
-                "empty" => {
-                    let _ = ui.upgrade_in_event_loop(|panel| panel.invoke_emptied());
+                order if crate::emptying::ordered(order).is_some() => {
+                    let key = crate::emptying::ordered(order)
+                        .unwrap_or_default()
+                        .to_owned();
+                    let _ = ui.upgrade_in_event_loop(move |panel| panel.invoke_emptied(key.into()));
                 }
                 "hide" => {
                     ahead.store(0, Ordering::Relaxed);

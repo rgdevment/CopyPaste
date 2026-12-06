@@ -21,6 +21,8 @@
   "rowDropTagKeys": "Backspace",
   "rowRemove": "delete the selected one",
   "rowRemoveKeys": "Delete",
+  "rowClear": "clear the history by period",
+  "rowClearKeys": "Ctrl + Shift + Delete",
   "rowPin": "pin or unpin",
   "rowPinKeys": "Ctrl + P",
   "rowName": "give the selected one a name",

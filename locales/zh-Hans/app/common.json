@@ -15,7 +15,7 @@
   "keys": "面板快捷键",
   "where": "数据文件夹",
   "whereUnreachable": "无法访问 {{path}}，在恢复之前不会保存新内容。你可以恢复默认位置或选择其他文件夹",
-  "empty": "清空历史记录",
+  "empty": "清除历史记录",
   "former": "CopyPaste 2 数据",
   "failedLook": "无法读取 CopyPaste 2 的旧数据",
   "failedOut": "无法写入备份文件",

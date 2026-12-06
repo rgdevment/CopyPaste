@@ -21,8 +21,14 @@
   "whereAdopted": "Done, the history already in {{path}} is used now; the previous one stayed where it was",
   "whereLeftBehind_one": "{{count}} thing could not be removed from the old folder",
   "whereLeftBehind_other": "{{count}} things could not be removed from the old folder",
-  "emptyWhy": "Deletes everything you copied and keeps whatever you pinned. It cannot be undone",
-  "emptyDo": "Empty",
+  "emptyWhy": "Deletes what you copied in the time you choose and keeps whatever you pinned. It cannot be undone",
+  "emptyDo": "Delete",
   "emptySure": "Sure?",
-  "emptyGone": "Done, the history is empty"
+  "emptyGone": "Done, the history is empty",
+  "emptyGoneSome": "Done, what you copied in that time is gone",
+  "emptySpan": "What to delete",
+  "emptyHour": "Last hour",
+  "emptyWeek": "Last week",
+  "emptyMonth": "Last month",
+  "emptyAll": "Everything"
 }

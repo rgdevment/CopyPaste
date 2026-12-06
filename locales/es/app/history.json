@@ -21,8 +21,14 @@
   "whereAdopted": "Listo, se usa el historial que ya estaba en {{path}}; el anterior se quedó donde estaba",
   "whereLeftBehind_one": "{{count}} cosa no se pudo borrar de la carpeta anterior",
   "whereLeftBehind_other": "{{count}} cosas no se pudieron borrar de la carpeta anterior",
-  "emptyWhy": "Borra todo lo copiado y conserva lo que hayas anclado. No se puede deshacer",
-  "emptyDo": "Vaciar",
+  "emptyWhy": "Borra lo copiado en el tiempo que elijas y conserva lo que hayas anclado. No se puede deshacer",
+  "emptyDo": "Borrar",
   "emptySure": "¿Seguro?",
-  "emptyGone": "Listo, el historial quedó vacío"
+  "emptyGone": "Listo, el historial quedó vacío",
+  "emptyGoneSome": "Listo, se borró lo copiado en ese tiempo",
+  "emptySpan": "Qué borrar",
+  "emptyHour": "La última hora",
+  "emptyWeek": "La última semana",
+  "emptyMonth": "El último mes",
+  "emptyAll": "Todo"
 }

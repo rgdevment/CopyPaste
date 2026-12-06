@@ -74,6 +74,7 @@ const MODIFIER: Record<string, string> = {
   ctrl: "modifiers.control",
   alt: "modifiers.alt",
   shift: "modifiers.shift",
+  mayús: "modifiers.shift",
   "⌘": "modifiers.control",
   "⌥": "modifiers.alt",
   "⇧": "modifiers.shift",
@@ -195,6 +196,23 @@ describe("the shortcut table", () => {
     expect(remove.said).toBe("Comando Retroceso");
     adopt("en");
     expect(panelKeys(true).filter((one) => one.id === "remove")[0].said).toBe("Command Backspace");
+  });
+
+  it("lists the shortcut that clears the history by period, in each tongue and platform", () => {
+    for (const mac of [false, true]) {
+      adopt("es");
+      const es = panelKeys(mac).find((one) => one.id === "clear");
+      adopt("en");
+      const en = panelKeys(mac).find((one) => one.id === "clear");
+      expect(es, "no clear row in Spanish").toBeTruthy();
+      expect(en, "no clear row in English").toBeTruthy();
+      expect(es?.keys.length).toBeGreaterThan(0);
+    }
+    adopt("es");
+    expect(panelKeys(false).find((one) => one.id === "clear")?.keys).toBe("Ctrl + Mayús + Supr");
+    adopt("en");
+    expect(panelKeys(false).find((one) => one.id === "clear")?.keys).toBe("Ctrl + Shift + Delete");
+    expect(panelKeys(true).find((one) => one.id === "clear")?.keys).toBe("⌘⇧⌫");
   });
 
   it("does not offer a Mac keys its keyboard lacks", () => {

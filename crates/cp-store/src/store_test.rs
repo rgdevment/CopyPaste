@@ -1726,6 +1726,141 @@ fn clearing_everything_still_respects_what_was_pinned() {
     assert_eq!(store.count().expect("counted"), 1);
 }
 
+fn timeline() -> (Store, Vec<i64>) {
+    let store = Store::in_memory().expect("schema");
+    let ids = [100, 200, 300, 400]
+        .into_iter()
+        .map(|at| {
+            store
+                .insert_text(&format!("uuid-{at}"), &format!("note {at}"), at)
+                .expect("insert")
+        })
+        .collect();
+    (store, ids)
+}
+
+fn is_there(store: &Store, id: i64) -> bool {
+    store
+        .list(&Filter::default(), 50, None)
+        .expect("listed")
+        .rows
+        .iter()
+        .any(|one| one.id == id)
+}
+
+#[test]
+fn clearing_since_a_cutoff_removes_only_what_is_in_that_range() {
+    let (store, ids) = timeline();
+    let removed = store.clear_since(300, 1_000).expect("cleared");
+    assert_eq!(removed, 2);
+    assert!(is_there(&store, ids[0]));
+    assert!(is_there(&store, ids[1]));
+    assert!(!is_there(&store, ids[2]));
+    assert!(!is_there(&store, ids[3]));
+}
+
+#[test]
+fn the_cutoff_itself_goes_and_one_before_it_stays() {
+    let (store, ids) = timeline();
+    assert_eq!(store.clear_since(201, 1_000).expect("cleared"), 2);
+    assert!(is_there(&store, ids[1]), "one before the cutoff stays");
+    let (store, ids) = timeline();
+    assert_eq!(store.clear_since(200, 1_000).expect("cleared"), 3);
+    assert!(!is_there(&store, ids[1]), "the cutoff itself goes");
+    assert!(is_there(&store, ids[0]));
+}
+
+#[test]
+fn clearing_since_before_everything_empties_the_unpinned_and_after_everything_nothing() {
+    let (store, _) = timeline();
+    assert_eq!(store.clear_since(401, 1_000).expect("cleared"), 0);
+    assert_eq!(store.count().expect("counted"), 4);
+    assert_eq!(store.clear_since(0, 1_000).expect("cleared"), 4);
+    assert_eq!(store.count().expect("counted"), 0);
+}
+
+#[test]
+fn clearing_since_never_removes_a_pinned_item_in_range() {
+    let (store, ids) = timeline();
+    store.set_pinned(ids[3], true, 500).expect("pinned");
+    store.set_pinned(ids[0], true, 500).expect("pinned");
+    assert_eq!(store.clear_since(0, 1_000).expect("cleared"), 2);
+    assert!(is_there(&store, ids[3]));
+    assert!(is_there(&store, ids[0]));
+    assert_eq!(store.count().expect("counted"), 2);
+}
+
+#[test]
+fn clearing_since_ignores_what_was_already_deleted() {
+    let (store, ids) = timeline();
+    store.mark_deleted(ids[3], 450).expect("deleted");
+    assert_eq!(store.clear_since(0, 1_000).expect("cleared"), 3);
+    assert_eq!(store.clear_since(0, 1_100).expect("again"), 0);
+}
+
+#[test]
+fn an_old_item_used_recently_is_in_range() {
+    let (store, ids) = timeline();
+    store.record_paste(ids[0], 350).expect("used");
+    assert_eq!(store.clear_since(300, 1_000).expect("cleared"), 3);
+    assert!(!is_there(&store, ids[0]));
+    assert!(is_there(&store, ids[1]));
+}
+
+#[test]
+fn an_item_copied_again_moves_into_range() {
+    let (store, ids) = timeline();
+    store.reactivate(ids[0], 450).expect("again");
+    assert_eq!(store.clear_since(300, 1_000).expect("cleared"), 3);
+    assert!(is_there(&store, ids[1]));
+}
+
+#[test]
+fn the_count_since_matches_what_clearing_since_removes() {
+    for cutoff in [0, 100, 150, 200, 300, 400, 401] {
+        let (store, ids) = timeline();
+        store.record_paste(ids[0], 250).expect("used");
+        store.set_pinned(ids[2], true, 500).expect("pinned");
+        store.mark_deleted(ids[3], 450).expect("deleted");
+        let counted = store.loose_count_since(cutoff).expect("counted");
+        let removed = store.clear_since(cutoff, 1_000).expect("cleared");
+        assert_eq!(counted, removed as i64, "cutoff {cutoff}");
+    }
+}
+
+#[test]
+fn clearing_since_takes_blobs_thumbnails_and_the_search_index_like_clearing_all() {
+    let (dir, store) = on_disk();
+    let made = dir.path().join("since.png");
+    std::fs::write(&made, b"not a png").expect("written");
+    let id = store
+        .insert_item("uuid-since", &big_image(33), "sincepreview", 10)
+        .expect("insert");
+    store
+        .set_thumb(id, Some(&made.to_string_lossy()), 11)
+        .expect("a thumbnail");
+    let digest = store
+        .blobs_of(id)
+        .expect("blobs")
+        .pop()
+        .expect("there is one");
+    let blobs = store.blobs().expect("a blob store");
+    let blob = blobs.where_it_is(&digest).expect("a real digest");
+    aged(&blob);
+    let kept = store
+        .insert_text("uuid-before", "sinceneedle", 1)
+        .expect("insert");
+    assert_eq!(search(&store, "sincepreview").len(), 1);
+
+    assert_eq!(store.clear_since(10, 20).expect("cleared"), 1);
+
+    assert!(!blob.exists(), "the blob went with the item");
+    assert!(!made.exists(), "and so did the thumbnail");
+    assert!(search(&store, "sincepreview").is_empty());
+    assert_eq!(search(&store, "sinceneedle").len(), 1);
+    assert!(is_there(&store, kept));
+}
+
 #[test]
 fn retention_with_nothing_old_enough_removes_nothing() {
     let store = a_little_history();

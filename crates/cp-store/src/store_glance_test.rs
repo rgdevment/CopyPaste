@@ -86,3 +86,26 @@ fn after_emptying_what_was_loose_is_gone_and_the_pinned_stay() {
     assert_eq!(erased as i64, loose);
     assert_eq!(store.loose_and_pinned().expect("counts"), (0, 1));
 }
+
+#[test]
+fn loose_count_since_counts_unpinned_live_items_from_the_cutoff_on() {
+    let store = Store::in_memory().expect("store");
+    store.insert_text("uuid-1", "one", 100).expect("one");
+    store.insert_text("uuid-2", "two", 200).expect("two");
+    let pinned = store.insert_text("uuid-3", "three", 300).expect("three");
+    let gone = store.insert_text("uuid-4", "four", 400).expect("four");
+    store.set_pinned(pinned, true, 500).expect("pinned");
+    store.mark_deleted(gone, 500).expect("deleted");
+    assert_eq!(store.loose_count_since(0).expect("count"), 2);
+    assert_eq!(store.loose_count_since(200).expect("count"), 1);
+    assert_eq!(store.loose_count_since(201).expect("count"), 0);
+}
+
+#[test]
+fn loose_count_since_sees_a_recent_paste_of_an_old_item() {
+    let store = Store::in_memory().expect("store");
+    let old = store.insert_text("uuid-1", "old", 100).expect("old");
+    assert_eq!(store.loose_count_since(1_000).expect("count"), 0);
+    store.record_paste(old, 1_500).expect("used");
+    assert_eq!(store.loose_count_since(1_000).expect("count"), 1);
+}

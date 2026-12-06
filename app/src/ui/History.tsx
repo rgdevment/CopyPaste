@@ -9,6 +9,8 @@ import {
   type Lives,
   moveData,
   nearLimit,
+  SPANS,
+  type Span,
   storageUsed,
   whereItLives,
 } from "../core";
@@ -17,6 +19,12 @@ import { Band, Line, wentWrong } from "./Bits";
 
 const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
+const SPAN_SAID = {
+  hour: "emptyHour",
+  week: "emptyWeek",
+  month: "emptyMonth",
+  all: "emptyAll",
+} as const satisfies Record<Span, string>;
 
 type Change = (what: Partial<Kept>) => void;
 
@@ -26,6 +34,7 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
   const [moved, setMoved] = useState<string | null>(null);
   const where = lives?.path ?? null;
   const [sure, setSure] = useState(false);
+  const [span, setSpan] = useState<Span>("hour");
   const [said, setSaid] = useState<string | null>(null);
   const [used, setUsed] = useState<number | null>(null);
 
@@ -138,6 +147,21 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
       </Line>
 
       <Line says={t("empty")} why={said ?? t("emptyWhy")}>
+        <select
+          aria-label={t("emptySpan")}
+          value={span}
+          onChange={(event) => {
+            setSpan(event.target.value as Span);
+            setSure(false);
+            setSaid(null);
+          }}
+        >
+          {SPANS.map((one) => (
+            <option key={one} value={one}>
+              {t(SPAN_SAID[one])}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           className="grave"
@@ -147,8 +171,8 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
               return;
             }
             setSure(false);
-            empty()
-              .then(() => setSaid(t("emptyGone")))
+            empty(span)
+              .then(() => setSaid(t(span === "all" ? "emptyGone" : "emptyGoneSome")))
               .catch((why) => setSaid(wentWrong("failedEmpty", why)));
           }}
         >
