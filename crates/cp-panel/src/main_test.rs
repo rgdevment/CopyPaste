@@ -376,6 +376,75 @@ fn with_one_click_off_a_double_click_on_the_image_grid_still_pastes() {
     assert_eq!(*bench.pasted.borrow(), [2]);
 }
 
+fn wheel_down(panel: &Panel, notches: usize) {
+    let at = LogicalPosition::new(200.0, panel.get_list_top() + 200.0);
+    let window = panel.window();
+    window.dispatch_event(WindowEvent::PointerMoved { position: at });
+    for _ in 0..notches {
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position: at,
+            delta_x: 0.0,
+            delta_y: -120.0,
+        });
+        tick(30);
+    }
+    tick(600);
+}
+
+fn listed_again(panel: &Panel, count: i32) {
+    panel.set_current(0);
+    crate::app::list_from_the_top(panel);
+    let cards = Rc::new(VecModel::from((0..count).map(card).collect::<Vec<_>>()));
+    panel.set_cards(cards.into());
+}
+
+fn pointer_over_the_list(panel: &Panel) {
+    let at = LogicalPosition::new(200.0, panel.get_list_top() + 200.0);
+    panel
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position: at });
+}
+
+#[test]
+fn after_the_wheel_the_panel_starts_again_at_the_newest() {
+    let bench = bench(40);
+    wheel_down(&bench.panel, 25);
+    assert!(
+        bench.panel.get_scroll_y() < -500.0,
+        "the wheel left the list at {}",
+        bench.panel.get_scroll_y()
+    );
+    bench.panel.hide().expect("the panel hides");
+    listed_again(&bench.panel, 40);
+    bench.panel.invoke_to_the_top();
+    bench
+        .panel
+        .window()
+        .set_size(slint::LogicalSize::new(480.0, 600.0));
+    bench.panel.show().expect("the panel shows");
+    pointer_over_the_list(&bench.panel);
+    tick(600);
+    assert_eq!(bench.panel.get_scroll_y(), 0.0);
+    assert!(
+        bench.panel.get_gliding(),
+        "the wheel's gliding is kept for what comes next"
+    );
+}
+
+#[test]
+fn after_the_wheel_a_new_search_lists_from_the_top() {
+    let bench = bench(40);
+    wheel_down(&bench.panel, 25);
+    listed_again(&bench.panel, 30);
+    pointer_over_the_list(&bench.panel);
+    tick(600);
+    assert_eq!(bench.panel.get_scroll_y(), 0.0);
+    assert!(
+        bench.panel.get_gliding(),
+        "the wheel's gliding is kept for what comes next"
+    );
+}
+
 fn theme_of(panel: &Panel) -> crate::Theme<'_> {
     panel.global::<crate::Theme>()
 }

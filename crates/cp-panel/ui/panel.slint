@@ -99,8 +99,11 @@ export component Panel inherits Window {
     callback reopened();
     callback to-the-top();
     to-the-top => {
+        let was = root.gliding;
+        root.gliding = false;
         list.content-y = 0px;
         grid.content-y = 0px;
+        root.gliding = was;
     }
     callback fresh-start();
     callback emptied();

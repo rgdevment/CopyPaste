@@ -852,6 +852,13 @@ fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.invoke_to_the_top();
 }
 
+pub fn list_from_the_top(ui: &Panel) {
+    let gliding = ui.get_gliding();
+    ui.set_gliding(false);
+    ui.set_scroll_y(0.0);
+    ui.set_gliding(gliding);
+}
+
 fn following(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
     refresh(ui, state);
     let Some(at) = state
@@ -934,7 +941,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
         ui.set_empty_hint(hint.into());
     }
     ui.set_current(if rows.loaded() > 0 { 0 } else { -1 });
-    ui.set_scroll_y(0.0);
+    list_from_the_top(ui);
     ui.set_cards(ModelRc::from(rows.clone()));
     ui.set_grid_lines(ModelRc::from(crate::paired::Paired::over(rows.clone())));
     let mut state = state.borrow_mut();
