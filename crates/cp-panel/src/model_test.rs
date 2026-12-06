@@ -1202,3 +1202,155 @@ fn the_tops_of_odd_rows_only_ever_grow() {
         }
     }
 }
+
+fn store_of_groups() -> Rc<Store> {
+    let store = Store::in_memory().expect("esquema");
+    for (name, group, at) in [
+        ("a1", "a.test", 10),
+        ("a2", "a.test", 20),
+        ("b1", "b.test", 30),
+        ("b2", "b.test", 40),
+    ] {
+        let id = store
+            .insert_text(&format!("u-{name}"), name, at)
+            .expect("insert");
+        store.set_group(id, group).expect("grouped");
+    }
+    Rc::new(store)
+}
+
+fn grouped_rows() -> Rc<Rows> {
+    let filter = Filter {
+        order: cp_store::Order::ByGroup,
+        ..Default::default()
+    };
+    Rows::open(store_of_groups(), filter, 100, SIZES, false, None)
+}
+
+#[test]
+fn searching_is_a_query_with_text_or_a_label_query() {
+    let said = |query: Option<&str>| Filter {
+        query: query.map(str::to_owned),
+        ..Default::default()
+    };
+    assert!(searching(&said(Some("github"))));
+    assert!(!searching(&said(Some(""))));
+    assert!(!searching(&said(Some("   "))));
+    assert!(!searching(&said(None)));
+    let labelled = Filter {
+        label_query: Some("work".into()),
+        ..Default::default()
+    };
+    assert!(searching(&labelled));
+}
+
+#[test]
+fn no_heading_stays_fixed_until_the_first_one_has_scrolled_away() {
+    let rows = grouped_rows();
+    assert_eq!(rows.row_count(), 4);
+    assert_eq!(
+        rows.heading_at(0.0),
+        None,
+        "the first head is still on screen"
+    );
+}
+
+#[test]
+fn the_fixed_heading_names_the_group_of_the_rows_at_the_top() {
+    let rows = grouped_rows();
+    let (top, _) = rows.span_of(1).expect("the second row");
+    let heading = rows.heading_at(top + 0.5).expect("a heading");
+    assert_eq!(heading.said, "b.test", "the newest group comes first");
+    assert_eq!(heading.push, 0.0);
+}
+
+#[test]
+fn the_next_head_pushes_the_fixed_one_up_as_it_arrives() {
+    let rows = grouped_rows();
+    let (second_head, _) = rows.span_of(2).expect("the next group's head");
+    let scroll = second_head - SIZES.head / 2.0;
+    let heading = rows.heading_at(scroll).expect("a heading");
+    assert_eq!(heading.said, "b.test");
+    assert_eq!(heading.push, -SIZES.head / 2.0);
+    let arrived = rows.heading_at(second_head).expect("a heading");
+    assert_eq!(arrived.said, "a.test", "once it arrives it takes over");
+    assert_eq!(arrived.push, 0.0);
+}
+
+#[test]
+fn moving_up_to_a_row_leaves_room_for_the_fixed_heading() {
+    let rows = grouped_rows();
+    let (top, _) = rows.span_of(1).expect("a row that does not head its group");
+    let (below, _) = rows.span_of(3).expect("a row further down");
+    let scroll = rows.reveal_of(1, -below, 100.0).expect("the row is there");
+    assert_eq!(top + scroll, SIZES.head + EDGE);
+}
+
+#[test]
+fn moving_up_to_a_row_that_heads_its_group_needs_no_room_for_a_heading() {
+    let rows = grouped_rows();
+    let (top, _) = rows.span_of(2).expect("a head");
+    let (below, _) = rows.span_of(3).expect("a row further down");
+    let scroll = rows
+        .reveal_of(2, -(below + 200.0), 100.0)
+        .expect("the row is there");
+    assert_eq!(top + scroll, EDGE);
+}
+
+#[test]
+fn no_heading_stays_fixed_over_the_ungrouped_rows_at_the_end() {
+    let store = store_of_groups();
+    for name in ["loose1", "loose2"] {
+        store
+            .insert_text(&format!("u-{name}"), name, 50)
+            .expect("insert");
+    }
+    let filter = Filter {
+        order: cp_store::Order::ByGroup,
+        ..Default::default()
+    };
+    let rows = Rows::open(store, filter, 100, SIZES, false, None);
+    assert_eq!(rows.row_count(), 6);
+    let (top, _) = rows.span_of(5).expect("the last ungrouped row");
+    assert_eq!(
+        rows.heading_at(top + 0.5),
+        None,
+        "the ungrouped rows belong to no group above them"
+    );
+}
+
+#[test]
+fn a_list_that_groups_is_by_group_until_a_search_flattens_it() {
+    let typed = |query: &str| Filter {
+        query: Some(query.to_owned()),
+        ..Default::default()
+    };
+    assert!(grouped_now(true, false, &Filter::default()));
+    assert!(grouped_now(true, false, &typed("  ")));
+    assert!(
+        !grouped_now(true, false, &typed("github")),
+        "a search lists flat"
+    );
+    assert!(
+        !grouped_now(true, true, &Filter::default()),
+        "the recent way"
+    );
+    assert!(
+        !grouped_now(false, false, &Filter::default()),
+        "a list that never groups"
+    );
+}
+
+#[test]
+fn no_heading_stays_fixed_in_the_list_grouped_by_time() {
+    let rows = Rows::open(
+        store_with(30),
+        Filter::default(),
+        100,
+        SIZES,
+        false,
+        Some(by_the_quarter(|millis| millis)),
+    );
+    let (top, _) = rows.span_of(5).expect("a row below the first head");
+    assert_eq!(rows.heading_at(top + 0.5), None);
+}

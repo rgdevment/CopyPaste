@@ -2,7 +2,7 @@ use crate::aside::Leaving;
 use crate::handing::{forms_of, hand_over, paste_as};
 use crate::here;
 use crate::landing::Towards;
-use crate::model::{Metrics, Rows, reveal};
+use crate::model::{Metrics, Rows};
 use crate::note::note;
 use crate::opening::Reached;
 use crate::reaching::reach_for;
@@ -556,15 +556,25 @@ impl App {
                 return;
             };
             rows.open_at(ui.get_opened().then_some(index as usize));
-            let Some((top, span)) = rows.span_of(index as usize) else {
+            let Some(scroll) =
+                rows.reveal_of(index as usize, ui.get_scroll_y(), ui.get_viewport_height())
+            else {
                 return;
             };
-            ui.set_scroll_y(reveal(
-                top,
-                span,
-                ui.get_scroll_y(),
-                ui.get_viewport_height(),
-            ));
+            ui.set_scroll_y(scroll);
+        });
+        let ui = self.ui.clone();
+        panel.on_heading_at(move |scroll| {
+            ui.upgrade()
+                .and_then(|ui| crate::model::heading_in(&ui.get_cards(), scroll))
+                .map(|heading| heading.said.into())
+                .unwrap_or_default()
+        });
+        let ui = self.ui.clone();
+        panel.on_heading_push(move |scroll| {
+            ui.upgrade()
+                .and_then(|ui| crate::model::heading_in(&ui.get_cards(), scroll))
+                .map_or(0.0, |heading| heading.push)
         });
         let ui = self.ui.clone();
         let state = self.state.clone();
@@ -898,7 +908,9 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     let way = crate::ways::recalled(&state.borrow().ways, layout).to_owned();
     let here = crate::ways::chosen(layout, &way);
     ui.set_way(here.key.into());
-    ui.set_way_said(if crate::ways::ways_of(layout).is_empty() {
+    let flattened =
+        filter.order != cp_store::Order::ByGroup && here.key == cp_store::Order::ByGroup.as_str();
+    ui.set_way_said(if crate::ways::ways_of(layout).is_empty() || flattened {
         Default::default()
     } else {
         crate::ways::label_of(here, crate::say::current()).into()
@@ -1047,9 +1059,8 @@ fn filter_of(state: &State) -> Filter {
         filter.pinned_only = true;
     }
     let layout = crate::layout::layout_for(&filter.kinds);
-    if layout.groups()
-        && !crate::ways::chosen(layout, crate::ways::recalled(&state.ways, layout)).recent
-    {
+    let recent = crate::ways::chosen(layout, crate::ways::recalled(&state.ways, layout)).recent;
+    if crate::model::grouped_now(layout.groups(), recent, &filter) {
         filter.order = cp_store::Order::ByGroup;
     }
     filter

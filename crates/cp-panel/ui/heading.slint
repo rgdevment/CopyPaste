@@ -1,0 +1,27 @@
+import { Theme } from "theme.slint";
+
+export component GroupHead inherits Rectangle {
+    in property <string> said;
+    height: Theme.row-head;
+    HorizontalLayout {
+        height: 15px;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 7px;
+        Text {
+            text: root.said;
+            color: Theme.title;
+            font-size: Theme.fs-meta;
+            font-weight: Theme.fw-title;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            Rectangle {
+                y: (parent.height - 1px) / 2;
+                height: 1px;
+                background: Theme.panel-border;
+            }
+        }
+    }
+}

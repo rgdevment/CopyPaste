@@ -525,7 +525,7 @@ fn deleted_items_count_for_nothing() {
 #[test]
 fn no_order_sorts_the_history_in_memory() {
     let store = history();
-    for order in Order::ALL {
+    for order in Order::ALL.into_iter().filter(|one| *one != Order::ByGroup) {
         let filter = Filter {
             order,
             ..Default::default()
@@ -1620,4 +1620,171 @@ fn paging_by_relevance_neither_repeats_nor_skips() {
     }
     assert_eq!(walked, whole);
     assert_eq!(walked.len(), 25);
+}
+
+fn by_group() -> Filter {
+    Filter {
+        order: Order::ByGroup,
+        ..Default::default()
+    }
+}
+
+fn add_grouped(store: &Store, name: &str, group: &str, at: i64) -> i64 {
+    let id = store
+        .insert_item(
+            &format!("uuid-{name}"),
+            &text_item(name, Kind::Text),
+            name,
+            at,
+        )
+        .expect("insert");
+    store.set_group(id, group).expect("grouped");
+    id
+}
+
+fn grouped_history() -> (Store, Vec<(&'static str, i64)>) {
+    let store = Store::in_memory().expect("schema");
+    let rows = [
+        ("z-old", "z.test", 10),
+        ("loose", "", 15),
+        ("a-old", "a.test", 20),
+        ("unknown", "?", 25),
+        ("z-mid", "z.test", 30),
+        ("m-only", "m.test", 40),
+        ("a-new", "a.test", 50),
+    ];
+    let ids = rows
+        .iter()
+        .map(|(name, group, at)| (*name, add_grouped(&store, name, group, *at)))
+        .collect();
+    (store, ids)
+}
+
+fn id_of(ids: &[(&str, i64)], name: &str) -> i64 {
+    ids.iter()
+        .find(|(one, _)| *one == name)
+        .expect("is there")
+        .1
+}
+
+#[test]
+fn by_group_lists_groups_by_their_newest_item_and_items_newest_first_with_the_ungrouped_last() {
+    let (store, ids) = grouped_history();
+    let listed: Vec<i64> = all(&store, &by_group()).iter().map(|one| one.id).collect();
+    let first_six: Vec<i64> = ["a-new", "a-old", "m-only", "z-mid", "z-old"]
+        .iter()
+        .map(|name| id_of(&ids, name))
+        .collect();
+    assert_eq!(
+        &listed[..5],
+        &first_six[..],
+        "newest group first, not alphabetical"
+    );
+    let mut loose: Vec<i64> = listed[5..].to_vec();
+    loose.sort_unstable();
+    let mut expected = vec![id_of(&ids, "loose"), id_of(&ids, "unknown")];
+    expected.sort_unstable();
+    assert_eq!(loose, expected, "the ungrouped close the list as one block");
+}
+
+#[test]
+fn pasting_an_old_item_moves_its_whole_group_to_the_top() {
+    let (store, ids) = grouped_history();
+    store
+        .record_paste(id_of(&ids, "z-old"), 100)
+        .expect("pasted");
+    let listed: Vec<i64> = all(&store, &by_group()).iter().map(|one| one.id).collect();
+    assert_eq!(
+        &listed[..2],
+        &[id_of(&ids, "z-old"), id_of(&ids, "z-mid")],
+        "the pasted group leads, its pasted item first"
+    );
+    assert_eq!(listed[2], id_of(&ids, "a-new"), "the rest keep their order");
+}
+
+#[test]
+fn by_group_pages_of_any_size_list_the_same_order_as_one_page() {
+    let store = Store::in_memory().expect("schema");
+    let rows = [
+        ("t1", "tie.one", 50),
+        ("t2", "tie.two", 50),
+        ("t3", "tie.two", 40),
+        ("t4", "tie.one", 30),
+        ("s1", "split.test", 45),
+        ("s2", "split.test", 44),
+        ("s3", "split.test", 43),
+        ("s4", "split.test", 20),
+        ("l1", "", 60),
+        ("l2", "?", 61),
+        ("o1", "other.test", 70),
+    ];
+    for (name, group, at) in rows {
+        add_grouped(&store, name, group, at);
+    }
+    let whole = walk(&store, &by_group(), 100);
+    assert_eq!(whole.len(), rows.len());
+    for page in [1, 2, 3] {
+        assert_eq!(
+            walk(&store, &by_group(), page),
+            whole,
+            "pages of {page} list the same order"
+        );
+    }
+}
+
+#[test]
+fn a_group_key_with_a_colon_pages_like_any_other() {
+    let store = Store::in_memory().expect("schema");
+    for (name, group, at) in [
+        ("c1", "host:8080", 10),
+        ("c2", "host:8080", 30),
+        ("c3", "a:b:c", 20),
+        ("c4", "a:b:c", 40),
+        ("c5", "plain", 25),
+    ] {
+        add_grouped(&store, name, group, at);
+    }
+    let whole = walk(&store, &by_group(), 100);
+    assert_eq!(whole.len(), 5);
+    for page in [1, 2] {
+        assert_eq!(walk(&store, &by_group(), page), whole, "pages of {page}");
+    }
+}
+
+#[test]
+fn by_group_with_a_search_still_lists_what_matches() {
+    let (store, ids) = grouped_history();
+    let filter = Filter {
+        query: Some("a-old".into()),
+        ..by_group()
+    };
+    let found = all(&store, &filter);
+    assert!(
+        found.iter().any(|one| one.id == id_of(&ids, "a-old")),
+        "the match is listed"
+    );
+    assert!(
+        found.iter().all(|one| one.id != id_of(&ids, "m-only")),
+        "what does not match is not"
+    );
+}
+
+#[test]
+fn by_group_pages_are_sorted_per_page_in_memory() {
+    let store = history();
+    let clauses =
+        Clauses::of(&by_group(), &[], true, true).expect("with no term there are still clauses");
+    let sql = grouped_sql(&clauses, false);
+    let plan: Vec<String> = store
+        .db
+        .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+        .expect("prepared")
+        .query_map([50i64], |row| row.get::<_, String>(3))
+        .expect("a plan")
+        .map(|row| row.expect("a row"))
+        .collect();
+    assert!(
+        plan.iter().any(|step| step.contains("TEMP B-TREE")),
+        "the window sorts every filtered row on each page: {plan:?}"
+    );
 }

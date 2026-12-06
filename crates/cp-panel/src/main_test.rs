@@ -670,3 +670,80 @@ fn a_history_without_any_folder_found_is_a_failed_start() {
     assert_eq!(failed.code, 1);
     assert_eq!(failed.trouble, Trouble::Unstarted);
 }
+
+#[test]
+fn a_shut_link_card_in_the_links_list_still_shows_its_domain() {
+    let bench = bench(0);
+    bench.panel.set_layout("link".into());
+    bench.cards.push(Card {
+        id: 7,
+        kind: "link".into(),
+        face: "link".into(),
+        title: "A page".into(),
+        link_domain: "github.com".into(),
+        link_path: "/rgdevment/panda".into(),
+        shut_px: SHUT,
+        open_px: OPEN,
+        heads_group: true,
+        group_said: "Hoy".into(),
+        ..Default::default()
+    });
+    tick(600);
+    let domain = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+        &bench.panel,
+        "github.com",
+    )
+    .count();
+    assert!(domain >= 1, "the domain is drawn on the card");
+}
+
+fn headed_bench(count: i32) -> Bench {
+    let bench = one_click_bench(count);
+    bench.panel.on_heading_at(|scroll| {
+        if scroll > 0.0 {
+            "github.com".into()
+        } else {
+            Default::default()
+        }
+    });
+    bench.panel.on_heading_push(|_| 0.0);
+    bench.panel.set_scroll_y(-150.0);
+    tick(300);
+    bench
+}
+
+fn on_the_heading(bench: &Bench) -> LogicalPosition {
+    LogicalPosition::new(200.0, bench.panel.get_list_top() + HEAD / 2.0)
+}
+
+#[test]
+fn with_one_click_on_a_click_on_the_fixed_heading_pastes_nothing_under_it() {
+    let bench = headed_bench(12);
+    click(&bench.panel, on_the_heading(&bench), 60);
+    tick(600);
+    assert!(
+        bench.tapped.borrow().is_empty(),
+        "{:?}",
+        bench.tapped.borrow()
+    );
+    assert!(bench.pasted.borrow().is_empty());
+}
+
+#[test]
+fn the_wheel_over_the_fixed_heading_still_scrolls_the_list() {
+    let bench = headed_bench(12);
+    let before = bench.panel.get_scroll_y();
+    bench
+        .panel
+        .window()
+        .dispatch_event(WindowEvent::PointerScrolled {
+            position: on_the_heading(&bench),
+            delta_x: 0.0,
+            delta_y: -40.0,
+        });
+    tick(300);
+    assert!(
+        bench.panel.get_scroll_y() < before,
+        "the list stayed at {before}"
+    );
+}
