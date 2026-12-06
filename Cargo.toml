@@ -36,12 +36,12 @@ semver = "1"
 sys-locale = "0.3"
 icu_locale = "2.4"
 icu_plurals = "2.4"
-tauri = { version = "2.12", features = ["tray-icon", "image-png"] }
-tauri-build = { version = "2.7", features = [] }
+tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
+tauri-build = { version = "2.8", features = [] }
 tauri-plugin-opener = "2.6"
 tauri-plugin-single-instance = "2.5"
 tauri-plugin-shell = "2.4"
-tauri-plugin-dialog = "2.8"
+tauri-plugin-dialog = "2.9"
 tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
@@ -51,7 +51,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 proptest = "1"
 tempfile = "3"
 
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "ApplicationModel",
     "Management_Deployment",
     "Services_Store",
@@ -87,7 +87,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Time",
 ] }
 
-windows-future = "0.3"
+windows-future = "0.101"
 
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-skia", "renderer-skia-opengl", "raw-window-handle-06", "accessibility", "unstable-fontique-012"] }
 slint-build = "=1.19.1"

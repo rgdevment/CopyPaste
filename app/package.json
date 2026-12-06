@@ -17,8 +17,8 @@
     "mutants": "stryker run"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.12.0",
-    "@tauri-apps/plugin-dialog": "^2.8.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2.6.0",
     "i18next": "^27.2.10",
     "markdown-it": "^15.0.2",
@@ -29,7 +29,7 @@
     "@biomejs/biome": "^2.6.9",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
-    "@tauri-apps/cli": "^2.12.4",
+    "@tauri-apps/cli": "^2.13.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.7",

@@ -106,7 +106,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
         .ok()?;
 
     #[cfg(target_os = "macos")]
-    let _ = tray.set_icon_as_template(true);
+    let _ = Image::from_bytes(BAR).map(|icon| tray.set_icon_templated(Some(icon)));
     #[cfg(not(target_os = "macos"))]
     let _ = &tray;
 

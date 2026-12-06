@@ -25,12 +25,12 @@ with the crates that carry it.
 
 | Package | Version | Licence |
 | --- | --- | --- |
-| `@tauri-apps/api` | 2.12.5 | Apache-2.0 OR MIT |
-| `@tauri-apps/plugin-dialog` | 2.8.4 | MIT OR Apache-2.0 |
+| `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT |
+| `@tauri-apps/plugin-dialog` | 2.9.0 | MIT OR Apache-2.0 |
 | `@tauri-apps/plugin-opener` | 2.7.3 | MIT OR Apache-2.0 |
 | `argparse` | 3.0.4 | PSF-2.0 |
 | `entities` | 8.1.0 | BSD-2-Clause |
-| `i18next` | 27.2.10 | MIT |
+| `i18next` | 27.2.11 | MIT |
 | `linkify-it` | 6.1.0 | MIT |
 | `markdown-it` | 15.0.3 | MIT |
 | `mdurl` | 2.1.0 | MIT |
@@ -40,7 +40,7 @@ with the crates that carry it.
 | `scheduler` | 0.28.0 | MIT |
 | `uc.micro` | 3.0.0 | MIT |
 
-## In the core (432 crates)
+## In the core (445 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -64,11 +64,11 @@ with the crates that carry it.
 | `bit-vec` | 0.9.1 | Apache-2.0 OR MIT |
 | `bitflags` | 1.3.2 | MIT/Apache-2.0 |
 | `bitflags` | 2.13.2 | MIT OR Apache-2.0 |
-| `blake3` | 1.8.8 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
+| `blake3` | 1.8.9 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
 | `block2` | 0.5.1 | MIT |
 | `block2` | 0.6.2 | MIT |
-| `brotli` | 9.1.3 | BSD-3-Clause AND MIT |
-| `brotli-decompressor` | 6.4.1 | BSD-3-Clause/MIT |
+| `brotli` | 9.1.5 | BSD-3-Clause AND MIT |
+| `brotli-decompressor` | 6.4.2 | BSD-3-Clause/MIT |
 | `bytemuck` | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | `byteorder-lite` | 0.1.0 | Unlicense OR MIT |
 | `bytes` | 1.12.2 | MIT |
@@ -76,7 +76,7 @@ with the crates that carry it.
 | `cfg-if` | 1.0.5 | MIT OR Apache-2.0 |
 | `cgl` | 0.3.2 | MIT / Apache-2.0 |
 | `chrono` | 0.4.45 | MIT OR Apache-2.0 |
-| `clipboard-win` | 5.4.3 | BSL-1.0 |
+| `clipboard-win` | 5.5.0 | BSL-1.0 |
 | `clru` | 0.6.3 | MIT |
 | `codespan-reporting` | 0.13.1 | Apache-2.0 |
 | `color_quant` | 1.1.0 | MIT |
@@ -156,7 +156,7 @@ with the crates that carry it.
 | `hashbrown` | 0.17.2 | MIT OR Apache-2.0 |
 | `hashlink` | 0.12.2 | MIT OR Apache-2.0 |
 | `htmlparser` | 0.2.1 | MIT OR Apache-2.0 |
-| `http` | 1.5.0 | MIT OR Apache-2.0 |
+| `http` | 1.6.0 | MIT OR Apache-2.0 |
 | `http-body` | 1.1.0 | MIT |
 | `http-body-util` | 0.1.5 | MIT |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 |
@@ -189,15 +189,15 @@ with the crates that carry it.
 | `idna` | 1.1.0 | MIT OR Apache-2.0 |
 | `idna_adapter` | 1.2.2 | Apache-2.0 OR MIT |
 | `image` | 0.25.10 | MIT OR Apache-2.0 |
-| `image-webp` | 0.2.4 | MIT OR Apache-2.0 |
+| `image-webp` | 0.2.5 | MIT OR Apache-2.0 |
 | `imagesize` | 0.15.0 | MIT |
 | `indexmap` | 2.14.2 | Apache-2.0 OR MIT |
 | `infer` | 0.22.0 | MIT |
 | `ipnet` | 2.12.3 | MIT OR Apache-2.0 |
 | `itertools` | 0.15.0 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
-| `json-patch` | 4.2.0 | MIT/Apache-2.0 |
-| `jsonptr` | 0.7.1 | MIT OR Apache-2.0 |
+| `json-patch` | 5.0.0 | MIT/Apache-2.0 |
+| `jsonptr` | 0.8.2 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.7.0 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.8.3 | MIT OR Apache-2.0 |
 | `kurbo` | 0.13.1 | Apache-2.0 OR MIT |
@@ -214,7 +214,7 @@ with the crates that carry it.
 | `lyon_extra` | 1.1.0 | MIT OR Apache-2.0 |
 | `lyon_geom` | 1.0.20 | MIT OR Apache-2.0 |
 | `lyon_path` | 1.0.19 | MIT OR Apache-2.0 |
-| `memchr` | 2.8.3 | Unlicense OR MIT |
+| `memchr` | 2.8.4 | Unlicense OR MIT |
 | `memmap2` | 0.9.12 | MIT OR Apache-2.0 |
 | `memoffset` | 0.9.1 | MIT |
 | `mime` | 0.3.18 | MIT OR Apache-2.0 |
@@ -223,8 +223,8 @@ with the crates that carry it.
 | `miniz_oxide` | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | `mio` | 1.2.5 | MIT |
 | `moxcms` | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
-| `muda` | 0.20.0 | Apache-2.0 OR MIT |
 | `muda` | 0.21.2 | Apache-2.0 OR MIT |
+| `muda` | 0.22.2 | Apache-2.0 OR MIT |
 | `naga` | 30.0.2 | MIT OR Apache-2.0 |
 | `naga-types` | 30.0.2 | MIT OR Apache-2.0 |
 | `num-complex` | 0.4.6 | MIT OR Apache-2.0 |
@@ -259,24 +259,25 @@ with the crates that carry it.
 | `objc2-osa-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-quartz-core` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-service-management` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| `objc2-uniform-type-identifiers` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-vision` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-web-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `once_cell` | 1.21.4 | MIT OR Apache-2.0 |
 | `open` | 5.4.5 | MIT |
 | `option-ext` | 0.2.0 | MPL-2.0 |
 | `ordered-float` | 5.5.1 | MIT |
-| `os_pipe` | 1.2.3 | MIT |
+| `os_pipe` | 1.2.4 | MIT |
 | `osakit` | 0.3.1 | MIT OR Apache-2.0 |
 | `parking_lot` | 0.12.5 | MIT OR Apache-2.0 |
 | `parking_lot_core` | 0.9.12 | MIT OR Apache-2.0 |
-| `parlance` | 0.1.1 | Apache-2.0 OR MIT |
+| `parlance` | 0.1.2 | Apache-2.0 OR MIT |
 | `parley` | 0.12.0 | Apache-2.0 OR MIT |
 | `parley_data` | 0.12.0 | Apache-2.0 OR MIT |
 | `parley_emoji` | 0.12.0 | MIT |
 | `parley_engine` | 0.12.0 | Apache-2.0 OR MIT |
 | `percent-encoding` | 2.3.2 | MIT OR Apache-2.0 |
-| `phf` | 0.13.1 | MIT |
-| `phf_shared` | 0.13.1 | MIT |
+| `phf` | 0.14.0 | MIT |
+| `phf_shared` | 0.14.0 | MIT |
 | `pico-args` | 0.5.0 | MIT |
 | `pin-project` | 1.2.0 | Apache-2.0 OR MIT |
 | `pin-project-lite` | 0.2.19 | Apache-2.0 OR MIT |
@@ -305,14 +306,14 @@ with the crates that carry it.
 | `renderdoc-sys` | 1.1.0 | MIT OR Apache-2.0 |
 | `reqwest` | 0.13.5 | MIT OR Apache-2.0 |
 | `resvg` | 0.49.0 | Apache-2.0 OR MIT |
-| `rfd` | 0.17.2 | MIT |
+| `rfd` | 0.18.0 | MIT |
 | `rgb` | 0.8.53 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.2 | MIT OR Apache-2.0 |
 | `rusqlite` | 0.43.0 | MIT |
 | `rustc-hash` | 1.1.0 | Apache-2.0/MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| `rustls` | 0.23.46 | Apache-2.0 OR ISC OR MIT |
+| `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
 | `rustls-webpki` | 0.103.17 | ISC |
@@ -363,24 +364,24 @@ with the crates that carry it.
 | `symphonia-format-ogg` | 0.6.1 | MPL-2.0 |
 | `symphonia-format-riff` | 0.6.1 | MPL-2.0 |
 | `symphonia-metadata` | 0.6.1 | MPL-2.0 |
-| `sync_wrapper` | 1.0.2 | Apache-2.0 |
+| `sync_wrapper` | 1.0.3 | Apache-2.0 |
 | `sys-locale` | 0.3.2 | MIT OR Apache-2.0 |
 | `system-configuration` | 0.7.0 | MIT OR Apache-2.0 |
 | `system-configuration-sys` | 0.6.0 | MIT OR Apache-2.0 |
 | `taffy` | 0.15.1 | MIT |
-| `tao` | 0.37.3 | Apache-2.0 |
+| `tao` | 0.38.0 | Apache-2.0 |
 | `tar` | 0.4.46 | MIT OR Apache-2.0 |
-| `tauri` | 2.12.7 | Apache-2.0 OR MIT |
-| `tauri-plugin-dialog` | 2.8.4 | Apache-2.0 OR MIT |
-| `tauri-plugin-fs` | 2.7.1 | Apache-2.0 OR MIT |
+| `tauri` | 2.13.0 | Apache-2.0 OR MIT |
+| `tauri-plugin-dialog` | 2.9.0 | Apache-2.0 OR MIT |
+| `tauri-plugin-fs` | 2.8.0 | Apache-2.0 OR MIT |
 | `tauri-plugin-global-shortcut` | 2.4.1 | Apache-2.0 OR MIT |
 | `tauri-plugin-opener` | 2.7.3 | Apache-2.0 OR MIT |
 | `tauri-plugin-shell` | 2.6.0 | Apache-2.0 OR MIT |
 | `tauri-plugin-single-instance` | 2.5.5 | Apache-2.0 OR MIT |
 | `tauri-plugin-updater` | 2.14.1 | Apache-2.0 OR MIT |
-| `tauri-runtime` | 2.12.4 | Apache-2.0 OR MIT |
-| `tauri-runtime-wry` | 2.12.5 | Apache-2.0 OR MIT |
-| `tauri-utils` | 2.10.4 | Apache-2.0 OR MIT |
+| `tauri-runtime` | 2.13.0 | Apache-2.0 OR MIT |
+| `tauri-runtime-wry` | 2.13.0 | Apache-2.0 OR MIT |
+| `tauri-utils` | 2.11.0 | Apache-2.0 OR MIT |
 | `tempfile` | 3.27.0 | MIT OR Apache-2.0 |
 | `thiserror` | 2.0.21 | MIT OR Apache-2.0 |
 | `tiff` | 0.11.3 | MIT |
@@ -403,7 +404,7 @@ with the crates that carry it.
 | `tower-service` | 0.3.3 | MIT |
 | `tracing` | 0.1.44 | MIT |
 | `tracing-core` | 0.1.36 | MIT |
-| `tray-icon` | 0.25.1 | MIT OR Apache-2.0 |
+| `tray-icon` | 0.27.0 | MIT OR Apache-2.0 |
 | `try-lock` | 0.2.5 | MIT |
 | `typeid` | 1.0.3 | MIT OR Apache-2.0 |
 | `unicase` | 2.10.0 | MIT OR Apache-2.0 |
@@ -439,22 +440,34 @@ with the crates that carry it.
 | `wgpu-types` | 30.0.2 | MIT OR Apache-2.0 |
 | `winapi-util` | 0.1.11 | Unlicense OR MIT |
 | `window-vibrancy` | 0.8.1 | Apache-2.0 OR MIT |
+| `windows` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows` | 0.62.2 | MIT OR Apache-2.0 |
+| `windows-collections` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-collections` | 0.3.2 | MIT OR Apache-2.0 |
+| `windows-core` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-core` | 0.62.2 | MIT OR Apache-2.0 |
+| `windows-future` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-future` | 0.3.2 | MIT OR Apache-2.0 |
+| `windows-link` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 |
+| `windows-numerics` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-numerics` | 0.3.1 | MIT OR Apache-2.0 |
+| `windows-reference` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-registry` | 0.6.1 | MIT OR Apache-2.0 |
+| `windows-result` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
+| `windows-strings` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
+| `windows-sys` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.60.2 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.52.6 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.53.5 | MIT OR Apache-2.0 |
+| `windows-threading` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-threading` | 0.2.1 | MIT OR Apache-2.0 |
+| `windows-time` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-version` | 0.1.7 | MIT OR Apache-2.0 |
 | `windows_x86_64_msvc` | 0.52.6 | MIT OR Apache-2.0 |
 | `windows_x86_64_msvc` | 0.53.1 | MIT OR Apache-2.0 |
@@ -463,7 +476,7 @@ with the crates that carry it.
 | `winreg` | 0.56.0 | MIT |
 | `write-fonts` | 0.50.0 | MIT OR Apache-2.0 |
 | `writeable` | 0.6.4 | Unicode-3.0 |
-| `wry` | 0.57.4 | Apache-2.0 OR MIT |
+| `wry` | 0.58.2 | Apache-2.0 OR MIT |
 | `xattr` | 1.7.0 | MIT OR Apache-2.0 |
 | `xmlwriter` | 0.1.0 | MIT |
 | `xxhash-rust` | 0.8.21 | BSL-1.0 |
@@ -479,7 +492,7 @@ with the crates that carry it.
 
 ## The notices themselves
 
-### `@tauri-apps/api` 2.12.5 — Apache-2.0 OR MIT
+### `@tauri-apps/api` 2.13.0 — Apache-2.0 OR MIT
 
 ```text
 LICENSE-APACHE-2.0
@@ -686,7 +699,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### `@tauri-apps/plugin-dialog` 2.8.4 — MIT OR Apache-2.0
+### `@tauri-apps/plugin-dialog` 2.9.0 — MIT OR Apache-2.0
 
 ```text
 MIT License
@@ -810,7 +823,7 @@ THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRE
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### `i18next` 27.2.10 — MIT
+### `i18next` 27.2.11 — MIT
 
 ```text
 LICENSE

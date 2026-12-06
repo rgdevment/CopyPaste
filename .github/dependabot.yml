@@ -32,15 +32,6 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore"
-    ignore:
-      # the newest windows crate still depends on windows-future 0.3; with 0.100 two versions of
-      # the same types coexist and the Windows build stops compiling.
-      - dependency-name: "windows-future"
-        versions: [">= 0.4"]
-      - dependency-name: "tauri"
-        versions: [">= 2.13"]
-      - dependency-name: "tauri-build"
-        versions: [">= 2.8"]
     groups:
       # windows-rs crates share a windows-core: one moving alone breaks the OCR.
       windows-rs:
@@ -76,10 +67,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@vitest/coverage-v8"
         update-types: ["version-update:semver-major"]
-      - dependency-name: "@tauri-apps/api"
-        versions: [">= 2.13"]
-      - dependency-name: "@tauri-apps/cli"
-        versions: [">= 2.13"]
     groups:
       window:
         patterns:
