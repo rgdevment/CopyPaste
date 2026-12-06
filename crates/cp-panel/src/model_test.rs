@@ -1202,3 +1202,46 @@ fn the_tops_of_odd_rows_only_ever_grow() {
         }
     }
 }
+
+#[test]
+fn a_clip_past_the_first_page_is_reached_by_loading_the_pages_before_it() {
+    let store = Store::in_memory().expect("esquema");
+    let ids: Vec<i64> = (0..300)
+        .map(|at| {
+            store
+                .insert_text(&format!("u{at}"), &format!("elemento {at}"), at as i64)
+                .expect("insert")
+        })
+        .collect();
+    let rows = open(Rc::new(store), 1_000);
+    assert_eq!(rows.loaded(), PAGE);
+    let deep = ids[299 - 250];
+    assert_eq!(rows.index_of(deep), None);
+    assert_eq!(rows.reach(deep), Some(250));
+    assert_eq!(rows.index_of(deep), Some(250));
+}
+
+#[test]
+fn a_clip_that_is_gone_is_not_reached_and_the_list_is_read_once() {
+    let rows = open(store_with(300), 1_000);
+    assert_eq!(rows.reach(-1), None);
+    assert_eq!(rows.loaded(), 300);
+}
+
+#[test]
+fn a_clip_too_deep_to_reach_quickly_is_left_alone() {
+    let store = Store::in_memory().expect("esquema");
+    let count = PAGE * REACHES_PAGES + 10;
+    let mut oldest = 0;
+    for at in 0..count {
+        let id = store
+            .insert_text(&format!("u{at}"), &format!("elemento {at}"), at as i64)
+            .expect("insert");
+        if at == 0 {
+            oldest = id;
+        }
+    }
+    let rows = open(Rc::new(store), 1_000_000);
+    assert_eq!(rows.reach(oldest), None);
+    assert_eq!(rows.loaded(), PAGE * REACHES_PAGES);
+}

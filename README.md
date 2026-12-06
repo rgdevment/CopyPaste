@@ -212,6 +212,7 @@ If you care about privacy and control, this clipboard manager is made for you. R
 ### Workflow and Productivity
 
 - **Full Keyboard Navigation:** Search, move, pin, rename and paste without the mouse. The search box has the focus the moment the panel opens.
+- **Open Where You Left It:** Settings → General → Open the panel at: the newest (default), or the item you had chosen when you closed the panel, even after new copies arrived above it.
 - **Smart Search:** Accent-insensitive full-text search across what you copied, the names you gave it, and the text read out of images.
 - **A Name for Any Card:** Give a card a name and find it later by that name.
 - **Filter by Kind:** Pick a kind from the strip, hold the modifier to add kinds instead of swapping them, or type `#image` straight into the search box.

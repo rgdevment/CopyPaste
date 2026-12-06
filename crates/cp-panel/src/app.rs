@@ -43,6 +43,7 @@ struct State {
     keeping: bool,
     ways: std::collections::HashMap<&'static str, String>,
     rows: Option<Rc<Rows>>,
+    left: Option<i64>,
     options: Options,
     metrics: Metrics,
     asking: Asking,
@@ -112,6 +113,7 @@ impl App {
             keeping: false,
             ways: std::collections::HashMap::new(),
             rows: None,
+            left: None,
             options,
             metrics,
             asking: Asking::Kinds,
@@ -651,6 +653,8 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_fresh_start(move || {
+            let kept_left = state.borrow_mut().left.take();
+            let left = kept_left.or_else(|| ui.upgrade().and_then(|ui| left_at(&ui)));
             {
                 let mut state = state.borrow_mut();
                 state.query.clear();
@@ -669,10 +673,14 @@ impl App {
                     metrics.listed = kept.look.density.lists();
                 }
                 ui.set_one_click(kept.one_click);
+                let where_left = kept.where_left;
                 dress_theme(ui.global::<crate::Theme>(), kept);
                 ui.set_update_line(newer_line().into());
                 refresh(&ui, &state);
                 back_to_the_newest(&ui, &state);
+                if where_left && let Some(id) = left {
+                    back_to(&ui, &state, id);
+                }
                 watch_leaving(&ui, &state);
             }
         });
@@ -853,6 +861,48 @@ fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.invoke_to_the_top();
 }
 
+pub fn list_from_the_top(ui: &Panel) {
+    let gliding = ui.get_gliding();
+    ui.set_gliding(false);
+    ui.set_scroll_y(0.0);
+    ui.set_gliding(gliding);
+}
+
+fn id_at(ui: &Panel, at: i32) -> Option<i64> {
+    let at = usize::try_from(at).ok()?;
+    ui.get_cards().row_data(at).map(|card| i64::from(card.id))
+}
+
+fn left_at(ui: &Panel) -> Option<i64> {
+    let chosen = ui.get_current();
+    let grid = ui.get_layout() == "image" && ui.get_way() != "rows";
+    if grid || ui.get_scroll_y() >= 0.0 {
+        return id_at(ui, chosen);
+    }
+    let (first, last) = (ui.get_first_seen(), ui.get_last_seen());
+    id_at(
+        ui,
+        if chosen < first && last >= first {
+            last
+        } else {
+            chosen
+        },
+    )
+}
+
+fn back_to(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
+    let found = state
+        .borrow()
+        .rows
+        .as_ref()
+        .and_then(|rows| rows.reach(id))
+        .and_then(|at| i32::try_from(at).ok());
+    if let Some(at) = found {
+        ui.set_current(at);
+        ui.invoke_bring_row(at);
+    }
+}
+
 fn following(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
     refresh(ui, state);
     let Some(at) = state
@@ -870,12 +920,20 @@ fn following(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
 
 fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
     let was = ui.get_current();
+    let chosen = id_at(ui, was);
+    if !ui.window().is_visible() {
+        let mut state = state.borrow_mut();
+        state.left = state.left.or_else(|| left_at(ui));
+    }
     refresh(ui, state);
+    let found = chosen
+        .and_then(|id| state.borrow().rows.as_ref().and_then(|rows| rows.reach(id)))
+        .and_then(|at| i32::try_from(at).ok());
     let rows = state.borrow().rows.as_ref().map_or(0, |rows| rows.loaded());
     if rows == 0 || was <= 0 {
         return;
     }
-    let back = was.min(rows as i32 - 1);
+    let back = found.unwrap_or_else(|| was.min(rows as i32 - 1));
     ui.set_current(back);
     ui.invoke_moved(back);
 }
@@ -936,7 +994,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
         ui.set_empty_hint(hint.into());
     }
     ui.set_current(if rows.loaded() > 0 { 0 } else { -1 });
-    ui.set_scroll_y(0.0);
+    list_from_the_top(ui);
     ui.set_cards(ModelRc::from(rows.clone()));
     ui.set_grid_lines(ModelRc::from(crate::paired::Paired::over(rows.clone())));
     let mut state = state.borrow_mut();
@@ -1412,3 +1470,7 @@ fn watch_leaving(ui: &Panel, state: &Rc<RefCell<State>>) {
             }
         });
 }
+
+#[cfg(test)]
+#[path = "app_test.rs"]
+mod tests;
