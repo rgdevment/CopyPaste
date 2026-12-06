@@ -17,6 +17,8 @@ export type PanelSize = "normal" | "large" | "tall";
 
 export type PasteWith = "double-click" | "single-click";
 
+export type OpensAt = "newest" | "where-left";
+
 export type Kept = {
   locale: string | null;
   theme: Look;
@@ -25,6 +27,7 @@ export type Kept = {
   "forms-shortcut"?: string;
   "hides-when-left": boolean;
   "paste-with"?: PasteWith;
+  "opens-at"?: OpensAt;
   "keeps-days": number;
   "images-quota-mb": number;
   "text-size"?: TextSize;

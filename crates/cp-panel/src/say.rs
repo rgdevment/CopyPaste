@@ -9,10 +9,10 @@ static LANGUAGE: AtomicU8 = AtomicU8::new(UNSET);
 static UNCHOSEN: OnceLock<Language> = OnceLock::new();
 
 pub fn language_for(locale: Option<&str>) -> Language {
-    let asked = locale
-        .map(str::to_owned)
-        .or_else(sys_locale::get_locale)
-        .unwrap_or_default();
+    let asked = locale.map(str::to_owned);
+    #[cfg(not(test))]
+    let asked = asked.or_else(sys_locale::get_locale);
+    let asked = asked.unwrap_or_else(|| BEFORE_ANY_CHOICE.to_owned());
     Language::for_locale(&asked)
 }
 
