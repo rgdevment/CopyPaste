@@ -414,12 +414,12 @@ fn an_opened_card_that_is_marked_is_not_worth_a_bubble() {
 }
 
 #[test]
-fn a_row_is_in_sight_only_while_some_of_it_overlaps_the_list() {
+fn a_row_is_in_sight_only_while_its_middle_is_inside_the_list() {
     assert!(in_sight(0.0, 40.0, 497.0));
-    assert!(in_sight(-39.0, 40.0, 497.0));
-    assert!(in_sight(496.0, 40.0, 497.0));
-    assert!(!in_sight(-40.0, 40.0, 497.0));
+    assert!(in_sight(-20.0, 40.0, 497.0));
+    assert!(in_sight(476.0, 40.0, 497.0));
+    assert!(!in_sight(-21.0, 40.0, 497.0));
     assert!(!in_sight(-1_103.0, 40.0, 497.0));
-    assert!(!in_sight(497.0, 40.0, 497.0));
+    assert!(!in_sight(478.0, 40.0, 497.0));
     assert!(!in_sight(10.0, 0.0, 497.0));
 }

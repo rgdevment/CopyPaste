@@ -211,7 +211,8 @@ fn in_view(ui: &Panel, at: i32) -> bool {
 }
 
 pub fn in_sight(top: f32, span: f32, height: f32) -> bool {
-    span > 0.0 && top + span > 0.0 && top < height
+    let middle = top + span / 2.0;
+    span > 0.0 && middle >= 0.0 && middle < height
 }
 
 pub fn bubble_up(

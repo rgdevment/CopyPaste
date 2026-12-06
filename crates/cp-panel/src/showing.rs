@@ -151,6 +151,7 @@ pub fn nudge(panel: &Panel, dx: f32, dy: f32) {
 pub fn appear(ui: &Panel) {
     crate::note::tell("shown");
     ui.set_shown(0.0);
+    ui.invoke_settled();
     let weak = ui.as_weak();
     CURTAIN.with(|timer| {
         timer.stop();
