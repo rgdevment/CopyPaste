@@ -36,6 +36,10 @@ pub fn content_of<'a>(item: &'a Item, ocr: Option<&'a str>) -> Content<'a> {
     }
 }
 
+pub fn files_in(item: &Item) -> usize {
+    content_of(item, None).paths.len()
+}
+
 #[cfg(test)]
 #[path = "content_test.rs"]
 mod tests;

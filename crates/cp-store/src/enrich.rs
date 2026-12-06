@@ -15,6 +15,14 @@ impl Store {
         Ok(())
     }
 
+    pub fn set_files(&self, id: i64, count: i64) -> Result<()> {
+        self.raw().execute(
+            "UPDATE items SET file_count = ?2 WHERE id = ?1 AND file_count IS NOT ?2",
+            params![id, count],
+        )?;
+        Ok(())
+    }
+
     pub fn ungrouped(&self, limit: usize) -> Result<Vec<(i64, Option<Kind>, String)>> {
         let mut stmt = self.raw().prepare(
             "SELECT id, kind, SUBSTR(preview_text, 1, 400) FROM items

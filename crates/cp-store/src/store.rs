@@ -36,6 +36,7 @@ pub struct Listed {
     pub broken_since: Option<i64>,
     pub pinned: bool,
     pub group: String,
+    pub files: Option<i64>,
     pub snippet: Option<Snippet>,
 }
 
@@ -1042,8 +1043,8 @@ impl Store {
 
         let mut stmt = self.db.prepare(&sql)?;
         let rows = stmt.query_map(params_from_iter(clauses.bound.iter()), |row| {
-            let ocr: String = row.get(13)?;
-            let whole: String = row.get(15)?;
+            let ocr: String = row.get(14)?;
+            let whole: String = row.get(16)?;
             let mut listed = Listed {
                 id: row.get(0)?,
                 modified_at: row.get(1)?,
@@ -1060,17 +1061,18 @@ impl Store {
                 last_used_at: row.get(10)?,
                 broken_since: row.get(11)?,
                 pinned: row.get::<_, i64>(12)? == 1,
-                group: row.get(16)?,
+                group: row.get(17)?,
+                files: row.get(13)?,
                 snippet: None,
             };
             listed.snippet = snippet_of(&listed, &whole, &ocr, &terms);
             let key = match filter.order {
-                Order::ByGroup => row.get::<_, String>(14)?,
+                Order::ByGroup => row.get::<_, String>(15)?,
                 Order::Recent | Order::MostPasted | Order::LastUsed => {
-                    row.get::<_, i64>(14)?.to_string()
+                    row.get::<_, i64>(15)?.to_string()
                 }
             };
-            Ok((listed, row.get::<_, f64>(17)?, key))
+            Ok((listed, row.get::<_, f64>(18)?, key))
         })?;
         let mut keyed: Vec<(Listed, f64, String)> = rows.collect::<rusqlite::Result<_>>()?;
         let more = keyed.len() > limit;
@@ -1275,7 +1277,7 @@ fn page_columns() -> String {
         "items.id, items.modified_at, items.created_at, items.kind,
          SUBSTR(items.preview_text, 1, {PREVIEW_CHARS}), items.app_source, items.label,
          items.card_color, items.thumb_path, items.paste_count, items.last_used_at,
-         items.broken_since, items.pinned"
+         items.broken_since, items.pinned, items.file_count"
     )
 }
 

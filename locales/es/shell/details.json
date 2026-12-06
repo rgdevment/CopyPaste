@@ -2,6 +2,8 @@
   "entries_one": "{{count}} elemento",
   "entries_other": "{{count}} elementos",
   "entriesOver": "más de {{count}} elementos",
+  "files_one": "{{count}} archivo",
+  "files_other": "{{count}} archivos",
   "jsonKeys_one": "{{count}} clave",
   "jsonKeys_other": "{{count}} claves",
   "jsonItems_one": "{{count}} elemento",

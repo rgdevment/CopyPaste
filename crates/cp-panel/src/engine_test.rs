@@ -694,3 +694,10 @@ fn a_write_given_up_is_handed_back_to_the_watcher() {
     drop(engine);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn only_a_clip_that_holds_files_is_worth_counting() {
+    assert_eq!(files_worth_counting(0), None);
+    assert_eq!(files_worth_counting(1), Some(1));
+    assert_eq!(files_worth_counting(5), Some(5));
+}

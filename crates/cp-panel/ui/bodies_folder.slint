@@ -1,17 +1,32 @@
 import { Card } from "types.slint";
 import { Theme, Hue } from "theme.slint";
+import { Pile } from "pile.slint";
 
 export component FolderBody inherits HorizontalLayout {
     in property <Card> card;
     height: Theme.body-folder;
     spacing: 9px;
 
-    Image {
+    if card.files-badge == "" : Image {
         source: @image-url("../assets/icons/folder.svg");
         width: 18px;
         height: 18px;
         colorize: Hue.folder;
         y: 0;
+    }
+    if card.files-badge != "" : Pile {
+        width: 26px;
+        height: 26px;
+        piled: true;
+        step: 2px;
+        corner: 5px;
+        y: 0;
+        Image {
+            source: @image-url("../assets/icons/folder.svg");
+            width: 16px;
+            height: 16px;
+            colorize: Hue.folder;
+        }
     }
 
     VerticalLayout {

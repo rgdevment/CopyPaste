@@ -1,6 +1,6 @@
 use rusqlite::{Connection, Result};
 
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;
 
 const FORMAT_INDEXES: &str = "
         CREATE INDEX IF NOT EXISTS formats_by_digest ON item_formats(digest)
@@ -131,6 +131,9 @@ fn added_columns(db: &Connection) -> Result<()> {
             [crate::legacy::THEIR_MARK, crate::legacy::PAST_THEIR_MARK],
         )?;
     }
+    if column_is_missing(db, "file_count")? {
+        db.execute_batch("ALTER TABLE items ADD COLUMN file_count INTEGER;")?;
+    }
     Ok(())
 }
 
@@ -220,6 +223,7 @@ const TABLES: &str = r#"
             ocr_text           TEXT,
             updated_at         INTEGER NOT NULL,
             came_at            INTEGER,
+            file_count         INTEGER,
             deleted_at         INTEGER
         );
 

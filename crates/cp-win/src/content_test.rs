@@ -252,3 +252,48 @@ fn bytes_that_are_not_text_do_not_pretend_to_be() {
     assert_eq!(content.html, None);
     assert!(!content.rich, "unreadable HTML does not make an item rich");
 }
+
+fn described(names: &[&str]) -> Item {
+    let entries: Vec<(&str, Option<u64>, bool)> =
+        names.iter().map(|name| (*name, Some(1), false)).collect();
+    Item {
+        kind: Some(Kind::File),
+        formats: vec![inline(
+            crate::virtual_files::DESCRIPTOR,
+            &crate::virtual_files::descriptor_of(&entries),
+        )],
+    }
+}
+
+#[test]
+fn a_drop_of_three_paths_holds_three_files() {
+    let item = Item {
+        kind: Some(Kind::File),
+        formats: vec![inline(
+            "CF_HDROP",
+            &drop_of(&[r"C:\a.png", r"C:\b.png", r"C:\c.png"]),
+        )],
+    };
+    assert_eq!(files_in(&item), 3);
+}
+
+#[test]
+fn a_clip_without_files_holds_none() {
+    let item = Item {
+        kind: Some(Kind::Text),
+        formats: vec![unicode("hola")],
+    };
+    assert_eq!(files_in(&item), 0);
+}
+
+#[test]
+fn a_descriptor_counts_each_file_it_names() {
+    assert_eq!(files_in(&described(&["a.png", "b.png"])), 2);
+}
+
+#[test]
+fn what_is_nested_in_a_folder_counts_as_that_folder() {
+    let item = described(&["dir", r"dir\x.txt", r"dir\y.txt", "c.txt"]);
+    assert_eq!(files_in(&item), 2);
+    assert_eq!(files_in(&described(&[r"Dir\x.txt", r"dir\y.txt"])), 1);
+}

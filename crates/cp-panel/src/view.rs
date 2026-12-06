@@ -107,7 +107,12 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         .then(|| crate::token::said_of(&row.preview, now, crate::say::current()))
         .flatten()
         .unwrap_or_default();
-    let (clock, measures) = crate::media::said_in(meta);
+    let files_said = files_said_of(crate::say::current(), row);
+    let (clock, measures) = if files_said.is_empty() {
+        crate::media::said_in(meta)
+    } else {
+        (String::new(), files_said.clone())
+    };
     let link = (row.kind == Some(Kind::Link))
         .then(|| crate::link::parts_of(&row.preview))
         .flatten();
@@ -149,6 +154,7 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
     let face = face_for(row, row.thumb_path.is_some(), most);
     let (line_one, line_two) = crate::face::opening_of(&body);
     let mixed_aside = match row.kind {
+        _ if !files_said.is_empty() => files_said.clone(),
         Some(Kind::Json) => shape.counted.clone(),
         Some(Kind::Token) => crate::face::aside_said(&[&token.who, &token.life]),
         Some(Kind::Folder) => crate::folder::said_in(meta, crate::say::current()),
@@ -222,7 +228,14 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
             .map(|one| one.parent.clone())
             .unwrap_or_default()
             .into(),
-        folder_said: crate::folder::said_in(meta, crate::say::current()).into(),
+        folder_said: if files_said.is_empty() {
+            crate::folder::said_in(meta, crate::say::current())
+        } else {
+            files_said.clone()
+        }
+        .into(),
+        files_badge: files_badge_of(row).into(),
+        files_said: files_said.into(),
         link_domain: link
             .as_ref()
             .map(|one| one.domain.clone())
@@ -388,6 +401,10 @@ pub fn aside_of(row: &Listed, knows: &Knows<'_>, meta: Option<&MetaOfOne>) -> St
         clock,
         measures,
     } = knows;
+    let many = files_said_of(crate::say::current(), row);
+    if !many.is_empty() {
+        return many;
+    }
     let joined = |parts: &[&str]| -> String {
         parts
             .iter()
@@ -416,6 +433,26 @@ pub fn aside_of(row: &Listed, knows: &Knows<'_>, meta: Option<&MetaOfOne>) -> St
         Some(Kind::Text | Kind::Code) => more_than_shown(crate::say::current(), row),
         _ => String::new(),
     }
+}
+
+pub fn files_in(row: &Listed) -> Option<i64> {
+    let holds_files = matches!(
+        row.kind,
+        Some(Kind::File | Kind::Folder | Kind::Image | Kind::Video | Kind::Audio)
+    );
+    row.files.filter(|count| holds_files && *count > 1)
+}
+
+pub fn files_said_of(language: Language, row: &Listed) -> String {
+    files_in(row)
+        .map(|count| language.count(details::FILES, count, &[]))
+        .unwrap_or_default()
+}
+
+pub fn files_badge_of(row: &Listed) -> String {
+    files_in(row)
+        .map(|count| format!("+{}", count - 1))
+        .unwrap_or_default()
 }
 
 fn more_than_shown(language: Language, row: &Listed) -> String {

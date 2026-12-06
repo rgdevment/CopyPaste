@@ -23,6 +23,7 @@ fn listed(kind: Kind, preview: &str, label: Option<&str>) -> Listed {
         broken_since: None,
         pinned: false,
         group: String::new(),
+        files: None,
         snippet: None,
     }
 }

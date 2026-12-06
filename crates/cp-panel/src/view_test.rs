@@ -21,6 +21,7 @@ fn row(kind: Option<Kind>) -> Listed {
         broken_since: None,
         pinned: true,
         group: String::new(),
+        files: None,
         snippet: None,
     }
 }
@@ -1460,4 +1461,92 @@ fn an_unknown_hash_word_says_so_without_offering_anything() {
     );
     assert!(!kind_hint_in(Language::EN, "-#loquesea").ready);
     assert!(!kind_hint_in(Language::EN, "-#loquesea").said.is_empty());
+}
+
+fn files_row(kind: Kind, files: Option<i64>) -> Listed {
+    Listed {
+        files,
+        ..row(Some(kind))
+    }
+}
+
+fn aside_with(row: &Listed, meta: Option<&MetaOfOne>) -> String {
+    let shape = crate::shape::Said {
+        root: String::new(),
+        counted: String::new(),
+        keys: String::new(),
+        pairs: String::new(),
+    };
+    let token = crate::token::Said::default();
+    let knows = Knows {
+        shape: &shape,
+        token: &token,
+        folder: None,
+        papers: None,
+        clock: "",
+        measures: "800 × 600",
+    };
+    aside_of(row, &knows, meta)
+}
+
+#[test]
+fn a_clip_with_one_file_or_none_counted_says_nothing_about_files() {
+    for files in [None, Some(0), Some(1)] {
+        let row = files_row(Kind::File, files);
+        assert_eq!(files_in(&row), None);
+        assert_eq!(files_badge_of(&row), "");
+        assert_eq!(files_said_of(en(), &row), "");
+    }
+}
+
+#[test]
+fn a_clip_with_three_files_says_how_many_and_badges_the_rest() {
+    let row = files_row(Kind::File, Some(3));
+    assert_eq!(files_in(&row), Some(3));
+    assert_eq!(files_badge_of(&row), "+2");
+    assert_eq!(files_said_of(en(), &row), "3 files");
+}
+
+#[test]
+fn the_aside_of_a_clip_with_files_is_its_count_over_its_own_kind() {
+    let plain = files_row(Kind::Image, None);
+    assert_eq!(aside_with(&plain, None), "800 × 600");
+    assert_eq!(
+        aside_with(&files_row(Kind::Image, Some(1)), None),
+        "800 × 600"
+    );
+
+    for kind in [Kind::Image, Kind::Folder, Kind::File] {
+        let row = files_row(kind, Some(3));
+        assert_eq!(
+            aside_with(&row, None),
+            files_said_of(crate::say::current(), &row)
+        );
+    }
+}
+
+#[test]
+fn a_card_of_many_files_shows_the_count_instead_of_the_measures_of_one() {
+    let meta = [
+        (crate::media::WIDTH.to_owned(), "800".to_owned()),
+        (crate::media::HEIGHT.to_owned(), "600".to_owned()),
+    ]
+    .into_iter()
+    .collect::<MetaOfOne>();
+    for kind in [Kind::Image, Kind::File, Kind::Folder] {
+        let row = files_row(kind, Some(3));
+        let said = files_said_of(crate::say::current(), &row);
+        let card = card_of(&row, 1_000_000, Some(&meta), 2);
+        assert_eq!(card.files_badge.as_str(), "+2");
+        assert_eq!(card.files_said.as_str(), said);
+        assert_eq!(card.media_measures.as_str(), said);
+        assert_eq!(card.media_clock.as_str(), "");
+        assert_eq!(card.folder_said.as_str(), said);
+        assert!(!card.under.contains("800"), "{}", card.under);
+    }
+
+    let single = card_of(&files_row(Kind::Image, Some(1)), 1_000_000, Some(&meta), 2);
+    assert_eq!(single.files_badge.as_str(), "");
+    assert_eq!(single.files_said.as_str(), "");
+    assert!(single.media_measures.contains("800"));
 }

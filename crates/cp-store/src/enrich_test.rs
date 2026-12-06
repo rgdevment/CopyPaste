@@ -149,3 +149,36 @@ fn the_thumbnail_of_one_item_is_read_once_it_is_written() {
     assert_eq!(store.thumb_path(other).expect("read"), None);
     assert_eq!(store.thumb_path(9_999).expect("read"), None);
 }
+
+fn files_of(store: &Store, id: i64) -> Option<i64> {
+    store
+        .list(&crate::Filter::default(), 100, None)
+        .expect("listed")
+        .rows
+        .into_iter()
+        .find(|row| row.id == id)
+        .expect("listed row")
+        .files
+}
+
+#[test]
+fn a_clip_never_counted_lists_no_files_and_a_counted_one_lists_its_count() {
+    let store = Store::in_memory().expect("schema");
+    let plain = kept(&store, Kind::Text, "plain", 1);
+    let many = kept(&store, Kind::File, "several", 2);
+    assert_eq!(files_of(&store, many), None);
+    store.set_files(many, 3).expect("counted");
+    assert_eq!(files_of(&store, many), Some(3));
+    assert_eq!(files_of(&store, plain), None);
+}
+
+#[test]
+fn counting_files_again_replaces_the_count_and_a_missing_clip_is_not_an_error() {
+    let store = Store::in_memory().expect("schema");
+    let id = kept(&store, Kind::File, "several", 1);
+    store.set_files(id, 3).expect("counted");
+    store.set_files(id, 3).expect("counted again");
+    store.set_files(id, 5).expect("recounted");
+    assert_eq!(files_of(&store, id), Some(5));
+    store.set_files(9_999, 2).expect("nothing there");
+}

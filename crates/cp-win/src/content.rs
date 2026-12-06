@@ -29,6 +29,32 @@ pub fn content_of<'a>(item: &'a Item, ocr: Option<&'a str>) -> Content<'a> {
     }
 }
 
+pub fn files_in(item: &Item) -> usize {
+    let bytes = |id: &str| {
+        item.format(id).and_then(|format| match &format.payload {
+            Payload::Inline(bytes) | Payload::Blob(bytes) => Some(bytes.as_slice()),
+            _ => None,
+        })
+    };
+    let dropped = bytes("CF_HDROP").map(paths_in).unwrap_or_default().len();
+    if dropped > 0 {
+        return dropped;
+    }
+    let Some(descriptor) = bytes(crate::virtual_files::DESCRIPTOR) else {
+        return 0;
+    };
+    crate::virtual_files::described_in(descriptor)
+        .iter()
+        .filter_map(|one| {
+            one.name
+                .split(['\\', '/'])
+                .find(|part| !part.is_empty())
+                .map(str::to_lowercase)
+        })
+        .collect::<std::collections::BTreeSet<_>>()
+        .len()
+}
+
 #[cfg(test)]
 #[path = "content_test.rs"]
 mod tests;
