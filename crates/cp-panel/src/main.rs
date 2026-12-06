@@ -92,6 +92,7 @@ fn main() {
         }
     };
     note::note(&format!("starting over {}", options.db.display()));
+    opening::sweep_seen(&opening::where_previews_go(), std::time::SystemTime::now());
     eprintln!(
         "anything worth noting is written to {}",
         note::where_to().display()

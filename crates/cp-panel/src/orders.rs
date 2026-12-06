@@ -56,6 +56,10 @@ pub fn listen(
                             note(&format!("the panel took {took:?} to show"));
                         }
                     });
+                    crate::opening::sweep_seen(
+                        &crate::opening::where_previews_go(),
+                        std::time::SystemTime::now(),
+                    );
                 }
                 "plain" | "forms" => {
                     let in_front = here::ahead_now(host);

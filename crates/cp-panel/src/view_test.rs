@@ -760,7 +760,7 @@ fn only_a_token_is_read_as_a_token() {
 }
 
 #[test]
-fn what_can_be_opened_is_a_path_or_a_link_and_not_everything_else() {
+fn what_can_be_opened_is_a_path_a_link_or_text_that_can_be_written_out() {
     let mut file = row(Some(Kind::File));
     file.preview = r"D:\Mario\uno.yml".into();
     assert!(card_of(&file, 1_000_000, None, 2).can_open);
@@ -769,12 +769,23 @@ fn what_can_be_opened_is_a_path_or_a_link_and_not_everything_else() {
     link.preview = "https://ejemplo.cl/a".into();
     assert!(card_of(&link, 1_000_000, None, 2).can_open);
 
-    let mut plain = row(Some(Kind::Text));
-    plain.preview = "nada que abrir".into();
-    assert!(
-        !card_of(&plain, 1_000_000, None, 2).can_open,
-        "a button that cannot do anything is worse than no button"
-    );
+    for kind in [Kind::Text, Kind::Code, Kind::Json] {
+        let mut written = row(Some(kind));
+        written.preview = "algo que abrir".into();
+        assert!(
+            card_of(&written, 1_000_000, None, 2).can_open,
+            "{kind:?} is written to a temporary file and opened in the editor"
+        );
+    }
+
+    for kind in [Kind::Token, Kind::Email] {
+        let mut secret = row(Some(kind));
+        secret.preview = "nada que abrir".into();
+        assert!(
+            !card_of(&secret, 1_000_000, None, 2).can_open,
+            "{kind:?} is never written to disk, and a button that does nothing is worse than none"
+        );
+    }
 }
 
 #[test]
