@@ -141,6 +141,31 @@ fn a_search_word_from_any_language_names_its_kind() {
 }
 
 #[test]
+fn a_kind_is_found_by_its_exact_name_its_plural_or_a_unique_start() {
+    assert_eq!(kind_matching("enlace"), KindMatch::Named("link"));
+    assert_eq!(kind_matching("link"), KindMatch::Named("link"));
+    assert_eq!(kind_matching("links"), KindMatch::Named("link"));
+    assert_eq!(kind_matching("enlaces"), KindMatch::Named("link"));
+    assert_eq!(kind_matching("imagenes"), KindMatch::Named("image"));
+    assert_eq!(kind_matching("images"), KindMatch::Named("image"));
+    assert_eq!(kind_matching("图像"), KindMatch::Named("image"));
+    assert_eq!(kind_matching("enl"), KindMatch::Named("link"));
+    assert_eq!(kind_matching("imag"), KindMatch::Named("image"));
+    assert_eq!(kind_named("enl"), Some("link"));
+}
+
+#[test]
+fn a_start_shared_by_several_kinds_or_by_none_names_nothing() {
+    assert_eq!(kind_matching("c"), KindMatch::Several);
+    assert_eq!(kind_matching("t"), KindMatch::Several);
+    assert_eq!(kind_named("c"), None);
+    assert_eq!(kind_matching("loquesea"), KindMatch::Nothing);
+    assert_eq!(kind_matching("nada"), KindMatch::Nothing);
+    assert_eq!(kind_matching(""), KindMatch::Nothing);
+    assert_eq!(kind_matching("s"), KindMatch::Nothing);
+}
+
+#[test]
 fn zero_is_chosen_for_nothing_and_the_forms_follow_each_language() {
     let hant = Language::for_locale("zh-Hant");
     assert_eq!(Language::EN.count(panel::ITEMS, 0, &[]), "nothing kept");

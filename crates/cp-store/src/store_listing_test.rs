@@ -1406,28 +1406,25 @@ fn what_matched_in_the_words_comes_before_what_was_read_in_an_image() {
     let store = jira_history();
     assert_eq!(
         searched(&store, "jira"),
-        vec![Some(Kind::Text), Some(Kind::Link), Some(Kind::Image)],
-        "the newest image still waits behind the texts"
+        vec![Some(Kind::Link), Some(Kind::Text), Some(Kind::Image)],
+        "the newest image still waits behind the texts, which go by date"
     );
 }
 
 #[test]
-fn a_word_followed_by_a_space_leaves_the_links_out() {
+fn a_word_followed_by_a_space_is_still_a_prefix() {
     let store = jira_history();
     assert_eq!(
         searched(&store, "jira "),
-        vec![Some(Kind::Text), Some(Kind::Image)]
+        vec![Some(Kind::Link), Some(Kind::Text), Some(Kind::Image)]
     );
     assert_eq!(searched(&store, "jir"), searched(&store, "jira"));
-    assert!(
-        searched(&store, "jir ").is_empty(),
-        "a whole word is not a prefix"
-    );
+    assert_eq!(searched(&store, "jir "), searched(&store, "jira"));
     let filter = Filter {
         query: Some("jira ".into()),
         ..Default::default()
     };
-    assert_eq!(store.count_matching(&filter).expect("counted"), 2);
+    assert_eq!(store.count_matching(&filter).expect("counted"), 3);
 }
 
 #[test]
@@ -1449,7 +1446,7 @@ fn paging_walks_from_the_words_into_the_images_without_repeating() {
     }
     assert_eq!(
         seen,
-        vec![Some(Kind::Text), Some(Kind::Link), Some(Kind::Image)]
+        vec![Some(Kind::Link), Some(Kind::Text), Some(Kind::Image)]
     );
 }
 
@@ -1494,7 +1491,7 @@ fn asked(query: &str) -> Filter {
 }
 
 #[test]
-fn the_most_relevant_text_comes_first_and_the_date_only_breaks_ties() {
+fn the_newest_text_comes_first_even_when_an_older_one_matches_better() {
     let store = notes(&[
         ("sopa cormanilo, revisar", 1),
         (
@@ -1507,19 +1504,19 @@ fn the_most_relevant_text_comes_first_and_the_date_only_breaks_ties() {
     assert_eq!(
         found(&store, &asked("sopa cormanilo")),
         vec![
+            all(&store, &asked("porter"))[0].preview.clone(),
             "sopa cormanilo, revisar".to_owned(),
-            all(&store, &asked("porter"))[0].preview.clone()
         ],
-        "the short note about both words beats the newer long text"
+        "the newer long text goes before the short note that matches better"
     );
 }
 
 #[test]
-fn a_word_spelled_out_beats_a_word_that_only_starts_the_same() {
+fn a_word_spelled_out_and_a_word_that_only_starts_the_same_go_by_date() {
     let store = notes(&[("reunión del lunes", 1), ("reuniones del lunes", 2)]);
     assert_eq!(
         found(&store, &asked("reunion")),
-        vec!["reunión del lunes", "reuniones del lunes"]
+        vec!["reuniones del lunes", "reunión del lunes"]
     );
 }
 
@@ -1585,7 +1582,7 @@ fn a_typo_is_not_guessed_when_the_word_exists() {
     assert_eq!(found(&store, &asked("sopa")), vec!["la sopa de hoy"]);
     assert!(found(&store, &asked("zzzz")).is_empty());
     assert!(
-        found(&store, &asked("sop ")).is_empty(),
+        found(&store, &asked("sap ")).is_empty(),
         "three letters are too few to guess"
     );
 }
@@ -1786,5 +1783,87 @@ fn by_group_pages_are_sorted_per_page_in_memory() {
     assert!(
         plan.iter().any(|step| step.contains("TEMP B-TREE")),
         "the window sorts every filtered row on each page: {plan:?}"
+    );
+}
+
+#[test]
+fn the_most_recent_clip_comes_first_even_when_an_older_one_says_the_word_more() {
+    let mut rows: Vec<(String, i64)> = vec![
+        ("github github github github github issues".into(), 1),
+        ("github github github pull requests".into(), 2),
+        ("mira github".into(), 9),
+    ];
+    rows.push(("sin relación".into(), 10));
+    let borrowed: Vec<(&str, i64)> = rows.iter().map(|(t, at)| (t.as_str(), *at)).collect();
+    let store = notes(&borrowed);
+    assert_eq!(
+        found(&store, &asked("github")),
+        vec![
+            "mira github",
+            "github github github pull requests",
+            "github github github github github issues",
+        ]
+    );
+}
+
+#[test]
+fn clips_without_words_stay_at_the_bottom_of_a_search_by_date() {
+    let store = jira_history();
+    let oldest = "jira, el más viejo";
+    store
+        .insert_item("uuid-old", &text_item(oldest, Kind::Text), oldest, 1)
+        .expect("note");
+    let rows = all(&store, &asked("jira"));
+    assert_eq!(rows.len(), 4);
+    assert_eq!(
+        rows.iter().map(|one| one.created_at).collect::<Vec<_>>(),
+        vec![20, 10, 1, 30],
+        "the texts go by date and the image read by OCR, though the newest, comes last"
+    );
+}
+
+#[test]
+fn walking_a_search_with_cursors_keeps_the_order_of_one_shot() {
+    let rows: Vec<(String, i64)> = (0..23)
+        .map(|at| {
+            (
+                format!("github {}", "github ".repeat(at % 5)),
+                (at * 7 % 23) as i64,
+            )
+        })
+        .collect();
+    let borrowed: Vec<(&str, i64)> = rows.iter().map(|(t, at)| (t.as_str(), *at)).collect();
+    let store = notes(&borrowed);
+    for query in ["github", "gith "] {
+        let filter = asked(query);
+        let once: Vec<i64> = all(&store, &filter).iter().map(|one| one.id).collect();
+        assert_eq!(once.len(), 23);
+        let dates: Vec<i64> = all(&store, &filter)
+            .iter()
+            .map(|one| one.created_at)
+            .collect();
+        assert!(
+            dates.windows(2).all(|pair| pair[0] >= pair[1]),
+            "newest first"
+        );
+        let walked = walk(&store, &filter, 4);
+        assert_eq!(walked, once, "{query}");
+    }
+}
+
+#[test]
+fn words_that_start_the_words_of_a_clip_find_it_with_or_without_a_trailing_space() {
+    let store = notes(&[("config production", 1), ("otra cosa", 2)]);
+    assert_eq!(
+        found(&store, &asked("conf prod")),
+        vec!["config production"]
+    );
+    assert_eq!(
+        found(&store, &asked("conf prod ")),
+        vec!["config production"]
+    );
+    assert_eq!(
+        store.count_matching(&asked("conf prod ")).expect("counted"),
+        1
     );
 }

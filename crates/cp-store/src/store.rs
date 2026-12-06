@@ -1004,9 +1004,9 @@ impl Store {
         let Some(mut clauses) = Clauses::of(filter, &terms, true, true) else {
             return Ok(Page::default());
         };
-        let rank = rank_of(filter, &terms);
-        let grouped = filter.order == Order::ByGroup && rank.is_none();
         let key = filter.order.key();
+        let rank = rank_of(&terms);
+        let grouped = filter.order == Order::ByGroup && rank.is_none();
         let resumed = after.is_some();
         if let Some(cursor) = after {
             if cursor.order != filter.order {
