@@ -706,8 +706,8 @@ export component CardView inherits Rectangle {
 
             if !open && card.face == "link" : HorizontalLayout {
                 height: 19px;
-                if layout != "link" : Text { text: card.link-domain; color: Theme.body; font-size: Theme.fs-body; font-weight: Theme.fw-title; wrap: no-wrap; vertical-alignment: center; }
-                Text { text: card.link-path; color: layout == "link" ? Theme.body : Theme.muted; font-size: Theme.fs-body; overflow: elide; wrap: no-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+                Text { text: card.link-domain; color: Theme.body; font-size: Theme.fs-body; font-weight: Theme.fw-title; wrap: no-wrap; vertical-alignment: center; }
+                Text { text: card.link-path; color: Theme.muted; font-size: Theme.fs-body; overflow: elide; wrap: no-wrap; horizontal-stretch: 1; vertical-alignment: center; }
             }
 
             if !open && (card.face == "file" || card.face == "media") : HorizontalLayout {
