@@ -95,3 +95,14 @@ fn the_place_in_the_list_uses_the_larger_of_total_and_loaded() {
     assert_eq!(at_said(en, 5, -1, 0), "6 of 6");
     assert_eq!(at_said(en, 7, 5, 6), "8 of 8");
 }
+
+#[test]
+fn pixels_become_an_image_of_the_same_size() {
+    let pixels = Pixels {
+        width: 3,
+        height: 2,
+        rgba: vec![200; 3 * 2 * 4],
+    };
+    let image = image_of(&pixels);
+    assert_eq!((image.size().width, image.size().height), (3, 2));
+}

@@ -52,7 +52,7 @@ struct State {
     pointing: slint::Timer,
     arming: slint::Timer,
     resting: slint::Timer,
-    balloon: Rc<crate::bubble::Balloon>,
+    balloon: Rc<crate::balloon::Balloon>,
     last_refresh: Duration,
     kept: crate::kept::Shelf,
     generation: Arc<AtomicU64>,
@@ -123,7 +123,7 @@ impl App {
             pointing: slint::Timer::default(),
             arming: slint::Timer::default(),
             resting: slint::Timer::default(),
-            balloon: Rc::new(crate::bubble::Balloon::default()),
+            balloon: Rc::new(crate::balloon::Balloon::default()),
             last_refresh: Duration::ZERO,
             kept: crate::kept::Shelf::new(kept.clone(), fonts),
             generation,
@@ -761,7 +761,7 @@ impl App {
             let balloon = state.borrow().balloon.clone();
             let stays = balloon
                 .showing()
-                .is_some_and(|id| crate::bubble::still_worth(&ui, id));
+                .is_some_and(|id| crate::balloon::still_worth(&ui, id));
             if !stays {
                 balloon.hide();
             }
@@ -887,7 +887,7 @@ fn bubble_up(ui: &Panel, state: &Rc<RefCell<State>>) {
             state.balloon.clone(),
         )
     };
-    crate::bubble::bubble_up(ui, &balloon, kept, &store, shut_lines);
+    crate::balloon::bubble_up(ui, &balloon, kept, &store, shut_lines);
 }
 
 fn hide_the_bubble(state: &Rc<RefCell<State>>) {
@@ -904,7 +904,7 @@ fn widen(ui: &Panel, state: &Rc<RefCell<State>>, index: i32) {
             state.rows.as_ref().map_or(0, |rows| rows.loaded()),
         )
     };
-    crate::big::widen(ui, &store, loaded, index);
+    crate::widening::widen(ui, &store, loaded, index);
 }
 
 fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {

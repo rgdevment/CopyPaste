@@ -1,6 +1,7 @@
 mod age;
 mod app;
 mod aside;
+mod balloon;
 mod big;
 mod bubble;
 mod dragging;
@@ -40,6 +41,7 @@ mod token;
 mod view;
 mod wave;
 mod ways;
+mod widening;
 
 slint::include_modules!();
 
@@ -50,7 +52,7 @@ fn stand_aside() -> Result<(), slint::PlatformError> {
     let builder = i_slint_backend_winit::Backend::builder()
         .with_renderer_name("skia-software")
         .with_window_attributes_hook(|attributes| {
-            if bubble::quiet_now() {
+            if balloon::quiet_now() {
                 attributes.with_active(false)
             } else {
                 attributes
