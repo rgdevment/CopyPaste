@@ -51,7 +51,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 proptest = "1"
 tempfile = "3"
 
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "ApplicationModel",
     "Management_Deployment",
     "Services_Store",
@@ -87,7 +87,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Time",
 ] }
 
-windows-future = "0.3"
+windows-future = "0.101"
 
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-skia", "renderer-skia-opengl", "raw-window-handle-06", "accessibility", "unstable-fontique-012"] }
 slint-build = "=1.19.1"

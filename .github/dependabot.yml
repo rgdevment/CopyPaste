@@ -32,11 +32,6 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore"
-    ignore:
-      # the newest windows crate still depends on windows-future 0.3; with 0.100 two versions of
-      # the same types coexist and the Windows build stops compiling.
-      - dependency-name: "windows-future"
-        versions: [">= 0.4"]
     groups:
       # windows-rs crates share a windows-core: one moving alone breaks the OCR.
       windows-rs:
