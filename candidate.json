@@ -1,0 +1,18 @@
+{
+  "version": "3.10.0-rc2",
+  "notes": "https://github.com/rgdevment/CopyPaste/releases/tag/v3.10.0-rc2",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.10.0-rc2/copanda-installer-3.10.0-rc2-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL2xKVEhnNVptVlVPdXR3UnZDVGZvRWJJaWVUbVM5MmgxTEZGL3VaUFVpSjgyQVh5TktMUjlQY3J0d0NKYUlFRnZUMHlVUXgxWkVCUWdwbXdwRm1iZWdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTgzODE1CWZpbGU6Y29wYW5kYS1pbnN0YWxsZXItMy4xMC4wLXJjMi13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjozLjEwLjAtcmMyCnpCaUYvYis1SWVCNTZadnhrZHkyQ2FZL3pXMVg1VGVQMUpKb1JXeHkrRDBFN2U2aFBObXU5T0JqQ3VyZmRVYTRMZXo5MEdTZmZuOWVITmpSQW5sSkNnPT0K"
+    },
+    "darwin-aarch64": {
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.10.0-rc2/copanda-3.10.0-rc2-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL3N0dU4rVGpFTSt2bi9oclh6cTEwOGdNdmlZbnNwWndYZ0k2SmtHNzEwVk44QXRFTlloU0gzdGJRdVhWZWlGbzZHcG9XYS9vUSt3YU9LbVFKaHEvaVE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTgzODE1CWZpbGU6Y29wYW5kYS0zLjEwLjAtcmMyLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjMuMTAuMC1yYzIKZlFHSXJhb3lGMS9mMUJCcExLNnpYVDVuSkoyeElJbUVoNHE0UzdpMEJjV1NFd2JSV3BkVVJDeElvcERVNkliZ3Yyd0svREpqNEpOWm9CUVhjTGtBQmc9PQo="
+    },
+    "darwin-x86_64": {
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.10.0-rc2/copanda-3.10.0-rc2-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL290QVNackNlSndsdkJTUVkva2FWQjhESFd2bUhBN3pIQzZhZXZKQ3hINDk1SW1neWJ3azJ1aURTa3duTjZISjZRMVF6M242cGxSUFYrLzRxN0pyT3dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTgzODE1CWZpbGU6Y29wYW5kYS0zLjEwLjAtcmMyLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246My4xMC4wLXJjMgpRMmZuK0NZQ3Z0R1B5VDRSNmMzWldwYWZMdkh0K0ZTbzJKSUgzNWJRb0RrckNQSGNXd2crQ0c5dDl2N1ZxSVZvSldaV2tLTnJuR3d0cExwWjBRUi9CQT09Cg=="
+    }
+  }
+}
