@@ -32,7 +32,17 @@ pub fn can_open_link(kind: Option<Kind>, preview: &str) -> bool {
 }
 
 pub fn can_open(kind: Option<Kind>, paths: &[String]) -> bool {
-    matches!(kind, Some(Kind::Image)) || doing_for(kind, paths) == Doing::Open
+    matches!(kind, Some(Kind::Image))
+        || written_as(kind).is_some()
+        || doing_for(kind, paths) == Doing::Open
+}
+
+pub fn written_as(kind: Option<Kind>) -> Option<&'static str> {
+    match kind {
+        Some(Kind::Text | Kind::Code) => Some("txt"),
+        Some(Kind::Json) => Some("json"),
+        _ => None,
+    }
 }
 
 pub fn a_link_worth_opening(said: &str) -> Option<&str> {
@@ -80,6 +90,31 @@ pub fn spilled(dir: &std::path::Path, bytes: &[u8]) -> Option<std::path::PathBuf
     if std::fs::metadata(&at).is_ok_and(|one| one.len() == bytes.len() as u64) {
         return Some(at);
     }
+    written_out(dir, at, bytes)
+}
+
+pub fn spilled_text(
+    dir: &std::path::Path,
+    text: &str,
+    extension: &str,
+) -> Option<std::path::PathBuf> {
+    let bytes = text.as_bytes();
+    let at = dir.join(format!(
+        "{:016x}.{extension}",
+        cp_core::hash::content_hash(bytes)
+    ));
+    let same_size = std::fs::metadata(&at).is_ok_and(|one| one.len() == bytes.len() as u64);
+    if same_size && std::fs::read(&at).is_ok_and(|kept| kept == bytes) {
+        return Some(at);
+    }
+    written_out(dir, at, bytes)
+}
+
+fn written_out(
+    dir: &std::path::Path,
+    at: std::path::PathBuf,
+    bytes: &[u8],
+) -> Option<std::path::PathBuf> {
     std::fs::create_dir_all(dir).ok()?;
     let _ = cp_store::restrict(dir, 0o700);
     std::fs::write(&at, bytes).ok()?;

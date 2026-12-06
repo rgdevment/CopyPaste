@@ -9,6 +9,19 @@ pub fn reach_for(store: &Store, id: i64) -> Reached {
         return Reached::Refused;
     };
     let content = here::content_of(&item, None);
+    if let Some(extension) = crate::opening::written_as(item.kind) {
+        let Some(text) = content.text.as_deref().filter(|said| !said.is_empty()) else {
+            note(&format!("{id} has no text to write out"));
+            return Reached::Refused;
+        };
+        let seen = crate::opening::where_previews_go();
+        crate::opening::sweep_seen(&seen, std::time::SystemTime::now());
+        let Some(spilled) = crate::opening::spilled_text(&seen, text, extension) else {
+            note(&format!("{id} could not be written out to be read"));
+            return Reached::Refused;
+        };
+        return opened(spilled, false);
+    }
     if let Some(said) = content.text.as_deref()
         && let Some(url) = crate::opening::a_link_worth_opening(said.lines().next().unwrap_or(""))
     {
@@ -45,6 +58,10 @@ pub fn reach_for(store: &Store, id: i64) -> Reached {
             spilled
         }
     };
+    opened(path, on_disk)
+}
+
+fn opened(path: std::path::PathBuf, on_disk: bool) -> Reached {
     let asking = cp_core::reading::begin(move || {
         let opened = here::open_path(&path);
         landing_of(opened, on_disk, path.exists())

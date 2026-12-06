@@ -156,7 +156,18 @@ fn a_capture_with_no_file_of_its_own_can_still_be_opened() {
         can_open(Some(Kind::Image), &[]),
         "a screenshot has no path, and is still the thing a viewer is for"
     );
-    assert!(!can_open(Some(Kind::Text), &[]));
+    for kind in [Kind::Text, Kind::Code, Kind::Json] {
+        assert!(
+            can_open(Some(kind), &[]),
+            "{kind:?} is written to a file of its own, so it needs no path to be opened"
+        );
+    }
+    for kind in [Kind::Token, Kind::Email, Kind::Color] {
+        assert!(
+            !can_open(Some(kind), &[]),
+            "{kind:?} has no file and is not written out, so there is nothing to open"
+        );
+    }
     assert!(can_open(Some(Kind::Video), &one(r"D:\one.mp4")));
     assert!(
         !can_open(Some(Kind::Video), &[]),
@@ -327,4 +338,126 @@ fn what_the_system_said_about_opening_it_is_read_the_same_way_every_time() {
         "a viewer that is slow to open has not refused, and the panel waits for it"
     );
     assert_eq!(answered(Waited::Gone), Reached::Refused);
+}
+
+#[test]
+fn text_code_and_json_are_written_with_an_extension_that_is_safe_to_open() {
+    assert_eq!(written_as(Some(Kind::Text)), Some("txt"));
+    assert_eq!(
+        written_as(Some(Kind::Code)),
+        Some("txt"),
+        "code is .txt: an extension tied to an interpreter (.js, .ps1, .bat) could run the clip"
+    );
+    assert_eq!(written_as(Some(Kind::Json)), Some("json"));
+}
+
+#[test]
+fn nothing_else_is_written_out_to_disk() {
+    for kind in Kind::ALL {
+        if matches!(kind, Kind::Text | Kind::Code | Kind::Json) {
+            continue;
+        }
+        assert_eq!(
+            written_as(Some(kind)),
+            None,
+            "{kind:?} is not written out as text"
+        );
+    }
+    assert_eq!(written_as(None), None);
+    assert_eq!(
+        written_as(Some(Kind::Token)),
+        None,
+        "a token written in the clear to disk would be a leak"
+    );
+    assert_eq!(written_as(Some(Kind::Email)), None);
+}
+
+#[test]
+fn a_text_is_written_with_its_extension_and_its_exact_bytes() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let text = "caña de azúcar 🐼\r\nsegunda línea";
+    let at = spilled_text(dir.path(), text, "txt").expect("written");
+    assert_eq!(at.extension().and_then(|one| one.to_str()), Some("txt"));
+    assert_eq!(
+        std::fs::read(&at).expect("read"),
+        text.as_bytes(),
+        "the editor must show exactly what was copied, non-ASCII included"
+    );
+    assert!(
+        at.starts_with(dir.path()),
+        "what is written out stays in the folder it was given"
+    );
+}
+
+#[test]
+fn spilling_the_same_text_twice_writes_it_once() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let at = spilled_text(dir.path(), "hola ñandú 🐼", "txt").expect("written");
+    let first = std::fs::metadata(&at)
+        .expect("there")
+        .modified()
+        .expect("when");
+    std::thread::sleep(std::time::Duration::from_millis(40));
+    let again = spilled_text(dir.path(), "hola ñandú 🐼", "txt").expect("found");
+    assert_eq!(at, again);
+    assert_eq!(
+        std::fs::metadata(&again)
+            .expect("there")
+            .modified()
+            .expect("when"),
+        first,
+        "a text already written out is handed over as it is, not written again"
+    );
+}
+
+#[test]
+fn the_same_text_as_txt_and_as_json_are_two_files() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let as_txt = spilled_text(dir.path(), "{\"a\": 1}", "txt").expect("written");
+    let as_json = spilled_text(dir.path(), "{\"a\": 1}", "json").expect("written");
+    assert_ne!(as_txt, as_json, "the extension picks the application");
+    assert_eq!(std::fs::read(&as_txt).expect("read"), b"{\"a\": 1}");
+    assert_eq!(std::fs::read(&as_json).expect("read"), b"{\"a\": 1}");
+}
+
+#[test]
+fn two_different_texts_are_two_files() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let one = spilled_text(dir.path(), "uno", "txt").expect("written");
+    let other = spilled_text(dir.path(), "dos", "txt").expect("written");
+    assert_ne!(one, other);
+    assert_eq!(std::fs::read(&one).expect("read"), b"uno");
+    assert_eq!(std::fs::read(&other).expect("read"), b"dos");
+}
+
+#[test]
+fn a_text_edited_in_the_editor_is_put_back_as_the_clip_says() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let at = spilled_text(dir.path(), "original", "txt").expect("written");
+    std::fs::write(&at, "changed!").expect("edited");
+    assert_eq!(
+        std::fs::metadata(&at).expect("there").len(),
+        "original".len() as u64
+    );
+    let again = spilled_text(dir.path(), "original", "txt").expect("found");
+    assert_eq!(again, at);
+    assert_eq!(
+        std::fs::read(&again).expect("read"),
+        b"original",
+        "an edit of the same length must not be mistaken for the clip: it is what was copied that opens"
+    );
+}
+
+#[test]
+fn a_text_written_out_is_swept_like_a_picture() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let at = spilled_text(dir.path(), "secreto", "txt").expect("written");
+    assert_eq!(sweep_seen(dir.path(), std::time::SystemTime::now()), 0);
+    assert!(at.exists(), "what was just opened is still being looked at");
+    let later = std::time::SystemTime::now() + SEEN_KEPT_FOR + std::time::Duration::from_secs(60);
+    assert_eq!(sweep_seen(dir.path(), later), 1);
+    assert!(
+        !at.exists(),
+        "clipboard text written out in the clear must not outlive the look at it"
+    );
 }
