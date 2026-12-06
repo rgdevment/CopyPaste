@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 export component Bubble inherits Window {
     in property <string> text;
     in property <string> head;
-    in property <string> hue: "note";
+    in property <string> hue: "panel";
     in property <length> corner: 12px;
     in property <bool> points: true;
     in property <bool> tail-left: true;
@@ -13,19 +13,19 @@ export component Bubble inherits Window {
     property <length> tail: root.points ? 10px : 0px;
     out property <length> wanted-height: min(root.tallest, said.preferred-height + 50px);
 
-    property <color> paper: root.hue == "panel" ? Theme.field
+    property <color> paper: root.hue == "panel" ? #242840
         : root.hue == "indigo" ? #E9E9FB
         : root.hue == "mint" ? #DDF5E8
         : #FDE9B5;
-    property <color> ink: root.hue == "panel" ? Theme.body
+    property <color> ink: root.hue == "panel" ? #E6E7EB
         : root.hue == "indigo" ? #1B1D25
         : root.hue == "mint" ? #12301F
         : #3A2A06;
-    property <color> heading: root.hue == "panel" ? Theme.accent
+    property <color> heading: root.hue == "panel" ? #A5B4FC
         : root.hue == "indigo" ? #4F46E5
         : root.hue == "mint" ? #1D7A4A
         : #7A4E07;
-    property <color> edge: root.hue == "panel" ? Theme.selected-edge
+    property <color> edge: root.hue == "panel" ? #4A5085
         : root.hue == "indigo" ? #B4B1EC
         : root.hue == "mint" ? #9FDDBC
         : #F5D07A;

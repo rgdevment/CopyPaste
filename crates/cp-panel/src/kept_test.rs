@@ -251,6 +251,9 @@ fn the_panel_size_and_the_contrast_chosen_reach_the_panel() {
 #[test]
 fn the_bubble_is_on_by_default() {
     assert!(Bubble::default().on);
+    assert_eq!(Bubble::default().color, cp_config::BubbleColor::Panel);
+    assert_eq!(Bubble::default().shape, cp_config::BubbleShape::Pointed);
+    assert_eq!(Bubble::default().size, cp_config::BubbleSize::Medium);
     assert!(look_of(&cp_config::Config::default(), &fonts()).bubble.on);
     assert!(resolve(None, &fonts()).look.bubble.on);
 }

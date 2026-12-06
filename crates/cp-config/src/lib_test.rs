@@ -907,10 +907,10 @@ fn what_was_put_off_is_unset_by_default_and_kept_trimmed() {
 }
 
 #[test]
-fn the_bubble_is_on_and_note_pointed_medium_by_default() {
+fn the_bubble_is_on_and_panel_pointed_medium_by_default() {
     let config = Config::default();
     assert!(config.bubble);
-    assert_eq!(config.bubble_color, BubbleColor::Note);
+    assert_eq!(config.bubble_color, BubbleColor::Panel);
     assert_eq!(config.bubble_shape, BubbleShape::Pointed);
     assert_eq!(config.bubble_size, BubbleSize::Medium);
 }
@@ -957,7 +957,7 @@ fn a_bubble_choice_this_version_does_not_know_falls_back_without_losing_the_rest
     )
     .expect("writes");
     let read = read(&path).expect("reads");
-    assert_eq!(read.bubble_color, BubbleColor::Note);
+    assert_eq!(read.bubble_color, BubbleColor::Panel);
     assert_eq!(read.bubble_shape, BubbleShape::Pointed);
     assert_eq!(read.bubble_size, BubbleSize::Medium);
     assert!(!read.bubble);

@@ -277,7 +277,10 @@ describe("the full-text bubble", () => {
     expect(screen.getByRole("radiogroup", { name: "Color de la burbuja" })).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Forma de la burbuja" })).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Tamaño de la burbuja" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Nota · predeterminado" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Panel · predeterminado" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Nota" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Con pico" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "M" })).toBeChecked();
   });
 
   it("hides colour, shape and size when the switch is off, and saves it", async () => {

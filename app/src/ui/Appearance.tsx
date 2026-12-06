@@ -91,7 +91,7 @@ export default function Appearance({
   const panelSize = kept["panel-size"] ?? "normal";
   const contrast = kept["high-contrast"] ?? false;
   const bubble = kept.bubble ?? true;
-  const bubbleColor = kept["bubble-color"] ?? "note";
+  const bubbleColor = kept["bubble-color"] ?? "panel";
 
   return (
     <>

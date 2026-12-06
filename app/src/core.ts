@@ -74,8 +74,8 @@ export const DENSITIES: Density[] = ["compact", "normal", "comfortable", "list"]
 export const PANEL_SIZES: PanelSize[] = ["normal", "large", "tall"];
 
 export const BUBBLE_COLORS: { id: BubbleColor; light: string; dark: string }[] = [
+  { id: "panel", light: "#242840", dark: "#242840" },
   { id: "note", light: "#FDE9B5", dark: "#FDE9B5" },
-  { id: "panel", light: "#FFFFFF", dark: "#1F2234" },
   { id: "indigo", light: "#E9E9FB", dark: "#E9E9FB" },
   { id: "mint", light: "#DDF5E8", dark: "#DDF5E8" },
 ];
