@@ -601,3 +601,45 @@ fn a_history_from_before_the_column_still_opens_the_way_the_store_opens_it() {
         .expect("asked");
     assert_eq!(indexed, 1);
 }
+
+fn file_count_of(db: &Connection, uuid: &str) -> Option<i64> {
+    db.query_row(
+        "SELECT file_count FROM items WHERE uuid = ?1",
+        [uuid],
+        |row| row.get(0),
+    )
+    .expect("asked")
+}
+
+#[test]
+fn a_fresh_history_has_the_file_count_column() {
+    let db = Connection::open_in_memory().expect("memory");
+    create(&db).expect("schema");
+    assert!(!column_is_missing(&db, "file_count").expect("looked"));
+}
+
+#[test]
+fn a_history_from_before_file_counts_gains_the_column_empty() {
+    let db = Connection::open_in_memory().expect("memory");
+    create(&db).expect("schema");
+    db.execute_batch("ALTER TABLE items DROP COLUMN file_count;")
+        .expect("as it was before");
+    db.execute(
+        "INSERT INTO items (uuid, created_at, modified_at, updated_at, content_hash)
+         VALUES ('old', 100, 100, 100, 7)",
+        [],
+    )
+    .expect("an old row");
+    db.execute_batch("PRAGMA user_version = 7;").expect("older");
+    assert!(column_is_missing(&db, "file_count").expect("looked"));
+
+    migrate(&db).expect("migrated");
+
+    assert!(!column_is_missing(&db, "file_count").expect("looked"));
+    assert_eq!(file_count_of(&db, "old"), None);
+    let version: u32 = db
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .expect("version");
+    assert_eq!(version, 8);
+    assert_eq!(version, SCHEMA_VERSION);
+}

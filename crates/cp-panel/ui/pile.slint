@@ -1,0 +1,70 @@
+import { Theme } from "theme.slint";
+
+export component Pile inherits Rectangle {
+    in property <bool> piled;
+    in property <length> step: 3px;
+    in property <length> corner: 7px;
+    in property <brush> tile: Theme.tile;
+    in property <brush> back: Theme.tile;
+    in property <brush> under: Theme.card;
+    in property <length> edge: 0px;
+    in property <brush> edge-color: Theme.selected-edge;
+    property <length> lift: root.piled ? root.step : 0px;
+
+    if root.piled : Rectangle {
+        x: 2 * root.lift;
+        y: 0px;
+        width: root.width - 2 * root.lift;
+        height: root.height - 2 * root.lift;
+        border-radius: root.corner;
+        background: root.back;
+        border-width: 1px;
+        border-color: Theme.card-edge;
+        opacity: 0.5;
+    }
+    if root.piled : Rectangle {
+        x: root.lift;
+        y: root.lift;
+        width: root.width - 2 * root.lift;
+        height: root.height - 2 * root.lift;
+        border-radius: root.corner;
+        background: root.back;
+        border-width: 1px;
+        border-color: Theme.card-edge;
+        opacity: 0.8;
+    }
+    if root.piled : Rectangle {
+        x: 0px;
+        y: 2 * root.lift;
+        width: root.width - 2 * root.lift;
+        height: root.height - 2 * root.lift;
+        border-radius: root.corner;
+        background: root.under;
+    }
+    Rectangle {
+        x: 0px;
+        y: 2 * root.lift;
+        width: root.width - 2 * root.lift;
+        height: root.height - 2 * root.lift;
+        border-radius: root.corner;
+        clip: true;
+        background: root.tile;
+        border-width: root.edge;
+        border-color: root.edge-color;
+        @children
+    }
+}
+
+export component FilesPill inherits Rectangle {
+    in property <string> more;
+    in property <brush> ink: Theme.muted;
+    width: files-row.preferred-width;
+    height: 15px;
+    border-radius: Theme.radius-badge;
+    background: Theme.tile;
+    files-row := HorizontalLayout {
+        padding-left: 5px;
+        padding-right: 5px;
+        Text { text: root.more; color: root.ink; font-size: Theme.fs-caption; font-weight: Theme.fw-title; vertical-alignment: center; }
+    }
+}

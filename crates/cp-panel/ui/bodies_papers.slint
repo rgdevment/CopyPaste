@@ -1,5 +1,6 @@
 import { Card } from "types.slint";
 import { Theme } from "theme.slint";
+import { Pile } from "pile.slint";
 
 export global Paper {
     out property <color> sheets: Theme.light ? #137238 : #6FCF97;
@@ -21,11 +22,11 @@ export component PapersBody inherits HorizontalLayout {
     height: Theme.body-papers;
     spacing: 9px;
 
-    Rectangle {
+    Pile {
         width: 34px;
         height: 34px;
-        border-radius: 7px;
-        background: Paper.of(card.papers-family).transparentize(0.86);
+        piled: card.files-badge != "";
+        tile: Paper.of(card.papers-family).transparentize(0.86);
         y: 0;
         if card.papers-format != "" : Text {
             text: card.papers-format;

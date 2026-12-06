@@ -380,6 +380,7 @@ fn grouped(group: &str) -> cp_store::Listed {
         broken_since: None,
         pinned: false,
         group: group.to_owned(),
+        files: None,
         snippet: None,
     }
 }

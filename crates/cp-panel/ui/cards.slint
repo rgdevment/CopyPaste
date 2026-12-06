@@ -8,6 +8,7 @@ import { TokenBody } from "bodies_token.slint";
 import { Theme, Hue } from "theme.slint";
 import { Words } from "words.slint";
 import { Unfold } from "unfold.slint";
+import { Pile, FilesPill } from "pile.slint";
 
 export { Hue }
 
@@ -298,15 +299,15 @@ component CardLine inherits HorizontalLayout {
     padding-right: 8px;
     spacing: 9px;
 
-    Rectangle {
+    Pile {
         width: 20px;
         height: 20px;
         y: (parent.height - 20px) / 2;
-        border-radius: 5px;
-        clip: true;
-        background: card.paints ? card.paint : Theme.tile;
-        border-width: card.paints ? 1px : 0px;
-        border-color: Theme.selected-edge;
+        piled: card.files-badge != "";
+        step: 2px;
+        corner: 5px;
+        tile: card.paints ? card.paint : Theme.tile;
+        edge: card.paints ? 1px : 0px;
         if card.has-thumb : Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: cover; }
         if !card.has-thumb && !card.paints : KindIcon { kind: card.kind; width: 12px; height: 12px; tint: Hue.of(card.kind); }
     }
@@ -355,6 +356,11 @@ component CardLine inherits HorizontalLayout {
         text: card.squeezed;
         color: card.broken ? Theme.danger : card.blank ? Theme.muted : Theme.body;
         horizontal-stretch: 1;
+    }
+    if card.files-badge != "" : FilesPill {
+        more: card.files-badge;
+        ink: Hue.of(card.kind);
+        y: (parent.height - 15px) / 2;
     }
     if card.badge != "" : Rectangle {
         width: badge-pill.preferred-width;
@@ -448,7 +454,7 @@ export component CardView inherits Rectangle {
     property <bool> listed: Theme.listing && !open;
     property <bool> hovering: touch.has-hover && !quiet;
     accessible-role: AccessibleRole.list-item;
-    accessible-label: (card.name != "" ? card.name + ", " : "") + card.title + ", " + card.body;
+    accessible-label: (card.name != "" ? card.name + ", " : "") + card.title + (card.files-said != "" ? ", " + card.files-said : "") + ", " + card.body;
     border-radius: listed ? Theme.radius-inset : Theme.radius-card;
     border-width: 1px;
     border-color: lit ? Theme.lit-edge : Theme.card-edge;
@@ -572,6 +578,11 @@ export component CardView inherits Rectangle {
                     vertical-alignment: center;
                 }
                 if card.aside-said == "" : Rectangle { horizontal-stretch: 1; }
+                if card.files-badge != "" : FilesPill {
+                    more: card.files-badge;
+                    ink: Hue.of(card.kind);
+                    y: (parent.height - 15px) / 2;
+                }
                 if card.badge != "" : Rectangle {
                     width: badge-pill.preferred-width;
                     height: 15px;
@@ -635,12 +646,10 @@ export component CardView inherits Rectangle {
             if !open && card.face == "thumb" : HorizontalLayout {
                 height: 50px;
                 spacing: 12px;
-                Rectangle {
+                Pile {
                     width: 88px;
                     height: 50px;
-                    border-radius: 7px;
-                    clip: true;
-                    background: Theme.tile;
+                    piled: card.files-badge != "";
                     Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: cover; }
                     if !card.has-thumb : Unpictured { }
                     if card.media-clock != "" : Rectangle {
@@ -674,12 +683,10 @@ export component CardView inherits Rectangle {
             if !open && card.face == "found-thumb" : HorizontalLayout {
                 height: 50px;
                 spacing: 12px;
-                Rectangle {
+                Pile {
                     width: 50px;
                     height: 50px;
-                    border-radius: 7px;
-                    clip: true;
-                    background: Theme.tile;
+                    piled: card.files-badge != "";
                     Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: cover; }
                     if !card.has-thumb : Unpictured { }
                 }
@@ -727,11 +734,10 @@ export component CardView inherits Rectangle {
             if !open && (card.face == "file" || card.face == "media") : HorizontalLayout {
                 height: 34px;
                 spacing: 10px;
-                Rectangle {
+                Pile {
                     width: 34px;
                     height: 34px;
-                    border-radius: 7px;
-                    background: Theme.tile;
+                    piled: card.files-badge != "";
                     if card.papers-format != "" : Text {
                         text: card.papers-format;
                         color: Hue.of(card.kind);
@@ -776,11 +782,11 @@ export component CardView inherits Rectangle {
                 overflow: elide;
             }
 
-            if open && (card.face == "thumb" || card.face == "found-thumb") : Rectangle {
+            if open && (card.face == "thumb" || card.face == "found-thumb") : Pile {
                 height: 146px;
-                border-radius: 8px;
-                clip: true;
-                background: Theme.tile;
+                piled: card.files-badge != "";
+                step: 4px;
+                corner: 8px;
                 Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: contain; }
                 if !card.has-thumb : Unpictured { width: 26px; height: 26px; }
             }
@@ -876,11 +882,12 @@ export component CardView inherits Rectangle {
             }
         }
 
-        if !mixed && card.has-thumb : Rectangle {
+        if !mixed && card.has-thumb : Pile {
             height: 96px;
-            border-radius: 8px;
-            clip: true;
-            background: transparent;
+            piled: card.files-badge != "";
+            step: 4px;
+            corner: 8px;
+            tile: card.files-badge != "" ? Theme.tile : transparent;
             Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: contain; }
 
             if card.media-clock != "" : Rectangle {
@@ -971,6 +978,10 @@ export component CardView inherits Rectangle {
             height: 16px;
             spacing: 6px;
             alignment: stretch;
+            if card.files-badge != "" : FilesPill {
+                more: card.files-badge;
+                y: (parent.height - 15px) / 2;
+            }
             if card.badge != "" : Rectangle {
                 width: badge-row.preferred-width;
                 height: 15px;

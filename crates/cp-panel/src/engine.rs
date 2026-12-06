@@ -529,6 +529,7 @@ fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> 
                 note(&format!("the repeat of {id} did not rise: {why}"));
                 leave_if_away();
             }
+            count_files(store, id, item);
             return Some(id);
         }
         Ok(None) => {}
@@ -551,6 +552,7 @@ fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> 
             "{id} was left not knowing where it came from: {why}"
         ));
     }
+    count_files(store, id, item);
     let key = crate::group::key_of(item.kind, &preview_of(item));
     if !key.is_empty()
         && let Err(why) = store.set_group(id, &key)
@@ -563,6 +565,21 @@ fn keep(store: &Store, item: &Item, at: i64, from: Option<&str>) -> Option<i64> 
         }
     }
     Some(id)
+}
+
+fn count_files(store: &Store, id: i64, item: &Item) {
+    let Some(count) = files_worth_counting(here::files_in(item)) else {
+        return;
+    };
+    if let Err(why) = store.set_files(id, count) {
+        note(&format!(
+            "{id} was left not knowing how many files it holds: {why}"
+        ));
+    }
+}
+
+pub fn files_worth_counting(count: usize) -> Option<i64> {
+    (count > 0).then(|| i64::try_from(count).unwrap_or(i64::MAX))
 }
 
 fn preview_of(item: &Item) -> String {

@@ -559,6 +559,7 @@ fn everything_the_schema_knows_how_to_keep_crosses_a_backup() {
     store.set_color(id, 3, 1_300).expect("colour");
     store.set_pinned(id, true, 1_400).expect("pinned");
     store.set_group(id, "example.com").expect("group");
+    store.set_files(id, 3).expect("files");
     store
         .set_ocr_text(id, "words read inside it", 1_500)
         .expect("ocr");
@@ -582,6 +583,8 @@ fn everything_the_schema_knows_how_to_keep_crosses_a_backup() {
     assert_eq!(after.color, before.color, "its colour");
     assert_eq!(after.pinned, before.pinned, "that it was pinned");
     assert_eq!(after.group, before.group, "the group it belongs to");
+    assert_eq!(before.files, Some(3));
+    assert_eq!(after.files, before.files, "how many files it holds");
     assert_eq!(
         after.paste_count, before.paste_count,
         "how often it was used"

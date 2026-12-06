@@ -1,6 +1,7 @@
 {
   "entries_other": "{{count}} 項",
   "entriesOver": "超過 {{count}} 項",
+  "files_other": "{{count}} 個檔案",
   "jsonKeys_other": "{{count}} 個鍵",
   "jsonItems_other": "{{count}} 項",
   "jsonDeep": "{{counted}}，深度 {{deep}} 層",

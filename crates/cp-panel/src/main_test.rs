@@ -621,6 +621,7 @@ fn odd_cards(density: cp_config::Density) -> Vec<Card> {
                 broken_since: None,
                 pinned: id % 7 == 0,
                 group: String::new(),
+                files: None,
                 snippet: None,
             };
             let mut card = crate::view::card_of(&row, 2_000_000, None, density.shut_lines());

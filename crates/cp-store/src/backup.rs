@@ -234,6 +234,9 @@ fn carry(source: &Store, into: &Store, row: &crate::Listed, at: i64) -> Result<b
     if !row.group.is_empty() {
         into.set_group(id, &row.group)?;
     }
+    if let Some(count) = row.files {
+        into.set_files(id, count)?;
+    }
     if let Some(text) = source.ocr_text(row.id)? {
         into.set_ocr_text(id, &text, at)?;
     }
