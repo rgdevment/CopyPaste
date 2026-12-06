@@ -139,7 +139,7 @@ jobs:
             "keep the binaries out of the data folder"
           want '!define MAINBINARYNAME "cp-gui"' \
             "keep cp-gui.exe, the program the startup entry and the shortcuts already point at"
-          want '${OrIf} $R0 <> 0 StrCpy $R1 "$R1 /UPDATE"' \
+          want '${OrIf} $VersionCompareResult <> 0 StrCpy $UninstallCommand "$UninstallCommand /UPDATE"' \
             "tell the old uninstaller it is an update, so an upgrade run by hand keeps the startup entry"
           want '!define HOMENAME "CopyPaste"' \
             "keep the folders, keys and startup entry it has always had under CopyPaste"
@@ -172,3 +172,12 @@ jobs:
       - name: How big it came out
         shell: bash
         run: ls -lh target/release/bundle/nsis/*-setup.exe
+
+      # A tag signs, and signing hands the template another plugin folder: 3.10.0-rc1 only broke there.
+      # A command that signs nothing takes that path without a certificate.
+      - name: The installer also builds the way a tag signs it
+        working-directory: app
+        shell: bash
+        run: >-
+          npm run tauri bundle -- --bundles nsis
+          --config '{"bundle":{"windows":{"signCommand":{"cmd":"powershell","args":["-NoProfile","-Command","exit 0"]}}}}'
