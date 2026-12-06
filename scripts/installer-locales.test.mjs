@@ -62,7 +62,22 @@ test("rendering twice over its own output does not repeat CFBundleLocalizations"
 test("every key the installer script uses exists in the English texts", () => {
   const nsi = fs.readFileSync(nsiFile, "utf8");
   const used = new Set([...nsi.matchAll(/\$\(([^)]+)\)/g)].map((m) => m[1]).filter((key) => !key.startsWith("^")));
-  for (const key of ["appRunning", "appRunningOkKill", "failedToKillApp", "noPermissionToCloseApp"]) used.add(key);
+  // Read by the files Tauri writes beside the script: process.nsh, webview2.nsh and pages\uninstall-confirm.nsh.
+  const besides = [
+    "appRunning",
+    "appRunningOkKill",
+    "failedToKillApp",
+    "noPermissionToCloseApp",
+    "installingWebview2",
+    "webview2AbortError",
+    "webview2DownloadError",
+    "webview2DownloadSuccess",
+    "webview2Downloading",
+    "webview2InstallError",
+    "webview2InstallSuccess",
+    "deleteAppData",
+  ];
+  for (const key of besides) used.add(key);
   const english = JSON.parse(fs.readFileSync(path.join(realLocales, "en", "shell", "installer.json"), "utf8"));
   const missing = [...used].filter((key) => !Object.hasOwn(english, key));
   assert.deepEqual(missing, []);
@@ -77,9 +92,9 @@ test("the installer script has no language branches and no old typo", () => {
 test("the English file has the golden lines", () => {
   const english = nsh(render(realLocales, plistSource), "English");
   assert.ok(english.includes('LangString chooseHowToInstall ${LANG_ENGLISH} "Choose how you want to install ${PRODUCTNAME}."'));
-  assert.ok(english.includes('LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $1"'));
+  assert.ok(english.includes('LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $Webview2InstallExitCode"'));
   const older = english.split("\n").find((line) => line.startsWith("LangString olderOrUnknownVersionInstalled "));
-  assert.ok(older.includes("$R4"));
+  assert.ok(older.includes("$ExistingVersionKind"));
 });
 
 test("Spanish keeps its blank line as an NSIS newline pair", () => {
@@ -99,9 +114,9 @@ test("text escaping covers dollar, quote, newline, carriage return and tab", () 
 test("variables become installer variables and their dollar is not doubled", () => {
   assert.equal(nsisText("{{product}}"), "${PRODUCTNAME}");
   assert.equal(nsisText("{{version}}"), "${VERSION}");
-  assert.equal(nsisText("{{kind}}"), "$R4");
-  assert.equal(nsisText("{{error}}"), "$0");
-  assert.equal(nsisText("{{code}}"), "$1");
+  assert.equal(nsisText("{{kind}}"), "$ExistingVersionKind");
+  assert.equal(nsisText("{{error}}"), "$Webview2DownloadResult");
+  assert.equal(nsisText("{{code}}"), "$Webview2InstallExitCode");
   assert.equal(nsisText("$5 for {{ product }}"), "$$5 for ${PRODUCTNAME}");
 });
 
