@@ -29,6 +29,11 @@ fn panel_of(ids: &[i32]) -> crate::Panel {
     panel
 }
 
+#[cfg(target_os = "macos")]
+const PNG_FORMAT: &str = "public.png";
+#[cfg(not(target_os = "macos"))]
+const PNG_FORMAT: &str = "PNG";
+
 fn png() -> Vec<u8> {
     let buffer = image::RgbaImage::from_fn(6, 4, |x, y| image::Rgba([x as u8, y as u8, 9, 255]));
     let mut out = std::io::Cursor::new(Vec::new());
@@ -77,7 +82,7 @@ fn widening_an_image_gives_a_picture_and_its_measures() {
     let item = Item {
         kind: Some(cp_core::kind::Kind::Image),
         formats: vec![Format {
-            id: "PNG".into(),
+            id: PNG_FORMAT.into(),
             payload: Payload::stored(png()),
         }],
     };
