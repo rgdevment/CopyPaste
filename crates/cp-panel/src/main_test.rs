@@ -376,6 +376,60 @@ fn with_one_click_off_a_double_click_on_the_image_grid_still_pastes() {
     assert_eq!(*bench.pasted.borrow(), [2]);
 }
 
+#[test]
+fn with_one_click_on_the_right_arrow_opens_the_card_under_the_pointer() {
+    let bench = one_click_bench(8);
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(0);
+    bench.panel.set_hovered(3);
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(bench.panel.get_current(), 3);
+    assert_eq!(open_one(&bench.panel), Some(3));
+    assert_eq!(*bench.moved.borrow(), [3]);
+    assert!(bench.tapped.borrow().is_empty());
+}
+
+#[test]
+fn the_right_arrow_opens_the_card_under_the_pointer_even_while_another_is_open() {
+    let bench = bench(8);
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(0);
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(open_one(&bench.panel), Some(0));
+    bench.panel.set_hovered(3);
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(open_one(&bench.panel), Some(3));
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(open_one(&bench.panel), None);
+}
+
+#[test]
+fn the_right_arrow_with_the_pointer_away_opens_the_card_chosen_by_keys() {
+    let bench = one_click_bench(8);
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(0);
+    press(&bench.panel, slint::platform::Key::DownArrow);
+    press(&bench.panel, slint::platform::Key::DownArrow);
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(open_one(&bench.panel), Some(2));
+}
+
+#[test]
+fn the_right_arrow_opens_the_card_with_words_in_the_search() {
+    let bench = one_click_bench(8);
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(0);
+    bench.panel.set_query("some".into());
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(open_one(&bench.panel), Some(0));
+}
+
 fn wheel_down(panel: &Panel, notches: usize) {
     let at = LogicalPosition::new(200.0, panel.get_list_top() + 200.0);
     let window = panel.window();
@@ -429,6 +483,21 @@ fn after_the_wheel_the_panel_starts_again_at_the_newest() {
         bench.panel.get_gliding(),
         "the wheel's gliding is kept for what comes next"
     );
+}
+
+#[test]
+fn the_right_arrow_ignores_a_pointer_left_over_from_a_longer_list() {
+    let bench = bench(8);
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(0);
+    bench.panel.set_hovered(6);
+    bench
+        .panel
+        .set_cards(Rc::new(VecModel::from((0..3).map(card).collect::<Vec<_>>())).into());
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(bench.panel.get_current(), 0);
+    assert_eq!(open_one(&bench.panel), Some(0));
 }
 
 #[test]

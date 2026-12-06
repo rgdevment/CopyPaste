@@ -353,7 +353,18 @@ export component Panel inherits Window {
                                         root.clear-filters();
                                         return accept;
                                     }
+                                    if event.text == Key.RightArrow
+                                        && root.hovered >= 0
+                                        && root.hovered < root.cards.length
+                                        && root.hovered != root.current {
+                                        root.current = root.hovered;
+                                        root.hovered = -1;
+                                        root.opened = true;
+                                        root.moved(root.current);
+                                        return accept;
+                                    }
                                     if event.text == Key.RightArrow && root.current >= 0 {
+                                        root.hovered = -1;
                                         root.opened = !root.opened;
                                         root.moved(root.current);
                                         return accept;
