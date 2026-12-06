@@ -32,7 +32,7 @@ fn what_goes_in_comes_back() {
         plain_shortcut: "Ctrl+Alt+B".into(),
         forms_shortcut: String::new(),
         hides_when_left: false,
-        paste_with: PasteWith::SingleClick,
+        paste_with: PasteWith::DoubleClick,
         opens_at: OpensAt::WhereLeft,
         keeps_days: None,
         images_quota_mb: Some(512),
@@ -44,6 +44,10 @@ fn what_goes_in_comes_back() {
         accent: Accent::Teal,
         panel_size: PanelSize::Tall,
         high_contrast: true,
+        bubble: false,
+        bubble_color: BubbleColor::Mint,
+        bubble_shape: BubbleShape::Straight,
+        bubble_size: BubbleSize::Large,
         updates_itself: Some(true),
         updates_itself_put_off: Some("3.6".into()),
     };
@@ -734,18 +738,34 @@ fn the_other_names_the_system_knows_a_key_by_are_the_same_key() {
 }
 
 #[test]
-fn pasting_with_a_double_click_is_the_default() {
-    assert_eq!(PasteWith::default(), PasteWith::DoubleClick);
-    assert_eq!(Config::default().paste_with, PasteWith::DoubleClick);
+fn pasting_with_a_single_click_is_the_default() {
+    assert_eq!(PasteWith::default(), PasteWith::SingleClick);
+    assert_eq!(Config::default().paste_with, PasteWith::SingleClick);
 }
 
 #[test]
-fn a_file_from_before_pasting_with_a_click_reads_as_a_double_click() {
+fn a_file_from_before_pasting_with_a_click_reads_as_a_single_click() {
     let dir = a_dir();
     let path = at(dir.path());
     std::fs::write(
         &path,
         "hides-when-left = false
+",
+    )
+    .expect("writes");
+    assert_eq!(
+        read(&path).expect("reads").paste_with,
+        PasteWith::SingleClick
+    );
+}
+
+#[test]
+fn a_double_click_chosen_before_stays_after_the_default_changes() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        "paste-with = \"double-click\"
 ",
     )
     .expect("writes");
@@ -773,7 +793,7 @@ fn pasting_with_a_single_click_is_written_and_read_back() {
 }
 
 #[test]
-fn a_way_of_pasting_this_version_does_not_know_falls_back_to_the_double_click() {
+fn a_way_of_pasting_this_version_does_not_know_falls_back_to_the_single_click() {
     let dir = a_dir();
     let path = at(dir.path());
     std::fs::write(
@@ -784,7 +804,7 @@ hides-when-left = false
     )
     .expect("writes");
     let read = read(&path).expect("reads");
-    assert_eq!(read.paste_with, PasteWith::DoubleClick);
+    assert_eq!(read.paste_with, PasteWith::SingleClick);
     assert!(!read.hides_when_left);
 }
 
@@ -885,6 +905,64 @@ fn what_was_put_off_is_unset_by_default_and_kept_trimmed() {
             .as_deref(),
         Some("3.6")
     );
+}
+
+#[test]
+fn the_bubble_is_on_and_panel_pointed_medium_by_default() {
+    let config = Config::default();
+    assert!(config.bubble);
+    assert_eq!(config.bubble_color, BubbleColor::Panel);
+    assert_eq!(config.bubble_shape, BubbleShape::Pointed);
+    assert_eq!(config.bubble_size, BubbleSize::Medium);
+}
+
+#[test]
+fn a_file_without_the_bubble_keys_reads_the_bubble_defaults() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, "hides-when-left = false\n").expect("writes");
+    let read = read(&path).expect("reads");
+    assert!(read.bubble);
+    assert_eq!(read.bubble_color, BubbleColor::default());
+    assert_eq!(read.bubble_shape, BubbleShape::default());
+    assert_eq!(read.bubble_size, BubbleSize::default());
+}
+
+#[test]
+fn the_bubble_choices_are_written_in_kebab_case_and_read_back() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let mine = Config {
+        bubble: false,
+        bubble_color: BubbleColor::Indigo,
+        bubble_shape: BubbleShape::Rounded,
+        bubble_size: BubbleSize::Small,
+        ..Config::default()
+    };
+    write(&path, &mine).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("reads the file");
+    assert!(text.contains("bubble = false"), "{text}");
+    assert!(text.contains("bubble-color = \"indigo\""), "{text}");
+    assert!(text.contains("bubble-shape = \"rounded\""), "{text}");
+    assert!(text.contains("bubble-size = \"small\""), "{text}");
+    assert_eq!(read(&path).expect("reads"), mine);
+}
+
+#[test]
+fn a_bubble_choice_this_version_does_not_know_falls_back_without_losing_the_rest() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        "bubble-color = \"magenta\"\nbubble-shape = \"star\"\nbubble-size = \"huge\"\nbubble = false\nhides-when-left = false\n",
+    )
+    .expect("writes");
+    let read = read(&path).expect("reads");
+    assert_eq!(read.bubble_color, BubbleColor::Panel);
+    assert_eq!(read.bubble_shape, BubbleShape::Pointed);
+    assert_eq!(read.bubble_size, BubbleSize::Medium);
+    assert!(!read.bubble);
+    assert!(!read.hides_when_left);
 }
 
 #[test]

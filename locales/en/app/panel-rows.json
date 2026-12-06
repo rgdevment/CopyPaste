@@ -27,7 +27,7 @@
   "rowNameKeys": "F2  ·  Ctrl + E",
   "rowOpenOut": "open the selected one outside",
   "rowOpenOutKeys": "Ctrl + O",
-  "rowUnfold": "open or close the card",
+  "rowUnfold": "open the card; again, widen it over the list; Left arrow steps back",
   "rowUnfoldKeys": "Right arrow",
   "rowViews": "everything  ·  only what is pinned",
   "rowViewsKeys": "Ctrl + 1  ·  Ctrl + 2",

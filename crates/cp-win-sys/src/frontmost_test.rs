@@ -139,3 +139,25 @@ fn the_other_extended_styles_survive_the_click_behavior() {
     clicks_activate(window, true);
     assert_eq!(ex_style(window), before);
 }
+
+fn visible(window: isize) -> bool {
+    unsafe {
+        windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(HWND(window as *mut _)).as_bool()
+    }
+}
+
+#[test]
+fn hiding_quietly_makes_the_window_invisible_and_showing_it_brings_it_back_on_top() {
+    let edit = crate::window::EditWindow::open("quietly").expect("a window to show");
+    let window = edit.window().0 as isize;
+    show_quietly(window, true);
+    assert!(visible(window));
+    assert_ne!(
+        ex_style(window) & windows::Win32::UI::WindowsAndMessaging::WS_EX_TOPMOST.0 as isize,
+        0
+    );
+    show_quietly(window, false);
+    assert!(!visible(window));
+    show_quietly(window, true);
+    assert!(visible(window));
+}

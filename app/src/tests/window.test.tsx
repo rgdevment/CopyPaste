@@ -36,7 +36,7 @@ describe("the window", () => {
     await who.click(screen.getByRole("button", { name: "Atajos de teclado" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Atajos de teclado");
     expect(await screen.findByText("Ctrl + Alt + V")).toBeDefined();
-    expect(screen.getByText("Doble clic")).toBeDefined();
+    expect(screen.getByText("Clic")).toBeDefined();
   });
 
   it("lists every shortcut that works anywhere, the usual paste only as a reminder", async () => {

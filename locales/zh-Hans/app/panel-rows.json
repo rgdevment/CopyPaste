@@ -27,7 +27,7 @@
   "rowNameKeys": "F2  ·  Ctrl + E",
   "rowOpenOut": "用外部应用打开选中的内容",
   "rowOpenOutKeys": "Ctrl + O",
-  "rowUnfold": "展开或收起卡片",
+  "rowUnfold": "展开卡片；再按一次，放大到整个列表；左方向键返回一步",
   "rowUnfoldKeys": "右方向键",
   "rowViews": "全部内容  ·  仅固定内容",
   "rowViewsKeys": "Ctrl + 1  ·  Ctrl + 2",

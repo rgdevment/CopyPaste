@@ -23,7 +23,6 @@ const CHIP_STEP: f32 = 78.0;
 const KEPT_IN_VIEW: usize = 2;
 const SETTLES: Duration = Duration::from_millis(70);
 const RESTS: Duration = Duration::from_millis(110);
-const LOOKS: Duration = Duration::from_millis(250);
 const SETTLES_SHEET: Duration = Duration::from_millis(260);
 
 #[derive(Clone)]
@@ -48,10 +47,11 @@ struct State {
     metrics: Metrics,
     asking: Asking,
     typing: slint::Timer,
-    leaving: slint::Timer,
+    leaving: Rc<slint::Timer>,
     lingering: slint::Timer,
     pointing: slint::Timer,
     arming: slint::Timer,
+    balloon: Rc<crate::balloon::Balloon>,
     last_refresh: Duration,
     kept: crate::kept::Shelf,
     generation: Arc<AtomicU64>,
@@ -118,10 +118,11 @@ impl App {
             metrics,
             asking: Asking::Kinds,
             typing: slint::Timer::default(),
-            leaving: slint::Timer::default(),
+            leaving: Rc::new(slint::Timer::default()),
             lingering: slint::Timer::default(),
             pointing: slint::Timer::default(),
             arming: slint::Timer::default(),
+            balloon: Rc::new(crate::balloon::Balloon::default()),
             last_refresh: Duration::ZERO,
             kept: crate::kept::Shelf::new(kept.clone(), fonts),
             generation,
@@ -756,6 +757,7 @@ impl App {
                 Reached::Refused => complain(&ui, crate::excuse::cannot_open()),
             }
         });
+        self.wire_widening(panel);
     }
 
     fn wire_dragging(&self, panel: &Panel) {
@@ -863,6 +865,7 @@ fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
     state.borrow().pointing.stop();
     ui.set_hovered(-1);
     ui.set_opened(false);
+    ui.set_expanded(false);
     ui.set_current(if ui.get_cards().row_count() > 0 {
         0
     } else {
@@ -989,6 +992,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
         Some(crate::model::by_the_quarter(here::utc_offset_at)),
     );
     ui.set_opened(false);
+    ui.set_expanded(false);
     {
         let state = state.borrow();
         show_kind_hint(ui, &state.query);
@@ -1074,6 +1078,7 @@ fn spawn_counter(
                         return;
                     }
                     panel.set_chips(ModelRc::from(Rc::new(slint::VecModel::from(chips))));
+                    panel.set_total(i32::try_from(shown).unwrap_or(i32::MAX));
                     if !panel.get_complaining() {
                         panel.set_count_text(footer.into());
                     }
@@ -1354,6 +1359,8 @@ fn paste_card_as(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, key: &str, goi
 }
 
 fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
+    let balloon = state.borrow().balloon.clone();
+    balloon.put_away();
     let ahead = state.borrow().ahead.swap(0, Ordering::Relaxed);
     let (weak, later, state, mine) = (ui.as_weak(), ui.as_weak(), state.clone(), state.clone());
     let hide = move || {
@@ -1405,6 +1412,8 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
 }
 
 fn step_aside(ui: &Panel, state: &Rc<RefCell<State>>, leaving: Leaving) {
+    let balloon = state.borrow().balloon.clone();
+    balloon.put_away();
     let back = crate::aside::handed_back(&state.borrow().ahead, leaving, here::activated);
     let _ = ui.hide();
     if let Some(ahead) = back {
@@ -1451,36 +1460,11 @@ fn opaque(rgb: u32) -> slint::Color {
 
 fn watch_leaving(ui: &Panel, state: &Rc<RefCell<State>>) {
     let held = state.borrow();
-    held.leaving.stop();
-    if !held.kept.get().hides {
-        return;
-    }
-    let weak = ui.as_weak();
-    let mine = Rc::downgrade(state);
-    let mut was_ours = false;
-    held.leaving
-        .start(slint::TimerMode::Repeated, LOOKS, move || {
-            let (Some(ui), Some(state)) = (weak.upgrade(), mine.upgrade()) else {
-                return;
-            };
-            if !ui.window().is_visible() {
-                state.borrow().leaving.stop();
-                return;
-            }
-            match here::ours_up_front() {
-                Some(true) => {
-                    was_ours = true;
-                    return;
-                }
-                None => return,
-                Some(false) => {}
-            }
-            if was_ours {
-                state.borrow().leaving.stop();
-                vanish(&ui);
-            }
-        });
+    crate::showing::watch_leaving(ui, &held.leaving, held.kept.get().hides);
 }
+
+#[path = "app_widening.rs"]
+mod widening;
 
 #[cfg(test)]
 #[path = "app_test.rs"]

@@ -17,6 +17,12 @@ export type PanelSize = "normal" | "large" | "tall";
 
 export type PasteWith = "double-click" | "single-click";
 
+export type BubbleColor = "note" | "panel" | "indigo" | "mint";
+
+export type BubbleShape = "straight" | "rounded" | "pointed";
+
+export type BubbleSize = "small" | "medium" | "large";
+
 export type OpensAt = "newest" | "where-left";
 
 export type Kept = {
@@ -37,6 +43,10 @@ export type Kept = {
   accent?: string;
   "panel-size"?: PanelSize;
   "high-contrast"?: boolean;
+  bubble?: boolean;
+  "bubble-color"?: BubbleColor;
+  "bubble-shape"?: BubbleShape;
+  "bubble-size"?: BubbleSize;
   "updates-itself"?: boolean | null;
   "updates-itself-put-off"?: string | null;
 };
@@ -65,6 +75,17 @@ export const SIZES: TextSize[] = ["small", "normal", "large", "larger"];
 export const DENSITIES: Density[] = ["compact", "normal", "comfortable", "list"];
 
 export const PANEL_SIZES: PanelSize[] = ["normal", "large", "tall"];
+
+export const BUBBLE_COLORS: { id: BubbleColor; light: string; dark: string }[] = [
+  { id: "panel", light: "#242840", dark: "#242840" },
+  { id: "note", light: "#FDE9B5", dark: "#FDE9B5" },
+  { id: "indigo", light: "#E9E9FB", dark: "#E9E9FB" },
+  { id: "mint", light: "#DDF5E8", dark: "#DDF5E8" },
+];
+
+export const BUBBLE_SHAPES: BubbleShape[] = ["straight", "rounded", "pointed"];
+
+export const BUBBLE_SIZES: BubbleSize[] = ["small", "medium", "large"];
 
 export const ZOOM: Record<TextSize, number> = { small: 0.92, normal: 1, large: 1.08, larger: 1.16 };
 

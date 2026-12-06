@@ -66,5 +66,16 @@
   "targetElevated": "esa ventana corre como administrador; sigue copiado",
   "cannotOpen": "no se pudo abrir: puede que ya no esté ahí",
   "cannotOpenLink": "no se pudo abrir el enlace",
-  "cannotName": "no se pudo guardar el nombre"
+  "cannotName": "no se pudo guardar el nombre",
+  "openCard": "abrir la tarjeta (→)",
+  "widenIt": "ampliarla (→)",
+  "closeCard": "cerrar la tarjeta (←)",
+  "back": "Volver",
+  "previous": "clip anterior (↑)",
+  "next": "clip siguiente (↓)",
+  "atOf": "{{at}} de {{count}}",
+  "footerOpen": "pegar · →: ampliar · ←: cerrar",
+  "footerBig": "pegar · ↑↓: otro · ←: volver",
+  "bubbleLines_one": "Texto completo · {{count}} línea",
+  "bubbleLines_other": "Texto completo · {{count}} líneas"
 }

@@ -105,7 +105,7 @@ export default function General({
       <Line says={t("pasteWith")} why={t("pasteWithWhy")}>
         <select
           aria-label={t("pasteWith")}
-          value={kept["paste-with"] ?? "double-click"}
+          value={kept["paste-with"] ?? "single-click"}
           onChange={(event) => change({ "paste-with": event.target.value as PasteWith })}
         >
           <option value="double-click">{t("pasteWithDouble")}</option>

@@ -417,3 +417,31 @@ fn each_panel_size_wants_its_width_and_its_height() {
     assert_eq!(PanelSize::Large.wanted(), (560.0, Some(800.0)));
     assert_eq!(PanelSize::Tall.wanted(), (480.0, None));
 }
+
+#[test]
+fn every_bubble_color_has_its_name() {
+    assert_eq!(BubbleColor::Note.as_str(), "note");
+    assert_eq!(BubbleColor::Panel.as_str(), "panel");
+    assert_eq!(BubbleColor::Indigo.as_str(), "indigo");
+    assert_eq!(BubbleColor::Mint.as_str(), "mint");
+}
+
+#[test]
+fn every_bubble_shape_has_its_corner_and_only_the_pointed_one_points() {
+    assert_eq!(BubbleShape::Straight.radius(), 3.0);
+    assert_eq!(BubbleShape::Rounded.radius(), 14.0);
+    assert_eq!(BubbleShape::Pointed.radius(), 12.0);
+    assert!(BubbleShape::Pointed.points());
+    assert!(!BubbleShape::Straight.points());
+    assert!(!BubbleShape::Rounded.points());
+}
+
+#[test]
+fn every_bubble_size_has_its_text_and_width_growing_together() {
+    assert_eq!(BubbleSize::Small.font(), 12.0);
+    assert_eq!(BubbleSize::Medium.font(), 13.0);
+    assert_eq!(BubbleSize::Large.font(), 15.0);
+    assert_eq!(BubbleSize::Small.width(), 300.0);
+    assert_eq!(BubbleSize::Medium.width(), 340.0);
+    assert_eq!(BubbleSize::Large.width(), 400.0);
+}

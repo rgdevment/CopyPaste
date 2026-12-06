@@ -109,6 +109,30 @@ pub fn clicks_activate(window: isize, activate: bool) {
     }
 }
 
+pub fn show_quietly(window: isize, shown: bool) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SetWindowPos, ShowWindow,
+    };
+    let window = HWND(window as *mut _);
+    if !shown {
+        let _ = unsafe { ShowWindow(window, SW_HIDE) };
+        return;
+    }
+    let _ = unsafe { ShowWindow(window, SW_SHOWNOACTIVATE) };
+    let _ = unsafe {
+        SetWindowPos(
+            window,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    };
+}
+
 fn without_activating(style: isize, on: bool) -> isize {
     let flag = WS_EX_NOACTIVATE.0 as isize;
     if on { style | flag } else { style & !flag }

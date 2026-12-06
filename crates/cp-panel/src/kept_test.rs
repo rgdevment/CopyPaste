@@ -56,7 +56,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
             language: en(),
             theme: cp_config::Theme::Dark,
             hides: false,
-            one_click: false,
+            one_click: true,
             where_left: false,
             look: Look::default(),
         }
@@ -221,8 +221,8 @@ fn a_config_with_a_look_is_read_from_the_file() {
 }
 
 #[test]
-fn without_a_config_a_double_click_pastes() {
-    assert!(!resolve(None, &fonts()).one_click);
+fn without_a_config_a_single_click_pastes() {
+    assert!(resolve(None, &fonts()).one_click);
 }
 
 #[test]
@@ -259,4 +259,30 @@ fn the_panel_size_and_the_contrast_chosen_reach_the_panel() {
     let plain = look_of(&cp_config::Config::default(), &fonts());
     assert_eq!(plain.panel_size, cp_config::PanelSize::Normal);
     assert!(!plain.contrast);
+}
+
+#[test]
+fn the_bubble_is_on_by_default() {
+    assert!(Bubble::default().on);
+    assert_eq!(Bubble::default().color, cp_config::BubbleColor::Panel);
+    assert_eq!(Bubble::default().shape, cp_config::BubbleShape::Pointed);
+    assert_eq!(Bubble::default().size, cp_config::BubbleSize::Medium);
+    assert!(look_of(&cp_config::Config::default(), &fonts()).bubble.on);
+    assert!(resolve(None, &fonts()).look.bubble.on);
+}
+
+#[test]
+fn the_look_carries_the_bubble_choice() {
+    let chosen = cp_config::Config {
+        bubble: false,
+        bubble_color: cp_config::BubbleColor::Mint,
+        bubble_shape: cp_config::BubbleShape::Straight,
+        bubble_size: cp_config::BubbleSize::Large,
+        ..cp_config::Config::default()
+    };
+    let bubble = look_of(&chosen, &fonts()).bubble;
+    assert!(!bubble.on);
+    assert_eq!(bubble.color, cp_config::BubbleColor::Mint);
+    assert_eq!(bubble.shape, cp_config::BubbleShape::Straight);
+    assert_eq!(bubble.size, cp_config::BubbleSize::Large);
 }

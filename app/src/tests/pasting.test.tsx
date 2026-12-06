@@ -17,25 +17,25 @@ const kept: Kept = {
 afterEach(() => adopt("es"));
 
 describe("pasting with a click", () => {
-  it("is a double click while the file says nothing about it", async () => {
+  it("is a single click while the file says nothing about it", async () => {
     adopt("en");
     render(<General kept={kept} change={vi.fn()} />);
     const select = await screen.findByLabelText("Paste with");
-    expect(select).toHaveValue("double-click");
+    expect(select).toHaveValue("single-click");
   });
 
   it("shows what the file chose", async () => {
     adopt("en");
-    render(<General kept={{ ...kept, "paste-with": "single-click" }} change={vi.fn()} />);
-    expect(await screen.findByLabelText("Paste with")).toHaveValue("single-click");
+    render(<General kept={{ ...kept, "paste-with": "double-click" }} change={vi.fn()} />);
+    expect(await screen.findByLabelText("Paste with")).toHaveValue("double-click");
   });
 
-  it("is saved as single-click when it is chosen", async () => {
+  it("is saved as double-click when it is chosen", async () => {
     adopt("en");
     const change = vi.fn(() => Promise.resolve());
     render(<General kept={kept} change={change} />);
-    await userEvent.selectOptions(await screen.findByLabelText("Paste with"), "single-click");
-    await waitFor(() => expect(change).toHaveBeenCalledWith({ "paste-with": "single-click" }));
+    await userEvent.selectOptions(await screen.findByLabelText("Paste with"), "double-click");
+    await waitFor(() => expect(change).toHaveBeenCalledWith({ "paste-with": "double-click" }));
   });
 });
 

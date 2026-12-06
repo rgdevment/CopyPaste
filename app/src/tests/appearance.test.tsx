@@ -261,3 +261,60 @@ describe("each choice group", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("the full-text bubble", () => {
+  beforeEach(() => {
+    adopt("es");
+    vi.clearAllMocks();
+  });
+
+  it("shows its section with the switch on and the three choices", async () => {
+    await opened();
+    expect(
+      screen.getByText("Burbuja de texto completo", { selector: "h2, h3, div, span" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Burbuja de texto completo" })).toBeChecked();
+    expect(screen.getByRole("radiogroup", { name: "Color de la burbuja" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Forma de la burbuja" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Tamaño de la burbuja" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Panel · predeterminado" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Nota" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Con pico" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "M" })).toBeChecked();
+  });
+
+  it("hides colour, shape and size when the switch is off, and saves it", async () => {
+    const who = await opened();
+    const invoke = await saved();
+    await who.click(screen.getByRole("switch", { name: "Burbuja de texto completo" }));
+    expect(invoke).toHaveBeenCalledWith("keep", {
+      config: expect.objectContaining({ bubble: false }),
+    });
+    expect(screen.getByRole("switch", { name: "Burbuja de texto completo" })).not.toBeChecked();
+    expect(screen.queryByRole("radiogroup", { name: "Color de la burbuja" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Forma de la burbuja" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Tamaño de la burbuja" })).toBeNull();
+    await who.click(screen.getByRole("switch", { name: "Burbuja de texto completo" }));
+    expect(screen.getByRole("radiogroup", { name: "Color de la burbuja" })).toBeInTheDocument();
+  });
+
+  it("sends the colour, the shape and the size under their own keys", async () => {
+    const who = await opened();
+    const invoke = await saved();
+    const colour = screen.getByRole("radiogroup", { name: "Color de la burbuja" });
+    await who.click(within(colour).getByRole("radio", { name: "Menta" }));
+    expect(invoke).toHaveBeenCalledWith("keep", {
+      config: expect.objectContaining({ "bubble-color": "mint" }),
+    });
+    const shape = screen.getByRole("radiogroup", { name: "Forma de la burbuja" });
+    await who.click(within(shape).getByRole("radio", { name: "Redondeada" }));
+    expect(invoke).toHaveBeenCalledWith("keep", {
+      config: expect.objectContaining({ "bubble-shape": "rounded" }),
+    });
+    const size = screen.getByRole("radiogroup", { name: "Tamaño de la burbuja" });
+    await who.click(within(size).getByRole("radio", { name: "L" }));
+    expect(invoke).toHaveBeenCalledWith("keep", {
+      config: expect.objectContaining({ "bubble-size": "large" }),
+    });
+  });
+});
