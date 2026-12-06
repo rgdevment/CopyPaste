@@ -10,8 +10,8 @@ pub use platform::{
     clicks_activate, content_of, data_dir, double_click, drag_out, dress, forward, front, ground,
     hand_back, holds_front, host, in_front, keep_awake, lives, media_of, ocr_available,
     on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
-    rebuilds_whole, screen_of, sequence, system_is_light, text_in, thumb_of_file, thumbs_dir,
-    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    rebuilds_whole, screen_of, sequence, show_quietly, system_is_light, text_in, thumb_of_file,
+    thumbs_dir, to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -324,6 +324,14 @@ mod platform {
         }
     }
 
+    pub fn show_quietly(handle: RawWindowHandle, shown: bool) -> bool {
+        let RawWindowHandle::Win32(win32) = handle else {
+            return false;
+        };
+        cp_win_sys::frontmost::show_quietly(win32.hwnd.get(), shown);
+        true
+    }
+
     pub fn pointer() -> Option<super::Pointer> {
         let spot = cp_win_sys::pointer::spot()?;
         Some(super::Pointer {
@@ -613,6 +621,10 @@ mod platform {
         if let RawWindowHandle::AppKit(appkit) = handle {
             cp_mac_sys::floating::keyless(appkit.ns_view, !activate);
         }
+    }
+
+    pub fn show_quietly(_handle: RawWindowHandle, _shown: bool) -> bool {
+        false
     }
 }
 

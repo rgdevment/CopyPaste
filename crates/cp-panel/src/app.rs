@@ -51,6 +51,8 @@ struct State {
     lingering: slint::Timer,
     pointing: slint::Timer,
     arming: slint::Timer,
+    resting: slint::Timer,
+    balloon: Rc<crate::bubble::Balloon>,
     last_refresh: Duration,
     kept: crate::kept::Shelf,
     generation: Arc<AtomicU64>,
@@ -120,6 +122,8 @@ impl App {
             lingering: slint::Timer::default(),
             pointing: slint::Timer::default(),
             arming: slint::Timer::default(),
+            resting: slint::Timer::default(),
+            balloon: Rc::new(crate::bubble::Balloon::default()),
             last_refresh: Duration::ZERO,
             kept: crate::kept::Shelf::new(kept.clone(), fonts),
             generation,
@@ -704,6 +708,7 @@ impl App {
             }
         });
         self.wire_opening(panel);
+        self.wire_widening(panel);
         self.wire_dragging(panel);
         self.wire_naming(panel);
     }
@@ -736,6 +741,41 @@ impl App {
                 }
                 Reached::Refused => complain(&ui, crate::excuse::cannot_open()),
             }
+        });
+    }
+
+    fn wire_widening(&self, panel: &Panel) {
+        let ui = self.ui.clone();
+        let state = self.state.clone();
+        panel.on_widen(move |index| {
+            if let Some(ui) = ui.upgrade() {
+                widen(&ui, &state, index);
+            }
+        });
+        let ui = self.ui.clone();
+        let state = self.state.clone();
+        panel.on_settled(move || {
+            let Some(ui) = ui.upgrade() else {
+                return;
+            };
+            let balloon = state.borrow().balloon.clone();
+            let stays = balloon
+                .showing()
+                .is_some_and(|id| crate::bubble::still_worth(&ui, id));
+            if !stays {
+                balloon.hide();
+            }
+            let later = ui.as_weak();
+            let mine = Rc::downgrade(&state);
+            state.borrow().resting.start(
+                slint::TimerMode::SingleShot,
+                crate::bubble::RESTS,
+                move || {
+                    if let (Some(ui), Some(state)) = (later.upgrade(), mine.upgrade()) {
+                        bubble_up(&ui, &state);
+                    }
+                },
+            );
         });
     }
 
@@ -837,6 +877,36 @@ pub fn dress(panel: &Panel, wanted: &str, light: bool) {
     }
 }
 
+fn bubble_up(ui: &Panel, state: &Rc<RefCell<State>>) {
+    let (kept, store, shut_lines, balloon) = {
+        let state = state.borrow();
+        (
+            state.kept.get(),
+            state.store.clone(),
+            state.metrics.shut_lines,
+            state.balloon.clone(),
+        )
+    };
+    crate::bubble::bubble_up(ui, &balloon, kept, &store, shut_lines);
+}
+
+fn hide_the_bubble(state: &Rc<RefCell<State>>) {
+    let balloon = state.borrow().balloon.clone();
+    balloon.hide();
+    state.borrow().resting.stop();
+}
+
+fn widen(ui: &Panel, state: &Rc<RefCell<State>>, index: i32) {
+    let (store, loaded) = {
+        let state = state.borrow();
+        (
+            state.store.clone(),
+            state.rows.as_ref().map_or(0, |rows| rows.loaded()),
+        )
+    };
+    crate::big::widen(ui, &store, loaded, index);
+}
+
 fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
     if let Some(rows) = state.borrow().rows.as_ref() {
         rows.open_at(None);
@@ -844,6 +914,7 @@ fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
     state.borrow().pointing.stop();
     ui.set_hovered(-1);
     ui.set_opened(false);
+    ui.set_expanded(false);
     ui.set_current(if ui.get_cards().row_count() > 0 {
         0
     } else {
@@ -918,6 +989,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
         Some(crate::model::by_the_quarter(here::utc_offset_at)),
     );
     ui.set_opened(false);
+    ui.set_expanded(false);
     {
         let state = state.borrow();
         ui.set_filtered(!state.query.trim().is_empty() || !state.tags.is_empty() || state.pinned);
@@ -1002,6 +1074,7 @@ fn spawn_counter(
                         return;
                     }
                     panel.set_chips(ModelRc::from(Rc::new(slint::VecModel::from(chips))));
+                    panel.set_total(i32::try_from(shown).unwrap_or(i32::MAX));
                     if !panel.get_complaining() {
                         panel.set_count_text(footer.into());
                     }
@@ -1277,6 +1350,7 @@ fn paste_card_as(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, key: &str, goi
 }
 
 fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
+    hide_the_bubble(state);
     let ahead = state.borrow().ahead.swap(0, Ordering::Relaxed);
     let (weak, later, state, mine) = (ui.as_weak(), ui.as_weak(), state.clone(), state.clone());
     let hide = move || {
@@ -1328,6 +1402,7 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
 }
 
 fn step_aside(ui: &Panel, state: &Rc<RefCell<State>>, leaving: Leaving) {
+    hide_the_bubble(state);
     let back = crate::aside::handed_back(&state.borrow().ahead, leaving, here::activated);
     let _ = ui.hide();
     if let Some(ahead) = back {

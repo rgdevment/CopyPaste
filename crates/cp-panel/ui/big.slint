@@ -1,0 +1,259 @@
+import { Card } from "types.slint";
+import { Theme, Hue } from "theme.slint";
+import { Words } from "words.slint";
+
+export struct Big {
+    id: int,
+    text: string,
+    mono: bool,
+    picture: image,
+    pictured: bool,
+    measures: string,
+    domain: string,
+    rest: string,
+}
+
+component Step inherits Rectangle {
+    in property <image> icon;
+    in property <string> says;
+    in property <bool> awake: true;
+    callback pressed();
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.says;
+    accessible-enabled: root.awake;
+    width: 26px;
+    height: 26px;
+    border-radius: Theme.radius-inset;
+    border-width: 1px;
+    border-color: Theme.field-border;
+    background: touch.has-hover && root.awake ? Theme.hover : Theme.field;
+    opacity: root.awake ? 1.0 : 0.4;
+    Image {
+        source: root.icon;
+        width: 13px;
+        height: 13px;
+        colorize: Theme.body;
+    }
+    touch := TouchArea {
+        enabled: root.awake;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.pressed(); }
+    }
+}
+
+component Labelled inherits Rectangle {
+    in property <image> icon;
+    in property <string> says;
+    in property <bool> strong;
+    callback pressed();
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.says;
+    height: 26px;
+    width: row.preferred-width;
+    border-radius: Theme.radius-inset;
+    border-width: 1px;
+    border-color: root.strong ? Theme.selected-edge : Theme.field-border;
+    background: touch.has-hover ? Theme.hover : root.strong ? Theme.selected : Theme.field;
+    row := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 10px;
+        spacing: 5px;
+        Image {
+            source: root.icon;
+            width: 13px;
+            height: 13px;
+            y: (parent.height - 13px) / 2;
+            colorize: root.strong ? Theme.accent : Theme.body;
+        }
+        Text {
+            text: root.says;
+            color: root.strong ? Theme.accent : Theme.body;
+            font-size: Theme.fs-small;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.pressed(); }
+    }
+}
+
+export component BigView inherits Rectangle {
+    in property <Card> card;
+    in property <Big> big;
+    in property <string> at-said;
+    in property <bool> first;
+    in property <bool> last;
+    callback back();
+    callback up();
+    callback down();
+    callback paste();
+    out property <length> page: words.height;
+
+    public function scroll-by(by: length) {
+        words.content-y = clamp(
+            words.content-y - by,
+            min(0px, words.height - words.content-height),
+            0px
+        );
+    }
+
+    public function to-the-start() {
+        words.content-y = 0px;
+    }
+
+    background: Theme.panel;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: root.card.title;
+
+    TouchArea {
+        scroll-event(event) => {
+            root.scroll-by(-event.delta-y * 1.6);
+            return accept;
+        }
+    }
+
+    VerticalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-bottom: 4px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            height: 26px;
+            spacing: 8px;
+            Labelled {
+                icon: @image-url("../assets/icons/chevron-left.svg");
+                says: Words.back;
+                pressed => { root.back(); }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 5px;
+                Rectangle {
+                    width: 7px;
+                    height: 7px;
+                    y: (parent.height - 7px) / 2;
+                    border-radius: 2px;
+                    background: Hue.of(root.card.kind);
+                }
+                Text {
+                    text: root.card.name != "" ? root.card.name : root.card.title;
+                    color: Hue.of(root.card.kind);
+                    font-size: Theme.fs-meta;
+                    font-weight: Theme.fw-title;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    wrap: no-wrap;
+                }
+                Text {
+                    text: (root.card.source != "" ? "· " + root.card.source + " " : "") + "· " + root.card.age;
+                    color: Theme.muted;
+                    font-size: Theme.fs-meta;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    wrap: no-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            Step {
+                icon: @image-url("../assets/icons/arrow-up.svg");
+                says: Words.previous;
+                awake: !root.first;
+                pressed => { root.up(); }
+            }
+            Text {
+                text: root.at-said;
+                color: Theme.muted;
+                font-size: Theme.fs-meta;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                min-width: 44px;
+            }
+            Step {
+                icon: @image-url("../assets/icons/arrow-down.svg");
+                says: Words.next;
+                awake: !root.last;
+                pressed => { root.down(); }
+            }
+            Labelled {
+                icon: @image-url("../assets/icons/corner-down-left.svg");
+                says: Words.paste-it;
+                strong: true;
+                pressed => { root.paste(); }
+            }
+        }
+
+        if root.big.pictured : VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 6px;
+            frame := Rectangle {
+                vertical-stretch: 1;
+                border-radius: 8px;
+                clip: true;
+                background: Theme.tile;
+                Image {
+                    source: root.big.picture;
+                    width: parent.width;
+                    height: parent.height;
+                    image-fit: contain;
+                }
+            }
+            Rectangle {
+                height: 15px;
+                property <float> scale: root.big.picture.width > 0 && root.big.picture.height > 0
+                    ? min(1.0, min(frame.width / 1px / root.big.picture.width, frame.height / 1px / root.big.picture.height))
+                    : 1.0;
+                Text {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    text: root.big.measures + (parent.scale < 0.995 ? " · " + round(parent.scale * 100) + " %" : "");
+                    color: Theme.muted;
+                    font-size: Theme.fs-meta;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+
+        if !root.big.pictured && root.big.domain != "" : VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: root.big.domain;
+                color: Theme.title;
+                font-size: 16px;
+                font-weight: Theme.fw-title;
+                wrap: word-wrap;
+            }
+        }
+
+        Rectangle {
+            visible: !root.big.pictured;
+            vertical-stretch: root.big.pictured ? 0 : 1;
+            max-height: root.big.pictured ? 0px : 100000px;
+            border-radius: Theme.radius-card;
+            background: Theme.card;
+            clip: true;
+            words := Flickable {
+                x: 14px;
+                y: 12px;
+                width: parent.width - 28px;
+                height: parent.height - 24px;
+                content-width: self.width;
+                content-height: max(self.height, said.preferred-height);
+                said := Text {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    text: root.big.text;
+                    color: root.card.blank ? Theme.muted : root.big.mono ? Theme.mono : Theme.body;
+                    font-size: root.big.mono ? Theme.fs-small : Theme.fs-body;
+                    font-family: root.big.mono ? Theme.mono-font : Theme.font;
+                    wrap: root.big.mono ? char-wrap : word-wrap;
+                    vertical-alignment: top;
+                }
+            }
+        }
+    }
+}

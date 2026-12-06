@@ -19,6 +19,30 @@ pub struct Look {
     pub mono: String,
     pub panel_size: cp_config::PanelSize,
     pub contrast: bool,
+    pub bubble: Bubble,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Bubble {
+    pub on: bool,
+    pub color: cp_config::BubbleColor,
+    pub shape: cp_config::BubbleShape,
+    pub size: cp_config::BubbleSize,
+}
+
+impl Default for Bubble {
+    fn default() -> Self {
+        bubble_of(&cp_config::Config::default())
+    }
+}
+
+pub fn bubble_of(config: &cp_config::Config) -> Bubble {
+    Bubble {
+        on: config.bubble,
+        color: config.bubble_color,
+        shape: config.bubble_shape,
+        size: config.bubble_size,
+    }
 }
 
 impl Default for Look {
@@ -32,6 +56,7 @@ impl Default for Look {
             mono: fonts.code.family.to_owned(),
             panel_size: cp_config::PanelSize::default(),
             contrast: false,
+            bubble: Bubble::default(),
         }
     }
 }
@@ -45,6 +70,7 @@ pub fn look_of(config: &cp_config::Config, fonts: &cp_config::look::Choices) -> 
         mono: fonts.code_family(config.code_font.as_deref()).to_owned(),
         panel_size: config.panel_size,
         contrast: config.high_contrast,
+        bubble: bubble_of(config),
     }
 }
 
@@ -103,7 +129,7 @@ pub fn resolve(config: Option<&cp_config::Config>, fonts: &cp_config::look::Choi
         language: crate::say::language_for(config.and_then(|kept| kept.locale.as_deref())),
         theme: config.map_or(cp_config::Theme::System, |kept| kept.theme),
         hides: config.is_none_or(|kept| kept.hides_when_left),
-        one_click: config.is_some_and(|kept| kept.paste_with == cp_config::PasteWith::SingleClick),
+        one_click: config.is_none_or(|kept| kept.paste_with == cp_config::PasteWith::SingleClick),
         look: look_of(config.unwrap_or(&cp_config::Config::default()), fonts),
     }
 }

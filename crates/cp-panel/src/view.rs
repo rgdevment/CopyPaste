@@ -820,6 +820,14 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_empty_it(crate::emptying::asks(crate::say::current()).into());
     words.set_one_kind(say(panel::ONE_KIND).into());
     words.set_many_kinds(say(panel::MANY_KINDS).into());
+    words.set_open_card(say(panel::OPEN_CARD).into());
+    words.set_widen_it(say(panel::WIDEN_IT).into());
+    words.set_close_card(say(panel::CLOSE_CARD).into());
+    words.set_back(say(panel::BACK).into());
+    words.set_previous(say(panel::PREVIOUS).into());
+    words.set_next(say(panel::NEXT).into());
+    words.set_footer_open(say(panel::FOOTER_OPEN).into());
+    words.set_footer_big(say(panel::FOOTER_BIG).into());
 }
 
 #[cfg(test)]

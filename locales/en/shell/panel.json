@@ -63,5 +63,16 @@
   "targetElevated": "that window runs as administrator; still copied",
   "cannotOpen": "could not open it: it may not be there any more",
   "cannotOpenLink": "that link could not be opened",
-  "cannotName": "that name could not be kept"
+  "cannotName": "that name could not be kept",
+  "openCard": "open the card (→)",
+  "widenIt": "widen it (→)",
+  "closeCard": "close the card (←)",
+  "back": "Back",
+  "previous": "previous clip (↑)",
+  "next": "next clip (↓)",
+  "atOf": "{{at}} of {{count}}",
+  "footerOpen": "paste · →: widen · ←: close",
+  "footerBig": "paste · ↑↓: another · ←: back",
+  "bubbleLines_one": "Full text · {{count}} line",
+  "bubbleLines_other": "Full text · {{count}} lines"
 }

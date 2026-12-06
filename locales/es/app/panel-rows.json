@@ -27,7 +27,7 @@
   "rowNameKeys": "F2  ·  Ctrl + E",
   "rowOpenOut": "abrir la seleccionada fuera",
   "rowOpenOutKeys": "Ctrl + O",
-  "rowUnfold": "abrir o cerrar la tarjeta",
+  "rowUnfold": "abrir la tarjeta; otra vez, ampliarla sobre la lista; la flecha izquierda vuelve un paso",
   "rowUnfoldKeys": "Flecha derecha",
   "rowViews": "todo  ·  solo lo anclado",
   "rowViewsKeys": "Ctrl + 1  ·  Ctrl + 2",

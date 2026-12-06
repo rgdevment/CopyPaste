@@ -670,3 +670,236 @@ fn a_history_without_any_folder_found_is_a_failed_start() {
     assert_eq!(failed.code, 1);
     assert_eq!(failed.trouble, Trouble::Unstarted);
 }
+
+use slint::platform::Key;
+
+type Widened = (Bench, Rc<RefCell<Vec<i32>>>, Rc<RefCell<u32>>);
+
+fn widen_bench(count: i32, one_click: bool) -> Widened {
+    let bench = bench(count);
+    bench.panel.set_one_click(one_click);
+    let widened = Rc::new(RefCell::new(Vec::new()));
+    let seen = widened.clone();
+    bench
+        .panel
+        .on_widen(move |index| seen.borrow_mut().push(index));
+    let dismissed = Rc::new(RefCell::new(0u32));
+    let counted = dismissed.clone();
+    bench.panel.on_dismiss(move || *counted.borrow_mut() += 1);
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(2);
+    tick(100);
+    (bench, widened, dismissed)
+}
+
+fn stage(panel: &Panel) -> (bool, bool) {
+    (panel.get_opened(), panel.get_expanded())
+}
+
+#[test]
+fn the_right_arrow_opens_then_widens_then_does_nothing_more() {
+    for one_click in [true, false] {
+        let (bench, widened, _) = widen_bench(6, one_click);
+        press(&bench.panel, Key::RightArrow);
+        assert_eq!(stage(&bench.panel), (true, false), "one_click {one_click}");
+        assert!(widened.borrow().is_empty());
+        press(&bench.panel, Key::RightArrow);
+        assert_eq!(stage(&bench.panel), (true, true), "one_click {one_click}");
+        assert_eq!(*widened.borrow(), [2]);
+        press(&bench.panel, Key::RightArrow);
+        assert_eq!(stage(&bench.panel), (true, true), "one_click {one_click}");
+        assert_eq!(*widened.borrow(), [2], "a third press does nothing");
+        assert_eq!(bench.panel.get_current(), 2);
+    }
+}
+
+#[test]
+fn the_left_arrow_steps_back_one_stage_at_a_time() {
+    for one_click in [true, false] {
+        let (bench, _, dismissed) = widen_bench(6, one_click);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::LeftArrow);
+        assert_eq!(stage(&bench.panel), (true, false), "one_click {one_click}");
+        press(&bench.panel, Key::LeftArrow);
+        assert_eq!(stage(&bench.panel), (false, false), "one_click {one_click}");
+        assert_eq!(*dismissed.borrow(), 0);
+        assert_eq!(bench.panel.get_current(), 2);
+    }
+}
+
+#[test]
+fn the_left_arrow_in_the_plain_list_is_left_to_the_search_box() {
+    for one_click in [true, false] {
+        let (bench, widened, dismissed) = widen_bench(6, one_click);
+        bench.moved.borrow_mut().clear();
+        press(&bench.panel, Key::LeftArrow);
+        assert_eq!(stage(&bench.panel), (false, false), "one_click {one_click}");
+        assert_eq!(bench.panel.get_current(), 2);
+        assert!(bench.moved.borrow().is_empty(), "nothing moved");
+        assert!(widened.borrow().is_empty());
+        assert_eq!(*dismissed.borrow(), 0);
+    }
+}
+
+#[test]
+fn escape_from_open_or_widened_goes_back_to_the_list_without_dismissing() {
+    for one_click in [true, false] {
+        for presses in [1, 2] {
+            let (bench, _, dismissed) = widen_bench(6, one_click);
+            for _ in 0..presses {
+                press(&bench.panel, Key::RightArrow);
+            }
+            press(&bench.panel, Key::Escape);
+            assert_eq!(
+                stage(&bench.panel),
+                (false, false),
+                "one_click {one_click}, {presses} presses"
+            );
+            assert_eq!(*dismissed.borrow(), 0);
+            press(&bench.panel, Key::Escape);
+            assert_eq!(*dismissed.borrow(), 1, "from the list it dismisses");
+        }
+    }
+}
+
+#[test]
+fn enter_pastes_the_current_card_in_every_stage() {
+    for one_click in [true, false] {
+        let (bench, _, _) = widen_bench(6, one_click);
+        press(&bench.panel, Key::Return);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::Return);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::Return);
+        assert_eq!(*bench.pasted.borrow(), [2, 2, 2], "one_click {one_click}");
+    }
+}
+
+#[test]
+fn the_card_under_the_pointer_does_not_take_enter_while_widened() {
+    for one_click in [true, false] {
+        let (bench, _, _) = widen_bench(6, one_click);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::RightArrow);
+        bench.panel.set_hovered(4);
+        press(&bench.panel, Key::Return);
+        assert_eq!(*bench.pasted.borrow(), [2], "one_click {one_click}");
+        assert_eq!(bench.panel.get_current(), 2);
+    }
+}
+
+#[test]
+fn up_and_down_while_widened_change_the_card_and_widen_again() {
+    for one_click in [true, false] {
+        let (bench, widened, _) = widen_bench(6, one_click);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::DownArrow);
+        assert_eq!(bench.panel.get_current(), 3);
+        assert!(bench.panel.get_expanded());
+        press(&bench.panel, Key::UpArrow);
+        press(&bench.panel, Key::UpArrow);
+        assert_eq!(bench.panel.get_current(), 1);
+        assert!(bench.panel.get_expanded());
+        assert_eq!(*widened.borrow(), [2, 3, 2, 1], "one_click {one_click}");
+    }
+}
+
+#[test]
+fn up_and_down_at_the_ends_stay_put_and_widen_nothing() {
+    for one_click in [true, false] {
+        let (bench, widened, _) = widen_bench(4, one_click);
+        bench.panel.set_current(3);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::RightArrow);
+        assert_eq!(*widened.borrow(), [3]);
+        press(&bench.panel, Key::DownArrow);
+        assert_eq!(bench.panel.get_current(), 3);
+        assert_eq!(*widened.borrow(), [3], "no new widen past the end");
+        assert!(bench.panel.get_expanded());
+
+        let (bench, widened, _) = widen_bench(4, one_click);
+        bench.panel.set_current(0);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::RightArrow);
+        press(&bench.panel, Key::UpArrow);
+        assert_eq!(bench.panel.get_current(), 0);
+        assert_eq!(*widened.borrow(), [0]);
+        assert!(bench.panel.get_expanded());
+    }
+}
+
+#[test]
+fn page_keys_while_widened_keep_the_stage() {
+    let (bench, widened, _) = widen_bench(6, true);
+    press(&bench.panel, Key::RightArrow);
+    press(&bench.panel, Key::RightArrow);
+    press(&bench.panel, Key::PageDown);
+    press(&bench.panel, Key::PageUp);
+    assert_eq!(stage(&bench.panel), (true, true));
+    assert_eq!(bench.panel.get_current(), 2);
+    assert_eq!(*widened.borrow(), [2]);
+}
+
+#[test]
+fn the_card_buttons_open_widen_and_fold_back() {
+    for one_click in [true, false] {
+        let (bench, widened, _) = widen_bench(6, one_click);
+        bench.panel.invoke_unfold_at(4);
+        assert_eq!(bench.panel.get_current(), 4);
+        assert_eq!(stage(&bench.panel), (true, false), "one_click {one_click}");
+        bench.panel.invoke_unfold_at(4);
+        assert_eq!(stage(&bench.panel), (true, true));
+        assert_eq!(*widened.borrow(), [4]);
+        bench.panel.invoke_fold_back();
+        assert_eq!(stage(&bench.panel), (true, false));
+        bench.panel.invoke_fold_back();
+        assert_eq!(stage(&bench.panel), (false, false));
+        bench.panel.invoke_unfold_at(99);
+        assert_eq!(
+            stage(&bench.panel),
+            (false, false),
+            "out of range is ignored"
+        );
+    }
+}
+
+#[test]
+fn settled_fires_when_the_stage_or_the_card_changes() {
+    let (bench, _, _) = widen_bench(6, true);
+    let settled = Rc::new(RefCell::new(0u32));
+    let counted = settled.clone();
+    bench.panel.on_settled(move || *counted.borrow_mut() += 1);
+    press(&bench.panel, Key::RightArrow);
+    tick(50);
+    let after_open = *settled.borrow();
+    assert!(after_open > 0, "opening settles");
+    press(&bench.panel, Key::RightArrow);
+    tick(50);
+    assert!(*settled.borrow() > after_open, "widening settles");
+    let after_widen = *settled.borrow();
+    press(&bench.panel, Key::DownArrow);
+    tick(50);
+    assert!(*settled.borrow() > after_widen, "a new card settles");
+}
+
+#[test]
+fn on_the_image_grid_the_right_arrow_widens_straight_away() {
+    let (bench, top) = grid_bench(6);
+    let _ = top;
+    let widened = Rc::new(RefCell::new(Vec::new()));
+    let seen = widened.clone();
+    bench
+        .panel
+        .on_widen(move |index| seen.borrow_mut().push(index));
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(3);
+    tick(100);
+    press(&bench.panel, Key::RightArrow);
+    assert!(bench.panel.get_expanded());
+    assert_eq!(*widened.borrow(), [3]);
+    press(&bench.panel, Key::Escape);
+    assert!(!bench.panel.get_expanded());
+    assert!(!bench.panel.get_opened());
+}

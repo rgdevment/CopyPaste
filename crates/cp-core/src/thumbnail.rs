@@ -45,6 +45,29 @@ pub fn of_wave(bars: &[u8], tallest: u8, width: u32, height: u32) -> Option<Vec<
     Some(out.into_inner())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pixels {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+pub fn pixels_of(bytes: &[u8], max_side: u32) -> Option<Pixels> {
+    let decoded = image::load_from_memory(bytes).ok()?;
+    let longest_side = decoded.width().max(decoded.height());
+    let scaled = if longest_side > max_side && max_side > 0 {
+        decoded.resize(max_side, max_side, image::imageops::FilterType::Triangle)
+    } else {
+        decoded
+    };
+    let rgba = scaled.into_rgba8();
+    Some(Pixels {
+        width: rgba.width(),
+        height: rgba.height(),
+        rgba: rgba.into_raw(),
+    })
+}
+
 pub fn of_image(bytes: &[u8], max_side: u32) -> Option<Vec<u8>> {
     let decoded = image::load_from_memory(bytes).ok()?;
     let longest_side = decoded.width().max(decoded.height());

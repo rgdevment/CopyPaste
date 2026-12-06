@@ -7,6 +7,7 @@ import { JsonBody } from "bodies.slint";
 import { TokenBody } from "bodies_token.slint";
 import { Theme, Hue } from "theme.slint";
 import { Words } from "words.slint";
+import { Unfold } from "unfold.slint";
 
 export { Hue }
 
@@ -292,6 +293,7 @@ component CardLine inherits HorizontalLayout {
     callback forms();
     callback pin();
     callback remove();
+    callback unfold();
     padding-left: 6px;
     padding-right: 8px;
     spacing: 9px;
@@ -378,6 +380,10 @@ component CardLine inherits HorizontalLayout {
             Text { text: card.alert; color: Theme.alert-ink; font-size: Theme.fs-caption; font-weight: Theme.fw-title; vertical-alignment: center; }
         }
     }
+    if lit : Unfold {
+        open: false;
+        unfold => { root.unfold(); }
+    }
     if lit : CardActions {
         card: card;
         open-asked => { root.open-asked(); }
@@ -434,6 +440,8 @@ export component CardView inherits Rectangle {
     callback paste-clicked(int, bool);
     callback stirred(length, length);
     callback dragged(int);
+    callback unfold();
+    callback fold();
     property <bool> dragging;
     property <bool> shifted;
     property <bool> lit: shown-here;
@@ -495,6 +503,7 @@ export component CardView inherits Rectangle {
         forms => { root.forms(card.id); }
         pin => { root.pin(card.id, !card.pinned); }
         remove => { root.remove(card.id); }
+        unfold => { root.unfold(); }
     }
 
     if !listed : VerticalLayout {
@@ -599,6 +608,11 @@ export component CardView inherits Rectangle {
                     color: Theme.muted;
                     font-size: Theme.fs-meta;
                     vertical-alignment: center;
+                }
+                if lit || open : Unfold {
+                    open: root.open;
+                    unfold => { root.unfold(); }
+                    fold => { root.fold(); }
                 }
                 if lit || open : CardActions {
                     card: card;
@@ -1009,6 +1023,14 @@ export component CardView inherits Rectangle {
             if card.times != "" : Text { text: "×" + card.times; color: Theme.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
             if card.pinned : Icon { source: @image-url("../assets/icons/pin.svg"); width: 10px; height: 10px; tint: Theme.accent-dim; y: (parent.height - 10px) / 2; }
             Rectangle { horizontal-stretch: 1; }
+            Unfold {
+                open: root.open;
+                awake: lit || open;
+                opacity: lit || open ? 1.0 : 0.0;
+                animate opacity { duration: 120ms; easing: ease-out; }
+                unfold => { root.unfold(); }
+                fold => { root.fold(); }
+            }
             CardActions {
                 card: card;
                 awake: lit;

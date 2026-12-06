@@ -152,3 +152,23 @@ fn a_silent_wave_still_draws_a_line_so_the_row_is_not_empty() {
         .count();
     assert!(inked > 0, "silence is a flat line, not an empty picture");
 }
+
+#[test]
+fn pixels_of_a_small_image_keep_their_size() {
+    let pixels = pixels_of(&png(40, 30), 2400).expect("pixels");
+    assert_eq!((pixels.width, pixels.height), (40, 30));
+    assert_eq!(pixels.rgba.len(), 40 * 30 * 4);
+}
+
+#[test]
+fn pixels_of_a_large_image_are_scaled_to_the_largest_side() {
+    let pixels = pixels_of(&png(400, 100), 100).expect("pixels");
+    assert_eq!((pixels.width, pixels.height), (100, 25));
+    assert_eq!(pixels.rgba.len(), 100 * 25 * 4);
+}
+
+#[test]
+fn pixels_of_garbage_are_nothing() {
+    assert!(pixels_of(b"not an image at all", 2400).is_none());
+    assert!(pixels_of(&[], 2400).is_none());
+}

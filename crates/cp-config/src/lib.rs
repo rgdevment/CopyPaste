@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 pub mod look;
 
-pub use look::{Accent, Density, PanelSize, TextSize};
+pub use look::{Accent, BubbleColor, BubbleShape, BubbleSize, Density, PanelSize, TextSize};
 
 pub const FILE: &str = "config.toml";
 
@@ -59,8 +59,8 @@ pub enum Theme {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PasteWith {
-    #[default]
     DoubleClick,
+    #[default]
     SingleClick,
 }
 
@@ -91,6 +91,13 @@ pub struct Config {
     #[serde(with = "look::lenient")]
     pub panel_size: PanelSize,
     pub high_contrast: bool,
+    pub bubble: bool,
+    #[serde(with = "look::lenient")]
+    pub bubble_color: BubbleColor,
+    #[serde(with = "look::lenient")]
+    pub bubble_shape: BubbleShape,
+    #[serde(with = "look::lenient")]
+    pub bubble_size: BubbleSize,
     pub updates_itself: Option<bool>,
     pub updates_itself_put_off: Option<String>,
 }
@@ -139,6 +146,10 @@ impl Default for Config {
             accent: Accent::default(),
             panel_size: PanelSize::default(),
             high_contrast: false,
+            bubble: true,
+            bubble_color: BubbleColor::default(),
+            bubble_shape: BubbleShape::default(),
+            bubble_size: BubbleSize::default(),
             updates_itself: None,
             updates_itself_put_off: None,
         }

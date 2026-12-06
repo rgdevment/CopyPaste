@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
 import {
+  BUBBLE_COLORS,
+  BUBBLE_SHAPES,
+  BUBBLE_SIZES,
   type Choices,
   DENSITIES,
   type Density,
@@ -44,6 +47,25 @@ const DENSITY_SAYS = {
   list: "densityList",
 } as const;
 
+const BUBBLE_COLOR_SAYS = {
+  note: "bubbleNote",
+  panel: "bubblePanel",
+  indigo: "bubbleIndigo",
+  mint: "bubbleMint",
+} as const;
+
+const BUBBLE_SHAPE_SAYS = {
+  straight: "bubbleStraight",
+  rounded: "bubbleRounded",
+  pointed: "bubblePointed",
+} as const;
+
+const BUBBLE_SIZE_SAYS = {
+  small: "bubbleSmall",
+  medium: "bubbleMedium",
+  large: "bubbleLarge",
+} as const;
+
 const PANEL_SAYS = {
   normal: "panelNormal",
   large: "panelLarge",
@@ -68,6 +90,8 @@ export default function Appearance({
   const accent = kept.accent ?? "indigo";
   const panelSize = kept["panel-size"] ?? "normal";
   const contrast = kept["high-contrast"] ?? false;
+  const bubble = kept.bubble ?? true;
+  const bubbleColor = kept["bubble-color"] ?? "note";
 
   return (
     <>
@@ -179,6 +203,64 @@ export default function Appearance({
           pick={(one) => change({ density: one })}
         />
       </Line>
+
+      <Band says={t("bandBubble")} />
+
+      <Line says={t("bubble")} why={t("bubbleWhy")}>
+        <Knob on={bubble} says={t("bubble")} onPress={() => void change({ bubble: !bubble })} />
+      </Line>
+
+      {bubble && (
+        <>
+          <Line says={t("bubbleColor")} why={t("bubbleColorWhy")}>
+            <div className="swatches" role="radiogroup" aria-label={t("bubbleColor")}>
+              {BUBBLE_COLORS.map((one, at) => (
+                <label
+                  key={one.id}
+                  className="swatch"
+                  style={{ "--light": one.light, "--dark": one.dark } as CSSProperties}
+                >
+                  <input
+                    type="radio"
+                    name="bubble-color"
+                    value={one.id}
+                    checked={bubbleColor === one.id}
+                    tabIndex={bubbleColor === one.id ? 0 : -1}
+                    aria-label={
+                      at === 0
+                        ? `${t(BUBBLE_COLOR_SAYS[one.id])} · ${t("byDefault")}`
+                        : t(BUBBLE_COLOR_SAYS[one.id])
+                    }
+                    onChange={() => change({ "bubble-color": one.id })}
+                  />
+                </label>
+              ))}
+            </div>
+          </Line>
+
+          <Line says={t("bubbleShape")} why={t("bubbleShapeWhy")}>
+            <Segments
+              name="bubble-shape"
+              says={t("bubbleShape")}
+              all={BUBBLE_SHAPES}
+              chosen={kept["bubble-shape"] ?? "pointed"}
+              label={(one) => t(BUBBLE_SHAPE_SAYS[one])}
+              pick={(one) => change({ "bubble-shape": one })}
+            />
+          </Line>
+
+          <Line says={t("bubbleSize")} why={t("bubbleSizeWhy")}>
+            <Segments
+              name="bubble-size"
+              says={t("bubbleSize")}
+              all={BUBBLE_SIZES}
+              chosen={kept["bubble-size"] ?? "medium"}
+              label={(one) => t(BUBBLE_SIZE_SAYS[one])}
+              pick={(one) => change({ "bubble-size": one })}
+            />
+          </Line>
+        </>
+      )}
 
       <div className="look-reset">
         <button type="button" className="mild" onClick={() => void change(PLAIN_LOOK)}>

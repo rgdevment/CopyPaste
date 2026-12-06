@@ -6,8 +6,10 @@ import { Words } from "words.slint";
 import { Icon, Action, Pill, Tag, CardView, Hue } from "cards.slint";
 import { NewerStrip } from "newer.slint";
 import { Chooser } from "chooser.slint";
+import { Big, BigView } from "big.slint";
+import { Bubble } from "bubble.slint";
 
-export { Card, Chip, FormRow, Theme, Words, Chooser }
+export { Card, Chip, FormRow, Theme, Words, Chooser, Big, Bubble }
 
 export component Panel inherits Window {
     width: Theme.width;
@@ -55,8 +57,13 @@ export component Panel inherits Window {
         if (root.naming == -1) {
             input.focus();
         }
+        root.settled();
     }
     in-out property <bool> opened: false;
+    in-out property <bool> expanded: false;
+    in property <Big> big;
+    in property <string> at-said;
+    in property <int> total;
     in property <bool> one-click;
     in property <bool> lingering;
     in property <duration> linger;
@@ -125,10 +132,68 @@ export component Panel inherits Window {
     callback moved(int);
     callback stirred(int);
     callback dragged(int);
+    callback widen(int);
+    callback settled();
+    changed current => { root.settled(); }
+    changed opened => { root.settled(); }
+    changed expanded => { root.settled(); }
+    changed sheet-open => { root.settled(); }
 
     forward-focus: input;
 
     focus-search => { input.focus(); }
+
+    property <bool> gridded: root.layout == "image" && root.way != "rows";
+
+    public function unfold-at(index: int) {
+        if (index < 0 || index >= root.cards.length) {
+            return;
+        }
+        root.sheet-open = false;
+        if (index != root.current) {
+            root.current = index;
+            root.expanded = false;
+            root.opened = !root.gridded;
+            if (root.gridded) {
+                root.widen-now();
+            }
+        } else if (!root.opened && !root.gridded) {
+            root.opened = true;
+        } else if (!root.expanded) {
+            root.widen-now();
+            return;
+        }
+        root.moved(root.current);
+    }
+
+    function widen-now() {
+        root.hovered = -1;
+        root.stirred(-1);
+        root.expanded = true;
+        root.widen(root.current);
+        big-view.to-the-start();
+    }
+
+    public function fold-back() {
+        if (root.expanded) {
+            root.expanded = false;
+        } else {
+            root.opened = false;
+        }
+        root.moved(root.current);
+    }
+
+    function widen-by(step: int) {
+        let next = clamp(root.current + step, 0, root.cards.length - 1);
+        if (next == root.current) {
+            return;
+        }
+        root.current = next;
+        root.opened = !root.gridded;
+        root.moved(root.current);
+        root.widen(root.current);
+        big-view.to-the-start();
+    }
 
     function tapped(id: int, plain: bool) {
         if (root.sheet-open) {
@@ -295,6 +360,9 @@ export component Panel inherits Window {
                                         root.ask-settings();
                                         return accept;
                                     }
+                                    if event.text == Key.Return && root.expanded {
+                                        root.hovered = -1;
+                                    }
                                     if event.text == Key.Return && root.hovered >= 0 {
                                         root.current = root.hovered;
                                         root.hovered = -1;
@@ -334,6 +402,7 @@ export component Panel inherits Window {
                                     if (event.text == Key.F2 || (event.text == "e" && event.modifiers.control))
                                         && root.current >= 0
                                         && (root.layout != "image" || root.way == "rows") {
+                                        root.expanded = false;
                                         root.naming = root.cards[root.current].id;
                                         return accept;
                                     }
@@ -351,12 +420,31 @@ export component Panel inherits Window {
                                         return accept;
                                     }
                                     if event.text == Key.RightArrow && root.current >= 0 {
-                                        root.opened = !root.opened;
-                                        root.moved(root.current);
+                                        root.unfold-at(root.current);
+                                        return accept;
+                                    }
+                                    if (event.text == Key.LeftArrow || event.text == Key.Escape)
+                                        && root.current >= 0
+                                        && (root.expanded || root.opened) {
+                                        if (event.text == Key.Escape) {
+                                            root.expanded = false;
+                                            root.opened = false;
+                                            root.moved(root.current);
+                                        } else {
+                                            root.fold-back();
+                                        }
                                         return accept;
                                     }
                                     if event.text == Key.Escape {
                                         root.dismiss();
+                                        return accept;
+                                    }
+                                    if root.expanded && (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                                        root.widen-by(event.text == Key.UpArrow ? -1 : 1);
+                                        return accept;
+                                    }
+                                    if root.expanded && (event.text == Key.PageUp || event.text == Key.PageDown) {
+                                        big-view.scroll-by((event.text == Key.PageUp ? -0.9 : 0.9) * big-view.page);
                                         return accept;
                                     }
                                     if event.text == Key.Return && root.current >= 0 {
@@ -719,6 +807,11 @@ export component Panel inherits Window {
                                 }
                             }
                             dragged(id) => { root.dragged(id); }
+                            unfold => { root.unfold-at(index); }
+                            fold => {
+                                root.current = index;
+                                root.fold-back();
+                            }
                             x: 10px;
                             width: parent.width - 20px;
                             height: parent.height - (card.heads-group ? Theme.row-head : 0px) - (self.open ? 6px : Theme.row-gap);
@@ -824,6 +917,26 @@ export component Panel inherits Window {
                         }
                     }
                 }
+                big-view := BigView {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    visible: root.expanded;
+                    card: root.current >= 0 && root.current < root.cards.length ? root.cards[root.current] : { };
+                    big: root.big;
+                    at-said: root.at-said;
+                    first: root.current <= 0;
+                    last: root.current >= root.cards.length - 1;
+                    back => { root.fold-back(); }
+                    up => { root.widen-by(-1); }
+                    down => { root.widen-by(1); }
+                    paste => {
+                        if (root.current >= 0) {
+                            root.paste(root.cards[root.current].id);
+                        }
+                    }
+                }
             }
 
             Rectangle {
@@ -866,7 +979,15 @@ export component Panel inherits Window {
                             spacing: 4px;
                             alignment: end;
                             Icon { source: @image-url("../assets/icons/corner-down-left.svg"); tint: Theme.muted; width: 12px; height: 12px; y: (parent.height - 12px) / 2; }
-                            Text { text: root.sheet-open ? Words.sheet-footer : Words.footer; color: Theme.muted; font-size: Theme.fs-caption; vertical-alignment: center; }
+                            Text {
+                                text: root.sheet-open ? Words.sheet-footer
+                                    : root.expanded ? Words.footer-big
+                                    : root.opened && !root.gridded ? Words.footer-open
+                                    : Words.footer;
+                                color: Theme.muted;
+                                font-size: Theme.fs-caption;
+                                vertical-alignment: center;
+                            }
                         }
                     }
                     Action {

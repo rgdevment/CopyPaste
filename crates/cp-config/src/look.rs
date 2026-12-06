@@ -532,6 +532,82 @@ pub fn choices_here() -> Choices {
     )
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BubbleColor {
+    #[default]
+    Note,
+    Panel,
+    Indigo,
+    Mint,
+}
+
+impl BubbleColor {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Note => "note",
+            Self::Panel => "panel",
+            Self::Indigo => "indigo",
+            Self::Mint => "mint",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BubbleShape {
+    Straight,
+    Rounded,
+    #[default]
+    Pointed,
+}
+
+impl BubbleShape {
+    #[must_use]
+    pub fn radius(self) -> f32 {
+        match self {
+            Self::Straight => 3.0,
+            Self::Rounded => 14.0,
+            Self::Pointed => 12.0,
+        }
+    }
+
+    #[must_use]
+    pub fn points(self) -> bool {
+        self == Self::Pointed
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BubbleSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl BubbleSize {
+    #[must_use]
+    pub fn font(self) -> f32 {
+        match self {
+            Self::Small => 12.0,
+            Self::Medium => 13.0,
+            Self::Large => 15.0,
+        }
+    }
+
+    #[must_use]
+    pub fn width(self) -> f32 {
+        match self {
+            Self::Small => 300.0,
+            Self::Medium => 340.0,
+            Self::Large => 400.0,
+        }
+    }
+}
+
 pub mod lenient {
     use serde::de::DeserializeOwned;
     use serde::de::IntoDeserializer;

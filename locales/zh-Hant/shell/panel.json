@@ -61,5 +61,15 @@
   "targetElevated": "目標視窗以管理員身份執行，內容仍在剪貼簿中",
   "cannotOpen": "無法打開，內容可能已不存在",
   "cannotOpenLink": "無法打開連結",
-  "cannotName": "無法儲存名稱"
+  "cannotName": "無法儲存名稱",
+  "openCard": "展開卡片（→）",
+  "widenIt": "放大（→）",
+  "closeCard": "收起卡片（←）",
+  "back": "返回",
+  "previous": "上一則（↑）",
+  "next": "下一則（↓）",
+  "atOf": "第 {{at}} 則，共 {{count}} 則",
+  "footerOpen": "貼上 · →：放大 · ←：收起",
+  "footerBig": "貼上 · ↑↓：切換 · ←：返回",
+  "bubbleLines_other": "全文 · {{count}} 行"
 }
