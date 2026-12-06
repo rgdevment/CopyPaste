@@ -270,9 +270,10 @@ fn a_hash_in_the_search_box_becomes_a_kind_filter() {
     assert_eq!(sweeten("reunión jueves"), "reunión jueves");
     assert_eq!(
         sweeten("#loquesea"),
-        "#loquesea",
-        "lo que no es una clase se busca"
+        "",
+        "lo que no es una clase no se busca como texto"
     );
+    assert_eq!(sweeten("#loquesea jira"), "jira");
     assert_eq!(sweeten("#carpeta #texto"), "k:folder k:text");
     assert_eq!(
         sweeten("-#imagen playa"),
@@ -1371,4 +1372,81 @@ fn traditional_chinese_tags_and_form_names_match_the_panel() {
     let mut long = row(Some(Kind::Text));
     long.preview = "一\n二\n三".into();
     assert_eq!(more_than_shown(zh_hant(), &long), "另有 2 行");
+}
+
+#[test]
+fn a_hash_word_is_understood_by_name_plural_or_start() {
+    for typed in ["#Enlaces", "#enlaces", "#enl", "#enlace", "#links", "#link"] {
+        assert_eq!(sweeten(typed), "k:link", "{typed}");
+    }
+    assert_eq!(sweeten("#imágenes"), "k:image");
+    assert_eq!(sweeten("#图像"), "k:image");
+    assert_eq!(sweeten("#图片 x"), "k:image x");
+    assert_eq!(sweeten("-#enl"), "-k:link");
+    assert_eq!(kind_from_word("enl"), Some(Kind::Link));
+    assert_eq!(kind_from_word("loquesea"), None);
+}
+
+#[test]
+fn a_hash_that_is_not_a_kind_is_left_for_the_store_or_dropped() {
+    for kept in ["#red", "#re", "#3", "#270", "#ff8800", "#fff", "#FF8800"] {
+        assert_eq!(sweeten(kept), kept, "{kept}");
+    }
+    assert_eq!(sweeten("#c"), "", "ambiguous is dropped");
+    assert_eq!(sweeten("#t jira"), "jira");
+    assert_eq!(sweeten("-#loquesea jira"), "jira");
+    assert_eq!(
+        sweeten("#p"),
+        "#p",
+        "on the way to #purple a color wins over the phone kind"
+    );
+    assert_eq!(sweeten("#ph"), "k:phone");
+}
+
+#[test]
+fn a_finished_hash_word_is_harvested_as_a_chip() {
+    assert_eq!(
+        harvest("#enlaces "),
+        (vec!["link".to_owned()], String::new())
+    );
+    assert_eq!(
+        harvest("#imágenes playa"),
+        (vec!["image".to_owned()], "playa".to_owned())
+    );
+    assert_eq!(
+        harvest("#enlace"),
+        (Vec::new(), "#enlace".to_owned()),
+        "while it is still being typed it stays in the box"
+    );
+    assert_eq!(
+        harvest("#loquesea "),
+        (Vec::new(), "#loquesea ".to_owned()),
+        "an unknown word is no chip; sweeten drops it later"
+    );
+}
+
+#[test]
+fn a_hash_being_typed_suggests_the_kind_it_starts() {
+    let hint = kind_hint_in(Language::for_locale("es"), "#en");
+    assert!(hint.ready);
+    assert!(hint.said.contains("Enlace"), "{}", hint.said);
+    let english = kind_hint_in(Language::EN, "jira #enl");
+    assert!(english.ready);
+    assert!(english.said.contains("Link"), "{}", english.said);
+    assert_eq!(kind_hint_in(Language::EN, "#enlace "), KindHint::default());
+    assert_eq!(kind_hint_in(Language::EN, "jira"), KindHint::default());
+    assert_eq!(kind_hint_in(Language::EN, "#c"), KindHint::default());
+}
+
+#[test]
+fn an_unknown_hash_word_says_so_without_offering_anything() {
+    let hint = kind_hint_in(Language::for_locale("es"), "#loquesea jira");
+    assert!(!hint.ready);
+    assert!(hint.said.contains("loquesea"), "{}", hint.said);
+    assert_eq!(
+        hint.said,
+        Language::for_locale("es").fill(panel::KIND_UNKNOWN, &[("name", &"loquesea")])
+    );
+    assert!(!kind_hint_in(Language::EN, "-#loquesea").ready);
+    assert!(!kind_hint_in(Language::EN, "-#loquesea").said.is_empty());
 }

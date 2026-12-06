@@ -7,7 +7,7 @@ use crate::note::note;
 use crate::opening::Reached;
 use crate::reaching::reach_for;
 use crate::showing::{NEXT_FRAME, appear, leave_when_left, linger, stop_lingering, vanish};
-use crate::view::{chips_of, compact, count_text, empty_of, harvest, label_of, sweeten};
+use crate::view::{chips_of, compact, count_text, empty_of, harvest, kind_hint, label_of, sweeten};
 use crate::{Chip, FormRow, Options, Panel};
 use cp_core::kind::Kind;
 use cp_core::words::panel;
@@ -23,7 +23,6 @@ const CHIP_STEP: f32 = 78.0;
 const KEPT_IN_VIEW: usize = 2;
 const SETTLES: Duration = Duration::from_millis(70);
 const RESTS: Duration = Duration::from_millis(110);
-const LOOKS: Duration = Duration::from_millis(250);
 const SETTLES_SHEET: Duration = Duration::from_millis(260);
 
 #[derive(Clone)]
@@ -43,15 +42,15 @@ struct State {
     keeping: bool,
     ways: std::collections::HashMap<&'static str, String>,
     rows: Option<Rc<Rows>>,
+    left: Option<i64>,
     options: Options,
     metrics: Metrics,
     asking: Asking,
     typing: slint::Timer,
-    leaving: slint::Timer,
+    leaving: Rc<slint::Timer>,
     lingering: slint::Timer,
     pointing: slint::Timer,
     arming: slint::Timer,
-    resting: slint::Timer,
     balloon: Rc<crate::balloon::Balloon>,
     last_refresh: Duration,
     kept: crate::kept::Shelf,
@@ -114,15 +113,15 @@ impl App {
             keeping: false,
             ways: std::collections::HashMap::new(),
             rows: None,
+            left: None,
             options,
             metrics,
             asking: Asking::Kinds,
             typing: slint::Timer::default(),
-            leaving: slint::Timer::default(),
+            leaving: Rc::new(slint::Timer::default()),
             lingering: slint::Timer::default(),
             pointing: slint::Timer::default(),
             arming: slint::Timer::default(),
-            resting: slint::Timer::default(),
             balloon: Rc::new(crate::balloon::Balloon::default()),
             last_refresh: Duration::ZERO,
             kept: crate::kept::Shelf::new(kept.clone(), fonts),
@@ -386,6 +385,7 @@ impl App {
                 state.query = rest.clone();
             }
             if let Some(ui) = ui.upgrade() {
+                show_kind_hint(&ui, &rest);
                 if rest != query.as_str() {
                     ui.set_query(rest.into());
                 }
@@ -654,6 +654,8 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_fresh_start(move || {
+            let kept_left = state.borrow_mut().left.take();
+            let left = kept_left.or_else(|| ui.upgrade().and_then(|ui| left_at(&ui)));
             {
                 let mut state = state.borrow_mut();
                 state.query.clear();
@@ -672,10 +674,14 @@ impl App {
                     metrics.listed = kept.look.density.lists();
                 }
                 ui.set_one_click(kept.one_click);
+                let where_left = kept.where_left;
                 dress_theme(ui.global::<crate::Theme>(), kept);
                 ui.set_update_line(newer_line().into());
                 refresh(&ui, &state);
                 back_to_the_newest(&ui, &state);
+                if where_left && let Some(id) = left {
+                    back_to(&ui, &state, id);
+                }
                 watch_leaving(&ui, &state);
             }
         });
@@ -748,9 +754,12 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_widen(move |index| {
-            if let Some(ui) = ui.upgrade() {
-                widen(&ui, &state, index);
-            }
+            let Some(ui) = ui.upgrade() else {
+                return;
+            };
+            let state = state.borrow();
+            let loaded = state.rows.as_ref().map_or(0, |rows| rows.loaded());
+            crate::widening::widen(&ui, &state.store, loaded, index);
         });
         let ui = self.ui.clone();
         let state = self.state.clone();
@@ -758,24 +767,13 @@ impl App {
             let Some(ui) = ui.upgrade() else {
                 return;
             };
-            let balloon = state.borrow().balloon.clone();
-            let stays = balloon
-                .showing()
-                .is_some_and(|id| crate::balloon::still_worth(&ui, id));
-            if !stays {
-                balloon.hide();
-            }
-            let later = ui.as_weak();
             let mine = Rc::downgrade(&state);
-            state.borrow().resting.start(
-                slint::TimerMode::SingleShot,
-                crate::bubble::RESTS,
-                move || {
-                    if let (Some(ui), Some(state)) = (later.upgrade(), mine.upgrade()) {
-                        bubble_up(&ui, &state);
-                    }
-                },
-            );
+            let balloon = state.borrow().balloon.clone();
+            balloon.settled(&ui, move |ui| {
+                if let Some(state) = mine.upgrade() {
+                    bubble_up(ui, &state);
+                }
+            });
         });
     }
 
@@ -890,23 +888,6 @@ fn bubble_up(ui: &Panel, state: &Rc<RefCell<State>>) {
     crate::balloon::bubble_up(ui, &balloon, kept, &store, shut_lines);
 }
 
-fn hide_the_bubble(state: &Rc<RefCell<State>>) {
-    let balloon = state.borrow().balloon.clone();
-    balloon.hide();
-    state.borrow().resting.stop();
-}
-
-fn widen(ui: &Panel, state: &Rc<RefCell<State>>, index: i32) {
-    let (store, loaded) = {
-        let state = state.borrow();
-        (
-            state.store.clone(),
-            state.rows.as_ref().map_or(0, |rows| rows.loaded()),
-        )
-    };
-    crate::widening::widen(ui, &store, loaded, index);
-}
-
 fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
     if let Some(rows) = state.borrow().rows.as_ref() {
         rows.open_at(None);
@@ -921,6 +902,48 @@ fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
         -1
     });
     ui.invoke_to_the_top();
+}
+
+pub fn list_from_the_top(ui: &Panel) {
+    let gliding = ui.get_gliding();
+    ui.set_gliding(false);
+    ui.set_scroll_y(0.0);
+    ui.set_gliding(gliding);
+}
+
+fn id_at(ui: &Panel, at: i32) -> Option<i64> {
+    let at = usize::try_from(at).ok()?;
+    ui.get_cards().row_data(at).map(|card| i64::from(card.id))
+}
+
+fn left_at(ui: &Panel) -> Option<i64> {
+    let chosen = ui.get_current();
+    let grid = ui.get_layout() == "image" && ui.get_way() != "rows";
+    if grid || ui.get_scroll_y() >= 0.0 {
+        return id_at(ui, chosen);
+    }
+    let (first, last) = (ui.get_first_seen(), ui.get_last_seen());
+    id_at(
+        ui,
+        if chosen < first && last >= first {
+            last
+        } else {
+            chosen
+        },
+    )
+}
+
+fn back_to(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
+    let found = state
+        .borrow()
+        .rows
+        .as_ref()
+        .and_then(|rows| rows.reach(id))
+        .and_then(|at| i32::try_from(at).ok());
+    if let Some(at) = found {
+        ui.set_current(at);
+        ui.invoke_bring_row(at);
+    }
 }
 
 fn following(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
@@ -940,12 +963,20 @@ fn following(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
 
 fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
     let was = ui.get_current();
+    let chosen = id_at(ui, was);
+    if !ui.window().is_visible() {
+        let mut state = state.borrow_mut();
+        state.left = state.left.or_else(|| left_at(ui));
+    }
     refresh(ui, state);
+    let found = chosen
+        .and_then(|id| state.borrow().rows.as_ref().and_then(|rows| rows.reach(id)))
+        .and_then(|at| i32::try_from(at).ok());
     let rows = state.borrow().rows.as_ref().map_or(0, |rows| rows.loaded());
     if rows == 0 || was <= 0 {
         return;
     }
-    let back = was.min(rows as i32 - 1);
+    let back = found.unwrap_or_else(|| was.min(rows as i32 - 1));
     ui.set_current(back);
     ui.invoke_moved(back);
 }
@@ -992,6 +1023,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_expanded(false);
     {
         let state = state.borrow();
+        show_kind_hint(ui, &state.query);
         ui.set_filtered(!state.query.trim().is_empty() || !state.tags.is_empty() || state.pinned);
         ui.set_tags(ModelRc::from(Rc::new(slint::VecModel::from(tags_of(
             &state,
@@ -1006,7 +1038,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
         ui.set_empty_hint(hint.into());
     }
     ui.set_current(if rows.loaded() > 0 { 0 } else { -1 });
-    ui.set_scroll_y(0.0);
+    list_from_the_top(ui);
     ui.set_cards(ModelRc::from(rows.clone()));
     ui.set_grid_lines(ModelRc::from(crate::paired::Paired::over(rows.clone())));
     let mut state = state.borrow_mut();
@@ -1088,6 +1120,12 @@ fn spawn_counter(
         note(&format!("nobody counts what the history holds: {why}"));
     }
     tx
+}
+
+fn show_kind_hint(ui: &Panel, query: &str) {
+    let hint = kind_hint(query);
+    ui.set_kind_hint(hint.said.into());
+    ui.set_kind_ready(hint.ready);
 }
 
 fn written_filter(state: &State) -> Filter {
@@ -1350,7 +1388,8 @@ fn paste_card_as(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, key: &str, goi
 }
 
 fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
-    hide_the_bubble(state);
+    let balloon = state.borrow().balloon.clone();
+    balloon.put_away();
     let ahead = state.borrow().ahead.swap(0, Ordering::Relaxed);
     let (weak, later, state, mine) = (ui.as_weak(), ui.as_weak(), state.clone(), state.clone());
     let hide = move || {
@@ -1402,7 +1441,8 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
 }
 
 fn step_aside(ui: &Panel, state: &Rc<RefCell<State>>, leaving: Leaving) {
-    hide_the_bubble(state);
+    let balloon = state.borrow().balloon.clone();
+    balloon.put_away();
     let back = crate::aside::handed_back(&state.borrow().ahead, leaving, here::activated);
     let _ = ui.hide();
     if let Some(ahead) = back {
@@ -1449,33 +1489,9 @@ fn opaque(rgb: u32) -> slint::Color {
 
 fn watch_leaving(ui: &Panel, state: &Rc<RefCell<State>>) {
     let held = state.borrow();
-    held.leaving.stop();
-    if !held.kept.get().hides {
-        return;
-    }
-    let weak = ui.as_weak();
-    let mine = Rc::downgrade(state);
-    let mut was_ours = false;
-    held.leaving
-        .start(slint::TimerMode::Repeated, LOOKS, move || {
-            let (Some(ui), Some(state)) = (weak.upgrade(), mine.upgrade()) else {
-                return;
-            };
-            if !ui.window().is_visible() {
-                state.borrow().leaving.stop();
-                return;
-            }
-            match here::ours_up_front() {
-                Some(true) => {
-                    was_ours = true;
-                    return;
-                }
-                None => return,
-                Some(false) => {}
-            }
-            if was_ours {
-                state.borrow().leaving.stop();
-                vanish(&ui);
-            }
-        });
+    crate::showing::watch_leaving(ui, &held.leaving, held.kept.get().hides);
 }
+
+#[cfg(test)]
+#[path = "app_test.rs"]
+mod tests;

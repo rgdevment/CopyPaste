@@ -255,3 +255,46 @@ fn without_a_current_card_no_bubble_rises() {
     bubble_up(&panel, &balloon, kept(), &store, 1);
     assert_eq!(balloon.showing(), None);
 }
+
+fn after(ms: u64) {
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+}
+
+#[test]
+fn settling_on_another_card_hides_the_bubble_and_asks_again_after_a_rest() {
+    let panel = panel_with(&[7, 8]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    panel.set_current(1);
+    let asked = Rc::new(Cell::new(0));
+    let counted = asked.clone();
+    balloon.settled(&panel, move |_| counted.set(counted.get() + 1));
+    assert_eq!(balloon.showing(), None);
+    assert_eq!(asked.get(), 0);
+    after(1_000);
+    assert_eq!(asked.get(), 1);
+}
+
+#[test]
+fn settling_on_the_same_shut_card_keeps_the_bubble_up() {
+    let panel = panel_with(&[7, 8]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    balloon.settled(&panel, |_| {});
+    assert_eq!(balloon.showing(), Some(7));
+}
+
+#[test]
+fn putting_the_bubble_away_hides_it_and_cancels_the_pending_ask() {
+    let panel = panel_with(&[7, 8]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    panel.set_current(1);
+    let asked = Rc::new(Cell::new(0));
+    let counted = asked.clone();
+    balloon.settled(&panel, move |_| counted.set(counted.get() + 1));
+    balloon.put_away();
+    after(1_000);
+    assert_eq!(balloon.showing(), None);
+    assert_eq!(asked.get(), 0);
+}

@@ -57,6 +57,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
             theme: cp_config::Theme::Dark,
             hides: false,
             one_click: true,
+            where_left: false,
             look: Look::default(),
         }
     );
@@ -85,6 +86,7 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
         theme: cp_config::Theme::Light,
         hides: false,
         one_click: true,
+        where_left: true,
         look: Look {
             accent: cp_config::Accent::Rose,
             ..Look::default()
@@ -231,6 +233,17 @@ fn a_single_click_in_the_config_makes_one_click_paste() {
     };
     assert!(resolve(Some(&with(cp_config::PasteWith::SingleClick)), &fonts()).one_click);
     assert!(!resolve(Some(&with(cp_config::PasteWith::DoubleClick)), &fonts()).one_click);
+}
+
+#[test]
+fn the_panel_opens_where_it_was_left_only_when_asked() {
+    let with = |opens_at| cp_config::Config {
+        opens_at,
+        ..cp_config::Config::default()
+    };
+    assert!(!resolve(None, &fonts()).where_left);
+    assert!(resolve(Some(&with(cp_config::OpensAt::WhereLeft)), &fonts()).where_left);
+    assert!(!resolve(Some(&with(cp_config::OpensAt::Newest)), &fonts()).where_left);
 }
 
 #[test]

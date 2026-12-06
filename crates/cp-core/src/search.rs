@@ -47,17 +47,12 @@ pub struct Term {
 }
 
 pub fn terms_of(query: &str) -> Vec<Term> {
-    let folded = fold(query);
-    let typing = !folded.ends_with(char::is_whitespace);
-    let words: Vec<&str> = folded.split_whitespace().collect();
-    let last = words.len().saturating_sub(1);
-    words
-        .into_iter()
-        .enumerate()
-        .filter(|(_, word)| word.chars().any(char::is_alphanumeric))
-        .map(|(at, word)| Term {
+    fold(query)
+        .split_whitespace()
+        .filter(|word| word.chars().any(char::is_alphanumeric))
+        .map(|word| Term {
             text: word.to_owned(),
-            whole: at < last || !typing,
+            whole: false,
             alike: Vec::new(),
         })
         .collect()

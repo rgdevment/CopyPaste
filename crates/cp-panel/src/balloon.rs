@@ -17,6 +17,7 @@ pub struct Balloon {
     window: OnceCell<Bubble>,
     shown: Cell<Option<i32>>,
     watching: slint::Timer,
+    resting: slint::Timer,
 }
 
 impl Default for Balloon {
@@ -25,11 +26,35 @@ impl Default for Balloon {
             window: OnceCell::new(),
             shown: Cell::new(None),
             watching: slint::Timer::default(),
+            resting: slint::Timer::default(),
         }
     }
 }
 
 impl Balloon {
+    pub fn settled(&self, ui: &Panel, up: impl FnOnce(&Panel) + 'static) {
+        let stays = self.showing().is_some_and(|id| still_worth(ui, id));
+        if !stays {
+            self.hide();
+        }
+        let later = ui.as_weak();
+        let mut up = Some(up);
+        self.resting.start(
+            slint::TimerMode::SingleShot,
+            crate::bubble::RESTS,
+            move || {
+                if let (Some(ui), Some(up)) = (later.upgrade(), up.take()) {
+                    up(&ui);
+                }
+            },
+        );
+    }
+
+    pub fn put_away(&self) {
+        self.resting.stop();
+        self.hide();
+    }
+
     pub fn showing(&self) -> Option<i32> {
         self.shown.get()
     }

@@ -39,6 +39,8 @@
   "searchByWords": "搜索按文字匹配，无法仅搜索标点符号",
   "tryFewerOrDrop": "尝试缩短关键词，或移除筛选条件",
   "tryFewer": "尝试缩短关键词",
+  "kindSuggest": "Tab：按{{kind}}筛选",
+  "kindUnknown": "没有“{{name}}”这种类型",
   "items_zero": "没有记录",
   "items_other": "{{count}} 条记录",
   "updateReady": "CoPanda {{version}} 已可更新",

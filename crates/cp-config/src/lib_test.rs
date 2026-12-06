@@ -33,6 +33,7 @@ fn what_goes_in_comes_back() {
         forms_shortcut: String::new(),
         hides_when_left: false,
         paste_with: PasteWith::DoubleClick,
+        opens_at: OpensAt::WhereLeft,
         keeps_days: None,
         images_quota_mb: Some(512),
         welcomed: Some("3.0.0".into()),
@@ -961,5 +962,50 @@ fn a_bubble_choice_this_version_does_not_know_falls_back_without_losing_the_rest
     assert_eq!(read.bubble_shape, BubbleShape::Pointed);
     assert_eq!(read.bubble_size, BubbleSize::Medium);
     assert!(!read.bubble);
+    assert!(!read.hides_when_left);
+}
+
+#[test]
+fn the_panel_opens_at_the_newest_unless_asked_otherwise() {
+    assert_eq!(OpensAt::default(), OpensAt::Newest);
+    assert_eq!(Config::default().opens_at, OpensAt::Newest);
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        "hides-when-left = false
+",
+    )
+    .expect("writes");
+    assert_eq!(read(&path).expect("reads").opens_at, OpensAt::Newest);
+}
+
+#[test]
+fn opening_where_it_was_left_is_written_and_read_back() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let mine = Config {
+        opens_at: OpensAt::WhereLeft,
+        ..Config::default()
+    };
+    write(&path, &mine).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("reads the file");
+    assert!(text.contains("opens-at = \"where-left\""), "{text}");
+    assert_eq!(read(&path).expect("reads").opens_at, OpensAt::WhereLeft);
+}
+
+#[test]
+fn a_place_to_open_this_version_does_not_know_falls_back_to_the_newest() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        "opens-at = \"sideways\"
+hides-when-left = false
+",
+    )
+    .expect("writes");
+    let read = read(&path).expect("reads");
+    assert_eq!(read.opens_at, OpensAt::Newest);
     assert!(!read.hides_when_left);
 }

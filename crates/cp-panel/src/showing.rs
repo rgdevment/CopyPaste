@@ -1,5 +1,6 @@
 use crate::Panel;
 use slint::ComponentHandle;
+use std::rc::Rc;
 use std::time::Duration;
 
 pub const NEXT_FRAME: Duration = Duration::from_millis(16);
@@ -10,6 +11,7 @@ const OUT: Duration = if cfg!(target_os = "macos") {
 };
 pub const SLOW: Duration = Duration::from_millis(100);
 const LINGERS_AT_MOST: Duration = Duration::from_millis(500);
+const LOOKS: Duration = Duration::from_millis(250);
 
 thread_local! {
     static CURTAIN: slint::Timer = slint::Timer::default();
@@ -241,6 +243,37 @@ pub fn leave_when_left(panel: &Panel, hides: impl Fn() -> bool + 'static) {
             });
         }
         EventResult::Propagate
+    });
+}
+
+pub fn watch_leaving(ui: &Panel, leaving: &Rc<slint::Timer>, hides: bool) {
+    leaving.stop();
+    if !hides {
+        return;
+    }
+    let weak = ui.as_weak();
+    let timer = Rc::downgrade(leaving);
+    let mut was_ours = false;
+    leaving.start(slint::TimerMode::Repeated, LOOKS, move || {
+        let (Some(ui), Some(timer)) = (weak.upgrade(), timer.upgrade()) else {
+            return;
+        };
+        if !ui.window().is_visible() {
+            timer.stop();
+            return;
+        }
+        match crate::here::ours_up_front() {
+            Some(true) => {
+                was_ours = true;
+                return;
+            }
+            None => return,
+            Some(false) => {}
+        }
+        if was_ours {
+            timer.stop();
+            vanish(&ui);
+        }
     });
 }
 

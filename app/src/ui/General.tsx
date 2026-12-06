@@ -1,5 +1,13 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { type Kept, onMac, type PasteWith, PRIVACY_PANE, useTrust, useWaking } from "../core";
+import {
+  type Kept,
+  type OpensAt,
+  onMac,
+  type PasteWith,
+  PRIVACY_PANE,
+  useTrust,
+  useWaking,
+} from "../core";
 import { languages, resolved, t } from "../locales";
 import { Band, Knob, Line } from "./Bits";
 
@@ -102,6 +110,17 @@ export default function General({
         >
           <option value="double-click">{t("pasteWithDouble")}</option>
           <option value="single-click">{t("pasteWithSingle")}</option>
+        </select>
+      </Line>
+
+      <Line says={t("opensAt")} why={t("opensAtWhy")}>
+        <select
+          aria-label={t("opensAt")}
+          value={kept["opens-at"] ?? "newest"}
+          onChange={(event) => change({ "opens-at": event.target.value as OpensAt })}
+        >
+          <option value="newest">{t("opensAtNewest")}</option>
+          <option value="where-left">{t("opensAtWhereLeft")}</option>
         </select>
       </Line>
 

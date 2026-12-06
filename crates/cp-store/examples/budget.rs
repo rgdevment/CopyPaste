@@ -121,7 +121,7 @@ fn main() -> std::process::ExitCode {
     );
     over += measure(
         Budget {
-            what: "a whole word leaving links out",
+            what: "a finished word, still a prefix",
             ceiling: Duration::from_millis(20),
         },
         || {

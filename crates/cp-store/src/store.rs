@@ -1005,7 +1005,7 @@ impl Store {
             return Ok(Page::default());
         };
         let key = filter.order.key();
-        let rank = rank_of(filter, &terms);
+        let rank = rank_of(&terms);
         let resumed = after.is_some();
         if let Some(cursor) = after {
             if cursor.order != filter.order {

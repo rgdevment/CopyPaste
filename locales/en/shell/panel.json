@@ -39,6 +39,8 @@
   "searchByWords": "Search goes by words: punctuation alone is not searched",
   "tryFewerOrDrop": "Try fewer letters, or drop the filter",
   "tryFewer": "Try fewer letters",
+  "kindSuggest": "Tab: filter by {{kind}}",
+  "kindUnknown": "No kind called “{{name}}”",
   "items_zero": "nothing kept",
   "items_one": "{{count}} item",
   "items_other": "{{count}} items",

@@ -30,6 +30,8 @@ export component Panel inherits Window {
     in property <string> sheet-title;
     in-out property <length> sheet-anchor;
     in-out property <length> sheet-span;
+    in-out property <int> first-seen: 0;
+    in-out property <int> last-seen: 0;
     in property <string> sheet-subject;
     in property <string> sheet-kind;
     in property <string> layout: "everything";
@@ -51,6 +53,8 @@ export component Panel inherits Window {
     in property <bool> pinned-on;
     in property <bool> filtered;
     in-out property <string> query;
+    in property <string> kind-hint;
+    in property <bool> kind-ready;
     in-out property <int> current: -1;
     in-out property <int> naming: -1;
     changed naming => {
@@ -106,8 +110,18 @@ export component Panel inherits Window {
     callback reopened();
     callback to-the-top();
     to-the-top => {
+        let was = root.gliding;
+        root.gliding = false;
         list.content-y = 0px;
         grid.content-y = 0px;
+        root.gliding = was;
+        root.first-seen = 0;
+        root.last-seen = 0;
+    }
+    callback bring-row(int);
+    bring-row(row) => {
+        list.ensure-row-visible(row, ScrollBehavior.instant);
+        grid.ensure-row-visible(floor(row / 2), ScrollBehavior.instant);
     }
     callback fresh-start();
     callback emptied();
@@ -355,6 +369,12 @@ export component Panel inherits Window {
                                         root.sheet-open = false;
                                         return reject;
                                     }
+                                    if root.kind-ready
+                                        && (event.text == Key.Tab || event.text == Key.Return)
+                                        && !event.modifiers.shift && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                                        root.search(root.query + " ");
+                                        return accept;
+                                    }
                                     if event.text == Key.F1
                                         || (Theme.apple && event.text == "," && event.modifiers.control) {
                                         root.ask-settings();
@@ -419,7 +439,18 @@ export component Panel inherits Window {
                                         root.clear-filters();
                                         return accept;
                                     }
+                                    if event.text == Key.RightArrow
+                                        && root.hovered >= 0
+                                        && root.hovered < root.cards.length
+                                        && root.hovered != root.current {
+                                        root.current = root.hovered;
+                                        root.hovered = -1;
+                                        root.opened = true;
+                                        root.moved(root.current);
+                                        return accept;
+                                    }
                                     if event.text == Key.RightArrow && root.current >= 0 {
+                                        root.hovered = -1;
                                         root.unfold-at(root.current);
                                         return accept;
                                     }
@@ -498,6 +529,16 @@ export component Panel inherits Window {
                                 text: Words.hint;
                                 color: Theme.placeholder;
                                 font-size: Theme.fs-body;
+                            }
+                            if root.kind-hint != "" : Text {
+                                x: parent.width - self.width;
+                                height: parent.height;
+                                width: min(self.preferred-width, parent.width / 2);
+                                vertical-alignment: center;
+                                overflow: elide;
+                                text: root.kind-hint;
+                                color: root.kind-ready ? Theme.accent : Theme.placeholder;
+                                font-size: Theme.fs-small;
                             }
                         }
                     }
@@ -732,10 +773,24 @@ export component Panel inherits Window {
                     animate content-y { duration: root.gliding ? 110ms : 0ms; easing: ease-out; }
                     for card[index] in root.cards : Rectangle {
                         property <bool> mine: index == root.current;
+                        property <bool> heads-view: self.y + list.content-y <= 0px
+                            && self.y + self.height + list.content-y > 0px;
                         init => {
                             if (self.mine) {
                                 root.sheet-anchor = self.y;
                                 root.sheet-span = self.height;
+                            }
+                        }
+                        changed heads-view => {
+                            if (self.heads-view) {
+                                root.first-seen = index;
+                            }
+                        }
+                        property <bool> tails-view: self.y + list.content-y < list.visible-height
+                            && self.y + self.height + list.content-y >= list.visible-height;
+                        changed tails-view => {
+                            if (self.tails-view) {
+                                root.last-seen = index;
                             }
                         }
                         changed mine => {
