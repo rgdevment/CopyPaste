@@ -750,5 +750,112 @@
         "said": "CoPanda 換上了新形象：一疊帶有 CP 標誌的卡片，在工作列、系統匣、Dock 和面板中更簡潔、更清晰。"
       }
     ]
+  },
+  {
+    "version": "3.10.0",
+    "es": [
+      {
+        "title": "Mira un clip en grande",
+        "said": "Con → la tarjeta se abre y con otro → ocupa todo el panel: la imagen grande y el texto entero. Desde ahí pegas con Enter, pasas al siguiente con ↑ ↓ y vuelves con ←. También con los botones de la tarjeta."
+      },
+      {
+        "title": "El texto entero en una burbuja",
+        "said": "Al elegir un texto largo, una burbuja junto al panel lo muestra completo. Cambia su color, su forma y su tamaño en Ajustes › Apariencia."
+      },
+      {
+        "title": "Un clic pega",
+        "said": "Un clic sobre una tarjeta la pega, como antes. Si prefieres el doble clic, lo eliges en Ajustes › General."
+      },
+      {
+        "title": "Una búsqueda que trae lo último",
+        "said": "Los resultados salen del más nuevo al más viejo, cada palabra vale aunque esté a medias, y #enlaces o #enl filtran por tipo con una sugerencia mientras escribes."
+      },
+      {
+        "title": "Enlaces más claros",
+        "said": "Cada enlace muestra su dominio, los grupos van del más reciente al más antiguo y su cabecera se queda arriba mientras bajas."
+      },
+      {
+        "title": "Vuelve arriba o donde lo dejaste",
+        "said": "El panel se abre en lo más nuevo, o donde lo dejaste si lo eliges en Ajustes › General. Y Ctrl+O (⌘O) ahora también abre textos, código y JSON en tu editor."
+      }
+    ],
+    "en": [
+      {
+        "title": "See a clip up close",
+        "said": "→ opens a card and a second → spreads it over the whole panel: the picture large and the text whole. From there Enter pastes, ↑ ↓ move to the next clip and ← steps back. The card's buttons do the same."
+      },
+      {
+        "title": "The whole text in a bubble",
+        "said": "Pick a long text and a bubble beside the panel shows all of it. Change its colour, shape and size in Settings › Appearance."
+      },
+      {
+        "title": "One click pastes",
+        "said": "A click on a card pastes it, as it used to. If you prefer a double click, choose it in Settings › General."
+      },
+      {
+        "title": "A search that brings the latest first",
+        "said": "Results come newest first, every word counts even half typed, and # with a kind, singular or plural (#links), filters by it, with a hint as you type."
+      },
+      {
+        "title": "Clearer links",
+        "said": "Every link shows its domain, groups go from the newest to the oldest, and their header stays on top as you scroll."
+      },
+      {
+        "title": "Back to the top, or where you left off",
+        "said": "The panel opens at the newest clip, or where you left it if you pick that in Settings › General. And Ctrl+O (⌘O) now also opens text, code and JSON in your editor."
+      }
+    ],
+    "zh": [
+      {
+        "title": "放大查看剪贴项",
+        "said": "按 → 展开卡片，再按一次 → 铺满整个面板：图片放大，文字完整显示。在这里按 Enter 粘贴，按 ↑ ↓ 切换剪贴项，按 ← 返回。卡片上的按钮也能做到。"
+      },
+      {
+        "title": "在气泡中查看完整文字",
+        "said": "选中一段长文字时，面板旁的气泡会完整显示它。可在“设置 › 外观”中更改气泡的颜色、形状和大小。"
+      },
+      {
+        "title": "单击即粘贴",
+        "said": "单击卡片即可粘贴，和以前一样。如果更喜欢双击，可在“设置 › 常规”中选择。"
+      },
+      {
+        "title": "搜索先显示最新内容",
+        "said": "结果按从新到旧排列，每个词只输入一半也能匹配，输入 # 加上类型名称即可按类型筛选，并在输入时给出提示。"
+      },
+      {
+        "title": "链接更清晰",
+        "said": "每个链接都会显示域名，分组按从新到旧排列，滚动时分组标题会固定在顶部。"
+      },
+      {
+        "title": "回到顶部，或停在上次的位置",
+        "said": "面板打开时显示最新的剪贴项；也可在“设置 › 常规”中选择停在上次离开的位置。Ctrl+O（⌘O）现在也能在编辑器中打开文字、代码和 JSON。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "放大檢視剪貼項目",
+        "said": "按 → 展開卡片，再按一次 → 鋪滿整個面板：圖片放大，文字完整顯示。在這裡按 Enter 貼上，按 ↑ ↓ 切換剪貼項目，按 ← 返回。卡片上的按鈕也能做到。"
+      },
+      {
+        "title": "在泡泡中檢視完整文字",
+        "said": "選取一段長文字時，面板旁的泡泡會完整顯示它。可在「設定 › 外觀」中變更泡泡的顏色、形狀和大小。"
+      },
+      {
+        "title": "按一下即貼上",
+        "said": "按一下卡片即可貼上，和以前一樣。如果更喜歡按兩下，可在「設定 › 一般」中選擇。"
+      },
+      {
+        "title": "搜尋先顯示最新內容",
+        "said": "結果依從新到舊排列，每個詞只輸入一半也能比對，輸入 # 加上類型名稱即可依類型篩選，並在輸入時提供提示。"
+      },
+      {
+        "title": "連結更清楚",
+        "said": "每個連結都會顯示網域，群組依從新到舊排列，捲動時群組標題會固定在頂端。"
+      },
+      {
+        "title": "回到頂端，或停在上次的位置",
+        "said": "面板開啟時顯示最新的剪貼項目；也可在「設定 › 一般」中選擇停在上次離開的位置。Ctrl+O（⌘O）現在也能在編輯器中開啟文字、程式碼和 JSON。"
+      }
+    ]
   }
 ]
