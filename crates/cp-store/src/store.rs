@@ -1006,6 +1006,7 @@ impl Store {
         };
         let key = filter.order.key();
         let rank = rank_of(&terms);
+        let grouped = filter.order == Order::ByGroup && rank.is_none();
         let resumed = after.is_some();
         if let Some(cursor) = after {
             if cursor.order != filter.order {
@@ -1018,17 +1019,22 @@ impl Store {
                 let at: f64 = cursor.rank.parse().unwrap_or(f64::MIN);
                 clauses.bound.push(Box::new(at));
                 clauses.bound.push(Box::new(at));
-            } else {
+            } else if !grouped {
                 clauses
                     .conditions
                     .push(format!("({key} < ? OR ({key} = ? AND items.id < ?))"));
             }
-            clauses.bound.push(bound_key(filter.order, &cursor.key));
-            clauses.bound.push(bound_key(filter.order, &cursor.key));
+            if grouped {
+                clauses.bound.extend(grouped_bound(&cursor.key));
+            } else {
+                clauses.bound.push(bound_key(filter.order, &cursor.key));
+                clauses.bound.push(bound_key(filter.order, &cursor.key));
+            }
             clauses.bound.push(Box::new(cursor.id));
         }
         let sql = match &rank {
             Some(rank) => ranked_sql(&clauses, key, rank, resumed),
+            None if grouped => grouped_sql(&clauses, resumed),
             None => page_sql(&clauses, key),
         };
         let fetch = i64::try_from(limit).map_or(i64::MAX, |limit| limit.saturating_add(1));
@@ -1433,6 +1439,11 @@ pub use upkeep::{A_DAY, Policy, Swept};
 
 #[path = "store_glance.rs"]
 mod glance;
+
+#[path = "store_grouped.rs"]
+mod grouped;
+
+use grouped::{grouped_bound, grouped_sql};
 
 pub use glance::Glance;
 

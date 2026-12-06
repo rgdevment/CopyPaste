@@ -8,6 +8,7 @@ import { NewerStrip } from "newer.slint";
 import { Chooser } from "chooser.slint";
 import { Big, BigView } from "big.slint";
 import { Bubble } from "bubble.slint";
+import { GroupHead } from "heading.slint";
 
 export { Card, Chip, FormRow, Theme, Words, Chooser, Big, Bubble }
 
@@ -144,6 +145,8 @@ export component Panel inherits Window {
     callback dismiss();
     callback focus-search();
     callback moved(int);
+    pure callback heading-at(length) -> string;
+    pure callback heading-push(length) -> length;
     callback stirred(int);
     callback dragged(int);
     callback widen(int);
@@ -796,7 +799,8 @@ export component Panel inherits Window {
                         changed mine => {
                             if (self.mine) {
                                 if (self.y < -list.content-y) {
-                                    list.content-y = min(0px, 8px - self.y);
+                                    list.content-y = min(0px, 8px - self.y
+                                        - (card.heads-group || root.heading-at(self.y - 8px) == "" ? 0px : Theme.row-head));
                                 } else if (self.y + self.height > -list.content-y + list.visible-height) {
                                     list.content-y = list.visible-height - self.y - self.height - 8px;
                                 }
@@ -917,6 +921,13 @@ export component Panel inherits Window {
                         }
                     }
                 }
+                }
+                if list.visible && root.heading-at(-list.content-y) != "" : Rectangle {
+                    y: root.heading-push(-list.content-y);
+                    height: Theme.row-head;
+                    background: Theme.panel;
+                    TouchArea { }
+                    GroupHead { said: root.heading-at(-list.content-y); }
                 }
                 rail := Rectangle {
                     property <length> anchor;

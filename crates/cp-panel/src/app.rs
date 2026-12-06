@@ -2,7 +2,7 @@ use crate::aside::Leaving;
 use crate::handing::{forms_of, hand_over, paste_as};
 use crate::here;
 use crate::landing::Towards;
-use crate::model::{Metrics, Rows, reveal};
+use crate::model::{Metrics, Rows};
 use crate::note::note;
 use crate::opening::Reached;
 use crate::reaching::reach_for;
@@ -560,15 +560,25 @@ impl App {
                 return;
             };
             rows.open_at(ui.get_opened().then_some(index as usize));
-            let Some((top, span)) = rows.span_of(index as usize) else {
+            let Some(scroll) =
+                rows.reveal_of(index as usize, ui.get_scroll_y(), ui.get_viewport_height())
+            else {
                 return;
             };
-            ui.set_scroll_y(reveal(
-                top,
-                span,
-                ui.get_scroll_y(),
-                ui.get_viewport_height(),
-            ));
+            ui.set_scroll_y(scroll);
+        });
+        let ui = self.ui.clone();
+        panel.on_heading_at(move |scroll| {
+            ui.upgrade()
+                .and_then(|ui| crate::model::heading_in(&ui.get_cards(), scroll))
+                .map(|heading| heading.said.into())
+                .unwrap_or_default()
+        });
+        let ui = self.ui.clone();
+        panel.on_heading_push(move |scroll| {
+            ui.upgrade()
+                .and_then(|ui| crate::model::heading_in(&ui.get_cards(), scroll))
+                .map_or(0.0, |heading| heading.push)
         });
         let ui = self.ui.clone();
         let state = self.state.clone();
@@ -714,7 +724,6 @@ impl App {
             }
         });
         self.wire_opening(panel);
-        self.wire_widening(panel);
         self.wire_dragging(panel);
         self.wire_naming(panel);
     }
@@ -748,33 +757,7 @@ impl App {
                 Reached::Refused => complain(&ui, crate::excuse::cannot_open()),
             }
         });
-    }
-
-    fn wire_widening(&self, panel: &Panel) {
-        let ui = self.ui.clone();
-        let state = self.state.clone();
-        panel.on_widen(move |index| {
-            let Some(ui) = ui.upgrade() else {
-                return;
-            };
-            let state = state.borrow();
-            let loaded = state.rows.as_ref().map_or(0, |rows| rows.loaded());
-            crate::widening::widen(&ui, &state.store, loaded, index);
-        });
-        let ui = self.ui.clone();
-        let state = self.state.clone();
-        panel.on_settled(move || {
-            let Some(ui) = ui.upgrade() else {
-                return;
-            };
-            let mine = Rc::downgrade(&state);
-            let balloon = state.borrow().balloon.clone();
-            balloon.settled(&ui, move |ui| {
-                if let Some(state) = mine.upgrade() {
-                    bubble_up(ui, &state);
-                }
-            });
-        });
+        self.wire_widening(panel);
     }
 
     fn wire_dragging(&self, panel: &Panel) {
@@ -873,19 +856,6 @@ pub fn dress(panel: &Panel, wanted: &str, light: bool) {
     if let Some(handle) = handle_of(panel.window()) {
         here::dress(handle, wanted, light);
     }
-}
-
-fn bubble_up(ui: &Panel, state: &Rc<RefCell<State>>) {
-    let (kept, store, shut_lines, balloon) = {
-        let state = state.borrow();
-        (
-            state.kept.get(),
-            state.store.clone(),
-            state.metrics.shut_lines,
-            state.balloon.clone(),
-        )
-    };
-    crate::balloon::bubble_up(ui, &balloon, kept, &store, shut_lines);
 }
 
 fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
@@ -1000,7 +970,9 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     let way = crate::ways::recalled(&state.borrow().ways, layout).to_owned();
     let here = crate::ways::chosen(layout, &way);
     ui.set_way(here.key.into());
-    ui.set_way_said(if crate::ways::ways_of(layout).is_empty() {
+    let flattened =
+        filter.order != cp_store::Order::ByGroup && here.key == cp_store::Order::ByGroup.as_str();
+    ui.set_way_said(if crate::ways::ways_of(layout).is_empty() || flattened {
         Default::default()
     } else {
         crate::ways::label_of(here, crate::say::current()).into()
@@ -1158,9 +1130,8 @@ fn filter_of(state: &State) -> Filter {
         filter.pinned_only = true;
     }
     let layout = crate::layout::layout_for(&filter.kinds);
-    if layout.groups()
-        && !crate::ways::chosen(layout, crate::ways::recalled(&state.ways, layout)).recent
-    {
+    let recent = crate::ways::chosen(layout, crate::ways::recalled(&state.ways, layout)).recent;
+    if crate::model::grouped_now(layout.groups(), recent, &filter) {
         filter.order = cp_store::Order::ByGroup;
     }
     filter
@@ -1491,6 +1462,9 @@ fn watch_leaving(ui: &Panel, state: &Rc<RefCell<State>>) {
     let held = state.borrow();
     crate::showing::watch_leaving(ui, &held.leaving, held.kept.get().hides);
 }
+
+#[path = "app_widening.rs"]
+mod widening;
 
 #[cfg(test)]
 #[path = "app_test.rs"]

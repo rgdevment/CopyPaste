@@ -47,14 +47,22 @@ pub fn heads_group(filter: &Filter, rows: &[Listed], index: usize) -> bool {
     }
 }
 
+pub fn searching(filter: &Filter) -> bool {
+    filter
+        .query
+        .as_deref()
+        .is_some_and(|said| !said.trim().is_empty())
+        || filter.label_query.is_some()
+}
+
+pub fn grouped_now(groups: bool, recent: bool, filter: &Filter) -> bool {
+    groups && !recent && !searching(filter)
+}
+
 pub fn by_time(filter: &Filter, plain_way: bool) -> bool {
     wears_cards(plain_way)
         && filter.order == cp_store::Order::Recent
-        && filter
-            .query
-            .as_deref()
-            .is_none_or(|said| said.trim().is_empty())
-        && filter.label_query.is_none()
+        && !searching(filter)
         && !filter.pinned_only
 }
 
@@ -118,6 +126,19 @@ pub fn by_the_quarter(clock: fn(i64) -> i64) -> Clock {
             .entry(millis.div_euclid(QUARTER))
             .or_insert_with(|| clock(millis))
     })
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Heading {
+    pub said: String,
+    pub push: f32,
+}
+
+pub fn heading_in(cards: &slint::ModelRc<Card>, scroll: f32) -> Option<Heading> {
+    cards
+        .as_any()
+        .downcast_ref::<Rows>()
+        .and_then(|rows| rows.heading_at(scroll))
 }
 
 pub fn renew_in(cards: &slint::ModelRc<Card>, id: i64) -> bool {
@@ -202,6 +223,43 @@ impl Rows {
             Some(before) => self.when(before, offset) != self.when(row, offset),
             None => true,
         }
+    }
+
+    pub fn heading_at(&self, scroll: f32) -> Option<Heading> {
+        if scroll <= 0.0 || self.filter.order != cp_store::Order::ByGroup {
+            return None;
+        }
+        let rows = self.rows.borrow();
+        let tops = self.tops.borrow();
+        let below = tops.partition_point(|top| *top <= scroll);
+        let at = below.checked_sub(1).filter(|at| *at < rows.len())?;
+        if !crate::group::shown(&rows[at].group) {
+            return None;
+        }
+        let head = (0..=at).rev().find(|index| self.heads(&rows, *index))?;
+        let next = (at + 1..rows.len())
+            .take_while(|index| {
+                tops.get(*index)
+                    .is_some_and(|top| *top < scroll + self.metrics.head)
+            })
+            .find(|index| self.heads(&rows, *index));
+        let push = next
+            .and_then(|index| tops.get(index))
+            .map_or(0.0, |top| (top - scroll - self.metrics.head).min(0.0));
+        Some(Heading {
+            said: rows[head].group.clone(),
+            push,
+        })
+    }
+
+    pub fn reveal_of(&self, index: usize, scroll: f32, viewport: f32) -> Option<f32> {
+        let (top, span) = self.span_of(index)?;
+        let shown = reveal(top, span, scroll, viewport);
+        let heads = self.heads(&self.rows.borrow(), index);
+        if shown == scroll || top >= -scroll || heads || self.heading_at(-shown).is_none() {
+            return Some(shown);
+        }
+        Some((EDGE + self.metrics.head - top).min(0.0))
     }
 
     pub fn loaded(&self) -> usize {
