@@ -670,3 +670,34 @@ fn a_history_without_any_folder_found_is_a_failed_start() {
     assert_eq!(failed.code, 1);
     assert_eq!(failed.trouble, Trouble::Unstarted);
 }
+
+#[test]
+fn tab_or_enter_takes_the_suggested_kind_instead_of_moving_or_pasting() {
+    for key in [slint::platform::Key::Tab, slint::platform::Key::Return] {
+        let bench = bench(6);
+        let searched = Rc::new(RefCell::new(Vec::new()));
+        let heard = searched.clone();
+        bench
+            .panel
+            .on_search(move |query| heard.borrow_mut().push(query.to_string()));
+        bench.panel.invoke_focus_search();
+        bench.panel.set_current(2);
+        bench.panel.set_query("conf #en".into());
+        bench.panel.set_kind_ready(true);
+        press(&bench.panel, key);
+        assert_eq!(*searched.borrow(), ["conf #en "], "{key:?}");
+        assert!(bench.pasted.borrow().is_empty(), "{key:?}");
+        assert_eq!(bench.panel.get_current(), 2, "{key:?}");
+    }
+}
+
+#[test]
+fn without_a_suggestion_enter_still_pastes() {
+    let bench = bench(6);
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(1);
+    bench.panel.set_query("#loquesea".into());
+    bench.panel.set_kind_ready(false);
+    press(&bench.panel, slint::platform::Key::Return);
+    assert_eq!(*bench.pasted.borrow(), [1]);
+}

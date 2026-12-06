@@ -121,7 +121,46 @@ impl Language {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindMatch {
+    Named(&'static str),
+    Several,
+    Nothing,
+}
+
 pub fn kind_named(word: &str) -> Option<&'static str> {
+    match kind_matching(word) {
+        KindMatch::Named(kind) => Some(kind),
+        KindMatch::Several | KindMatch::Nothing => None,
+    }
+}
+
+pub fn kind_matching(word: &str) -> KindMatch {
+    if word.is_empty() {
+        return KindMatch::Nothing;
+    }
+    let plural = [word.strip_suffix('s'), word.strip_suffix("es")];
+    let exact = std::iter::once(Some(word))
+        .chain(plural)
+        .flatten()
+        .filter(|one| !one.is_empty())
+        .find_map(exact_kind);
+    if let Some(kind) = exact {
+        return KindMatch::Named(kind);
+    }
+    let from = table::SEARCH.partition_point(|(one, _)| *one < word);
+    let mut kinds = table::SEARCH[from..]
+        .iter()
+        .take_while(|(one, _)| one.starts_with(word))
+        .map(|(_, kind)| *kind);
+    match kinds.next() {
+        None => KindMatch::Nothing,
+        Some(first) if kinds.all(|other| other == first) => KindMatch::Named(first),
+        Some(_) => KindMatch::Several,
+    }
+}
+
+fn exact_kind(word: &str) -> Option<&'static str> {
     table::SEARCH
         .binary_search_by(|(one, _)| (*one).cmp(word))
         .ok()

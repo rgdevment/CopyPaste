@@ -39,6 +39,8 @@
   "searchByWords": "La búsqueda va por palabras: los signos solos no se buscan",
   "tryFewerOrDrop": "Prueba con menos letras o quita el filtro",
   "tryFewer": "Prueba con menos letras",
+  "kindSuggest": "Tab: filtrar por {{kind}}",
+  "kindUnknown": "No existe el tipo «{{name}}»",
   "items_zero": "sin elementos",
   "items_one": "{{count}} elemento",
   "items_other": "{{count}} elementos",

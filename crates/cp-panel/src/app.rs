@@ -7,7 +7,7 @@ use crate::note::note;
 use crate::opening::Reached;
 use crate::reaching::reach_for;
 use crate::showing::{NEXT_FRAME, appear, leave_when_left, linger, stop_lingering, vanish};
-use crate::view::{chips_of, compact, count_text, empty_of, harvest, label_of, sweeten};
+use crate::view::{chips_of, compact, count_text, empty_of, harvest, kind_hint, label_of, sweeten};
 use crate::{Chip, FormRow, Options, Panel};
 use cp_core::kind::Kind;
 use cp_core::words::panel;
@@ -382,6 +382,7 @@ impl App {
                 state.query = rest.clone();
             }
             if let Some(ui) = ui.upgrade() {
+                show_kind_hint(&ui, &rest);
                 if rest != query.as_str() {
                     ui.set_query(rest.into());
                 }
@@ -920,6 +921,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_opened(false);
     {
         let state = state.borrow();
+        show_kind_hint(ui, &state.query);
         ui.set_filtered(!state.query.trim().is_empty() || !state.tags.is_empty() || state.pinned);
         ui.set_tags(ModelRc::from(Rc::new(slint::VecModel::from(tags_of(
             &state,
@@ -1015,6 +1017,12 @@ fn spawn_counter(
         note(&format!("nobody counts what the history holds: {why}"));
     }
     tx
+}
+
+fn show_kind_hint(ui: &Panel, query: &str) {
+    let hint = kind_hint(query);
+    ui.set_kind_hint(hint.said.into());
+    ui.set_kind_ready(hint.ready);
 }
 
 fn written_filter(state: &State) -> Filter {
