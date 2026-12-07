@@ -4,6 +4,8 @@ mod backup;
 #[cfg(any(target_os = "macos", test))]
 mod bundle;
 mod elsewhere;
+#[cfg(windows)]
+mod home;
 mod keys;
 mod links;
 mod looks;
@@ -80,6 +82,8 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            #[cfg(windows)]
+            home::settle();
             let fresh = settings::settle();
             staged::apply_at_start(app.handle());
             let kept = settings::settings().ok();

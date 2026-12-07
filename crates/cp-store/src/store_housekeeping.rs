@@ -2,6 +2,12 @@ use super::{Gone, Store};
 use crate::Result;
 
 impl Store {
+    pub fn open_beside(path: &std::path::Path, blobs: &std::path::Path) -> Result<Self> {
+        let mut store = Self::open(path)?;
+        store.blobs = Some(crate::Blobs::at(blobs)?);
+        Ok(store)
+    }
+
     pub fn sweep(&self, policy: &Policy, now: i64) -> Result<Swept> {
         let mut swept = self.enforce(policy, now)?;
         swept.orphans = self.collect_orphans()?;

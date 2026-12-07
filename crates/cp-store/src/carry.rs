@@ -25,7 +25,13 @@ pub struct Carried {
 }
 
 fn left_alone(name: &str) -> bool {
-    name == cp_core::elsewhere::POINTER
+    [
+        cp_core::elsewhere::POINTER,
+        cp_core::elsewhere::MOVED,
+        cp_core::elsewhere::TAKEN,
+        cp_core::elsewhere::TUCKED,
+    ]
+    .contains(&name)
         || name.starts_with("clipboard.db")
         || name.starts_with(THEIR_SPARE)
         || OURS_ALONE.contains(&name)

@@ -148,3 +148,29 @@ fn a_folder_with_only_our_names_holds_only_ours() {
     std::fs::write(usual.join("taxes.xlsx"), b"theirs").expect("theirs");
     assert!(!holds_only_ours(&usual));
 }
+
+#[test]
+fn the_homing_markers_are_never_carried_nor_cleared() {
+    use cp_core::elsewhere::{MOVED, POINTER, TAKEN, TUCKED};
+    for name in [POINTER, MOVED, TAKEN, TUCKED] {
+        assert!(left_alone(name), "{name}");
+    }
+    assert!(!left_alone("history.db"));
+    assert!(!left_alone("config.toml"));
+
+    let root = tempfile::tempdir().expect("root");
+    let usual = filled(root.path());
+    for name in [MOVED, TAKEN, TUCKED] {
+        std::fs::write(usual.join(name), b"marker").expect("marker");
+    }
+    let to = root.path().join("chosen");
+    let carried = copy_over(&usual, &to, &usual).expect("copied");
+    assert_eq!(carried.files, 4);
+    for name in [MOVED, TAKEN, TUCKED] {
+        assert!(!to.join(name).exists(), "{name} was carried");
+    }
+    clear_out(&usual, &carried);
+    for name in [MOVED, TAKEN, TUCKED] {
+        assert!(usual.join(name).exists(), "{name} was cleared");
+    }
+}
