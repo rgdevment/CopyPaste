@@ -1,7 +1,7 @@
 use windows::Win32::Foundation::{HGLOBAL, HWND};
 use windows::Win32::System::DataExchange::{
     CloseClipboard, EnumClipboardFormats, GetClipboardData, GetClipboardOwner,
-    GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard,
+    GetClipboardSequenceNumber, GetOpenClipboardWindow, IsClipboardFormatAvailable, OpenClipboard,
 };
 use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
 
@@ -108,6 +108,26 @@ impl Drop for Coming {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Blocked {
+    OurWrite,
+    OurOtherRead,
+    Held,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Holder {
+    NoWindow,
+    Window(Option<u32>),
+}
+
+pub fn holder() -> Holder {
+    match unsafe { GetOpenClipboardWindow() } {
+        Ok(window) => Holder::Window(crate::source::process_of(window)),
+        Err(_) => Holder::NoWindow,
+    }
+}
+
 #[derive(PartialEq, Eq)]
 enum For {
     Reading,
@@ -171,19 +191,28 @@ impl Clipboard<'static> {
 
 impl<'a> Clipboard<'a> {
     pub fn within(counted: &'a Reading) -> Option<Self> {
+        Self::within_telling(counted, |_| {})
+    }
+
+    pub fn within_telling(counted: &'a Reading, mut blocked: impl FnMut(Blocked)) -> Option<Self> {
         for wait in BACKOFF_MS {
-            if WRITES_COMING.load(Ordering::SeqCst) == 0
-                && let Some(held) = session()
-                && unsafe { OpenClipboard(Some(HWND::default())) }.is_ok()
-            {
-                return Some(Self {
-                    _session: held,
-                    _counted: None,
-                    _borrowed: Some(counted),
-                    opened_for: For::Reading,
-                    _coming: None,
-                });
-            }
+            let why = if WRITES_COMING.load(Ordering::SeqCst) != 0 {
+                Blocked::OurWrite
+            } else if let Some(held) = session() {
+                if unsafe { OpenClipboard(Some(HWND::default())) }.is_ok() {
+                    return Some(Self {
+                        _session: held,
+                        _counted: None,
+                        _borrowed: Some(counted),
+                        opened_for: For::Reading,
+                        _coming: None,
+                    });
+                }
+                Blocked::Held
+            } else {
+                Blocked::OurOtherRead
+            };
+            blocked(why);
             std::thread::sleep(std::time::Duration::from_millis(*wait));
         }
         None

@@ -593,7 +593,12 @@ fn kept(store: &Store, notice: &mut Notice) -> Option<(i64, Option<Copied>)> {
     let front = here::front_now();
     let from = here::in_front();
     let captured = privately_if_asked(here::capture_insisting(), keeps_private);
-    let (item, private) = taken(captured, here::unreadable, notice)?;
+    let lost = captured == Captured::TooSlow;
+    let taken = taken(captured, here::unreadable, notice);
+    if lost {
+        here::tell_the_stuck_read();
+    }
+    let (item, private) = taken?;
     let window = private.and_then(|owner| here::tie(front, owner));
     let private = private.map(|_| (window.as_deref(), crate::private::span_now()));
     let id = keep(store, &item, crate::app::now_ms(), from.as_deref(), private)?;

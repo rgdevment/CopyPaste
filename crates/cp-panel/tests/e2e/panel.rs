@@ -134,6 +134,24 @@ impl Drop for Sandbox {
     }
 }
 
+const NOTED_AT: &str = "anything worth noting is written to ";
+const NOTED_LINES: usize = 20;
+
+fn noted(said: &[String]) -> String {
+    let Some(log) = said
+        .iter()
+        .find_map(|line| line.split_once(NOTED_AT).map(|(_, path)| path.trim()))
+    else {
+        return "(the panel never said where it notes)".to_owned();
+    };
+    let text = std::fs::read_to_string(log).unwrap_or_default();
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(NOTED_LINES)..].join(
+        "
+",
+    )
+}
+
 pub struct Panel {
     child: Child,
     stdin: Option<ChildStdin>,
@@ -212,17 +230,21 @@ impl Panel {
             ask(&copies).then_some(copies)
         })
         .unwrap_or_else(|| {
+            let said = self.said();
             panic!(
                 "gave up waiting for {what}
 kept:
 {}
 said:
+{}
+noted:
 {}",
                 described(&self.copies()),
-                self.said().join(
+                said.join(
                     "
 "
-                )
+                ),
+                noted(&said)
             )
         })
     }

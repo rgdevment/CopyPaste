@@ -361,3 +361,27 @@ fn rereads_stop_once_the_time_spent_reaches_the_budget() {
     assert_eq!(got.rereads, 2);
     assert_eq!(reads.get(), 3);
 }
+
+#[test]
+fn a_clipboard_only_held_open_past_the_patience_ends_as_a_read_that_never_came_back() {
+    let mut reads = 0;
+    let got = insisting_afresh(
+        Retry {
+            attempts: 2,
+            pause: std::time::Duration::from_millis(1),
+        },
+        std::time::Duration::from_millis(200),
+        std::time::Duration::ZERO,
+        || 7,
+        || {
+            reads += 1;
+            let still_opening = if reads == 1 { 0 } else { 10_000 };
+            slow_by(still_opening, Captured::Busy)
+        },
+    );
+    assert_eq!(
+        got,
+        Captured::TooSlow,
+        "a busy answer slower than the patience is told as a hung read, so the stage must be logged"
+    );
+}

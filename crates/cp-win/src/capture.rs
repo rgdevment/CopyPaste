@@ -11,6 +11,7 @@ use cp_win_sys::writing::text_of;
 
 pub use crate::drop::paths_in;
 use crate::formats::CATALOG;
+use crate::stuck::{self, Stage};
 use crate::virtual_files::{self, CONTENTS, DESCRIPTOR};
 
 pub const PATIENCE: std::time::Duration = std::time::Duration::from_millis(400);
@@ -66,7 +67,15 @@ pub fn capture_now() -> Captured {
 }
 
 fn capture_counted(counted: &clipboard::Reading, windows: Windows) -> Captured {
-    let gathered = match Clipboard::within(counted) {
+    let track = stuck::track();
+    let captured = capture_tracked(counted, windows);
+    track.ended(&captured);
+    captured
+}
+
+fn capture_tracked(counted: &clipboard::Reading, windows: Windows) -> Captured {
+    let opened = Clipboard::within_telling(counted, |why| stuck::at(Stage::Opening(Some(why))));
+    let gathered = match opened {
         Some(clipboard) => gather(&clipboard, windows),
         None => return Captured::Busy,
     };
@@ -78,6 +87,7 @@ fn capture_counted(counted: &clipboard::Reading, windows: Windows) -> Captured {
         return Captured::Kept(item);
     }
     let started = sequence_now();
+    stuck::at(Stage::Fetching);
     let item = with_virtual_contents(item);
     if sequence_now() != started {
         return Captured::Superseded;
@@ -116,6 +126,9 @@ impl Gathered {
                 bitmap,
                 private,
             } => {
+                if bitmap.is_some() {
+                    stuck::at(Stage::Transcoding);
+                }
                 if let Some(png) = bitmap.and_then(|bitmap| transcoded(&item.formats, &bitmap)) {
                     if let Some(slot) = item.formats.iter_mut().find(|one| one.id == png.id) {
                         *slot = png;
@@ -133,6 +146,7 @@ impl Gathered {
 }
 
 fn gather(clipboard: &Clipboard, windows: Windows) -> Gathered {
+    stuck::at(Stage::Listing);
     let ids = clipboard.offered();
     if ids.is_empty() {
         return Gathered::Done(Captured::Nothing);
@@ -243,6 +257,7 @@ fn payload_for(
 }
 
 fn read(clipboard: &Clipboard, id: u32) -> Option<Vec<u8>> {
+    stuck::at(Stage::Reading(id));
     clipboard.bytes(id)
 }
 
