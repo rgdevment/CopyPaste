@@ -1,0 +1,6 @@
+[test-groups]
+clipboard = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = 'test(/chain_tests::/) | (package(cp-win) & test(/^capture::tests::/)) | (package(cp-win-sys) & test(/^clipboard::tests::/))'
+test-group = 'clipboard'

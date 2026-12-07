@@ -18,6 +18,8 @@ pub const PLAIN_SHORTCUT: &str = "Alt+Shift+V";
 
 pub const FORMS_SHORTCUT: &str = "Ctrl+Alt+P";
 
+pub const REVISED: u32 = 1;
+
 #[cfg(target_os = "macos")]
 const FORMER_SHORTCUT: &str = "Cmd+Alt+V";
 
@@ -72,6 +74,35 @@ pub enum OpensAt {
     WhereLeft,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ThumbQuality {
+    Low,
+    #[default]
+    Medium,
+    High,
+}
+
+impl ThumbQuality {
+    #[must_use]
+    pub const fn side(self) -> u32 {
+        match self {
+            Self::Low => 160,
+            Self::Medium => 256,
+            Self::High => 768,
+        }
+    }
+
+    #[must_use]
+    pub const fn held_bytes(self) -> usize {
+        match self {
+            Self::Low => 8 * 1024 * 1024,
+            Self::Medium => 16 * 1024 * 1024,
+            Self::High => 96 * 1024 * 1024,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PrivateFor {
@@ -113,6 +144,8 @@ pub struct Config {
     pub keeps_days: Option<u16>,
     #[serde(with = "count", default)]
     pub images_quota_mb: Option<u32>,
+    #[serde(with = "look::lenient")]
+    pub thumb_quality: ThumbQuality,
     pub welcomed: Option<String>,
     #[serde(with = "look::lenient")]
     pub text_size: TextSize,
@@ -137,6 +170,8 @@ pub struct Config {
     pub keeps_private_windows: bool,
     #[serde(with = "maybe", skip_serializing_if = "Option::is_none")]
     pub private_for: Option<PrivateFor>,
+    #[serde(default)]
+    pub revised: u32,
 }
 
 mod maybe {
@@ -206,6 +241,7 @@ impl Default for Config {
             opens_at: OpensAt::default(),
             keeps_days: Some(KEEPS_DAYS),
             images_quota_mb: Some(IMAGES_QUOTA_MB),
+            thumb_quality: ThumbQuality::default(),
             welcomed: None,
             text_size: TextSize::default(),
             density: Density::default(),
@@ -222,11 +258,21 @@ impl Default for Config {
             updates_itself_put_off: None,
             keeps_private_windows: false,
             private_for: None,
+            revised: REVISED,
         }
     }
 }
 
 impl Config {
+    #[must_use]
+    pub fn revised(mut self) -> Self {
+        if self.revised < 1 {
+            self.paste_with = PasteWith::SingleClick;
+        }
+        self.revised = self.revised.max(REVISED);
+        self
+    }
+
     #[must_use]
     pub fn private_span(&self) -> PrivateFor {
         self.private_for.unwrap_or(PrivateFor::TwelveHours)
@@ -370,7 +416,21 @@ pub fn read(path: &Path) -> Result<Config, Error> {
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(Config::default()),
         Err(why) => return Err(why.into()),
     };
-    Ok(toml::from_str::<Config>(&said)?.sane())
+    Ok(toml::from_str::<Config>(&said)?.revised().sane())
+}
+
+pub fn revise(path: &Path) -> Result<bool, Error> {
+    let said = match std::fs::read_to_string(path) {
+        Ok(said) => said,
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(why) => return Err(why.into()),
+    };
+    let kept = toml::from_str::<Config>(&said)?;
+    if kept.revised >= REVISED {
+        return Ok(false);
+    }
+    write(path, &kept.revised())?;
+    Ok(true)
 }
 
 pub fn read_or_reset(path: &Path, at_ms: i64) -> Result<Config, Error> {
@@ -396,7 +456,10 @@ fn reset(path: &Path, at_ms: i64) -> Result<Config, Error> {
 }
 
 pub fn write(path: &Path, config: &Config) -> Result<(), Error> {
-    let said = toml::to_string_pretty(&config.clone().sane())?;
+    let said = toml::to_string_pretty(&Config {
+        revised: config.revised.max(REVISED),
+        ..config.clone().sane()
+    })?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }

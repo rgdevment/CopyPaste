@@ -4,8 +4,7 @@ use cp_core::kind::Kind;
 use cp_core::words::panel;
 use std::time::Duration;
 
-pub const RESTS: Duration = Duration::from_millis(380);
-pub const LOOKS: Duration = Duration::from_millis(120);
+pub const RESTS: Duration = Duration::from_millis(250);
 pub const MOST_CHARS: usize = 4_000;
 const SHUT_CHARS_PER_LINE: usize = 52;
 const GAP: f64 = 8.0;
@@ -35,6 +34,27 @@ pub fn trimmed(text: &str) -> String {
 
 pub fn head_of(language: Language, text: &str) -> String {
     language.count(panel::BUBBLE_LINES, lines_in(text), &[])
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pointed {
+    Elsewhere,
+    Back,
+    Still,
+}
+
+pub fn pointed(row: i32, marked: i32, was_under: Option<i32>) -> Pointed {
+    if row != marked {
+        Pointed::Elsewhere
+    } else if was_under != Some(row) {
+        Pointed::Back
+    } else {
+        Pointed::Still
+    }
+}
+
+pub fn left_behind(under: Option<i32>, marked: i32, hovered: i32) -> bool {
+    hovered >= 0 && hovered == marked && under != Some(marked)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

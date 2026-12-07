@@ -91,7 +91,7 @@ impl Drop for Engine {
     }
 }
 
-const SIDE: i32 = cp_core::thumbnail::MAX_SIDE as i32;
+const SIDE: u32 = cp_core::thumbnail::MAX_SIDE;
 const WAVE_WIDE: u32 = 384;
 const WAVE_HIGH: u32 = 64;
 const RECHECK: std::time::Duration = std::time::Duration::from_secs(5);
@@ -136,8 +136,16 @@ fn serve(
     let mut swept = std::time::Instant::now() - SWEEPS_EVERY;
     let mut forgot = std::time::Instant::now() - PRIVATE_SWEEPS_EVERY;
     let mut rounds = 0;
+    let mut side = SIDE;
+    let mut queued_for = None;
+    let mut looked = std::time::Instant::now() - recheck;
     while !rest.closed() {
         rounds += 1;
+        if looked.elapsed() >= recheck {
+            side = thumb_side();
+            queued_for = sized_as(store, queued_for, side);
+            looked = std::time::Instant::now();
+        }
         if forgot.elapsed() >= PRIVATE_SWEEPS_EVERY {
             forget_private(store);
             forgot = std::time::Instant::now();
@@ -146,7 +154,7 @@ fn serve(
             sweep(store, thumbs);
             swept = std::time::Instant::now();
         }
-        if !errand(store, thumbs, changed) {
+        if !errand_sized(store, thumbs, changed, side) {
             rest.rest(recheck);
         }
     }
@@ -258,10 +266,42 @@ fn policy_of(kept: &cp_config::Config) -> cp_store::Policy {
     cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb)
 }
 
+fn thumb_side() -> u32 {
+    here::data_dir()
+        .and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok())
+        .map_or(SIDE, |kept| kept.thumb_quality.side())
+}
+
+fn sized_as(store: &Store, was: Option<u32>, side: u32) -> Option<u32> {
+    if was != Some(side) {
+        match store.queue_rethumbs(side, SIDE) {
+            Ok(0) => {}
+            Ok(queued) => note(&format!(
+                "{queued} thumbnails will be drawn again at {side}"
+            )),
+            Err(why) => {
+                note(&format!("the thumbnails could not be queued again: {why}"));
+                return was;
+            }
+        }
+    }
+    Some(side)
+}
+
+#[cfg(test)]
 fn errand(store: &Store, thumbs: &Path, changed: &dyn Fn(i64)) -> bool {
+    errand_sized(store, thumbs, changed, SIDE)
+}
+
+fn errand_sized(store: &Store, thumbs: &Path, changed: &dyn Fn(i64), side: u32) -> bool {
     let at = crate::app::now_ms();
+    let drawing = Drawing {
+        thumbs,
+        side,
+        changed,
+    };
     if let Some(id) = first_waiting(store, "thumb", at) {
-        return thumbed(store, id, at, thumbs, changed);
+        return thumbed(store, id, at, "thumb", &drawing);
     }
     if let Some(id) = first_waiting(store, "ocr", at) {
         return read_out(store, id, at);
@@ -271,6 +311,9 @@ fn errand(store: &Store, thumbs: &Path, changed: &dyn Fn(i64)) -> bool {
     }
     if let Some(id) = first_waiting(store, "folder", at) {
         return walked(store, id, at, changed);
+    }
+    if let Some(id) = first_waiting(store, cp_store::RETHUMB, at) {
+        return thumbed(store, id, at, cp_store::RETHUMB, &drawing);
     }
     grouped_some(store) || rehashed_some(store)
 }
@@ -285,7 +328,38 @@ fn first_waiting(store: &Store, job: &str, at: i64) -> Option<i64> {
     }
 }
 
-fn thumbed(store: &Store, id: i64, at: i64, thumbs: &Path, changed: &dyn Fn(i64)) -> bool {
+struct Drawing<'a> {
+    thumbs: &'a Path,
+    side: u32,
+    changed: &'a dyn Fn(i64),
+}
+
+fn drawn_at(store: &Store, id: i64) -> u32 {
+    store
+        .meta(id, cp_store::THUMB_SIDE)
+        .ok()
+        .flatten()
+        .and_then(|said| said.parse().ok())
+        .unwrap_or(SIDE)
+}
+
+fn stamped(store: &Store, id: i64, side: u32) {
+    if let Err(why) = store.set_meta(id, cp_store::THUMB_SIDE, &side.to_string()) {
+        note(&format!(
+            "{id} has a thumbnail of a size nobody wrote down: {why}"
+        ));
+    }
+}
+
+fn thumbed(store: &Store, id: i64, at: i64, job: &str, drawing: &Drawing<'_>) -> bool {
+    let Drawing {
+        thumbs,
+        side,
+        changed,
+    } = *drawing;
+    if job == cp_store::RETHUMB && drawn_at(store, id) == side {
+        return done(store, id, job);
+    }
     let item = store.item(id).ok().flatten();
     if let Some(sides) = item.as_ref().and_then(|one| {
         here::content_of(one, None)
@@ -294,17 +368,45 @@ fn thumbed(store: &Store, id: i64, at: i64, thumbs: &Path, changed: &dyn Fn(i64)
     }) {
         measured_sides(store, id, sides.width, sides.height);
     }
-    let Some(png) = item.as_ref().and_then(thumb_of) else {
-        return give_up(store, id, "thumb", "the thumbnail could not be drawn", at);
+    let Some(png) = item.as_ref().and_then(|one| thumb_of(one, side)) else {
+        return given_up(store, id, job, side, "the thumbnail could not be drawn", at);
     };
     let Some(landed) = written(thumbs, id, &png) else {
-        return give_up(store, id, "thumb", "the thumbnail could not be stored", at);
+        return given_up(
+            store,
+            id,
+            job,
+            side,
+            "the thumbnail could not be stored",
+            at,
+        );
     };
+    stamped(store, id, side);
     match store.set_thumb(id, Some(&landed), at) {
         Ok(()) => changed(id),
         Err(why) => note(&format!("{id} has a thumbnail nobody wrote down: {why}")),
     }
-    done(store, id, "thumb")
+    done(store, id, job)
+}
+
+fn given_up(store: &Store, id: i64, job: &str, side: u32, why: &str, at: i64) -> bool {
+    if job != cp_store::RETHUMB {
+        return give_up(store, id, job, why, at);
+    }
+    match store.work_failed(id, job, why, at + LATER) {
+        Ok(true) => true,
+        Ok(false) => {
+            stamped(store, id, side);
+            note(&format!("{id} keeps the thumbnail it had: {why}"));
+            true
+        }
+        Err(trouble) => {
+            note(&format!(
+                "the {job} failure of {id} went unwritten: {trouble}"
+            ));
+            false
+        }
+    }
 }
 
 fn measured(store: &Store, id: i64, at: i64, changed: &dyn Fn(i64)) -> bool {
@@ -422,17 +524,17 @@ fn read_out(store: &Store, id: i64, at: i64) -> bool {
     done(store, id, "ocr")
 }
 
-fn thumb_of(item: &Item) -> Option<Vec<u8>> {
+fn thumb_of(item: &Item, side: u32) -> Option<Vec<u8>> {
     let content = here::content_of(item, None);
     if let Some(image) = content.image {
-        return cp_core::thumbnail::of_image(image, cp_core::thumbnail::MAX_SIDE);
+        return cp_core::thumbnail::of_image(image, side);
     }
     let first = content.paths.first()?;
     if item.kind == Some(Kind::Audio) {
         let bars = crate::wave::bars_of(Path::new(first))?;
         return cp_core::thumbnail::of_wave(&bars, crate::wave::TALLEST, WAVE_WIDE, WAVE_HIGH);
     }
-    here::thumb_of_file(Path::new(first), SIDE)
+    here::thumb_of_file(Path::new(first), i32::try_from(side).ok()?)
 }
 
 fn measured_sides(store: &Store, id: i64, width: u32, height: u32) {
@@ -449,6 +551,12 @@ fn written(dir: &Path, id: i64, png: &[u8]) -> Option<String> {
     std::fs::create_dir_all(dir).ok()?;
     let _ = cp_store::restrict(dir, 0o700);
     let landed = dir.join(format!("{id}.png"));
+    let drafted = dir.join(format!("{id}.png.part"));
+    if std::fs::write(&drafted, png).is_ok() && std::fs::rename(&drafted, &landed).is_ok() {
+        let _ = cp_store::restrict(&landed, 0o600);
+        return Some(landed.to_string_lossy().into_owned());
+    }
+    let _ = std::fs::remove_file(&drafted);
     std::fs::write(&landed, png).ok()?;
     let _ = cp_store::restrict(&landed, 0o600);
     Some(landed.to_string_lossy().into_owned())
@@ -719,3 +827,7 @@ pub fn jobs_for(item: &Item) -> &'static [&'static str] {
 #[cfg(test)]
 #[path = "engine_test.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "windows"))]
+#[path = "engine_chain_test.rs"]
+mod chain_tests;

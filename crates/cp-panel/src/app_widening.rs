@@ -29,5 +29,43 @@ impl App {
                 crate::balloon::bubble_up(ui, &held.balloon, kept, &held.store, lines);
             });
         });
+        let ui = self.ui.clone();
+        let state = self.state.clone();
+        panel.on_nudge(move |dx, dy| {
+            if let Some(ui) = ui.upgrade() {
+                let balloon = state.borrow().balloon.clone();
+                balloon.put_away();
+                crate::showing::nudge(&ui, dx, dy);
+                ui.invoke_settled();
+            }
+        });
+        let state = self.state.clone();
+        panel.on_let_go(move |row| {
+            let balloon = state.borrow().balloon.clone();
+            balloon.let_go(row);
+        });
+        let ui = self.ui.clone();
+        let state = self.state.clone();
+        panel.on_stirred(move |index| {
+            let Some(ui) = ui.upgrade() else {
+                return;
+            };
+            if index < 0 {
+                state.borrow().pointing.stop();
+                ui.set_hovered(-1);
+                return;
+            }
+            let balloon = state.borrow().balloon.clone();
+            balloon.pointed(&ui, index);
+            let later = ui.as_weak();
+            state
+                .borrow()
+                .pointing
+                .start(slint::TimerMode::SingleShot, RESTS, move || {
+                    if let Some(ui) = later.upgrade() {
+                        ui.set_hovered(index);
+                    }
+                });
+        });
     }
 }

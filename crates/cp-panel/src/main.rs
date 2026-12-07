@@ -29,6 +29,7 @@ mod opening;
 mod orders;
 mod paired;
 mod papers;
+mod pictures;
 mod placing;
 mod private;
 mod quick;

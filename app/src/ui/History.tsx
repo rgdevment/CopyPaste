@@ -16,6 +16,8 @@ import {
   SPANS,
   type Span,
   storageUsed,
+  THUMB_QUALITIES,
+  type ThumbQuality,
   whereItLives,
 } from "../core";
 import { sized, t } from "../locales";
@@ -23,6 +25,11 @@ import { Band, Knob, Line, wentWrong } from "./Bits";
 
 const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
+const THUMBS_SAID = {
+  low: "thumbsLow",
+  medium: "thumbsMedium",
+  high: "thumbsHigh",
+} as const satisfies Record<ThumbQuality, string>;
 const PRIVATE_SAID = {
   "until-closed": "privateUntilClosed",
   "twelve-hours": "privateTwelveHours",
@@ -241,6 +248,20 @@ function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: num
           {QUOTAS.map((one) => (
             <option key={one} value={String(one)}>
               {one === 0 ? t("quotaNone") : one >= 1024 ? `${one / 1024} GB` : `${one} MB`}
+            </option>
+          ))}
+        </select>
+      </Line>
+
+      <Line says={t("thumbs")} why={t("thumbsWhy")}>
+        <select
+          aria-label={t("thumbs")}
+          value={kept["thumb-quality"] ?? "medium"}
+          onChange={(event) => change({ "thumb-quality": event.target.value as ThumbQuality })}
+        >
+          {THUMB_QUALITIES.map((one) => (
+            <option key={one} value={one}>
+              {t(THUMBS_SAID[one])}
             </option>
           ))}
         </select>

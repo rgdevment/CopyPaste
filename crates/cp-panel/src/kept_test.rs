@@ -59,6 +59,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
             one_click: true,
             where_left: false,
             private_for: cp_config::PrivateFor::TwelveHours,
+            thumbs: cp_config::ThumbQuality::Medium,
             look: Look::default(),
         }
     );
@@ -89,6 +90,7 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
         one_click: true,
         where_left: true,
         private_for: cp_config::PrivateFor::TwelveHours,
+        thumbs: cp_config::ThumbQuality::High,
         look: Look {
             accent: cp_config::Accent::Rose,
             ..Look::default()

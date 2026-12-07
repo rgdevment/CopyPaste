@@ -36,6 +36,7 @@ fn what_goes_in_comes_back() {
         opens_at: OpensAt::WhereLeft,
         keeps_days: None,
         images_quota_mb: Some(512),
+        thumb_quality: ThumbQuality::High,
         welcomed: Some("3.0.0".into()),
         text_size: TextSize::Large,
         density: Density::Compact,
@@ -52,6 +53,7 @@ fn what_goes_in_comes_back() {
         updates_itself_put_off: Some("3.6".into()),
         keeps_private_windows: true,
         private_for: Some(PrivateFor::SevenDays),
+        revised: REVISED,
     };
     write(&path, &mine).expect("writes");
     assert_eq!(read(&path).expect("reads"), mine);
@@ -761,20 +763,114 @@ fn a_file_from_before_pasting_with_a_click_reads_as_a_single_click() {
     );
 }
 
+fn an_old_config(extra: &str) -> String {
+    format!("paste-with = \"double-click\"\n{extra}")
+}
+
 #[test]
-fn a_double_click_chosen_before_stays_after_the_default_changes() {
+fn a_double_click_from_before_the_revision_reads_as_a_single_click() {
     let dir = a_dir();
     let path = at(dir.path());
-    std::fs::write(
-        &path,
-        "paste-with = \"double-click\"
-",
-    )
-    .expect("writes");
+    std::fs::write(&path, an_old_config("")).expect("writes");
+    let config = read(&path).expect("reads");
+    assert_eq!(config.paste_with, PasteWith::SingleClick);
+    assert_eq!(config.revised, REVISED);
+}
+
+#[test]
+fn revising_an_old_config_rewrites_it_as_a_single_click_once() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, an_old_config("")).expect("writes");
+    assert!(revise(&path).expect("revises"));
+    let text = std::fs::read_to_string(&path).expect("reads the file");
+    assert!(text.contains("revised = 1"), "{text}");
+    assert!(text.contains("paste-with = \"single-click\""), "{text}");
+    assert!(!revise(&path).expect("revises again"));
+    assert_eq!(std::fs::read_to_string(&path).expect("reads"), text);
+}
+
+#[test]
+fn a_double_click_in_a_revised_config_stays_and_is_left_untouched() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, an_old_config("revised = 1\n")).expect("writes");
+    let before = std::fs::read(&path).expect("reads the file");
     assert_eq!(
         read(&path).expect("reads").paste_with,
         PasteWith::DoubleClick
     );
+    assert!(!revise(&path).expect("revises"));
+    assert_eq!(std::fs::read(&path).expect("reads the file"), before);
+}
+
+#[test]
+fn a_fresh_config_is_a_single_click_and_already_revised() {
+    let config = Config::default();
+    assert_eq!(config.paste_with, PasteWith::SingleClick);
+    assert_eq!(config.revised, REVISED);
+}
+
+#[test]
+fn a_double_click_chosen_after_the_revision_stays_for_good() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, an_old_config("")).expect("writes");
+    assert!(revise(&path).expect("revises"));
+    let mut mine = read(&path).expect("reads");
+    mine.paste_with = PasteWith::DoubleClick;
+    write(&path, &mine).expect("writes");
+    assert_eq!(
+        read(&path).expect("reads").paste_with,
+        PasteWith::DoubleClick
+    );
+    assert!(!revise(&path).expect("revises again"));
+    assert_eq!(
+        read(&path).expect("reads again").paste_with,
+        PasteWith::DoubleClick
+    );
+}
+
+#[test]
+fn writing_a_config_never_changes_the_way_it_pastes_but_stamps_the_revision() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let mine = Config {
+        paste_with: PasteWith::DoubleClick,
+        revised: 0,
+        ..Config::default()
+    };
+    write(&path, &mine).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("reads the file");
+    assert!(text.contains("paste-with = \"double-click\""), "{text}");
+    assert!(text.contains("revised = 1"), "{text}");
+    let back = read(&path).expect("reads");
+    assert_eq!(back.paste_with, PasteWith::DoubleClick);
+    assert_eq!(back.revised, REVISED);
+}
+
+#[test]
+fn revising_a_missing_file_does_nothing() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    assert!(!revise(&path).expect("revises"));
+    assert!(!path.exists());
+}
+
+#[test]
+fn revising_an_old_config_keeps_its_other_settings() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        an_old_config("hides-when-left = false\nlocale = \"es\"\n"),
+    )
+    .expect("writes");
+    assert!(revise(&path).expect("revises"));
+    let config = read(&path).expect("reads");
+    assert!(!config.hides_when_left);
+    assert_eq!(config.locale.as_deref(), Some("es"));
+    assert_eq!(config.paste_with, PasteWith::SingleClick);
 }
 
 #[test]
@@ -1169,4 +1265,67 @@ fn turning_on_keeps_a_span_that_was_already_there() {
 fn staying_off_chooses_nothing() {
     let off = kept_for(None, false);
     assert_eq!(off.clone().private_turned_on(Some(&off)).private_for, None);
+}
+
+#[test]
+fn the_preview_quality_is_medium_unless_said_otherwise() {
+    assert_eq!(Config::default().thumb_quality, ThumbQuality::Medium);
+    assert_eq!(ThumbQuality::default(), ThumbQuality::Medium);
+}
+
+#[test]
+fn every_preview_quality_comes_back_as_it_went_in() {
+    for quality in [ThumbQuality::Low, ThumbQuality::Medium, ThumbQuality::High] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        let mine = Config {
+            thumb_quality: quality,
+            ..Config::default()
+        };
+        write(&path, &mine).expect("writes");
+        assert_eq!(read(&path).expect("reads").thumb_quality, quality);
+    }
+}
+
+#[test]
+fn a_preview_quality_this_version_does_not_know_reads_as_medium() {
+    for said in ["\"ultra\"", "3", "true", "[1]"] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        std::fs::write(
+            &path,
+            format!(
+                "theme = \"dark\"
+thumb-quality = {said}
+"
+            ),
+        )
+        .expect("writes");
+        let kept = read(&path).expect("reads");
+        assert_eq!(kept.thumb_quality, ThumbQuality::Medium, "{said}");
+        assert_eq!(kept.theme, Theme::Dark);
+    }
+}
+
+#[test]
+fn the_preview_quality_is_written_as_a_lowercase_word() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let mine = Config {
+        thumb_quality: ThumbQuality::High,
+        ..Config::default()
+    };
+    write(&path, &mine).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("reads");
+    assert!(text.contains("thumb-quality = \"high\""), "{text}");
+}
+
+#[test]
+fn each_preview_quality_has_its_side_and_its_memory_budget() {
+    assert_eq!(ThumbQuality::Low.side(), 160);
+    assert_eq!(ThumbQuality::Medium.side(), 256);
+    assert_eq!(ThumbQuality::High.side(), 768);
+    assert_eq!(ThumbQuality::Low.held_bytes(), 8 * 1024 * 1024);
+    assert_eq!(ThumbQuality::Medium.held_bytes(), 16 * 1024 * 1024);
+    assert_eq!(ThumbQuality::High.held_bytes(), 96 * 1024 * 1024);
 }

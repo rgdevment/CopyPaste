@@ -6,6 +6,9 @@ use rusqlite::{OptionalExtension, params, params_from_iter};
 
 pub type MetaByItem = std::collections::HashMap<i64, std::collections::HashMap<String, String>>;
 
+pub const THUMB_SIDE: &str = "thumb-side";
+pub const RETHUMB: &str = "rethumb";
+
 impl Store {
     pub fn set_group(&self, id: i64, key: &str) -> Result<()> {
         self.raw().execute(
@@ -137,6 +140,28 @@ impl Store {
             params![id, job],
         )?;
         Ok(())
+    }
+
+    pub fn queue_rethumbs(&self, side: u32, made_before: u32) -> Result<usize> {
+        let queued = self.raw().execute(
+            "INSERT OR IGNORE INTO pending_work (item_id, job)
+             SELECT i.id, ?1
+             FROM items i
+             WHERE i.thumb_path IS NOT NULL
+               AND i.deleted_at IS NULL
+               AND i.kind IS NOT 'audio'
+               AND COALESCE(
+                     (SELECT m.value FROM item_meta m WHERE m.item_id = i.id AND m.key = ?2),
+                     ?3
+                   ) <> ?4",
+            params![
+                RETHUMB,
+                THUMB_SIDE,
+                made_before.to_string(),
+                side.to_string()
+            ],
+        )?;
+        Ok(queued)
     }
 
     pub fn take_pending(&self, job: &str, now: i64, limit: usize) -> Result<Vec<i64>> {

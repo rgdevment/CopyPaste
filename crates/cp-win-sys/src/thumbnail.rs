@@ -103,7 +103,7 @@ fn as_dib(bitmap: HBITMAP, side: i32) -> Option<Vec<u8>> {
 }
 
 pub fn is_an_icon(width: i32, height: i32, asked_for: i32) -> bool {
-    asked_for >= SIDE && width <= SMALLEST && height <= SMALLEST
+    asked_for > SMALLEST && width <= SMALLEST && height <= SMALLEST
 }
 
 #[cfg(test)]

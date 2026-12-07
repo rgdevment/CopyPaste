@@ -12,7 +12,7 @@ pub mod store;
 
 pub use backup::{Brought, Made, Taken};
 pub use blobs::Blobs;
-pub use enrich::MetaByItem;
+pub use enrich::{MetaByItem, RETHUMB, THUMB_SIDE};
 pub use query::{Clock, parse};
 pub use recover::{Opened, open_or_set_aside};
 pub use schema::SCHEMA_VERSION;

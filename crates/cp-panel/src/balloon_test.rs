@@ -362,6 +362,7 @@ fn a_hovered_long_text_raises_the_bubble_while_another_card_is_current() {
     let balloon = Balloon::default();
     bubble_up(&panel, &balloon, kept(), &store, 1);
     assert_eq!(balloon.showing(), None);
+    balloon.pointed(&panel, 1);
     hover(&panel, 1);
     bubble_up(&panel, &balloon, kept(), &store, 1);
     assert_eq!(balloon.showing(), Some(long as i32));
@@ -387,6 +388,7 @@ fn hovering_the_card_that_already_has_the_bubble_keeps_it_up() {
     let panel = panel_with(&[7, 8]);
     let balloon = Balloon::default();
     balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    balloon.pointed(&panel, 0);
     hover(&panel, 0);
     balloon.settled(&panel, |_| {});
     assert_eq!(balloon.showing(), Some(7));
@@ -422,4 +424,266 @@ fn a_row_is_in_sight_only_while_its_middle_is_inside_the_list() {
     assert!(!in_sight(-1_103.0, 40.0, 497.0));
     assert!(!in_sight(478.0, 40.0, 497.0));
     assert!(!in_sight(10.0, 0.0, 497.0));
+}
+
+#[test]
+fn pointing_at_another_row_hides_the_bubble_at_once_and_cancels_the_pending_ask() {
+    let panel = panel_with(&[7, 8]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    assert_eq!(panel.get_marked(), 0);
+    balloon.pointed(&panel, 1);
+    assert_eq!(balloon.showing(), None);
+
+    hover(&panel, 1);
+    let asked = Rc::new(Cell::new(0));
+    let counted = asked.clone();
+    balloon.settled(&panel, move |_| counted.set(counted.get() + 1));
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    balloon.pointed(&panel, 0);
+    assert_eq!(balloon.showing(), None);
+    after(1_000);
+    assert_eq!(asked.get(), 0);
+}
+
+#[test]
+fn pointing_at_the_marked_row_keeps_the_bubble_up() {
+    let panel = panel_with(&[7, 8]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    balloon.pointed(&panel, 0);
+    assert_eq!(balloon.showing(), Some(7));
+}
+
+#[test]
+fn leaving_the_marked_row_puts_the_bubble_away_until_the_pointer_is_back() {
+    let panel = panel_with(&[7]);
+    let (store, id) = store_with(&long_text());
+    panel.set_cards(
+        Rc::new(VecModel::from(vec![Card {
+            id: id as i32,
+            kind: "text".into(),
+            shut_px: 40.0,
+            ..Default::default()
+        }]))
+        .into(),
+    );
+    let balloon = Balloon::default();
+    balloon.pointed(&panel, 0);
+    hover(&panel, 0);
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), Some(id as i32));
+
+    balloon.let_go(0);
+    assert_eq!(balloon.showing(), None);
+    balloon.settled(&panel, |_| {});
+    assert_eq!(balloon.showing(), None);
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), None, "the pointer is still away");
+
+    balloon.pointed(&panel, 0);
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), Some(id as i32));
+}
+
+#[test]
+fn settling_does_not_keep_a_bubble_whose_row_the_pointer_left() {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    balloon.pointed(&panel, 0);
+    hover(&panel, 0);
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    balloon.let_go(0);
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    balloon.settled(&panel, |_| {});
+    assert_eq!(balloon.showing(), None);
+}
+
+#[test]
+fn pointing_back_at_the_row_that_was_left_asks_the_panel_to_settle_again() {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    hover(&panel, 0);
+    let settled = Rc::new(Cell::new(0));
+    let counted = settled.clone();
+    panel.on_settled(move || counted.set(counted.get() + 1));
+    balloon.pointed(&panel, 0);
+    assert_eq!(settled.get(), 1);
+    balloon.let_go(0);
+    balloon.pointed(&panel, 0);
+    assert_eq!(settled.get(), 2);
+    balloon.pointed(&panel, 0);
+    assert_eq!(settled.get(), 2, "moving within the row does not count");
+}
+
+#[test]
+fn moving_to_the_keyboard_lets_the_bubble_rise_for_the_current_card() {
+    let panel = panel_with(&[7]);
+    let (store, id) = store_with(&long_text());
+    panel.set_cards(
+        Rc::new(VecModel::from(vec![Card {
+            id: id as i32,
+            kind: "text".into(),
+            shut_px: 40.0,
+            ..Default::default()
+        }]))
+        .into(),
+    );
+    let balloon = Balloon::default();
+    balloon.pointed(&panel, 0);
+    hover(&panel, 0);
+    balloon.let_go(0);
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), None);
+    hover(&panel, -1);
+    assert_eq!(panel.get_marked(), 0);
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), Some(id as i32));
+}
+
+#[test]
+fn a_fading_out_panel_is_not_worth_a_bubble() {
+    let panel = panel_with(&[7]);
+    panel.set_shown(1.0);
+    assert!(still_worth(&panel, 7));
+    panel.set_shown(0.0);
+    assert!(!still_worth(&panel, 7));
+}
+
+fn one_long_card() -> (Panel, cp_store::Store, i32) {
+    let panel = panel_with(&[7]);
+    let (store, id) = store_with(&long_text());
+    panel.set_cards(
+        Rc::new(VecModel::from(vec![Card {
+            id: id as i32,
+            kind: "text".into(),
+            shut_px: 40.0,
+            ..Default::default()
+        }]))
+        .into(),
+    );
+    (panel, store, id as i32)
+}
+
+#[test]
+fn losing_focus_puts_the_bubble_away_and_keeps_it_down_until_focus_returns() {
+    let (panel, store, id) = one_long_card();
+    let balloon = Balloon::default();
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), Some(id));
+
+    balloon.unfocused();
+    assert_eq!(balloon.showing(), None);
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(
+        balloon.showing(),
+        None,
+        "a refresh while away raises nothing"
+    );
+
+    balloon.focused();
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), Some(id));
+}
+
+#[test]
+fn settling_while_away_does_not_keep_the_bubble() {
+    let (panel, store, id) = one_long_card();
+    let balloon = Balloon::default();
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), Some(id));
+    balloon.unfocused();
+    balloon.settled(&panel, |_| {});
+    assert_eq!(balloon.showing(), None);
+}
+
+#[test]
+fn pointing_at_a_card_of_an_unfocused_panel_lets_the_bubble_rise_again() {
+    let (panel, store, id) = one_long_card();
+    let balloon = Balloon::default();
+    balloon.unfocused();
+    balloon.pointed(&panel, 0);
+    bubble_up(&panel, &balloon, kept(), &store, 1);
+    assert_eq!(balloon.showing(), Some(id));
+}
+
+fn wired(panel: &Panel, balloon: &Rc<Balloon>, store: Rc<cp_store::Store>) -> Rc<Cell<u32>> {
+    let raised = Rc::new(Cell::new(0));
+    let (weak, held, counted) = (panel.as_weak(), balloon.clone(), raised.clone());
+    panel.on_settled(move || {
+        let Some(ui) = weak.upgrade() else {
+            return;
+        };
+        let (again, store, counted) = (held.clone(), store.clone(), counted.clone());
+        held.settled(&ui, move |ui| {
+            bubble_up(ui, &again, kept(), &store, 1);
+            if again.showing().is_some() {
+                counted.set(counted.get() + 1);
+            }
+        });
+    });
+    raised
+}
+
+fn two_long_cards() -> (Panel, Rc<cp_store::Store>) {
+    let panel = panel_with(&[7, 8]);
+    let store = cp_store::Store::in_memory().expect("a store");
+    let text = long_text();
+    let ids = ["u1", "u2"].map(|uid| {
+        store
+            .insert_item(uid, &cp_core::item::Item::plain(&text), &text, 1)
+            .expect("insert") as i32
+    });
+    let cards = ids
+        .iter()
+        .map(|&id| Card {
+            id,
+            kind: "text".into(),
+            shut_px: 40.0,
+            ..Default::default()
+        })
+        .collect::<Vec<_>>();
+    panel.set_cards(Rc::new(VecModel::from(cards)).into());
+    (panel, Rc::new(store))
+}
+
+#[test]
+fn a_quick_trip_to_the_next_card_and_back_brings_the_bubble_back() {
+    let (panel, store) = two_long_cards();
+    let balloon = Rc::new(Balloon::default());
+    let raised = wired(&panel, &balloon, store);
+    balloon.pointed(&panel, 0);
+    hover(&panel, 0);
+    after(1_000);
+    assert!(balloon.showing().is_some());
+
+    balloon.pointed(&panel, 1);
+    balloon.let_go(0);
+    balloon.pointed(&panel, 0);
+    balloon.let_go(1);
+    after(1_000);
+    assert!(
+        balloon.showing().is_some(),
+        "the late let-go of the next card changes nothing"
+    );
+    assert!(raised.get() >= 2);
+}
+
+#[test]
+fn a_quick_trip_through_the_gap_between_cards_and_back_brings_the_bubble_back() {
+    let (panel, store) = two_long_cards();
+    let balloon = Rc::new(Balloon::default());
+    let _raised = wired(&panel, &balloon, store);
+    balloon.pointed(&panel, 0);
+    hover(&panel, 0);
+    after(1_000);
+    assert!(balloon.showing().is_some());
+
+    balloon.let_go(0);
+    assert_eq!(balloon.showing(), None);
+    balloon.pointed(&panel, 1);
+    balloon.let_go(1);
+    balloon.pointed(&panel, 0);
+    after(1_000);
+    assert!(balloon.showing().is_some());
 }
