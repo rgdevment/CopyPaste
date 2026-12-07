@@ -18,7 +18,7 @@ on: # zizmor: ignore[dangerous-triggers] neither job checks out the pull request
 permissions: {}
 
 jobs:
-  # main runs CI again on the merge, and Mutants only ever measures a pull request, so nothing left running here is owed
+  # main runs CI again on the merge, so nothing left running for a closed pull request is owed
   stop:
     name: a closed pull request stops what still runs for it
     if: github.event_name == 'pull_request_target'
