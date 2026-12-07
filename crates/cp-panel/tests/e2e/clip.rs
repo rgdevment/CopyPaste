@@ -180,10 +180,6 @@ mod imp {
         });
     }
 
-    fn quoted(text: &str) -> String {
-        serde_json::to_string(text).expect("a quoted string")
-    }
-
     pub fn save() -> Saved {
         let held = Command::new("pbpaste")
             .output()
@@ -222,23 +218,22 @@ mod imp {
     }
 
     pub fn set_html(text: &str, fragment: &str) {
-        jxa(&format!(
-            "ObjC.import('AppKit'); var pb = $.NSPasteboard.generalPasteboard; pb.clearContents; \
-             pb.setStringForType($({}), 'public.html'); pb.setStringForType($({}), 'public.utf8-plain-text');",
-            quoted(fragment),
-            quoted(text)
-        ));
+        write_whole(&[
+            ("public.html", fragment.as_bytes()),
+            ("public.utf8-plain-text", text.as_bytes()),
+        ]);
     }
 
     pub fn set_image(png: &[u8]) {
-        let file = std::env::temp_dir().join(format!("cp-e2e-{}.png", std::process::id()));
-        std::fs::write(&file, png).expect("a png file");
-        jxa(&format!(
-            "ObjC.import('AppKit'); var pb = $.NSPasteboard.generalPasteboard; pb.clearContents; \
-             pb.setDataForType($.NSData.dataWithContentsOfFile($({})), 'public.png');",
-            quoted(&file.to_string_lossy())
-        ));
-        let _ = std::fs::remove_file(file);
+        write_whole(&[("public.png", png)]);
+    }
+
+    fn write_whole(entries: &[(&str, &[u8])]) {
+        retry("what was offered", || {
+            cp_mac_sys::pasteboard::Pasteboard::general_from_any_thread()
+                .write_items_data(&[entries.to_vec()])
+                == Some(0)
+        });
     }
 
     pub fn set_files(paths: &[PathBuf]) {
@@ -268,11 +263,9 @@ mod imp {
     }
 
     pub fn set_concealed_text(text: &str) {
-        jxa(&format!(
-            "ObjC.import('AppKit'); var pb = $.NSPasteboard.generalPasteboard; pb.clearContents; \
-             pb.setStringForType($({}), 'public.utf8-plain-text'); \
-             pb.setStringForType($(''), 'org.nspasteboard.ConcealedType');",
-            quoted(text)
-        ));
+        write_whole(&[
+            ("public.utf8-plain-text", text.as_bytes()),
+            ("org.nspasteboard.ConcealedType", &b""[..]),
+        ]);
     }
 }

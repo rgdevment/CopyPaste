@@ -426,7 +426,24 @@ mod platform {
     }
 
     pub fn capture_insisting() -> Captured {
-        cp_mac::capture::capture_insisting(cp_mac::capture::PATIENCE, cp_core::watch::RETRY)
+        let finished = cp_mac::capture::capture_once_written(
+            cp_mac::capture::PATIENCE,
+            cp_core::watch::RETRY,
+            cp_core::capture::MID_WRITE,
+        );
+        if finished.rereads > 0 {
+            let ended = match &finished.captured {
+                Captured::Kept(_) | Captured::Private(_) | Captured::Refused(_) => "it was whole",
+                Captured::Superseded => "a newer copy came first",
+                _ => "it never filled in",
+            };
+            crate::note::note(&format!(
+                "the clipboard was read {} more times over {} ms while it was written, and {ended}",
+                finished.rereads,
+                finished.waited.as_millis()
+            ));
+        }
+        finished.captured
     }
 
     pub const KEEPS_PRIVATE: bool = false;

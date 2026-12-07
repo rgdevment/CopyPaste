@@ -207,6 +207,84 @@ fn what_goes_back_to_the_pasteboard(b: &mut Battery, pb: &Pasteboard) {
     );
 }
 
+fn reading_insists_on_a_whole_copy(b: &mut Battery, pb: &Pasteboard) {
+    b.case(
+        "C6",
+        "insisting on a source that answers costs no second attempt",
+        || {
+            pb.write_text("cp-c6");
+            let direct = capture(pb).kept().ok_or("nothing was captured")?;
+            let started = std::time::Instant::now();
+            let got = cp_mac::capture::capture_insisting(PATIENCE, cp_core::watch::RETRY);
+            let took = started.elapsed();
+            match got {
+                Captured::Kept(item) if item == direct => {
+                    if took < PATIENCE {
+                        Ok(())
+                    } else {
+                        Err(format!("it took {took:?}: there was a pause for no reason"))
+                    }
+                }
+                other => Err(format!("{other:?} arrived")),
+            }
+        },
+    );
+
+    b.case("C7", "a whole copy is read once", || {
+        pb.write_text("cp-c7");
+        let direct = capture(pb).kept().ok_or("nothing was captured")?;
+        let finished = cp_mac::capture::capture_once_written(
+            PATIENCE,
+            cp_core::watch::RETRY,
+            cp_core::capture::MID_WRITE,
+        );
+        if finished.captured == Captured::Kept(direct) && finished.rereads == 0 {
+            Ok(())
+        } else {
+            Err(format!(
+                "{:?} arrived after {} rereads",
+                finished.captured, finished.rereads
+            ))
+        }
+    });
+
+    b.case(
+        "C8",
+        "an empty pasteboard is read again and given up on within the budget",
+        || {
+            pb.write_items(&[]);
+            let started = Instant::now();
+            let finished = cp_mac::capture::capture_once_written(
+                PATIENCE,
+                cp_core::watch::RETRY,
+                cp_core::capture::MID_WRITE,
+            );
+            let took = started.elapsed();
+            if finished.captured != Captured::Nothing {
+                return Err(format!("{:?} arrived", finished.captured));
+            }
+            if took >= Duration::from_secs(2) {
+                return Err(format!("it took {took:?}"));
+            }
+            let reads_again = finished.rereads > 0;
+            if cp_mac::capture::unreadable().is_some() {
+                if reads_again {
+                    Err(format!(
+                        "{} rereads of an unreadable pasteboard",
+                        finished.rereads
+                    ))
+                } else {
+                    Ok(())
+                }
+            } else if reads_again {
+                Ok(())
+            } else {
+                Err("it was never read again".to_string())
+            }
+        },
+    );
+}
+
 fn main() -> std::process::ExitCode {
     let Some(mtm) = MainThreadMarker::new() else {
         eprintln!("this has to run on the main thread");
@@ -912,27 +990,7 @@ fn main() -> std::process::ExitCode {
         },
     );
 
-    b.case(
-        "C6",
-        "insisting on a source that answers costs no second attempt",
-        || {
-            pb.write_text("cp-c6");
-            let direct = capture(&pb).kept().ok_or("nothing was captured")?;
-            let started = std::time::Instant::now();
-            let got = cp_mac::capture::capture_insisting(PATIENCE, cp_core::watch::RETRY);
-            let took = started.elapsed();
-            match got {
-                Captured::Kept(item) if item == direct => {
-                    if took < PATIENCE {
-                        Ok(())
-                    } else {
-                        Err(format!("it took {took:?}: there was a pause for no reason"))
-                    }
-                }
-                other => Err(format!("{other:?} arrived")),
-            }
-        },
-    );
+    reading_insists_on_a_whole_copy(&mut b, &pb);
 
     b.group("D · Keyboard");
 

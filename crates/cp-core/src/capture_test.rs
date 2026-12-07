@@ -223,3 +223,141 @@ fn each_way_the_system_blocks_reading_has_its_own_words() {
     assert_ne!(Unreadable::Asks.said(), Unreadable::Denied.said());
     assert!(Unreadable::Denied.said().contains("does not let"));
 }
+
+fn empty(captured: &Captured) -> bool {
+    matches!(captured, Captured::Nothing)
+}
+
+#[test]
+fn a_copy_read_before_its_writer_finished_is_read_again_until_it_is_there() {
+    let reads = std::cell::Cell::new(0);
+    let paused = std::cell::Cell::new(0);
+    let got = once_written(
+        quick(),
+        || 7,
+        empty,
+        || {
+            reads.set(reads.get() + 1);
+            if reads.get() < 3 {
+                Captured::Nothing
+            } else {
+                Captured::Kept(Item::plain("written at last"))
+            }
+        },
+        |_| paused.set(paused.get() + 1),
+        || std::time::Duration::ZERO,
+    );
+    assert_eq!(got.captured, Captured::Kept(Item::plain("written at last")));
+    assert_eq!(got.rereads, 2);
+    assert_eq!(got.waited, std::time::Duration::from_millis(2));
+    assert_eq!(paused.get(), 2);
+}
+
+#[test]
+fn a_finished_copy_is_read_once_and_nobody_waits() {
+    let reads = std::cell::Cell::new(0);
+    let got = once_written(
+        quick(),
+        || 7,
+        empty,
+        || {
+            reads.set(reads.get() + 1);
+            Captured::Kept(Item::plain("whole from the start"))
+        },
+        |_| panic!("nothing to wait for"),
+        || std::time::Duration::ZERO,
+    );
+    assert_eq!(
+        got.captured,
+        Captured::Kept(Item::plain("whole from the start"))
+    );
+    assert_eq!(got.rereads, 0);
+    assert_eq!(got.waited, std::time::Duration::ZERO);
+    assert_eq!(reads.get(), 1);
+}
+
+#[test]
+fn a_clipboard_left_empty_is_given_up_on_after_the_last_read() {
+    let reads = std::cell::Cell::new(0);
+    let got = once_written(
+        quick(),
+        || 7,
+        empty,
+        || {
+            reads.set(reads.get() + 1);
+            Captured::Nothing
+        },
+        |_| {},
+        || std::time::Duration::ZERO,
+    );
+    assert_eq!(got.captured, Captured::Nothing);
+    assert_eq!(got.rereads, 3);
+    assert_eq!(reads.get(), 4);
+}
+
+#[test]
+fn a_newer_copy_while_waiting_supersedes_the_unfinished_one() {
+    let looks = std::cell::Cell::new(0);
+    let reads = std::cell::Cell::new(0);
+    let got = once_written(
+        quick(),
+        || {
+            looks.set(looks.get() + 1);
+            i64::from(looks.get() > 2)
+        },
+        empty,
+        || {
+            reads.set(reads.get() + 1);
+            Captured::Nothing
+        },
+        |_| {},
+        || std::time::Duration::ZERO,
+    );
+    assert_eq!(got.captured, Captured::Superseded);
+    assert_eq!(got.rereads, 1);
+    assert_eq!(reads.get(), 2);
+}
+
+#[test]
+fn waiting_for_a_writer_stays_under_a_second() {
+    let most = MID_WRITE.pause * u32::from(MID_WRITE.attempts);
+    assert!(most <= std::time::Duration::from_secs(1));
+    assert!(most >= std::time::Duration::from_millis(300));
+}
+
+#[test]
+fn a_read_that_already_took_the_whole_budget_is_not_repeated() {
+    let reads = std::cell::Cell::new(0);
+    let got = once_written(
+        quick(),
+        || 7,
+        empty,
+        || {
+            reads.set(reads.get() + 1);
+            Captured::Nothing
+        },
+        |_| {},
+        || std::time::Duration::from_millis(3),
+    );
+    assert_eq!(got.captured, Captured::Nothing);
+    assert_eq!(got.rereads, 0);
+    assert_eq!(reads.get(), 1);
+}
+
+#[test]
+fn rereads_stop_once_the_time_spent_reaches_the_budget() {
+    let reads = std::cell::Cell::new(0);
+    let got = once_written(
+        quick(),
+        || 7,
+        empty,
+        || {
+            reads.set(reads.get() + 1);
+            Captured::Nothing
+        },
+        |_| {},
+        || std::time::Duration::from_millis(reads.get() as u64),
+    );
+    assert_eq!(got.rereads, 2);
+    assert_eq!(reads.get(), 3);
+}
