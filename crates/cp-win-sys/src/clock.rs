@@ -1,7 +1,12 @@
+use cp_core::hours::Hours;
 use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
+use windows::Win32::Globalization::{
+    GetLocaleInfoEx, LOCALE_S1159, LOCALE_S2359, LOCALE_SSHORTTIME,
+};
 use windows::Win32::System::Time::{
     FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTime,
 };
+use windows::core::PCWSTR;
 
 const UNIX_EPOCH_TICKS: i64 = 116_444_736_000_000_000;
 const TICKS_PER_MILLI: i64 = 10_000;
@@ -35,6 +40,24 @@ pub fn utc_offset_at(millis: i64) -> i64 {
         return 0;
     }
     (ticks_of(local_ticks) - ticks) / TICKS_PER_SECOND
+}
+
+fn user_locale_said(kind: u32) -> String {
+    let mut said = [0u16; 96];
+    let written = unsafe { GetLocaleInfoEx(PCWSTR::null(), kind, Some(&mut said)) };
+    let length = usize::try_from(written)
+        .unwrap_or(0)
+        .saturating_sub(1)
+        .min(said.len());
+    String::from_utf16_lossy(&said[..length])
+}
+
+pub fn hours() -> Hours {
+    Hours::of_picture(
+        &user_locale_said(LOCALE_SSHORTTIME),
+        &user_locale_said(LOCALE_S1159),
+        &user_locale_said(LOCALE_S2359),
+    )
 }
 
 #[cfg(test)]

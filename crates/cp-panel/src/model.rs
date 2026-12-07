@@ -121,18 +121,39 @@ pub fn reveal(top: f32, span: f32, scroll: f32, viewport: f32) -> f32 {
     }
 }
 
-pub type Clock = Rc<dyn Fn(i64) -> i64>;
+#[derive(Clone)]
+pub struct Clock {
+    offset_at: Rc<dyn Fn(i64) -> i64>,
+    hours: cp_core::hours::Hours,
+}
+
+impl Clock {
+    pub fn offset(&self, millis: i64) -> i64 {
+        (self.offset_at)(millis)
+    }
+
+    pub fn hours(&self) -> &cp_core::hours::Hours {
+        &self.hours
+    }
+
+    pub fn telling(self, hours: cp_core::hours::Hours) -> Self {
+        Self { hours, ..self }
+    }
+}
 
 const QUARTER: i64 = 15 * 60 * 1000;
 
 pub fn by_the_quarter(clock: fn(i64) -> i64) -> Clock {
     let seen = std::cell::RefCell::new(std::collections::HashMap::new());
-    Rc::new(move |millis: i64| {
-        *seen
-            .borrow_mut()
-            .entry(millis.div_euclid(QUARTER))
-            .or_insert_with(|| clock(millis))
-    })
+    Clock {
+        offset_at: Rc::new(move |millis: i64| {
+            *seen
+                .borrow_mut()
+                .entry(millis.div_euclid(QUARTER))
+                .or_insert_with(|| clock(millis))
+        }),
+        hours: cp_core::hours::Hours::default(),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -214,20 +235,25 @@ impl Rows {
             .filter(|_| by_time(&self.filter, self.plain_way))
     }
 
-    fn when(&self, row: &Listed, offset: &Clock) -> crate::age::When {
+    fn when(&self, row: &Listed, clock: &Clock) -> crate::age::When {
         let touched = crate::view::touched_of(row);
-        crate::age::when_of(self.now, touched, offset(self.now), offset(touched))
+        crate::age::when_of(
+            self.now,
+            touched,
+            clock.offset(self.now),
+            clock.offset(touched),
+        )
     }
 
     fn heads(&self, rows: &[Listed], index: usize) -> bool {
-        let Some(offset) = self.time_offset() else {
+        let Some(clock) = self.time_offset() else {
             return heads_group(&self.filter, rows, index);
         };
         let Some(row) = rows.get(index) else {
             return false;
         };
         match index.checked_sub(1).and_then(|before| rows.get(before)) {
-            Some(before) => self.when(before, offset) != self.when(row, offset),
+            Some(before) => self.when(before, clock) != self.when(row, clock),
             None => true,
         }
     }
@@ -569,19 +595,20 @@ impl Rows {
         let mut card = card_of(row, self.now, meta.get(&row.id), self.metrics.shut_lines);
         drop(meta);
         let language = crate::say::current();
-        if let Some(offset) = self.time_offset() {
+        if let Some(clock) = self.time_offset() {
             let touched = crate::view::touched_of(row);
             card.age = crate::age::age_in_group(
                 self.now,
                 touched,
-                offset(self.now),
-                offset(touched),
+                clock.offset(self.now),
+                clock.offset(touched),
                 language,
+                clock.hours(),
             )
             .into();
             if heads {
                 card.heads_group = true;
-                card.group_said = crate::age::when_said(self.when(row, offset), language).into();
+                card.group_said = crate::age::when_said(self.when(row, clock), language).into();
             }
         } else if heads {
             card.heads_group = true;

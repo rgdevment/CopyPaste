@@ -406,7 +406,7 @@ component CardLine inherits HorizontalLayout {
         tint: Theme.accent-dim;
         y: (parent.height - 10px) / 2;
     }
-    if !lit : Text {
+    Text {
         text: card.age;
         color: Theme.muted;
         font-size: Theme.fs-meta;
@@ -566,6 +566,8 @@ export component CardView inherits Rectangle {
                     color: Hue.of(card.kind);
                     font-size: Theme.fs-meta;
                     font-weight: Theme.fw-title;
+                    overflow: elide;
+                    wrap: no-wrap;
                     vertical-alignment: center;
                 }
                 if card.aside-said != "" : Text {
@@ -614,12 +616,6 @@ export component CardView inherits Rectangle {
                     tint: Theme.accent-dim;
                     y: (parent.height - 10px) / 2;
                 }
-                if !lit && !open : Text {
-                    text: card.age;
-                    color: Theme.muted;
-                    font-size: Theme.fs-meta;
-                    vertical-alignment: center;
-                }
                 if lit || open : Unfold {
                     open: root.open;
                     unfold => { root.unfold(); }
@@ -633,6 +629,12 @@ export component CardView inherits Rectangle {
                     forms => { root.forms(card.id); }
                     pin => { root.pin(card.id, !card.pinned); }
                     remove => { root.remove(card.id); }
+                }
+                Text {
+                    text: card.age;
+                    color: Theme.muted;
+                    font-size: Theme.fs-meta;
+                    vertical-alignment: center;
                 }
             }
 
