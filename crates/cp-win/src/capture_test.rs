@@ -398,3 +398,97 @@ fn payloads_without_bytes_and_markup_without_a_page_are_left_untouched() {
     let plain = Payload::Inline(b"<b>hi</b>".to_vec());
     assert_eq!(without_its_page("HTML Format", plain.clone()), plain);
 }
+
+fn a_jpeg_in_four_colours(wide: u32, high: u32) -> Vec<u8> {
+    let picture = image::RgbImage::from_fn(wide, high, |x, y| {
+        image::Rgb(match (x < wide / 2, y < high / 2) {
+            (true, true) => [220, 40, 40],
+            (false, true) => [40, 180, 60],
+            (true, false) => [40, 70, 220],
+            (false, false) => [240, 200, 40],
+        })
+    });
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(picture)
+        .write_to(&mut out, image::ImageFormat::Jpeg)
+        .expect("the fixture encodes as JPEG");
+    out.into_inner()
+}
+
+fn near(seen: image::Rgba<u8>, wanted: [u8; 3]) -> bool {
+    seen.0[..3]
+        .iter()
+        .zip(wanted)
+        .all(|(one, other)| one.abs_diff(other) <= 12)
+}
+
+#[test]
+fn a_jpeg_offered_only_as_jfif_gets_a_thumbnail_and_goes_back_the_same() {
+    use image::GenericImageView;
+    let jpeg = a_jpeg_in_four_colours(600, 400);
+    let jfif = clipboard::register("JFIF").expect("the JFIF format registers");
+    for offered in [
+        vec![(jfif, jpeg.as_slice())],
+        vec![
+            (jfif, jpeg.as_slice()),
+            (cp_win_sys::formats::CF_DIB, &[0; 40]),
+        ],
+    ] {
+        {
+            let clipboard = Clipboard::to_write().expect("the clipboard opens to write");
+            assert_eq!(
+                clipboard.replace(&offered),
+                cp_win_sys::writing::Written::Placed {
+                    formats: offered.len()
+                },
+                "the copy never reached the clipboard, so what follows would test nothing"
+            );
+        }
+        let item = {
+            let clipboard = Clipboard::open().expect("the clipboard opens");
+            capture(&clipboard).kept().expect("the JPEG was captured")
+        };
+        assert_eq!(item.kind, Some(Kind::Image));
+        assert_eq!(bytes_of(&item.formats, "JFIF"), Some(jpeg.as_slice()));
+        assert_eq!(
+            bytes_of(&item.formats, SYNTHETIC_IMAGE),
+            None,
+            "a JPEG is kept as it came, never transcoded"
+        );
+        let content = crate::content::content_of(&item, None);
+        assert_eq!(content.image, Some(jpeg.as_slice()));
+        let image = content.image.expect("the JPEG feeds the thumbnail");
+        let size = cp_core::thumbnail::size_of(image).expect("the JPEG has a size");
+        assert_eq!((size.width, size.height), (600, 400));
+        let thumb = cp_core::thumbnail::of_image(image, cp_core::thumbnail::MAX_SIDE)
+            .expect("the JPEG gets a thumbnail");
+        let thumb = image::load_from_memory(&thumb).expect("the thumbnail is a picture");
+        let (wide, high) = thumb.dimensions();
+        for (x, y, wanted) in [
+            (wide / 4, high / 4, [220, 40, 40]),
+            (wide * 3 / 4, high / 4, [40, 180, 60]),
+            (wide / 4, high * 3 / 4, [40, 70, 220]),
+            (wide * 3 / 4, high * 3 / 4, [240, 200, 40]),
+        ] {
+            let seen = thumb.get_pixel(x, y);
+            assert!(near(seen, wanted), "the thumbnail at {x},{y} is {seen:?}");
+        }
+        {
+            let clipboard = Clipboard::to_write().expect("the clipboard opens to write");
+            assert!(matches!(
+                crate::restore::to_clipboard(&clipboard, &item),
+                crate::restore::Restored::Written { .. }
+            ));
+        }
+        let clipboard = Clipboard::open().expect("the clipboard opens");
+        assert_eq!(
+            clipboard.bytes(jfif),
+            Some(jpeg.clone()),
+            "the same JPEG goes back"
+        );
+        assert!(
+            clipboard.bytes(cp_win_sys::formats::CF_DIB).is_some(),
+            "with a bitmap beside it"
+        );
+    }
+}

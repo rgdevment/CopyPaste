@@ -215,6 +215,44 @@ fn a_bitmap_only_copy_is_the_png_we_transcoded_from_it() {
 }
 
 #[test]
+fn a_png_beside_a_jpeg_stays_the_image_it_shows() {
+    let snip = Item {
+        kind: Some(Kind::Image),
+        formats: vec![
+            inline("PNG", &[137, 80, 78, 71]),
+            inline("JFIF", &[0xFF, 0xD8, 0xFF]),
+            inline("CF_DIB", &[40, 0, 0, 0]),
+        ],
+    };
+    assert_eq!(
+        content_of(&snip, None).image,
+        Some(&[137u8, 80, 78, 71][..])
+    );
+    let transcoded = Item {
+        kind: Some(Kind::Image),
+        formats: vec![
+            inline("JFIF", &[0xFF, 0xD8, 0xFF]),
+            inline(SYNTHETIC_IMAGE, &[1, 2, 3]),
+        ],
+    };
+    assert_eq!(content_of(&transcoded, None).image, Some(&[1u8, 2, 3][..]));
+    let announced = Item {
+        kind: Some(Kind::Image),
+        formats: vec![
+            Format {
+                id: "JFIF".into(),
+                payload: Payload::Announced { size: Some(3) },
+            },
+            inline("PNG", &[137, 80, 78, 71]),
+        ],
+    };
+    assert_eq!(
+        content_of(&announced, None).image,
+        Some(&[137u8, 80, 78, 71][..])
+    );
+}
+
+#[test]
 fn what_the_store_wrote_itself_is_read_back_the_same_way() {
     let edited = Item::plain("editado a mano");
     assert_eq!(
@@ -296,4 +334,65 @@ fn what_is_nested_in_a_folder_counts_as_that_folder() {
     let item = described(&["dir", r"dir\x.txt", r"dir\y.txt", "c.txt"]);
     assert_eq!(files_in(&item), 2);
     assert_eq!(files_in(&described(&[r"Dir\x.txt", r"dir\y.txt"])), 1);
+}
+
+fn real_jpeg(width: u32, height: u32) -> Vec<u8> {
+    let canvas = image::RgbImage::from_pixel(width, height, image::Rgb([200, 40, 40]));
+    let mut out = Vec::new();
+    image::DynamicImage::ImageRgb8(canvas)
+        .write_to(
+            &mut std::io::Cursor::new(&mut out),
+            image::ImageFormat::Jpeg,
+        )
+        .expect("a small canvas encodes as jpeg");
+    out
+}
+
+#[test]
+fn a_jfif_only_copy_is_an_image_with_a_thumbnail_and_a_jpeg_form() {
+    let jpeg = real_jpeg(40, 20);
+    let item = Item {
+        kind: Some(Kind::Image),
+        formats: vec![inline("JFIF", &jpeg)],
+    };
+    let content = content_of(&item, Some("Pedido 4417"));
+    assert_eq!(content.image, Some(&jpeg[..]));
+    assert_eq!(forms_for(&content), vec![Form::ImageJpeg, Form::ImageOcr]);
+    assert_eq!(forms_for(&content_of(&item, None)), vec![Form::ImageJpeg]);
+    let image = content.image.expect("the jpeg is the image");
+    assert!(cp_core::thumbnail::of_image(image, cp_core::thumbnail::MAX_SIDE).is_some());
+    let size = cp_core::thumbnail::size_of(image).expect("the jpeg has a size");
+    assert_eq!((size.width, size.height), (40, 20));
+    assert!(matches!(
+        render(Form::ImageJpeg, &content),
+        Some(Rendered::Jpeg(_))
+    ));
+}
+
+#[test]
+fn a_jfif_with_an_announced_bitmap_is_the_jpeg_it_carries() {
+    let jpeg = real_jpeg(16, 16);
+    let item = Item {
+        kind: Some(Kind::Image),
+        formats: vec![
+            inline("JFIF", &jpeg),
+            Format {
+                id: "CF_DIB".into(),
+                payload: Payload::Announced { size: Some(1024) },
+            },
+        ],
+    };
+    assert_eq!(content_of(&item, None).image, Some(&jpeg[..]));
+}
+
+#[test]
+fn a_synthetic_jpeg_alone_is_the_image() {
+    let item = Item {
+        kind: Some(Kind::Image),
+        formats: vec![inline(SYNTHETIC_JPEG, &[0xFF, 0xD8, 0xFF, 0xE0])],
+    };
+    assert_eq!(
+        content_of(&item, None).image,
+        Some(&[0xFFu8, 0xD8, 0xFF, 0xE0][..])
+    );
 }
