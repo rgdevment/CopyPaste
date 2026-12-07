@@ -948,5 +948,128 @@
         "said": "在 Windows 上，工作列和系統匣現在只顯示 CP 標誌，小尺寸下簡潔清晰。"
       }
     ]
+  },
+  {
+    "version": "3.12.0",
+    "es": [
+      {
+        "title": "Abre una tarjeta de varios archivos",
+        "said": "Una tarjeta con varios archivos ahora se abre en una cuadrícula con «Ver los N» o con su insignia +N. Desde ahí abres, copias o sacas del grupo cada archivo, y si marcas algunos, se pegan solo esos. Esc la vuelve a cerrar."
+      },
+      {
+        "title": "Ventanas privadas, hasta que las cierras",
+        "said": "En Windows, ahora eliges cuánto se conserva lo que copias en ventanas privadas: al cerrar la ventana privada (lo predeterminado, 12 horas como máximo), 12 horas, 7 días o igual que el historial. Sigue apagado hasta que lo enciendes en Ajustes › Historial, y ahora funciona también en Brave, Vivaldi y Opera. Cada tarjeta lleva la marca PRIVADO; si la anclas, queda como una normal."
+      },
+      {
+        "title": "La hora de tu reloj",
+        "said": "La hora de las tarjetas ahora sigue el formato de 12 o 24 horas de tu sistema, con su a. m. y p. m., y sigue a la vista en la tarjeta marcada, junto a sus acciones."
+      },
+      {
+        "title": "Vistas previas más nítidas, si quieres",
+        "said": "En Ajustes › Historial, «Calidad de las vistas previas» ofrece Baja, Media o Alta; Media es la de siempre. El panel ahora carga las imágenes aparte, así que un historial largo ya no lo frena."
+      },
+      {
+        "title": "Un clic otra vez",
+        "said": "Esta versión vuelve a poner «Pegar con» en «Un clic» para todos, una sola vez. Si prefieres doble clic, lo eliges de nuevo en Ajustes › General y se queda."
+      },
+      {
+        "title": "Store o instalador, un solo CoPanda",
+        "said": "En Windows, la versión de Microsoft Store y la del instalador ahora comparten el mismo historial, ajustes e imágenes, en la carpeta .copanda de tu usuario. Lo que tenías se mueve ahí una sola vez y, si tarda, un aviso te lo dice. Al cambiar de una a otra, CoPanda sigue iniciando con Windows."
+      },
+      {
+        "title": "Más arreglos",
+        "said": "Borrar un período desde la papelera del panel ahora pide confirmar, como en Ajustes, y la burbuja con el texto entero se esconde al instante en vez de quedarse atrás al mover el panel. En Windows, el ícono de la bandeja conserva su lugar tras las actualizaciones de la Store, la versión de la Store muestra la marca CP sola en la barra de tareas, las capturas de WeChat llegan al historial y las imágenes que copias solo como JPEG ahora tienen miniatura, vista previa y OCR."
+      }
+    ],
+    "en": [
+      {
+        "title": "Open a card of several files",
+        "said": "A card holding several files now opens into a grid with \"Show all N\" or its +N badge. From there you open, copy or take any file out of the group, and when you mark some, only those are pasted. Esc folds it back."
+      },
+      {
+        "title": "Private windows, until you close them",
+        "said": "On Windows, you now choose how long what you copy in private windows is kept: when the private window closes (the default, 12 hours at most), 12 hours, 7 days or the same as the history. It stays off until you turn it on in Settings › History, and it now works in Brave, Vivaldi and Opera too. Each card carries the PRIVATE mark; pin it and it becomes a regular one."
+      },
+      {
+        "title": "The time your clock shows",
+        "said": "Card times now follow your system's 12 or 24-hour clock, with its own AM and PM, and stay in sight on the marked card, next to its actions."
+      },
+      {
+        "title": "Sharper previews, if you want",
+        "said": "In Settings › History, \"Image preview quality\" offers Low, Medium or High; Medium is the one you had. The panel now loads pictures on the side, so a long history no longer slows it down."
+      },
+      {
+        "title": "Single click again",
+        "said": "This version sets \"Paste with\" back to \"Single click\" for everyone, once. If you prefer double click, pick it again in Settings › General and it stays."
+      },
+      {
+        "title": "Store or installer, one CoPanda",
+        "said": "On Windows, the Microsoft Store version and the installer version now share one history, settings and images, in the .copanda folder in your user folder. What you had moves there once, and if it takes a while, a notice tells you. Switching from one to the other, CoPanda keeps starting with Windows."
+      },
+      {
+        "title": "More fixes",
+        "said": "Clearing a period from the panel's trash now asks to confirm, as Settings does, and the full-text bubble hides at once instead of trailing behind when you move the panel. On Windows, the tray icon keeps its place after Store updates, the Store version shows the plain CP mark on the taskbar, WeChat screenshots reach the history, and images you copy only as JPEG now get a thumbnail, preview and OCR."
+      }
+    ],
+    "zh": [
+      {
+        "title": "展开多文件卡片",
+        "said": "包含多个文件的卡片现在可以通过“查看全部 N 个”或 +N 标记展开成网格。在网格中可以打开、复制单个文件，或将其移出该组；标记其中几个后，只会粘贴标记的文件。按 Esc 收起。"
+      },
+      {
+        "title": "隐私窗口，关闭即删",
+        "said": "在 Windows 上，现在可以选择在隐私窗口中复制的内容保留多久：关闭隐私窗口时（默认，最多 12 小时）、12 小时、7 天或与历史记录相同。此功能仍默认关闭，可在“设置 › 历史记录”中开启，现在也支持 Brave、Vivaldi 和 Opera。每张卡片都带有“私密”标记；固定后即变为普通卡片。"
+      },
+      {
+        "title": "时间跟随系统时钟",
+        "said": "卡片上的时间现在跟随系统的 12 或 24 小时制，并使用系统自己的上午、下午标记；在标记的卡片上，时间会和操作按钮一起显示。"
+      },
+      {
+        "title": "更清晰的预览，按需选择",
+        "said": "“设置 › 历史记录”中新增“图片预览质量”：低、中或高，“中”即原来的效果。面板现在在后台加载图片，历史记录再长也不会变慢。"
+      },
+      {
+        "title": "重新改为单击粘贴",
+        "said": "此版本会将所有人的“粘贴方式”统一改回“单击”，仅此一次。如果你更喜欢双击，可在“设置 › 常规”中重新选择，之后会一直保留。"
+      },
+      {
+        "title": "Store 版和安装版，同一个 CoPanda",
+        "said": "在 Windows 上，Microsoft Store 版和安装程序版现在共用同一份历史记录、设置和图片，存放在用户文件夹下的 .copanda 文件夹中。原有数据只会迁移一次；如果耗时较长，屏幕上会显示提示。在两个版本之间切换后，CoPanda 仍会随 Windows 启动。"
+      },
+      {
+        "title": "更多修复",
+        "said": "从面板的垃圾桶清除某个时间段时，现在会先请你确认，与设置中一样；完整文字气泡会立即隐藏，移动面板时不再拖在后面。在 Windows 上，托盘图标在 Store 更新后保持原位，Store 版的任务栏显示简洁的 CP 标志，微信截图会进入历史记录，今后仅以 JPEG 格式复制的图片也会有缩略图、预览和 OCR。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "展開多檔案卡片",
+        "said": "包含多個檔案的卡片現在可以透過「查看全部 N 個」或 +N 標記展開成格狀檢視。在其中可以開啟、複製單一檔案，或將它移出群組；標記其中幾個後，只會貼上標記的檔案。按 Esc 收合。"
+      },
+      {
+        "title": "私密視窗，關閉即刪",
+        "said": "在 Windows 上，現在可以選擇在私密視窗中複製的內容保留多久：關閉私密視窗時（預設，最多 12 小時）、12 小時、7 天或與歷史紀錄相同。此功能仍預設關閉，可在「設定 › 歷史紀錄」中開啟，現在也支援 Brave、Vivaldi 和 Opera。每張卡片都有「私密」標記；固定後即變為一般卡片。"
+      },
+      {
+        "title": "時間跟著系統時鐘",
+        "said": "卡片上的時間現在跟著系統的 12 或 24 小時制，並使用系統自己的上午、下午標記；在標記的卡片上，時間會和操作按鈕一起顯示。"
+      },
+      {
+        "title": "更清晰的預覽，需要時再調",
+        "said": "「設定 › 歷史紀錄」中新增「圖片預覽品質」：低、中或高，「中」就是原本的效果。面板現在在背景載入圖片，歷史紀錄再長也不會變慢。"
+      },
+      {
+        "title": "重新改為按一下貼上",
+        "said": "此版本會將所有人的「貼上方式」統一改回「按一下」，僅此一次。如果你偏好按兩下，可在「設定 › 一般」中重新選擇，之後會一直保留。"
+      },
+      {
+        "title": "Store 版和安裝版，同一個 CoPanda",
+        "said": "在 Windows 上，Microsoft Store 版和安裝程式版現在共用同一份歷史紀錄、設定和圖片，存放在使用者資料夾下的 .copanda 資料夾中。原有資料只會搬移一次；如果耗時較久，畫面上會顯示提示。在兩個版本之間切換後，CoPanda 仍會隨 Windows 啟動。"
+      },
+      {
+        "title": "更多修正",
+        "said": "從面板的垃圾桶清除某個時段時，現在會先請你確認，與設定中一樣；完整文字泡泡會立即隱藏，移動面板時不再拖在後面。在 Windows 上，系統匣圖示在 Store 更新後保持原位，Store 版的工作列顯示簡潔的 CP 標誌，微信截圖會進入歷史紀錄，今後僅以 JPEG 格式複製的圖片也會有縮圖、預覽和 OCR。"
+      }
+    ]
   }
 ]
