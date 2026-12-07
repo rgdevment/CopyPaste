@@ -25,6 +25,10 @@ export type BubbleSize = "small" | "medium" | "large";
 
 export type OpensAt = "newest" | "where-left";
 
+export type ThumbQuality = "low" | "medium" | "high";
+
+export const THUMB_QUALITIES: ThumbQuality[] = ["low", "medium", "high"];
+
 export type Kept = {
   locale: string | null;
   theme: Look;
@@ -36,6 +40,7 @@ export type Kept = {
   "opens-at"?: OpensAt;
   "keeps-days": number;
   "images-quota-mb": number;
+  "thumb-quality"?: ThumbQuality;
   "text-size"?: TextSize;
   density?: Density;
   font?: string | null;
