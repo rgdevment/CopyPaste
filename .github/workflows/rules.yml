@@ -125,6 +125,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/installer-locales.test.mjs
 
+      - name: The taskbar icons stay in step with small.ico and the brand
+        if: ${{ !cancelled() }}
+        run: node --test scripts/msix-icons.test.mjs
+
       - name: The commit check does what its tests say
         if: ${{ !cancelled() }}
         run: bash scripts/commits.test.sh

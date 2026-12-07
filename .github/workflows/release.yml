@@ -746,6 +746,10 @@ jobs:
           for logo in StoreLogo Square44x44Logo Square71x71Logo Square150x150Logo; do
             cp "app/src-tauri/icons/$logo.png" "msix/Assets/$logo.png"
           done
+          # The taskbar, Start's list and Alt+Tab take these, not Square44x44Logo.png;
+          # up to 48 px they carry the plain CP of small.ico
+          cp app/src-tauri/icons/msix/Square44x44Logo.targetsize-*.png msix/Assets/
+          test "$(ls msix/Assets/Square44x44Logo.targetsize-*.png | wc -l)" -eq 33
 
           python scripts/fill_manifest.py app/src-tauri/msix/AppxManifest.xml.in msix/AppxManifest.xml
 
