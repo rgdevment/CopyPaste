@@ -677,3 +677,7 @@ impl Model for Rows {
 #[cfg(test)]
 #[path = "model_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "model_images_test.rs"]
+mod images_tests;

@@ -715,3 +715,7 @@ fn jobs_for(item: &Item) -> &'static [&'static str] {
 #[cfg(test)]
 #[path = "engine_test.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "windows"))]
+#[path = "engine_chain_test.rs"]
+mod chain_tests;
