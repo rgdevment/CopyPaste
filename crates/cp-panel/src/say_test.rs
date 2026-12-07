@@ -49,3 +49,17 @@ fn the_empty_footer_differs_from_the_paste_footer_and_never_mentions_pasting() {
         assert!(empty.contains('⏎'), "{empty}");
     }
 }
+
+#[test]
+fn the_sure_footer_has_enter_differs_from_the_empty_footer_and_never_mentions_pasting() {
+    for language in Language::ALL {
+        let sure = language.say(panel::EMPTY_SURE_FOOTER);
+        let empty = language.say(panel::EMPTY_FOOTER);
+        assert!(!sure.is_empty(), "{}", language.code());
+        assert!(sure.contains('⏎'), "{sure}");
+        assert_ne!(sure, empty, "{}", language.code());
+        for word in ["paste", "pegar", "粘贴", "貼上"] {
+            assert!(!sure.to_lowercase().contains(word), "{sure}");
+        }
+    }
+}

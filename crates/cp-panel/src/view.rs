@@ -946,6 +946,7 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_footer(say(footer).into());
     words.set_sheet_footer(say(panel::SHEET_FOOTER).into());
     words.set_empty_footer(say(panel::EMPTY_FOOTER).into());
+    words.set_empty_sure_footer(say(panel::EMPTY_SURE_FOOTER).into());
     words.set_paste_as(say(panel::PASTE_AS).into());
     words.set_paste_it(say(panel::PASTE_IT).into());
     words.set_paste_plain(say(panel::PASTE_PLAIN).into());
