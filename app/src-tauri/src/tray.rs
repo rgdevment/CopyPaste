@@ -31,8 +31,22 @@ fn worded(language: Language) -> [&'static str; 4] {
 
 #[cfg(target_os = "macos")]
 const BAR: &[u8] = include_bytes!("../icons/tray/macos@2x.png");
+
+#[cfg(target_os = "macos")]
+fn bar() -> Option<Image<'static>> {
+    Image::from_bytes(BAR).ok()
+}
+
 #[cfg(not(target_os = "macos"))]
 const BAR: &[u8] = include_bytes!("../icons/tray/windows-32.png");
+
+#[cfg(not(target_os = "macos"))]
+fn bar() -> Option<Image<'static>> {
+    let (small, _) = cp_win_sys::badge::sides(cp_win_sys::badge::system_dpi());
+    cp_win_sys::badge::pick(crate::looks::BADGE, small)
+        .and_then(|(_, png)| Image::from_bytes(png).ok())
+        .or_else(|| Image::from_bytes(BAR).ok())
+}
 
 fn leave<R: Runtime>(app: &AppHandle<R>) {
     if app
@@ -81,7 +95,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
     let menu = Menu::with_items(app, &[&panel, &settings, &restart, &quit]).ok()?;
 
     let tray = TrayIconBuilder::with_id("copypaste")
-        .icon(Image::from_bytes(BAR).ok()?)
+        .icon(bar()?)
         .tooltip("CoPanda")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -247,6 +261,7 @@ pub fn surface_at<R: Runtime>(app: &AppHandle<R>, rail: Option<&str>) {
     ))
     .build();
     if let Ok(window) = built {
+        crate::looks::badged(&window);
         unzoomed(&window);
         ahead(&window);
     }

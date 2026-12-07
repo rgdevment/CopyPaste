@@ -56,6 +56,29 @@ fn the_windows_icon_is_dark_enough_for_a_light_bar() {
     assert!(grey < 200, "on a light bar it would not show: {grey}");
 }
 
+#[cfg(target_os = "windows")]
+#[test]
+fn the_small_windows_icon_is_dark_enough_for_a_light_bar_at_every_scale() {
+    for dpi in [96, 120, 144, 192] {
+        let (small, _) = cp_win_sys::badge::sides(dpi);
+        let (side, png) = cp_win_sys::badge::pick(crate::looks::BADGE, small).expect("a frame");
+        assert_eq!(
+            side, small,
+            "the tray at {dpi} dpi would be scaled from {side} px"
+        );
+        let (grey, seen) = ink(png);
+        let least = (small * small / 4) as usize;
+        assert!(
+            seen > least,
+            "the {small} px icon has hardly any ink: {seen}"
+        );
+        assert!(
+            grey < 200,
+            "on a light bar the {small} px icon would not show: {grey}"
+        );
+    }
+}
+
 #[test]
 fn the_words_come_in_the_order_the_menu_was_built() {
     for language in [spoken("es"), Language::EN] {

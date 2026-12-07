@@ -253,6 +253,8 @@ mod platform {
         cp_win_sys::frontmost::foreground().map(cp_win_sys::frontmost::process_of_is_ours)
     }
 
+    const BADGE: &[u8] = include_bytes!("../../../app/src-tauri/icons/small.ico");
+
     pub fn dress(handle: RawWindowHandle, wanted: &str, light: bool) {
         let RawWindowHandle::Win32(win32) = handle else {
             return;
@@ -260,6 +262,7 @@ mod platform {
         let backdrop = cp_win_sys::backdrop::Backdrop::from_name(wanted)
             .unwrap_or(cp_win_sys::backdrop::Backdrop::Mica);
         cp_win_sys::backdrop::apply(win32.hwnd.get(), backdrop, !light);
+        cp_win_sys::badge::wear(win32.hwnd.get(), BADGE);
     }
 
     pub fn forward(handle: RawWindowHandle) {

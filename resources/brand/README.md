@@ -5,6 +5,7 @@ The icon is a stack of cards with the CP mark on top. Every PNG comes from the S
 | Folder | What it holds |
 | :-- | :-- |
 | `svg/` | `copanda.svg` (mark without a base, for the web and the README), `copanda-animated.svg` (the cards open; honours `prefers-reduced-motion`), `copanda-mac.svg` (macOS icon with its rounded base), `copanda-menubar.svg` (18×18 single-ink template), `favicon.svg` (small-size variant: two cards, larger CP) |
+| `svg/small/` | `copanda-{16,20,24,30,32,36,40,48}.svg`: the CP alone on one card, drawn on the pixel grid for each size; packed into `app/src-tauri/icons/small.ico`, which the Windows taskbar buttons and the tray use when the icon is small |
 | `png/` | `copanda-{16…1024}.png` without a base (48 px and below use the small variant) and `copanda-mac-{16…1024}.png` with the base |
 | `favicon/` | `favicon.ico` (16, 32, 48), `favicon.svg`, 16 and 32 px PNGs, `apple-touch-icon.png` (180 px, opaque) |
 | `copanda-*.svg` | The panda guardian mascot, which the app shows in Welcome and About and the site syncs from here |
