@@ -187,6 +187,55 @@ fn marking_files_narrows_what_is_pasted_and_says_so() {
 }
 
 #[test]
+fn the_forms_offered_follow_the_marks() {
+    let bench = bench();
+    let id = opened(&bench);
+    let store = bench.app.state.borrow().store.clone();
+    let whole = crate::handing::forms_of_picked(&store, id, None);
+    assert!(!whole.is_empty());
+    assert_eq!(forms_now(&bench.app.state, id), whole);
+
+    bench.panel.invoke_spot_marked(1);
+    let one = [bench.paths[1].clone()];
+    assert_eq!(
+        forms_now(&bench.app.state, id),
+        crate::handing::forms_of_picked(&store, id, Some(&one))
+    );
+    assert!(
+        forms_now(&bench.app.state, id)
+            .iter()
+            .all(|form| !form.key.is_empty() && !form.label.is_empty())
+    );
+}
+
+#[test]
+fn the_words_of_a_spread_are_dressed() {
+    let bench = bench();
+    let words = bench.panel.global::<crate::Words>();
+    let said = |key| crate::say::say(key);
+    assert_eq!(
+        words.get_footer_spread().as_str(),
+        said(panel::FOOTER_SPREAD)
+    );
+    assert_eq!(words.get_spot_copy().as_str(), said(panel::SPOT_COPY));
+    assert_eq!(words.get_spot_drop().as_str(), said(panel::SPOT_DROP));
+    assert_eq!(words.get_spot_mark().as_str(), said(panel::SPOT_MARK));
+    assert!(!words.get_footer_spread().is_empty());
+}
+
+#[test]
+fn folding_with_nothing_spread_leaves_the_grid_alone() {
+    let bench = bench();
+    assert_eq!(bench.panel.get_spread(), -1);
+    bench.panel.set_spot_at(3);
+
+    fold(&bench.panel, &bench.app.state);
+
+    assert_eq!(bench.panel.get_spot_at(), 3);
+    assert_eq!(bench.panel.get_spread(), -1);
+}
+
+#[test]
 fn a_mark_out_of_reach_or_without_a_spread_changes_nothing() {
     let bench = bench();
     bench.panel.invoke_spot_marked(0);
