@@ -50,9 +50,18 @@ fn what_is_pasted_out_of_the_history_lands_in_temp_not_in_the_data_folder() {
 }
 
 #[test]
-fn the_folder_is_the_one_2x_already_uses() {
-    let root = data_dir().expect("LOCALAPPDATA");
-    assert_eq!(root.file_name().and_then(|n| n.to_str()), Some("CopyPaste"));
+fn the_old_folder_is_the_one_2x_already_uses_and_stays_in_use_until_it_moves() {
+    let local = scratch("two-x");
+    let old = local.join("CopyPaste");
+    std::fs::create_dir_all(&old).expect("old");
+    std::fs::write(old.join("history.db"), b"kept").expect("history");
+    assert_eq!(legacy_in(&local), old);
+    assert_eq!(usual_of(&local.join(HOME), &old, None), old);
+    assert_eq!(
+        old_dir().and_then(|dir| dir.file_name().map(std::ffi::OsString::from)),
+        Some("CopyPaste".into())
+    );
+    let _ = std::fs::remove_dir_all(&local);
 }
 
 fn scratch(name: &str) -> PathBuf {
