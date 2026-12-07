@@ -48,7 +48,7 @@ export component FolderBody inherits HorizontalLayout {
         }
     }
 
-    if card.folder-said != "" : Text {
+    if card.files-said == "" && card.folder-said != "" : Text {
         text: card.folder-said;
         color: Theme.muted;
         font-size: Theme.fs-meta;

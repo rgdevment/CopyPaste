@@ -230,3 +230,15 @@ fn where_it_was_left_a_search_after_the_wheel_starts_over_from_its_top() {
     assert_eq!(bench.panel.get_current(), 0);
     assert_eq!(id_at(&bench.panel, 0), newest);
 }
+
+#[test]
+fn the_empty_sheet_says_so_and_any_other_sheet_clears_it() {
+    let bench = bench(2, false);
+    assert!(!bench.panel.get_sheet_empties());
+    ask_to_empty(&bench.panel, &bench.app.state);
+    assert!(bench.panel.get_sheet_open());
+    assert!(bench.panel.get_sheet_empties());
+    open_sheet(&bench.panel, "other", Vec::new());
+    assert!(bench.panel.get_sheet_open());
+    assert!(!bench.panel.get_sheet_empties());
+}

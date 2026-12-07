@@ -46,6 +46,7 @@
   "items_other": "{{count}} items",
   "updateReady": "CoPanda {{version}} is ready",
   "emptyTitle": "CLEAR THE HISTORY?",
+  "emptyFooter": "↑↓ choose · 1-5 · ⏎ confirm · esc",
   "emptyWarning": "it cannot be undone",
   "emptyAsks": "clear the history",
   "emptyFailed": "the history could not be emptied",

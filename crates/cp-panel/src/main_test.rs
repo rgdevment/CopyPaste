@@ -1154,3 +1154,50 @@ fn without_a_suggestion_enter_still_pastes() {
     press(&bench.panel, slint::platform::Key::Return);
     assert_eq!(*bench.pasted.borrow(), [1]);
 }
+
+fn press_with_control(panel: &Panel, letter: &str) {
+    let window = panel.window();
+    let control: slint::SharedString = slint::platform::Key::Control.into();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: control.clone(),
+    });
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: letter.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: letter.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyReleased { text: control });
+}
+
+fn pins_of(bench: &Bench, can_pin: bool) -> Vec<(i32, bool)> {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let kept = seen.clone();
+    bench
+        .panel
+        .on_pin(move |id, on| kept.borrow_mut().push((id, on)));
+    bench.cards.set_row_data(
+        2,
+        Card {
+            can_pin,
+            ..bench.cards.row_data(2).expect("a row")
+        },
+    );
+    bench.panel.invoke_focus_search();
+    bench.panel.set_current(2);
+    press_with_control(&bench.panel, "p");
+    tick(100);
+    seen.take()
+}
+
+#[test]
+fn control_p_pins_the_card_that_can_be_pinned() {
+    let bench = bench(6);
+    assert_eq!(pins_of(&bench, true), [(2, true)]);
+}
+
+#[test]
+fn control_p_leaves_a_private_card_alone() {
+    let bench = bench(6);
+    assert!(pins_of(&bench, false).is_empty());
+}
