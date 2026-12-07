@@ -364,15 +364,20 @@ fn rereads_stop_once_the_time_spent_reaches_the_budget() {
 
 #[test]
 fn a_clipboard_only_held_open_past_the_patience_ends_as_a_read_that_never_came_back() {
+    let mut reads = 0;
     let got = insisting_afresh(
         Retry {
-            attempts: 3,
+            attempts: 2,
             pause: std::time::Duration::from_millis(1),
         },
-        std::time::Duration::from_millis(120),
+        std::time::Duration::from_millis(200),
         std::time::Duration::ZERO,
         || 7,
-        || slow_by(180, Captured::Busy),
+        || {
+            reads += 1;
+            let still_opening = if reads == 1 { 0 } else { 10_000 };
+            slow_by(still_opening, Captured::Busy)
+        },
     );
     assert_eq!(
         got,
