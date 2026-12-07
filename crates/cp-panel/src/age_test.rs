@@ -126,30 +126,33 @@ fn what_was_copied_falls_into_now_today_yesterday_or_before() {
 #[test]
 fn inside_a_group_the_age_is_a_clock_or_a_date() {
     assert_eq!(
-        age_in_group(NOON_UTC, 1_791_201_300_000, 0, 0, es()),
+        age_in_group(NOON_UTC, 1_791_201_300_000, 0, 0, es(), &Hours::TwentyFour),
         "5 min"
     );
     assert_eq!(
-        age_in_group(NOON_UTC, 1_791_167_400_000, 0, 0, es()),
+        age_in_group(NOON_UTC, 1_791_167_400_000, 0, 0, es(), &Hours::TwentyFour),
         "02:30"
     );
     assert_eq!(
-        age_in_group(NOON_UTC, 1_791_155_400_000, 0, 0, en()),
+        age_in_group(NOON_UTC, 1_791_155_400_000, 0, 0, en(), &Hours::TwentyFour),
         "23:10"
     );
     assert_eq!(
-        age_in_group(NOON_UTC, 1_788_426_000_000, 0, 0, es()),
+        age_in_group(NOON_UTC, 1_788_426_000_000, 0, 0, es(), &Hours::TwentyFour),
         "3 sep"
     );
     assert_eq!(
-        age_in_group(NOON_UTC, 1_788_426_000_000, 0, 0, en()),
+        age_in_group(NOON_UTC, 1_788_426_000_000, 0, 0, en(), &Hours::TwentyFour),
         "3 Sep"
     );
     assert_eq!(
-        age_in_group(NOON_UTC, 1_767_222_000_000, 0, 0, es()),
+        age_in_group(NOON_UTC, 1_767_222_000_000, 0, 0, es(), &Hours::TwentyFour),
         "31 dic 2025"
     );
-    assert_eq!(clock_of(1_791_167_400_000, SANTIAGO), "23:30");
+    assert_eq!(
+        clock_of(1_791_167_400_000, SANTIAGO, &Hours::TwentyFour),
+        "23:30"
+    );
 }
 
 #[test]
@@ -165,7 +168,14 @@ fn an_item_from_before_a_clock_change_keeps_the_hour_it_was_copied_at() {
     let summer = 3_600 * -3;
     let winter = 3_600 * -4;
     assert_eq!(
-        age_in_group(NOON_UTC, 1_791_167_400_000, summer, winter, es()),
+        age_in_group(
+            NOON_UTC,
+            1_791_167_400_000,
+            summer,
+            winter,
+            es(),
+            &Hours::TwentyFour
+        ),
         "22:30",
         "the item's own offset sets its clock, not the one in force now"
     );
@@ -254,4 +264,111 @@ fn traditional_chinese_units_change_exactly_at_their_limits() {
     assert_eq!(age_in(zh, 7 * DAY, 0), "1 週前");
     assert_eq!(age_in(zh, 30 * DAY, 0), "1 個月前");
     assert_eq!(age_in(zh, 365 * DAY, 0), "1 年前");
+}
+
+const DAY_START: i64 = NOON_UTC - 12 * HOUR;
+
+fn at_clock(hour: i64, minute: i64) -> i64 {
+    DAY_START + hour * HOUR + minute * MINUTE
+}
+
+fn twelve() -> Hours {
+    Hours::Twelve {
+        am: "AM".to_owned(),
+        pm: "PM".to_owned(),
+        mark_first: false,
+    }
+}
+
+#[test]
+fn midnight_reads_as_twelve_in_the_morning_on_a_twelve_hour_clock() {
+    assert_eq!(clock_of(at_clock(0, 0), 0, &twelve()), "12:00 AM");
+    assert_eq!(clock_of(at_clock(0, 45), 0, &twelve()), "12:45 AM");
+}
+
+#[test]
+fn noon_reads_as_twelve_in_the_afternoon_on_a_twelve_hour_clock() {
+    assert_eq!(clock_of(at_clock(12, 0), 0, &twelve()), "12:00 PM");
+    assert_eq!(clock_of(at_clock(12, 15), 0, &twelve()), "12:15 PM");
+}
+
+#[test]
+fn the_last_minute_of_the_day_reads_in_the_evening() {
+    assert_eq!(clock_of(at_clock(23, 30), 0, &twelve()), "11:30 PM");
+    assert_eq!(clock_of(at_clock(23, 59), 0, &twelve()), "11:59 PM");
+}
+
+#[test]
+fn a_twelve_hour_clock_has_no_leading_zero_on_the_hour() {
+    assert_eq!(clock_of(at_clock(9, 5), 0, &twelve()), "9:05 AM");
+    assert_eq!(clock_of(at_clock(1, 0), 0, &twelve()), "1:00 AM");
+    assert_eq!(clock_of(at_clock(13, 7), 0, &twelve()), "1:07 PM");
+}
+
+#[test]
+fn a_twelve_hour_clock_says_the_marks_its_system_uses() {
+    let spanish = Hours::Twelve {
+        am: "a. m.".to_owned(),
+        pm: "p. m.".to_owned(),
+        mark_first: false,
+    };
+    assert_eq!(clock_of(at_clock(9, 5), 0, &spanish), "9:05 a. m.");
+    assert_eq!(clock_of(at_clock(15, 30), 0, &spanish), "3:30 p. m.");
+}
+
+#[test]
+fn a_mark_that_comes_first_is_written_before_the_hour() {
+    let chinese = Hours::Twelve {
+        am: "上午".to_owned(),
+        pm: "下午".to_owned(),
+        mark_first: true,
+    };
+    assert_eq!(clock_of(at_clock(15, 30), 0, &chinese), "下午 3:30");
+    assert_eq!(clock_of(at_clock(0, 5), 0, &chinese), "上午 12:05");
+}
+
+#[test]
+fn the_offset_moves_the_hour_before_a_twelve_hour_clock_names_it() {
+    assert_eq!(clock_of(at_clock(2, 30), SANTIAGO, &twelve()), "11:30 PM");
+    assert_eq!(clock_of(at_clock(2, 30), 3_600, &twelve()), "3:30 AM");
+    assert_eq!(clock_of(at_clock(11, 30), 3_600, &twelve()), "12:30 PM");
+}
+
+#[test]
+fn a_twenty_four_hour_clock_keeps_its_two_digit_hour() {
+    assert_eq!(clock_of(at_clock(2, 30), 0, &Hours::TwentyFour), "02:30");
+    assert_eq!(clock_of(at_clock(0, 0), 0, &Hours::TwentyFour), "00:00");
+    assert_eq!(clock_of(at_clock(15, 30), 0, &Hours::TwentyFour), "15:30");
+}
+
+#[test]
+fn today_and_yesterday_follow_the_twelve_hour_clock_in_their_group() {
+    assert_eq!(
+        age_in_group(NOON_UTC, at_clock(2, 30), 0, 0, es(), &twelve()),
+        "2:30 AM"
+    );
+    assert_eq!(
+        age_in_group(NOON_UTC, at_clock(0, 10) - DAY, 0, 0, en(), &twelve()),
+        "12:10 AM"
+    );
+    assert_eq!(
+        age_in_group(NOON_UTC, at_clock(23, 10) - DAY, 0, 0, en(), &twelve()),
+        "11:10 PM"
+    );
+}
+
+#[test]
+fn a_few_minutes_ago_and_a_date_do_not_depend_on_the_hours() {
+    assert_eq!(
+        age_in_group(NOON_UTC, NOON_UTC - 5 * MINUTE, 0, 0, es(), &twelve()),
+        "5 min"
+    );
+    assert_eq!(
+        age_in_group(NOON_UTC, 1_788_426_000_000, 0, 0, en(), &twelve()),
+        "3 Sep"
+    );
+    assert_eq!(
+        age_in_group(NOON_UTC, 1_788_426_000_000, 0, 0, es(), &twelve()),
+        "3 sep"
+    );
 }

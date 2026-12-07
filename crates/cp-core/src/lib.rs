@@ -5,6 +5,7 @@ pub mod dib;
 pub mod elsewhere;
 pub mod formats;
 pub mod hash;
+pub mod hours;
 pub mod identity;
 pub mod item;
 pub mod kind;
