@@ -10,7 +10,10 @@ fn nothing_held_anywhere_is_a_fresh_start() {
         wal: vec![root.path().join("old")],
         layers: vec![root.path().join("old")],
     };
-    assert_eq!(settle(&new, &[source], &[], 0, &|_| {}), Settled::Fresh);
+    assert_eq!(
+        settle(&new, &[source], &[], &scratch_of(&new), 0, &|_| {}),
+        Settled::Fresh
+    );
     assert!(!new.exists());
 }
 
@@ -84,8 +87,12 @@ fn kept(dir: &Path) -> Vec<String> {
 
 fn quiet(_what: &str) {}
 
+fn scratch_of(new: &Path) -> PathBuf {
+    new.parent().expect("a parent").join("scratch")
+}
+
 fn settled_at(new: &Path, sources: &[Source], fences: &[PathBuf]) -> Settled {
-    settle(new, sources, fences, 9_000_000, &quiet)
+    settle(new, sources, fences, &scratch_of(new), 9_000_000, &quiet)
 }
 
 fn bytes_of(dir: &Path) -> BTreeMap<String, Vec<u8>> {
@@ -431,6 +438,7 @@ fn an_old_build_writing_after_the_move_gets_only_that_item_brought_over() {
         &new,
         &[local(&old)],
         std::slice::from_ref(&old),
+        &scratch_of(&new),
         9_000_000,
         &|said| {
             lines.borrow_mut().push(said.to_owned());
@@ -567,7 +575,14 @@ fn an_old_history_that_did_not_change_is_not_copied_again() {
     let say = |what: &str| said.borrow_mut().push(what.to_owned());
     std::fs::remove_file(new.join(HISTORY)).expect("gone");
     assert_eq!(
-        settle(&new, &[local(&old)], &[], 9_000_000, &say),
+        settle(
+            &new,
+            &[local(&old)],
+            &[],
+            &scratch_of(&new),
+            9_000_000,
+            &say
+        ),
         Settled::AlreadyThere
     );
 
@@ -702,10 +717,10 @@ fn a_leftover_temp_copy_from_an_earlier_start_is_swept_by_a_move() {
     let root = tempfile::tempdir().expect("root");
     let old = older_folder(root.path());
     let new = root.path().join(".copanda");
-    let stale = std::env::temp_dir().join("cp-homing-999-0");
+    let stale = scratch_of(&new).join("999-0");
     std::fs::create_dir_all(&stale).expect("stale");
     std::fs::write(stale.join(HISTORY), b"left behind").expect("left");
-    aged(&stale);
+    aged(&stale, 3600);
     add(&old, "u1", "one", 100);
 
     assert_eq!(settled_at(&new, &[local(&old)], &[]), Settled::Moved);
@@ -734,6 +749,7 @@ fn a_second_pointer_to_another_folder_is_said_and_left_as_it_was() {
             &new,
             &[local(&old), from_store(&store, &old)],
             &[],
+            &scratch_of(&new),
             9_000_000,
             &say
         ),
@@ -759,9 +775,9 @@ fn a_leftover_temp_copy_is_swept_even_when_nothing_moves() {
     let root = tempfile::tempdir().expect("root");
     let new = root.path().join(".copanda");
     std::fs::create_dir_all(&new).expect("home");
-    let stale = std::env::temp_dir().join("cp-homing-998-0-already-there");
+    let stale = scratch_of(&new).join("998-0");
     std::fs::create_dir_all(&stale).expect("stale");
-    aged(&stale);
+    aged(&stale, 3600);
 
     assert_eq!(settled_at(&new, &[], &[]), Settled::AlreadyThere);
 
@@ -838,8 +854,8 @@ fn nothing_moves_after_the_data_was_moved() {
     assert!(!moves(&new, &sources));
 }
 
-fn aged(dir: &Path) {
-    let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+fn aged(dir: &Path, seconds: u64) {
+    let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(seconds);
     #[cfg(windows)]
     let opened = {
         use std::os::windows::fs::OpenOptionsExt;
@@ -860,11 +876,151 @@ fn a_fresh_temp_copy_of_another_start_is_left_alone() {
     let root = tempfile::tempdir().expect("root");
     let new = root.path().join(".copanda");
     std::fs::create_dir_all(&new).expect("home");
-    let busy = std::env::temp_dir().join("cp-homing-997-0-still-working");
+    let busy = scratch_of(&new).join("997-0");
     std::fs::create_dir_all(&busy).expect("busy");
+    let working = scratch_of(&new).join("996-0");
+    std::fs::create_dir_all(&working).expect("working");
+    aged(&working, 5 * 60);
 
     assert_eq!(settled_at(&new, &[], &[]), Settled::AlreadyThere);
 
     assert!(busy.exists());
-    std::fs::remove_dir_all(&busy).expect("tidied");
+    assert!(working.exists());
+}
+
+#[test]
+fn nothing_outside_the_scratch_folder_is_swept() {
+    let root = tempfile::tempdir().expect("root");
+    let new = root.path().join(".copanda");
+    std::fs::create_dir_all(&new).expect("home");
+    let beside = root.path().join("999-0");
+    std::fs::create_dir_all(&beside).expect("beside");
+    aged(&beside, 3600);
+
+    assert_eq!(settled_at(&new, &[], &[]), Settled::AlreadyThere);
+
+    assert!(beside.exists());
+}
+
+#[test]
+fn an_unchanged_old_history_is_not_even_opened_again() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let new = root.path().join(".copanda");
+    add(&old, "u1", "one", 100);
+    assert_eq!(settled_at(&new, &[local(&old)], &[]), Settled::Moved);
+    let db = old.join(HISTORY);
+    let when = std::fs::metadata(&db)
+        .and_then(|meta| meta.modified())
+        .expect("written");
+    let size = std::fs::metadata(&db).expect("size").len();
+    std::fs::write(&db, vec![0u8; usize::try_from(size).expect("fits")]).expect("blank");
+    std::fs::File::options()
+        .write(true)
+        .open(&db)
+        .and_then(|file| file.set_modified(when))
+        .expect("same time");
+    let said = std::cell::RefCell::new(Vec::new());
+    let say = |what: &str| said.borrow_mut().push(what.to_owned());
+
+    assert_eq!(
+        settle(
+            &new,
+            &[local(&old)],
+            &[],
+            &scratch_of(&new),
+            9_000_000,
+            &say
+        ),
+        Settled::AlreadyThere
+    );
+
+    assert!(said.borrow().is_empty(), "{:?}", said.borrow());
+}
+
+#[test]
+fn a_source_without_a_history_or_living_where_the_data_lives_is_left_alone() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let new = root.path().join(".copanda");
+    add(&old, "u1", "one", 100);
+    assert_eq!(settled_at(&new, &[local(&old)], &[]), Settled::Moved);
+    let bare = root.path().join("bare");
+    std::fs::create_dir_all(&bare).expect("bare");
+    std::fs::write(bare.join(CONFIG), b"").expect("config");
+    let taken = std::fs::read(new.join(TAKEN)).expect("taken");
+    let said = std::cell::RefCell::new(Vec::new());
+    let say = |what: &str| said.borrow_mut().push(what.to_owned());
+
+    assert_eq!(
+        settle(
+            &new,
+            &[local(&bare), local(&new)],
+            &[],
+            &scratch_of(&new),
+            9_000_000,
+            &say
+        ),
+        Settled::AlreadyThere
+    );
+
+    assert!(said.borrow().is_empty(), "{:?}", said.borrow());
+    assert_eq!(std::fs::read(new.join(TAKEN)).expect("taken"), taken);
+    assert_eq!(kept(&new), vec!["one"]);
+}
+
+#[test]
+fn a_file_already_in_place_is_never_overwritten_by_one_carried_in() {
+    let root = tempfile::tempdir().expect("root");
+    let from = root.path().join("from");
+    let into = root.path().join("into");
+    std::fs::create_dir_all(from.join("ab")).expect("from");
+    std::fs::create_dir_all(into.join("ab")).expect("into");
+    std::fs::write(from.join("ab").join("one"), b"carried").expect("carried");
+    std::fs::write(from.join("ab").join("two"), b"new").expect("new");
+    std::fs::write(into.join("ab").join("one"), b"kept").expect("kept");
+
+    missing_copied(&from, &into).expect("copied");
+
+    assert_eq!(
+        std::fs::read(into.join("ab").join("one")).expect("one"),
+        b"kept"
+    );
+    assert_eq!(
+        std::fs::read(into.join("ab").join("two")).expect("two"),
+        b"new"
+    );
+}
+
+fn left_in(scratch: &Path) -> Vec<String> {
+    std::fs::read_dir(scratch)
+        .map(|read| {
+            read.flatten()
+                .map(|one| one.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+#[test]
+fn no_temp_copy_of_a_history_outlives_the_start_that_made_it() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let new = root.path().join(".copanda");
+    let scratch = scratch_of(&new);
+    add(&old, "u1", "one", 100);
+    assert_eq!(
+        settled_at(&new, &[local(&old)], std::slice::from_ref(&old)),
+        Settled::Moved
+    );
+    assert_eq!(left_in(&scratch), Vec::<String>::new());
+    add(&old, "u2", "written by the old build", 500);
+
+    assert_eq!(
+        settled_at(&new, &[local(&old)], std::slice::from_ref(&old)),
+        Settled::AlreadyThere
+    );
+
+    assert_eq!(kept(&new), vec!["one", "written by the old build"]);
+    assert_eq!(left_in(&scratch), Vec::<String>::new());
 }

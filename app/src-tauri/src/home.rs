@@ -26,6 +26,7 @@ pub fn settle() {
         &new,
         &sources,
         &cp_win_sys::paths::old_dirs(),
+        &std::env::temp_dir().join("cp-homing"),
         at,
         &crate::note::note,
     );

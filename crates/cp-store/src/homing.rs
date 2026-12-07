@@ -22,19 +22,20 @@ pub fn settle(
     new: &Path,
     sources: &[Source],
     fences: &[PathBuf],
+    scratch: &Path,
     at: i64,
     say: &dyn Fn(&str),
 ) -> Settled {
-    swept(&std::env::temp_dir(), "cp-homing");
+    copies_swept(scratch);
     let settled = match new.exists() {
         true => Settled::AlreadyThere,
-        false => moved_in(new, sources, say),
+        false => moved_in(new, sources, scratch, say),
     };
     if matches!(settled, Settled::Fresh | Settled::Failed(_)) {
         return settled;
     }
     let mut taken = Taken::read(new);
-    brought_in(new, sources, &mut taken, at, say);
+    brought_in(new, sources, &mut taken, scratch, at, say);
     fence_all(new, fences, say);
     settled
 }
@@ -91,7 +92,7 @@ fn holds(source: &Source) -> bool {
             .any(|layer| layer.join(CONFIG).is_file() || layer.join(POINTER).is_file())
 }
 
-fn moved_in(new: &Path, sources: &[Source], say: &dyn Fn(&str)) -> Settled {
+fn moved_in(new: &Path, sources: &[Source], scratch: &Path, say: &dyn Fn(&str)) -> Settled {
     let holders: Vec<&Source> = sources.iter().filter(|one| holds(one)).collect();
     if holders.is_empty() {
         return Settled::Fresh;
@@ -103,10 +104,10 @@ fn moved_in(new: &Path, sources: &[Source], say: &dyn Fn(&str)) -> Settled {
         || "home".to_owned(),
         |one| one.to_string_lossy().into_owned(),
     );
-    swept(parent, &leaf);
+    parts_swept(parent, &leaf);
     let part = parent.join(format!("{leaf}.part-{}", std::process::id()));
     let mut taken = Taken::default();
-    let made = gathered(&part, new, &holders, &mut taken, say).and_then(|()| {
+    let made = gathered(&part, new, &holders, &mut taken, scratch, say).and_then(|()| {
         taken.write(&part).map_err(Error::Io)?;
         landed(&part, new).map_err(Error::Io)
     });
@@ -127,6 +128,7 @@ fn gathered(
     new: &Path,
     holders: &[&Source],
     taken: &mut Taken,
+    scratch: &Path,
     say: &dyn Fn(&str),
 ) -> Result<()> {
     std::fs::create_dir_all(part).map_err(Error::Io)?;
@@ -177,7 +179,7 @@ fn gathered(
     let Some(base) = base else {
         return Ok(());
     };
-    let copy = Copied::of(base)?;
+    let copy = Copied::of(base, scratch)?;
     copy.read()?
         .execute("VACUUM INTO ?1", [part.join(HISTORY).to_string_lossy()])?;
     thumbs_rehomed(
@@ -244,7 +246,14 @@ fn thumbs_rehomed(db: &Path, landed: &Path, home: &Path) -> Result<()> {
     Ok(())
 }
 
-fn brought_in(new: &Path, sources: &[Source], taken: &mut Taken, at: i64, say: &dyn Fn(&str)) {
+fn brought_in(
+    new: &Path,
+    sources: &[Source],
+    taken: &mut Taken,
+    scratch: &Path,
+    at: i64,
+    say: &dyn Fn(&str),
+) {
     let target = match cp_core::elsewhere::lives(new.to_path_buf(), &[]) {
         Lives::Usual(dir) | Lives::Chosen(dir) => dir,
         Lives::Unreachable(_) => return,
@@ -256,7 +265,7 @@ fn brought_in(new: &Path, sources: &[Source], taken: &mut Taken, at: i64, say: &
         {
             continue;
         }
-        if let Err(why) = one_brought(source, &target, &mut into, taken, at, say) {
+        if let Err(why) = one_brought(source, &target, &mut into, taken, scratch, at, say) {
             say(&format!(
                 "the history in {} was not brought in yet: {why}",
                 source.db.display()
@@ -274,6 +283,7 @@ fn one_brought(
     target: &Path,
     into: &mut Option<Store>,
     taken: &mut Taken,
+    scratch: &Path,
     at: i64,
     say: &dyn Fn(&str),
 ) -> Result<()> {
@@ -284,7 +294,7 @@ fn one_brought(
     {
         return Ok(());
     }
-    let copy = Copied::of(source)?;
+    let copy = Copied::of(source, scratch)?;
     let since = taken.since(source.name);
     let Some(newest) = copy.newest()? else {
         taken.mark(source.name, since.unwrap_or(i64::MIN), seen);
@@ -366,26 +376,26 @@ fn missing_copied(from: &Path, into: &Path) -> Result<()> {
     Ok(())
 }
 
-fn swept(parent: &Path, leaf: &str) {
-    let (prefix, ours) = match leaf {
-        "cp-homing" => (
-            "cp-homing-".to_owned(),
-            Some(format!("cp-homing-{}-", std::process::id())),
-        ),
-        _ => (format!("{leaf}.part-"), None),
-    };
+fn parts_swept(parent: &Path, leaf: &str) {
+    let prefix = format!("{leaf}.part-");
     let Ok(entries) = std::fs::read_dir(parent) else {
         return;
     };
     for entry in entries.filter_map(std::result::Result::ok) {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with(&prefix) {
-            continue;
+        if entry.file_name().to_string_lossy().starts_with(&prefix) {
+            let _ = std::fs::remove_dir_all(entry.path());
         }
-        let left = ours
-            .as_ref()
-            .is_none_or(|ours| !name.starts_with(ours) && settled_long_ago(&entry.path()));
-        if left {
+    }
+}
+
+fn copies_swept(scratch: &Path) {
+    let ours = format!("{}-", std::process::id());
+    let Ok(entries) = std::fs::read_dir(scratch) else {
+        return;
+    };
+    for entry in entries.filter_map(std::result::Result::ok) {
+        let mine = entry.file_name().to_string_lossy().starts_with(&ours);
+        if !mine && settled_long_ago(&entry.path()) {
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
@@ -422,9 +432,9 @@ struct Copied {
 }
 
 impl Copied {
-    fn of(source: &Source) -> Result<Self> {
-        let dir = std::env::temp_dir().join(format!(
-            "cp-homing-{}-{}",
+    fn of(source: &Source, scratch: &Path) -> Result<Self> {
+        let dir = scratch.join(format!(
+            "{}-{}",
             std::process::id(),
             TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
