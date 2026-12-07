@@ -164,9 +164,10 @@ describe("the ready card and private windows", () => {
     theWindow.close.mockClear();
     render(<Ready />);
     await screen.findByText("CoPanda is ready");
-    act(() => vi.advanceTimersByTime(LASTS_MS + 1000));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(LASTS_MS + 1000));
     expect(theWindow.close).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(LASTS_PRIVATE_MS));
+    await act(() => vi.advanceTimersByTimeAsync(LASTS_PRIVATE_MS));
     expect(theWindow.close).toHaveBeenCalled();
     restore();
   });
