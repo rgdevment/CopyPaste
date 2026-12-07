@@ -8,5 +8,11 @@
   "readyEmpty": "Todavía no hay nada guardado. Copia algo y aparecerá aquí.",
   "readyOpenWith": "Ábrelo con",
   "readyShow": "Ver historial",
-  "readySettings": "Ajustes"
+  "readySettings": "Ajustes",
+  "readyPrivate": "Ventanas privadas:",
+  "readyPrivateUntilClosed": "guardando hasta cerrarlas",
+  "readyPrivateCap": "12 h máx.",
+  "readyPrivateTwelveHours": "guardando 12 h",
+  "readyPrivateSevenDays": "guardando 7 días",
+  "readyPrivateLikeHistory": "guardando igual que el historial"
 }

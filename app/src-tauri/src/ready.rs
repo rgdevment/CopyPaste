@@ -6,16 +6,26 @@ pub const LABEL: &str = "ready";
 
 const WIDE: f64 = 360.0;
 const TALL: f64 = 184.0;
+const PRIVATE_LINE: f64 = 34.0;
 const MARGIN: f64 = 12.0;
 
-pub fn corner(area: PhysicalRect<i32, u32>, scale: f64, top: bool) -> LogicalPosition<f64> {
+pub fn tall(private: bool) -> f64 {
+    if private { TALL + PRIVATE_LINE } else { TALL }
+}
+
+pub fn corner(
+    area: PhysicalRect<i32, u32>,
+    scale: f64,
+    top: bool,
+    tall: f64,
+) -> LogicalPosition<f64> {
     let left = f64::from(area.position.x) / scale;
     let up = f64::from(area.position.y) / scale;
     let x = left + f64::from(area.size.width) / scale - WIDE - MARGIN;
     let y = if top {
         up + MARGIN
     } else {
-        up + f64::from(area.size.height) / scale - TALL - MARGIN
+        up + f64::from(area.size.height) / scale - tall - MARGIN
     };
     LogicalPosition::new(x, y)
 }
@@ -27,10 +37,14 @@ pub fn open<R: Runtime>(app: &AppHandle<R>) {
     let Ok(Some(screen)) = app.primary_monitor() else {
         return;
     };
+    let high = tall(crate::tray::private_on(
+        crate::settings::settings().ok().as_ref(),
+    ));
     let at = corner(
         *screen.work_area(),
         screen.scale_factor(),
         cfg!(target_os = "macos"),
+        high,
     );
     let built = crate::looks::dressed(WebviewWindowBuilder::new(
         app,
@@ -38,7 +52,7 @@ pub fn open<R: Runtime>(app: &AppHandle<R>) {
         WebviewUrl::App("index.html#ready".into()),
     ))
     .title("CoPanda")
-    .inner_size(WIDE, TALL)
+    .inner_size(WIDE, high)
     .position(at.x, at.y)
     .resizable(false)
     .maximizable(false)

@@ -1556,34 +1556,41 @@ fn marked(since: &str) -> MetaOfOne {
 }
 
 #[test]
-fn what_is_private_counts_down_what_is_left_of_its_twelve_hours() {
+fn what_is_private_counts_down_what_is_left_of_its_span() {
     let hour = 60 * 60 * 1_000;
     let meta = marked("1000");
+    let lasts = cp_store::PRIVATE_FOR;
     assert_eq!(
-        private_left(Some(&meta), 1_000 + 2 * hour),
-        Some(cp_store::PRIVATE_FOR - 2 * hour)
+        private_left(Some(&meta), 1_000 + 2 * hour, lasts),
+        Some(lasts - 2 * hour)
     );
+    assert_eq!(private_left(Some(&meta), 1_000, lasts), Some(lasts));
     assert_eq!(
-        private_left(Some(&meta), 1_000),
-        Some(cp_store::PRIVATE_FOR)
-    );
-    assert_eq!(
-        private_left(Some(&meta), 1_000 + cp_store::PRIVATE_FOR + hour),
+        private_left(Some(&meta), 1_000 + lasts + hour, lasts),
         Some(0),
         "never below nothing"
+    );
+    assert_eq!(
+        private_left(Some(&meta), 1_000 + hour, 7 * 24 * hour),
+        Some(7 * 24 * hour - hour),
+        "a longer span counts from the same mark"
     );
 }
 
 #[test]
 fn what_is_not_private_has_no_time_left() {
-    assert_eq!(private_left(None, 0), None);
+    let lasts = cp_store::PRIVATE_FOR;
+    assert_eq!(private_left(None, 0, lasts), None);
     let other = MetaOfOne::from([("other".to_owned(), "1".to_owned())]);
-    assert_eq!(private_left(Some(&other), 0), None);
+    assert_eq!(private_left(Some(&other), 0, lasts), None);
 }
 
 #[test]
 fn a_mark_that_cannot_be_read_counts_as_run_out() {
-    assert_eq!(private_left(Some(&marked("junk")), 1_000_000_000), Some(0));
+    assert_eq!(
+        private_left(Some(&marked("junk")), 1_000_000_000, cp_store::PRIVATE_FOR),
+        Some(0)
+    );
 }
 
 #[test]
@@ -1601,17 +1608,58 @@ fn a_private_card_wears_its_time_left_instead_of_the_token_badge() {
 }
 
 #[test]
-fn a_private_card_cannot_be_pinned_and_any_other_can() {
-    let meta = marked("0");
-    let other = MetaOfOne::from([("other".to_owned(), "1".to_owned())]);
-    assert!(!card_of(&row(None), 1_000, Some(&meta), 2).can_pin);
-    assert!(card_of(&row(None), 1_000, Some(&other), 2).can_pin);
-    assert!(card_of(&row(None), 1_000, None, 2).can_pin);
+fn a_card_that_is_not_private_has_no_private_badge_whatever_the_span() {
+    for span in [
+        cp_config::PrivateFor::UntilClosed,
+        cp_config::PrivateFor::TwelveHours,
+        cp_config::PrivateFor::SevenDays,
+        cp_config::PrivateFor::LikeHistory,
+    ] {
+        assert_eq!(private_badge(None, 0, span), None);
+        let other = MetaOfOne::from([("other".to_owned(), "1".to_owned())]);
+        assert_eq!(private_badge(Some(&other), 0, span), None);
+    }
 }
 
 #[test]
-fn a_private_mark_run_out_still_blocks_the_pin() {
+fn until_closed_says_so_only_when_the_card_is_tied_to_a_window() {
+    let language = crate::say::current();
+    let mut meta = marked("0");
+    let span = cp_config::PrivateFor::UntilClosed;
+    let untied = private_badge(Some(&meta), 0, span).expect("private");
+    assert_ne!(untied, language.say(panel::PRIVATE_UNTIL_CLOSED));
+    assert!(
+        untied.starts_with(language.say(panel::PRIVATE_MARK)),
+        "{untied}"
+    );
+    meta.insert(cp_store::PRIVATE_WINDOW.to_owned(), "1:2:3".to_owned());
+    assert_eq!(
+        private_badge(Some(&meta), 0, span).as_deref(),
+        Some(language.say(panel::PRIVATE_UNTIL_CLOSED))
+    );
+}
+
+#[test]
+fn like_history_wears_a_plain_private_mark_with_no_time() {
+    let language = crate::say::current();
     let meta = marked("0");
-    let past = cp_store::PRIVATE_FOR * 3;
-    assert!(!card_of(&row(None), past, Some(&meta), 2).can_pin);
+    assert_eq!(
+        private_badge(
+            Some(&meta),
+            1_000_000_000_000,
+            cp_config::PrivateFor::LikeHistory
+        )
+        .as_deref(),
+        Some(language.say(panel::PRIVATE_MARK))
+    );
+}
+
+#[test]
+fn twelve_hours_and_seven_days_count_down_from_their_own_length() {
+    let hour = 60 * 60 * 1_000;
+    let meta = marked("0");
+    let twelve =
+        private_badge(Some(&meta), hour, cp_config::PrivateFor::TwelveHours).expect("private");
+    let week = private_badge(Some(&meta), hour, cp_config::PrivateFor::SevenDays).expect("private");
+    assert_ne!(twelve, week);
 }

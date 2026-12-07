@@ -728,7 +728,7 @@ fn what_was_kept_privately_never_reaches_a_backup() {
         .insert_item("open", &text("open"), "open", 1_000)
         .expect("stored");
     let secret = store
-        .insert_private("closed", &text("closed"), "closed", 2_000)
+        .insert_private("closed", &text("closed"), "closed", 2_000, None)
         .expect("stored");
     store.set_meta(secret, "note", "hidden").expect("meta");
     let backup = there.path().join("mine.cpbackup");
@@ -762,7 +762,7 @@ fn what_was_kept_privately_never_reaches_a_backup() {
 }
 
 #[test]
-fn a_private_twin_does_not_stop_a_regular_item_from_coming_back() {
+fn a_private_twin_is_made_regular_by_a_backup_and_nothing_is_added() {
     let (there, store) = somewhere("history.db");
     store
         .insert_item("open", &text("twin"), "twin", 1_000)
@@ -772,15 +772,17 @@ fn a_private_twin_does_not_stop_a_regular_item_from_coming_back() {
     drop(store);
 
     let (_here, landed) = somewhere("history.db");
-    landed
-        .insert_private("closed", &text("twin"), "twin", 3_000)
+    let twin = landed
+        .insert_private("closed", &text("twin"), "twin", 3_000, Some("1:2:3"))
         .expect("stored");
     let brought = bring(&backup, &landed, 4_000, &quietly).expect("imported");
-    assert_eq!(brought.added, 1);
-    assert!(
-        landed
-            .find_kept(&text("twin"), false)
-            .expect("searched")
-            .is_some()
+    assert_eq!(brought.added, 0);
+    assert_eq!(
+        landed.find_kept(&text("twin")).expect("searched"),
+        Some(crate::Found {
+            id: twin,
+            private: false
+        })
     );
+    assert_eq!(landed.count().expect("counted"), 1);
 }

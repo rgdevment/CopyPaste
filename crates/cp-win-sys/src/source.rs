@@ -1,10 +1,12 @@
 use windows::Wdk::System::Threading::{NtQueryInformationProcess, ProcessCommandLineInformation};
+use windows::Win32::Foundation::FILETIME;
 use windows::Win32::Foundation::{CloseHandle, HWND, MAX_PATH, UNICODE_STRING};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    GetProcessTimes, OpenProcess, PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetWindowThreadProcessId};
 
@@ -33,6 +35,22 @@ pub fn name_of(pid: u32) -> Option<String> {
     queried.ok()?;
     let path = String::from_utf16_lossy(&buffer[..written as usize]);
     Some(stem_of(&path))
+}
+
+pub fn started_at(pid: u32) -> Option<u64> {
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    let mut created = FILETIME::default();
+    let mut exited = FILETIME::default();
+    let mut kernel = FILETIME::default();
+    let mut user = FILETIME::default();
+
+    let read =
+        unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) };
+
+    let _ = unsafe { CloseHandle(process) };
+    read.ok()?;
+    let at = (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime);
+    (at != 0).then_some(at)
 }
 
 pub fn class_of(window: HWND) -> Option<String> {

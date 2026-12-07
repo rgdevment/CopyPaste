@@ -2,11 +2,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
-import { caps, onMac, useKept } from "../core";
+import { caps, type Kept, onMac, privateSpan, useKept } from "../core";
 import { currentLanguage, sized, t } from "../locales";
 import panda from "../panda.svg";
 
 export const LASTS_MS = 10000;
+
+export const LASTS_PRIVATE_MS = 20000;
+
+const PRIVATE_TOLD = {
+  "until-closed": "readyPrivateUntilClosed",
+  "twelve-hours": "readyPrivateTwelveHours",
+  "seven-days": "readyPrivateSevenDays",
+  "like-history": "readyPrivateLikeHistory",
+} as const;
+
+export function keepsPrivate(kept: Kept | null, mac: boolean): boolean {
+  return !mac && kept?.["keeps-private-windows"] === true;
+}
 
 export type Glance = { items: number; today: number; pinned: number; bytes: number };
 
@@ -28,8 +41,9 @@ export default function Ready() {
   const { kept, trouble } = useKept();
   const [glance, setGlance] = useState<Glance | "unread" | null>(null);
   const [held, setHeld] = useState(false);
-  const left = useRef(LASTS_MS);
   const mac = onMac();
+  const lasts = keepsPrivate(kept, mac) ? LASTS_PRIVATE_MS : LASTS_MS;
+  const left = useRef<number | null>(null);
 
   useEffect(() => {
     invoke<Glance>("glance", { since: midnight() })
@@ -65,12 +79,13 @@ export default function Ready() {
       return;
     }
     const started = Date.now();
-    const timer = setTimeout(leave, left.current);
+    const remaining = left.current ?? lasts;
+    const timer = setTimeout(leave, remaining);
     return () => {
       clearTimeout(timer);
-      left.current -= Date.now() - started;
+      left.current = remaining - (Date.now() - started);
     };
-  }, [held, shown]);
+  }, [held, shown, lasts]);
 
   if (!kept || !glance) {
     return null;
@@ -133,6 +148,12 @@ export default function Ready() {
       ) : (
         <p className="ready-empty">{t("readyEmpty")}</p>
       )}
+      {keepsPrivate(kept, mac) && (
+        <p className="ready-private">
+          {t("readyPrivate")} <b>{t(PRIVATE_TOLD[privateSpan(kept)])}</b>
+          {privateSpan(kept) === "until-closed" && ` · ${t("readyPrivateCap")}`}
+        </p>
+      )}
       <div className="ready-foot">
         <span>{t("readyOpenWith")}</span>
         {caps(kept.shortcut, mac).map((one, index) => (
@@ -152,7 +173,7 @@ export default function Ready() {
         </button>
       </div>
       <div className="ready-bar">
-        <i style={{ animationDuration: `${LASTS_MS}ms` }} />
+        <i style={{ animationDuration: `${lasts}ms` }} />
       </div>
     </div>
   );

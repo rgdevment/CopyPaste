@@ -50,7 +50,21 @@ export type Kept = {
   "updates-itself"?: boolean | null;
   "updates-itself-put-off"?: string | null;
   "keeps-private-windows"?: boolean;
+  "private-for"?: PrivateFor | null;
 };
+
+export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
+
+export const PRIVATE_SPANS: PrivateFor[] = [
+  "until-closed",
+  "twelve-hours",
+  "seven-days",
+  "like-history",
+];
+
+export function privateSpan(kept: Kept): PrivateFor {
+  return kept["private-for"] ?? "twelve-hours";
+}
 
 export type Offered = { id: string; label: string; css: string };
 

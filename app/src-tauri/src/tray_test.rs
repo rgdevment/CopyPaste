@@ -1,4 +1,4 @@
-use super::{language_for, worded};
+use super::{language_for, private_on, tip_of, worded, words};
 use cp_core::language::Language;
 
 fn code_for(locale: &str) -> &'static str {
@@ -141,4 +141,58 @@ fn traditional_chinese_is_used_by_the_menu_and_every_trouble_tip() {
         assert_ne!(said, trouble.worded_in(Language::EN));
         assert_ne!(said, trouble.worded_in(spoken("es")));
     }
+}
+
+fn asking(on: bool) -> cp_config::Config {
+    cp_config::Config {
+        keeps_private_windows: on,
+        ..cp_config::Config::default()
+    }
+}
+
+#[test]
+fn the_tip_is_just_the_name_when_nothing_is_on_and_nothing_is_wrong() {
+    assert_eq!(tip_of(None, false, spoken("en")), "CoPanda");
+}
+
+#[test]
+fn the_tip_says_private_windows_are_kept_only_when_they_are() {
+    let en = spoken("en");
+    assert_eq!(
+        tip_of(None, true, en),
+        format!("CoPanda · {}", en.say(words::PRIVATE_TIP))
+    );
+    assert!(!tip_of(None, false, en).contains(en.say(words::PRIVATE_TIP)));
+}
+
+#[test]
+fn the_tip_adds_the_trouble_after_everything_else() {
+    let en = spoken("en");
+    let trouble = cp_core::trouble::Trouble::ClipboardDenied;
+    assert_eq!(
+        tip_of(Some(trouble), false, en),
+        format!("CoPanda: {}", trouble.worded_in(en))
+    );
+    assert_eq!(
+        tip_of(Some(trouble), true, en),
+        format!(
+            "CoPanda · {}: {}",
+            en.say(words::PRIVATE_TIP),
+            trouble.worded_in(en)
+        )
+    );
+}
+
+#[test]
+fn the_tip_speaks_the_language_it_is_given() {
+    let es = spoken("es");
+    assert!(tip_of(None, true, es).contains(es.say(words::PRIVATE_TIP)));
+    assert_ne!(tip_of(None, true, es), tip_of(None, true, spoken("en")));
+}
+
+#[test]
+fn private_windows_count_as_on_only_with_a_config_that_asks_and_only_on_windows() {
+    assert!(!private_on(None));
+    assert!(!private_on(Some(&asking(false))));
+    assert_eq!(private_on(Some(&asking(true))), cfg!(target_os = "windows"));
 }

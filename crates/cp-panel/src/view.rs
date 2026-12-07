@@ -77,11 +77,8 @@ fn trim_left(lead: &str) -> String {
 }
 
 pub fn badge_of(claims: Option<&Claims>, meta: Option<&MetaOfOne>, now: i64) -> String {
-    if let Some(left) = private_left(meta, now) {
-        return crate::say::current().fill(
-            panel::PRIVATE_LEFT,
-            &[("left", &crate::age::span_in(crate::say::current(), left))],
-        );
+    if let Some(said) = private_badge(meta, now, crate::private::held()) {
+        return said;
     }
     if claims.is_some() {
         "JWT".to_owned()
@@ -90,10 +87,31 @@ pub fn badge_of(claims: Option<&Claims>, meta: Option<&MetaOfOne>, now: i64) -> 
     }
 }
 
-pub fn private_left(meta: Option<&MetaOfOne>, now: i64) -> Option<i64> {
+pub fn private_badge(
+    meta: Option<&MetaOfOne>,
+    now: i64,
+    span: cp_config::PrivateFor,
+) -> Option<String> {
+    let meta = meta?;
+    meta.get(cp_store::PRIVATE)?;
+    let language = crate::say::current();
+    if span == cp_config::PrivateFor::UntilClosed && meta.contains_key(cp_store::PRIVATE_WINDOW) {
+        return Some(language.say(panel::PRIVATE_UNTIL_CLOSED).to_owned());
+    }
+    let Some(lasts) = span.lasts_ms() else {
+        return Some(language.say(panel::PRIVATE_MARK).to_owned());
+    };
+    let left = private_left(Some(meta), now, lasts)?;
+    Some(language.fill(
+        panel::PRIVATE_LEFT,
+        &[("left", &crate::age::span_in(language, left))],
+    ))
+}
+
+pub fn private_left(meta: Option<&MetaOfOne>, now: i64, lasts: i64) -> Option<i64> {
     let since = meta?.get(cp_store::PRIVATE)?;
     let since = since.parse::<i64>().unwrap_or(i64::MIN / 2);
-    Some((since + cp_store::PRIVATE_FOR - now).max(0))
+    Some((since + lasts - now).max(0))
 }
 
 pub fn alert_of(row: &Listed, claims: Option<&Claims>, now: i64) -> &'static str {
@@ -275,7 +293,6 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         can_open: crate::opening::can_open(row.kind, &paths_of(row))
             || crate::opening::can_open_link(row.kind, &row.preview),
         can_drag: crate::dragging::can_drag(row.kind, &paths_of(row)),
-        can_pin: private_left(meta, now).is_none(),
         paint: shown_as_colour(row).unwrap_or_default(),
         paint_said: paint_said(row).into(),
         paints: shown_as_colour(row).is_some(),
@@ -955,7 +972,6 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_name_room(i32::try_from(NAME_ROOM).unwrap_or(i32::MAX));
     words.set_update_take(say(panel::UPDATE_TAKE).into());
     words.set_update_later(say(panel::UPDATE_LATER).into());
-    words.set_private_off(say(panel::PRIVATE_OFF).into());
     words.set_copy_it(say(panel::COPY_IT).into());
     words.set_pin(say(panel::PIN).into());
     words.set_unpin(say(panel::UNPIN).into());

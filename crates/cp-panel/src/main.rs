@@ -30,6 +30,7 @@ mod orders;
 mod paired;
 mod papers;
 mod placing;
+mod private;
 mod quick;
 mod reaching;
 mod say;

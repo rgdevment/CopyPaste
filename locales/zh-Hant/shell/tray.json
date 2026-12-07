@@ -14,5 +14,7 @@
   "copy": "複製",
   "paste": "貼上",
   "selectAll": "全選",
-  "reportText": "文字"
+  "reportText": "文字",
+  "privateOn": "儲存私密視窗內容",
+  "privateTip": "正在儲存私密視窗內容"
 }

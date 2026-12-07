@@ -3,6 +3,12 @@ use crate::Result;
 use cp_core::item::Item;
 use rusqlite::{OptionalExtension, params};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Found {
+    pub id: i64,
+    pub private: bool,
+}
+
 impl Store {
     pub fn find_by_hash(&self, item: &Item) -> Result<Option<i64>> {
         if !item.is_comparable() {
@@ -19,25 +25,28 @@ impl Store {
             .optional()?)
     }
 
-    pub fn find_kept(&self, item: &Item, private: bool) -> Result<Option<i64>> {
+    pub fn find_kept(&self, item: &Item) -> Result<Option<Found>> {
         if !item.is_comparable() {
             return Ok(None);
         }
         let hash = item.fingerprint() as i64;
-        let among = if private { "EXISTS" } else { "NOT EXISTS" };
         Ok(self
             .db
             .query_row(
-                &format!(
-                    "SELECT id FROM items
-                     WHERE content_hash = ?1 AND deleted_at IS NULL
-                       AND {among} (
-                           SELECT 1 FROM item_meta WHERE item_id = items.id AND key = ?2
-                       )
-                     LIMIT 1"
-                ),
+                "SELECT id, EXISTS (
+                     SELECT 1 FROM item_meta WHERE item_id = items.id AND key = ?2
+                 ) AS private
+                 FROM items
+                 WHERE content_hash = ?1 AND deleted_at IS NULL
+                 ORDER BY private ASC, id DESC
+                 LIMIT 1",
                 params![hash, PRIVATE],
-                |row| row.get(0),
+                |row| {
+                    Ok(Found {
+                        id: row.get(0)?,
+                        private: row.get(1)?,
+                    })
+                },
             )
             .optional()?)
     }

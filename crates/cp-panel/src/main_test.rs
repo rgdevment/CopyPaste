@@ -1170,7 +1170,7 @@ fn press_with_control(panel: &Panel, letter: &str) {
     window.dispatch_event(WindowEvent::KeyReleased { text: control });
 }
 
-fn pins_of(bench: &Bench, can_pin: bool) -> Vec<(i32, bool)> {
+fn pins_of(bench: &Bench, badge: &str) -> Vec<(i32, bool)> {
     let seen = Rc::new(RefCell::new(Vec::new()));
     let kept = seen.clone();
     bench
@@ -1179,7 +1179,7 @@ fn pins_of(bench: &Bench, can_pin: bool) -> Vec<(i32, bool)> {
     bench.cards.set_row_data(
         2,
         Card {
-            can_pin,
+            badge: badge.into(),
             ..bench.cards.row_data(2).expect("a row")
         },
     );
@@ -1191,13 +1191,13 @@ fn pins_of(bench: &Bench, can_pin: bool) -> Vec<(i32, bool)> {
 }
 
 #[test]
-fn control_p_pins_the_card_that_can_be_pinned() {
+fn control_p_pins_the_card() {
     let bench = bench(6);
-    assert_eq!(pins_of(&bench, true), [(2, true)]);
+    assert_eq!(pins_of(&bench, ""), [(2, true)]);
 }
 
 #[test]
-fn control_p_leaves_a_private_card_alone() {
+fn control_p_pins_a_private_card_too() {
     let bench = bench(6);
-    assert!(pins_of(&bench, false).is_empty());
+    assert_eq!(pins_of(&bench, "PRIVATE · 11 h"), [(2, true)]);
 }

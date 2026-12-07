@@ -15,13 +15,30 @@ fn a_browser_alone_or_a_page_alone_is_not_enough() {
 }
 
 #[test]
-fn only_chrome_and_edge_are_browsers_whatever_the_case() {
-    for owner in ["chrome", "msedge", "Chrome", "MSEDGE", "MsEdge"] {
+fn chromium_browsers_are_browsers_whatever_the_case() {
+    for owner in [
+        "chrome", "msedge", "brave", "vivaldi", "opera", "Chrome", "MSEDGE", "MsEdge", "Brave",
+        "VIVALDI", "Opera",
+    ] {
         assert!(is_a_browser(owner), "{owner}");
     }
-    for owner in ["brave", "chrome2", "firefox", "", "chrome.exe"] {
+    for owner in [
+        "chrome2",
+        "firefox",
+        "",
+        "chrome.exe",
+        "bitwarden",
+        "electron",
+        "opera_gx",
+    ] {
         assert!(!is_a_browser(owner), "{owner}");
     }
+}
+
+#[test]
+fn a_page_in_brave_is_a_private_window() {
+    assert!(browsed(Some("brave"), Some(b"https://example.com/\0")));
+    assert!(!browsed(Some("firefox"), Some(b"https://example.com/\0")));
 }
 
 #[test]
@@ -86,4 +103,82 @@ fn bytes_that_are_not_utf8_are_refused() {
 fn the_page_address_and_its_token_are_left_out_of_what_is_stored() {
     assert!(LEFT_OUT.contains(&SOURCE));
     assert!(LEFT_OUT.contains(&"Chromium internal source RFH token"));
+}
+
+fn window() -> Window {
+    Window {
+        handle: 0x1A2B,
+        pid: 4_321,
+        started: 133_000_000_000_000_000,
+    }
+}
+
+#[test]
+fn a_window_said_is_read_back_as_the_same_window() {
+    let said = window().said();
+    assert_eq!(said, "6699:4321:133000000000000000");
+    assert_eq!(Window::read(&said), Some(window()));
+}
+
+#[test]
+fn a_negative_handle_survives_the_round_trip() {
+    let odd = Window {
+        handle: -5,
+        ..window()
+    };
+    assert_eq!(Window::read(&odd.said()), Some(odd));
+}
+
+#[test]
+fn what_is_not_a_window_said_is_not_read() {
+    for garbage in [
+        "", "garbage", "1:2", "a:2:3", "1:b:3", "1:2:c", "1:-2:3", "1:2:-3", "1:2:3:4", "1:2:3:",
+        ":2:3", "1:2:",
+    ] {
+        assert_eq!(Window::read(garbage), None, "{garbage:?}");
+    }
+}
+
+#[test]
+fn a_window_with_a_zero_in_it_is_not_read() {
+    for zeros in ["0:2:3", "1:0:3", "1:2:0", "0:0:0"] {
+        assert_eq!(Window::read(zeros), None, "{zeros}");
+    }
+}
+
+#[test]
+fn a_copy_is_tied_to_the_front_window_when_that_window_owns_the_clipboard() {
+    let tied = tied(Some((0x1A2B, 4_321)), Some(4_321), |pid| {
+        assert_eq!(pid, 4_321);
+        Some(77)
+    });
+    assert_eq!(
+        tied,
+        Some(Window {
+            handle: 0x1A2B,
+            pid: 4_321,
+            started: 77
+        })
+    );
+}
+
+#[test]
+fn a_copy_is_not_tied_when_the_owner_is_not_the_front_window() {
+    assert_eq!(tied(Some((1, 10)), Some(11), |_| Some(1)), None);
+    assert_eq!(tied(Some((1, 10)), None, |_| Some(1)), None);
+}
+
+#[test]
+fn a_copy_is_not_tied_without_a_front_window_a_real_handle_or_a_start_time() {
+    assert_eq!(tied(None, Some(10), |_| Some(1)), None);
+    assert_eq!(tied(Some((0, 10)), Some(10), |_| Some(1)), None);
+    assert_eq!(tied(Some((1, 0)), Some(0), |_| Some(1)), None);
+    assert_eq!(tied(Some((1, 10)), Some(10), |_| None), None);
+}
+
+#[test]
+fn a_window_that_cannot_be_read_is_not_open() {
+    assert!(!still_open(""));
+    assert!(!still_open("not a window"));
+    assert!(!still_open("0:0:0"));
 }

@@ -87,7 +87,7 @@
   "footerBig": "paste · ↑↓: another · ←: back",
   "bubbleLines_one": "Full text · {{count}} line",
   "bubbleLines_other": "Full text · {{count}} lines",
-  "privateOn": "You keep what you copy in private windows. Your passwords or other private data could end up in the history. Private items live 12 hours at most and are then deleted automatically",
-  "privateOff": "Turn off",
-  "privateLeft": "PRIVATE · {{left}}"
+  "privateLeft": "PRIVATE · {{left}}",
+  "privateUntilClosed": "PRIVATE · until closed",
+  "privateMark": "PRIVATE"
 }

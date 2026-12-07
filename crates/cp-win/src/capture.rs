@@ -103,7 +103,7 @@ enum Gathered {
     Kept {
         item: Item,
         bitmap: Option<Bitmap>,
-        private: bool,
+        private: Option<Option<u32>>,
     },
 }
 
@@ -123,10 +123,9 @@ impl Gathered {
                         item.formats.push(png);
                     }
                 }
-                if private {
-                    Captured::Private(item)
-                } else {
-                    Captured::Kept(item)
+                match private {
+                    Some(owner) => Captured::Private(item, owner),
+                    None => Captured::Kept(item),
                 }
             }
         }
@@ -145,9 +144,14 @@ fn gather(clipboard: &Clipboard, windows: Windows) -> Gathered {
         return Gathered::Done(Captured::Refused(refusal));
     }
     let private = match asked_not_to_be_kept(clipboard, &ids, &names) {
-        None => false,
-        Some(_) if windows == Windows::Kept && privately_browsed(clipboard, &ids, &names) => true,
-        Some(refusal) => return Gathered::Done(Captured::Refused(refusal)),
+        None => None,
+        Some(refusal) => match windows {
+            Windows::Kept => match privately_browsed(clipboard, &ids, &names) {
+                Some(owner) => Some(owner),
+                None => return Gathered::Done(Captured::Refused(refusal)),
+            },
+            Windows::Refused => return Gathered::Done(Captured::Refused(refusal)),
+        },
     };
 
     let virtual_only = virtual_files::offered_without_a_drop(&offered);
@@ -157,11 +161,14 @@ fn gather(clipboard: &Clipboard, windows: Windows) -> Gathered {
     let mut formats: Vec<Format> = Vec::new();
     for (id, name) in ids.iter().zip(&names) {
         if formats.iter().any(|kept| kept.id == *name)
-            || (private && crate::private::LEFT_OUT.contains(&name.as_str()))
+            || (private.is_some() && crate::private::LEFT_OUT.contains(&name.as_str()))
         {
             continue;
         }
-        let payload = payload_for(clipboard, family, *id, name, &offered);
+        let mut payload = payload_for(clipboard, family, *id, name, &offered);
+        if private.is_some() {
+            payload = without_its_page(name, payload);
+        }
         formats.push(Format {
             id: name.clone(),
             payload,
@@ -182,17 +189,28 @@ fn gather(clipboard: &Clipboard, windows: Windows) -> Gathered {
     }
 }
 
-fn privately_browsed(clipboard: &Clipboard, ids: &[u32], names: &[String]) -> bool {
-    let owner = clipboard
-        .owner()
-        .and_then(cp_win_sys::source::process_of)
-        .and_then(cp_win_sys::source::name_of);
+fn without_its_page(name: &str, payload: Payload) -> Payload {
+    if !cp_core::identity::is_markup(name) {
+        return payload;
+    }
+    let plain = match &payload {
+        Payload::Inline(bytes) | Payload::Blob(bytes) => {
+            cp_core::identity::without_source_url(bytes)
+        }
+        _ => None,
+    };
+    plain.map_or(payload, Payload::stored)
+}
+
+fn privately_browsed(clipboard: &Clipboard, ids: &[u32], names: &[String]) -> Option<Option<u32>> {
+    let process = clipboard.owner().and_then(cp_win_sys::source::process_of);
+    let owner = process.and_then(cp_win_sys::source::name_of);
     let source = ids
         .iter()
         .zip(names)
         .find(|(_, name)| name.as_str() == crate::private::SOURCE)
         .and_then(|(id, _)| read(clipboard, *id));
-    crate::private::browsed(owner.as_deref(), source.as_deref())
+    crate::private::browsed(owner.as_deref(), source.as_deref()).then_some(process)
 }
 
 fn asked_not_to_be_kept(clipboard: &Clipboard, ids: &[u32], names: &[String]) -> Option<Refusal> {

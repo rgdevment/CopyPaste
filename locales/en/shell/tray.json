@@ -14,5 +14,7 @@
   "copy": "Copy",
   "paste": "Paste",
   "selectAll": "Select All",
-  "reportText": "Text"
+  "reportText": "Text",
+  "privateOn": "Keep private windows",
+  "privateTip": "keeps private windows"
 }

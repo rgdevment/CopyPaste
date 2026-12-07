@@ -31,17 +31,8 @@ pub fn line_of(version: &str, language: Language) -> String {
     )
 }
 
-pub fn show_strips(ui: &crate::Panel, private: bool) {
-    ui.set_private_line(private_line(private).into());
+pub fn show_strip(ui: &crate::Panel) {
     ui.set_update_line(newer_line().into());
-}
-
-pub fn private_line(private: bool) -> &'static str {
-    if private {
-        crate::say::say(cp_core::words::panel::PRIVATE_ON)
-    } else {
-        ""
-    }
 }
 
 fn newer_line() -> String {

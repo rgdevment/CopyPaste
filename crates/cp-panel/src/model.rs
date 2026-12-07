@@ -85,7 +85,7 @@ pub fn meta_keys_for(filter: &Filter) -> &'static [&'static str] {
 pub fn with_private(keys: &[&'static str]) -> Vec<&'static str> {
     keys.iter()
         .copied()
-        .chain(std::iter::once(cp_store::PRIVATE))
+        .chain([cp_store::PRIVATE, cp_store::PRIVATE_WINDOW])
         .collect()
 }
 

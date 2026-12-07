@@ -1,5 +1,8 @@
 use cp_config::Config;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static READY_OWED: AtomicBool = AtomicBool::new(false);
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 const NEWS: &str = include_str!("../../src/news.json");
@@ -105,6 +108,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, fresh: bool) {
     let quiet = asked == Greeting::Nothing;
     app.manage(Now(Mutex::new(Some(asked))));
     if !quiet {
+        READY_OWED.store(true, Ordering::Relaxed);
         open(app);
         return;
     }
@@ -162,8 +166,17 @@ pub fn open<R: Runtime>(app: &AppHandle<R>) {
             crate::looks::badged(&window);
             let handle = app.clone();
             window.on_window_event(move |event| {
-                if matches!(event, tauri::WindowEvent::Destroyed) && !only_keys(&handle) {
+                if !matches!(event, tauri::WindowEvent::Destroyed) {
+                    return;
+                }
+                if !only_keys(&handle) {
                     mark(&handle);
+                }
+                if READY_OWED.swap(false, Ordering::Relaxed)
+                    && crate::tray::private_on(crate::settings::settings().ok().as_ref())
+                {
+                    let later = handle.clone();
+                    std::thread::spawn(move || crate::ready::open(&later));
                 }
             });
             let _ = window.set_focus();

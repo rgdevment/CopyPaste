@@ -8,7 +8,7 @@ pub struct Kept {
     pub hides: bool,
     pub one_click: bool,
     pub where_left: bool,
-    pub private: bool,
+    pub private_for: cp_config::PrivateFor,
     pub look: Look,
 }
 
@@ -133,8 +133,7 @@ pub fn resolve(config: Option<&cp_config::Config>, fonts: &cp_config::look::Choi
         hides: config.is_none_or(|kept| kept.hides_when_left),
         one_click: config.is_none_or(|kept| kept.paste_with == cp_config::PasteWith::SingleClick),
         where_left: config.is_some_and(|kept| kept.opens_at == cp_config::OpensAt::WhereLeft),
-        private: crate::here::KEEPS_PRIVATE
-            && config.is_some_and(|kept| kept.keeps_private_windows),
+        private_for: crate::private::chosen(config),
         look: look_of(config.unwrap_or(&cp_config::Config::default()), fonts),
     }
 }

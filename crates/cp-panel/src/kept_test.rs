@@ -58,7 +58,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
             hides: false,
             one_click: true,
             where_left: false,
-            private: false,
+            private_for: cp_config::PrivateFor::TwelveHours,
             look: Look::default(),
         }
     );
@@ -88,7 +88,7 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
         hides: false,
         one_click: true,
         where_left: true,
-        private: false,
+        private_for: cp_config::PrivateFor::TwelveHours,
         look: Look {
             accent: cp_config::Accent::Rose,
             ..Look::default()
@@ -290,16 +290,21 @@ fn the_look_carries_the_bubble_choice() {
 }
 
 #[test]
-fn private_windows_are_kept_only_where_asked_and_possible() {
-    let off = resolve(Some(&cp_config::Config::default()), &fonts());
-    assert!(!off.private);
-    assert!(!resolve(None, &fonts()).private);
-    let asked = cp_config::Config {
-        keeps_private_windows: true,
+fn private_items_last_twelve_hours_unless_a_span_is_chosen() {
+    assert_eq!(
+        resolve(Some(&cp_config::Config::default()), &fonts()).private_for,
+        cp_config::PrivateFor::TwelveHours
+    );
+    assert_eq!(
+        resolve(None, &fonts()).private_for,
+        cp_config::PrivateFor::TwelveHours
+    );
+    let chosen = cp_config::Config {
+        private_for: Some(cp_config::PrivateFor::UntilClosed),
         ..cp_config::Config::default()
     };
     assert_eq!(
-        resolve(Some(&asked), &fonts()).private,
-        crate::here::KEEPS_PRIVATE
+        resolve(Some(&chosen), &fonts()).private_for,
+        cp_config::PrivateFor::UntilClosed
     );
 }

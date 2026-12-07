@@ -8,5 +8,11 @@
   "readyEmpty": "还没有保存内容。复制一些内容，它就会出现在这里。",
   "readyOpenWith": "打开快捷键",
   "readyShow": "显示历史记录",
-  "readySettings": "设置"
+  "readySettings": "设置",
+  "readyPrivate": "隐私窗口：",
+  "readyPrivateUntilClosed": "保存到窗口关闭",
+  "readyPrivateCap": "最多 12 小时",
+  "readyPrivateTwelveHours": "保存 12 小时",
+  "readyPrivateSevenDays": "保存 7 天",
+  "readyPrivateLikeHistory": "与历史记录相同"
 }

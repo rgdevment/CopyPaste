@@ -332,6 +332,7 @@ impl Store {
         crate::schema::create(&db)?;
         crate::schema::migrate(&db)?;
         teach(&db)?;
+        let _ = rehash::queue_once(&db);
         let exposure = restrict(path, 0o600)?;
         for side in sidecars(path) {
             if side.exists() {
@@ -642,7 +643,7 @@ impl Store {
         preview: &str,
         created_at: i64,
     ) -> Result<i64> {
-        self.inserted(uuid, item, preview, created_at, false)
+        self.inserted(uuid, item, preview, created_at, None)
     }
 
     fn inserted(
@@ -651,7 +652,7 @@ impl Store {
         item: &Item,
         preview: &str,
         created_at: i64,
-        private: bool,
+        private: Option<Option<&str>>,
     ) -> Result<i64> {
         if self.blobs.is_none()
             && let Some(oversized) = item.oversized_format()
@@ -680,11 +681,8 @@ impl Store {
         )?;
         let id = self.db.last_insert_rowid();
         self.write_rows(id, &rows)?;
-        if private {
-            self.db.execute(
-                "INSERT INTO item_meta (item_id, key, value) VALUES (?1, ?2, ?3)",
-                params![id, PRIVATE, created_at.to_string()],
-            )?;
+        if let Some(window) = private {
+            self.mark_private(id, created_at, window)?;
         }
         transaction.commit()?;
         Ok(id)
@@ -839,8 +837,8 @@ impl Store {
         self.db
             .execute("DELETE FROM item_formats WHERE item_id = ?1", [id])?;
         self.db.execute(
-            "DELETE FROM item_meta WHERE item_id = ?1 AND key <> ?2",
-            params![id, PRIVATE],
+            "DELETE FROM item_meta WHERE item_id = ?1 AND key NOT IN (?2, ?3)",
+            params![id, PRIVATE, PRIVATE_WINDOW],
         )?;
         self.db
             .execute("DELETE FROM pending_work WHERE item_id = ?1", [id])?;
@@ -946,14 +944,15 @@ impl Store {
     }
 
     pub fn set_pinned(&self, id: i64, pinned: bool, at: i64) -> Result<()> {
+        let transaction = self.db.unchecked_transaction()?;
+        if pinned {
+            self.make_regular(id)?;
+        }
         self.db.execute(
-            "UPDATE items SET pinned = ?2, updated_at = ?3
-             WHERE id = ?1
-               AND (?2 = 0 OR NOT EXISTS (
-                   SELECT 1 FROM item_meta WHERE item_id = items.id AND key = ?4
-               ))",
-            params![id, i64::from(pinned), at, PRIVATE],
+            "UPDATE items SET pinned = ?2, updated_at = ?3 WHERE id = ?1",
+            params![id, i64::from(pinned), at],
         )?;
+        transaction.commit()?;
         Ok(())
     }
 
@@ -1462,7 +1461,13 @@ mod private;
 #[path = "store_identity.rs"]
 mod lookup;
 
-pub use private::{PRIVATE, PRIVATE_FOR};
+pub use lookup::Found;
+pub use private::{PRIVATE, PRIVATE_FOR, PRIVATE_WINDOW};
+
+#[path = "store_rehash.rs"]
+mod rehash;
+
+pub use rehash::REHASH;
 
 #[path = "store_grouped.rs"]
 mod grouped;

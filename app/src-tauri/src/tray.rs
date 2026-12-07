@@ -2,7 +2,7 @@ use cp_core::language::Language;
 use cp_core::words::tray as words;
 use std::sync::Mutex;
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
@@ -10,6 +10,36 @@ pub struct Said<R: Runtime>(Mutex<Vec<MenuItem<R>>>);
 
 #[derive(Default)]
 pub struct Shown(Mutex<Option<cp_core::trouble::Trouble>>);
+
+pub struct Private<R: Runtime> {
+    menu: Menu<R>,
+    item: CheckMenuItem<R>,
+    gap: PredefinedMenuItem<R>,
+    shown: Mutex<bool>,
+}
+
+pub const PRIVATE_AT: usize = 2;
+
+pub fn private_on(config: Option<&cp_config::Config>) -> bool {
+    cfg!(target_os = "windows") && config.is_some_and(|one| one.keeps_private_windows)
+}
+
+pub fn tip_of(
+    trouble: Option<cp_core::trouble::Trouble>,
+    private: bool,
+    language: Language,
+) -> String {
+    let mut said = "CoPanda".to_owned();
+    if private {
+        said.push_str(" · ");
+        said.push_str(language.say(words::PRIVATE_TIP));
+    }
+    if let Some(what) = trouble {
+        said.push_str(": ");
+        said.push_str(what.worded_in(language));
+    }
+    said
+}
 
 pub fn language_for(locale: Option<&str>) -> Language {
     let asked = locale
@@ -93,6 +123,16 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
     let restart = MenuItem::with_id(app, "restart", again, true, None::<&str>).ok()?;
     let quit = MenuItem::with_id(app, "quit", leaves, true, None::<&str>).ok()?;
     let menu = Menu::with_items(app, &[&panel, &settings, &restart, &quit]).ok()?;
+    let private = CheckMenuItem::with_id(
+        app,
+        "private",
+        language.say(words::PRIVATE_ON),
+        true,
+        true,
+        None::<&str>,
+    )
+    .ok()?;
+    let gap = PredefinedMenuItem::separator(app).ok()?;
 
     let tray = TrayIconBuilder::with_id("copypaste")
         .icon(bar()?)
@@ -103,6 +143,10 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
             "panel" => crate::panel::show(app),
             "settings" => surface(app),
             "restart" => revive(app),
+            "private" => {
+                crate::settings::private_off(app);
+                show_private(app);
+            }
             "quit" => leave(app),
             _ => {}
         })
@@ -126,6 +170,13 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
 
     app.manage(Said(Mutex::new(vec![panel, settings, restart, quit])));
     app.manage(Shown::default());
+    app.manage(Private {
+        menu,
+        item: private,
+        gap,
+        shown: Mutex::new(false),
+    });
+    show_private(app);
 
     Some(())
 }
@@ -190,6 +241,37 @@ pub fn reword_tip<R: Runtime>(app: &AppHandle<R>, language: Language) {
     tell_in(app, shown, language);
 }
 
+pub fn show_private<R: Runtime>(app: &AppHandle<R>) {
+    let kept = crate::settings::settings().ok();
+    let on = private_on(kept.as_ref());
+    if let Some(state) = app.try_state::<Private<R>>()
+        && let Ok(mut shown) = state.shown.lock()
+    {
+        let placed = match (*shown, on) {
+            (true, true) => state.item.set_checked(true),
+            (false, false) => Ok(()),
+            (false, true) => state
+                .menu
+                .insert_items(&[&state.gap, &state.item], PRIVATE_AT)
+                .and_then(|()| state.item.set_checked(true)),
+            (true, false) => state
+                .menu
+                .remove(&state.item)
+                .and_then(|()| state.menu.remove(&state.gap)),
+        };
+        match placed {
+            Ok(()) => *shown = on,
+            Err(why) => crate::note::note(&format!(
+                "the tray could not say whether private windows are kept: {why}"
+            )),
+        }
+    }
+    reword_tip(
+        app,
+        language_for(kept.and_then(|one| one.locale).as_deref()),
+    );
+}
+
 pub fn tell<R: Runtime>(app: &AppHandle<R>, trouble: Option<cp_core::trouble::Trouble>) {
     let locale = crate::settings::settings().ok().and_then(|one| one.locale);
     tell_in(app, trouble, language_for(locale.as_deref()));
@@ -205,10 +287,8 @@ pub fn tell_in<R: Runtime>(
     {
         *shown = trouble;
     }
-    let said = trouble.map_or_else(
-        || "CoPanda".to_owned(),
-        |what| format!("CoPanda: {}", what.worded_in(language)),
-    );
+    let private = private_on(crate::settings::settings().ok().as_ref());
+    let said = tip_of(trouble, private, language);
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(tray) = handle.tray_by_id("copypaste") {
@@ -228,6 +308,9 @@ pub fn reword<R: Runtime>(app: &AppHandle<R>, language: Language) {
     };
     for (item, said) in items.iter().zip(worded(language)) {
         let _ = item.set_text(said);
+    }
+    if let Some(private) = app.try_state::<Private<R>>() {
+        let _ = private.item.set_text(language.say(words::PRIVATE_ON));
     }
 }
 

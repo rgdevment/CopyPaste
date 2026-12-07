@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 pub use platform::{
     Dragged, KEEPS_PRIVATE, Listening, THUMBNAILS_FILES, Watching, activated, ahead_now,
     capture_insisting, capture_private, clicks_activate, content_of, data_dir, double_click,
-    drag_out, dress, files_in, forward, front, ground, hand_back, holds_front, host, in_front,
-    keep_awake, lives, media_of, ocr_available, on_foreground, open_link, open_path, ours_up_front,
-    paste_into, pointer, read_stuck, rebuilds_whole, screen_of, sequence, show_quietly,
-    system_is_light, text_in, thumb_of_file, thumbs_dir, to_clipboard, towards, unreadable,
-    utc_offset_at, watch_start, worn_sequence,
+    drag_out, dress, files_in, forward, front, front_now, ground, hand_back, holds_front, host,
+    in_front, keep_awake, lives, media_of, ocr_available, on_foreground, open_link, open_path,
+    ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole, screen_of, sequence,
+    show_quietly, still_open, system_is_light, text_in, thumb_of_file, thumbs_dir, tie,
+    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -129,6 +129,18 @@ mod platform {
 
     pub fn capture_private() -> Captured {
         cp_win::capture::capture_private_insisting(cp_win::capture::PATIENCE, cp_core::watch::RETRY)
+    }
+
+    pub fn front_now() -> Option<(isize, u32)> {
+        cp_win::private::front_now()
+    }
+
+    pub fn tie(front: Option<(isize, u32)>, owner: Option<u32>) -> Option<String> {
+        cp_win::private::tie(front, owner)
+    }
+
+    pub fn still_open(window: &str) -> bool {
+        cp_win::private::still_open(window)
     }
 
     pub fn in_front() -> Option<String> {
@@ -433,7 +445,7 @@ mod platform {
         );
         if finished.rereads > 0 {
             let ended = match &finished.captured {
-                Captured::Kept(_) | Captured::Private(_) | Captured::Refused(_) => "it was whole",
+                Captured::Kept(_) | Captured::Private(..) | Captured::Refused(_) => "it was whole",
                 Captured::Superseded => "a newer copy came first",
                 _ => "it never filled in",
             };
@@ -450,6 +462,18 @@ mod platform {
 
     pub fn capture_private() -> Captured {
         Captured::Nothing
+    }
+
+    pub fn front_now() -> Option<(isize, u32)> {
+        None
+    }
+
+    pub fn tie(_front: Option<(isize, u32)>, _owner: Option<u32>) -> Option<String> {
+        None
+    }
+
+    pub fn still_open(_window: &str) -> bool {
+        false
     }
 
     pub fn in_front() -> Option<String> {

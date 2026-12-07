@@ -31,5 +31,15 @@
   "emptyAll": "全部",
   "bandPrivate": "私密視窗",
   "keepsPrivate": "儲存在私密視窗中複製的內容",
-  "keepsPrivateWhy": "僅限 Chrome 和 Edge。在私密視窗中從網頁複製的所有內容都會儲存，包括網頁上顯示的密碼。私密內容最多保留 12 小時，之後會自動刪除，且無法固定。密碼管理器標記的內容仍不會儲存"
+  "keepsPrivateWhy": "適用於 Chrome、Edge、Brave、Vivaldi 和 Opera。在私密視窗中從網頁複製的內容會被儲存，包括網頁上顯示的密碼。Firefox 及以它為基礎的瀏覽器不在此列：它們標記複製內容的方式與 KeePass 等密碼管理工具相同，無法區分。密碼管理工具標記的內容仍然不會儲存",
+  "keepsPrivateFor": "私密內容保留",
+  "keepsPrivateForWhy": "刪除後不留痕跡。「關閉私密視窗時」會在你關閉視窗時刪除在其中複製的內容，最遲 12 小時後刪除。如果你選擇更短的時間，已超過的內容會立即刪除。你釘選的私密卡片會變成一般的歷史記錄",
+  "privateUntilClosed": "關閉私密視窗時",
+  "privateTwelveHours": "12 小時",
+  "privateSevenDays": "7 天",
+  "privateLikeHistory": "與歷史記錄相同",
+  "privateAsk": "也儲存你在私密視窗中複製的內容嗎？",
+  "privateAskWhy": "任何以你的工作階段使用這台電腦的人，都能在 CoPanda 面板中看到這些內容。每張私密卡片都有標記，你可以隨時刪除。",
+  "privateAskNo": "取消",
+  "privateAskYes": "儲存私密內容"
 }

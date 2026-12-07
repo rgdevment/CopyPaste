@@ -8,5 +8,11 @@
   "readyEmpty": "還沒有儲存內容。複製一些內容，它就會出現在這裡。",
   "readyOpenWith": "打開快速鍵",
   "readyShow": "顯示歷史紀錄",
-  "readySettings": "設定"
+  "readySettings": "設定",
+  "readyPrivate": "私密視窗：",
+  "readyPrivateUntilClosed": "儲存到視窗關閉",
+  "readyPrivateCap": "最多 12 小時",
+  "readyPrivateTwelveHours": "儲存 12 小時",
+  "readyPrivateSevenDays": "儲存 7 天",
+  "readyPrivateLikeHistory": "與歷史記錄相同"
 }
