@@ -175,6 +175,7 @@ pub fn keep(app: tauri::AppHandle, config: Config) -> Result<Config, String> {
     said
 }
 
+#[cfg(windows)]
 pub fn private_off<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     match turned_private_off(folder().as_deref()) {
         Ok(false) => {}
@@ -189,6 +190,7 @@ pub fn private_off<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     }
 }
 
+#[cfg(any(windows, test))]
 pub fn turned_private_off(dir: Option<&std::path::Path>) -> Result<bool, String> {
     let dir = dir.ok_or_else(nowhere)?;
     let path = cp_config::at(dir);
