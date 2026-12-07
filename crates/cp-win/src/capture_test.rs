@@ -246,6 +246,7 @@ fn finishing_a_gathered_picture_appends_the_png_after_the_formats_it_had() {
     let gathered = Gathered::Kept {
         item,
         bitmap: Some(Bitmap::Kept("CF_DIB")),
+        private: false,
     };
     let item = gathered.finished().kept().expect("the item is kept");
     let ids: Vec<&str> = item.formats.iter().map(|one| one.id.as_str()).collect();
@@ -258,9 +259,39 @@ fn finishing_a_gathered_item_without_a_bitmap_adds_nothing() {
         kind: Some(Kind::Image),
         formats: a_stored_dib(),
     };
-    let gathered = Gathered::Kept { item, bitmap: None };
+    let gathered = Gathered::Kept {
+        item,
+        bitmap: None,
+        private: false,
+    };
     let item = gathered.finished().kept().expect("the item is kept");
     assert_eq!(item.formats.len(), 1);
+}
+
+#[test]
+fn a_private_gathering_finishes_as_private_and_any_other_as_kept() {
+    let item = Item {
+        kind: Some(Kind::Image),
+        formats: a_stored_dib(),
+    };
+    let private = Gathered::Kept {
+        item: item.clone(),
+        bitmap: Some(Bitmap::Kept("CF_DIB")),
+        private: true,
+    };
+    match private.finished() {
+        Captured::Private(kept) => {
+            let ids: Vec<&str> = kept.formats.iter().map(|one| one.id.as_str()).collect();
+            assert_eq!(ids, ["CF_DIB", SYNTHETIC_IMAGE]);
+        }
+        other => panic!("not private: {other:?}"),
+    }
+    let ordinary = Gathered::Kept {
+        item,
+        bitmap: None,
+        private: false,
+    };
+    assert!(matches!(ordinary.finished(), Captured::Kept(_)));
 }
 
 #[test]

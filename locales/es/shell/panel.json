@@ -86,5 +86,8 @@
   "footerOpen": "pegar · →: ampliar · ←: cerrar",
   "footerBig": "pegar · ↑↓: otro · ←: volver",
   "bubbleLines_one": "Texto completo · {{count}} línea",
-  "bubbleLines_other": "Texto completo · {{count}} líneas"
+  "bubbleLines_other": "Texto completo · {{count}} líneas",
+  "privateOn": "Tienes activado guardar lo copiado en ventanas privadas. Tus contraseñas u otros datos privados podrían quedar en el historial. Los objetos privados viven como máximo 12 horas y luego se borran automáticamente",
+  "privateOff": "Apagar",
+  "privateLeft": "PRIVADO · {{left}}"
 }

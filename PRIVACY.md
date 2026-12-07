@@ -144,6 +144,40 @@ The limits matter more than the promise, so plainly:
 - **Content that merely looks sensitive is not detected.** A password you type into a text file and copy carries no marker, so it is stored like any other text.
 - If you rely on this, verify it once with your own password manager: copy a credential and check that no entry appears in CoPanda. Ten seconds, and it tells you more than any list we could publish.
 
+### Private Browser Windows (Optional, Off by Default)
+
+Browsers mark what you copy in a private window too, and by default CoPanda skips it like any other marked copy. On Windows, the setting **Keep what you copy in private windows** (Settings › History) changes that for two browsers only: **Google Chrome** (Incognito) and **Microsoft Edge** (InPrivate). It is off unless you turn it on.
+
+With it on, everything you copy from a web page in a private window of those browsers is kept, **including passwords shown on web pages**, such as a password manager's web vault opened in that window. Keep that in mind before you turn it on.
+
+A copy counts as coming from a private window only when all of these hold:
+
+| Check | What CoPanda looks for |
+| :--- | :--- |
+| No concealed marker | `ExcludeClipboardContentFromMonitorProcessing` and the other markers above are absent. They always win |
+| The private-window marker | `CanIncludeInClipboardHistory` set to 0 |
+| The browser placed it | The clipboard's owner is `chrome.exe` or `msedge.exe` |
+| It came from a web page | The browser's source address for the copy is an `http` or `https` address |
+
+The source address is only used to decide. It is never stored.
+
+What stays excluded, even with the setting on:
+
+- **Password managers.** What they mark is never kept. Some of them, such as Bitwarden's desktop app, use the same private-window marker as Chrome and Edge, but they are not the browser and do not leave a web page's address, so they stay out.
+- **Chrome's own password manager.** Copying a saved password from Chrome's settings leaves no web page address, so it stays out.
+- **Firefox.** Its private windows use the same marker as password managers such as KeePass, so the two cannot be told apart and Firefox private windows stay out.
+- **What you copy from the browser itself** rather than from a page, such as the address bar.
+
+How long they stay:
+
+- **Private items live 12 hours at most and are then deleted automatically.** The 12 hours count from the moment you copied it: using, pasting or copying it again does not extend them, and a private item cannot be pinned.
+- While CoPanda runs, expired items go within a minute, and the panel drops them before it lists anything. If CoPanda was closed or the computer was asleep, they go as soon as it starts again, before anything is shown.
+- Deleting a private item removes it completely: it leaves no trace behind, unlike other deleted items. They are left out of backups.
+- Private and regular copies are kept apart: copying the same thing outside a private window adds a regular item and leaves the private one to expire on time.
+- Each private card says so and shows how long it has left. While the setting is on, the panel shows a notice saying so, with a button that turns it off.
+
+On macOS the setting does not exist. Chrome's Incognito windows there put no marker on what they copy, so CoPanda already keeps those copies like any other. Firefox's private windows use the same concealed marker as password managers, so they stay out.
+
 ### Windows Clipboard History
 
 CoPanda operates independently from Windows' built-in clipboard history (`Win+V`). Your CoPanda settings do not affect Windows clipboard behavior, and vice versa.

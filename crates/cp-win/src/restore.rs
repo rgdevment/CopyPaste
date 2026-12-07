@@ -63,13 +63,17 @@ impl Ready {
     }
 
     pub fn unrecorded(&mut self) {
-        for id in UNRECORDED.iter().filter_map(|name| id_of(name)) {
-            self.owned.retain(|(kept, _)| *kept != id);
-            self.owned.push((id, 0u32.to_le_bytes().to_vec()));
-        }
+        self.kept_out_of_history();
         for id in [UNWATCHED, WORN].iter().filter_map(|name| id_of(name)) {
             self.owned.retain(|(kept, _)| *kept != id);
             self.owned.push((id, Vec::new()));
+        }
+    }
+
+    fn kept_out_of_history(&mut self) {
+        for id in UNRECORDED.iter().filter_map(|name| id_of(name)) {
+            self.owned.retain(|(kept, _)| *kept != id);
+            self.owned.push((id, 0u32.to_le_bytes().to_vec()));
         }
     }
 
@@ -131,11 +135,25 @@ pub fn ready_for(item: &Item) -> Ready {
         .iter()
         .filter(|one| payload_of(one).is_some() || virtual_files::is_virtual(&one.id))
         .count();
-    Ready {
+    let mut ready = Ready {
         owned,
         returned,
         had,
+    };
+    if kept_privately(item) {
+        ready.kept_out_of_history();
     }
+    ready
+}
+
+pub fn kept_privately(item: &Item) -> bool {
+    item.formats.iter().any(|format| {
+        payload_of(format).is_some_and(|bytes| {
+            crate::formats::CATALOG
+                .declines(&format.id, bytes)
+                .is_some()
+        })
+    })
 }
 
 pub fn place(clipboard: &Clipboard, ready: &Ready) -> Restored {

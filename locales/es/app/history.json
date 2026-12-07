@@ -30,5 +30,8 @@
   "emptyHour": "La última hora",
   "emptyWeek": "La última semana",
   "emptyMonth": "El último mes",
-  "emptyAll": "Todo"
+  "emptyAll": "Todo",
+  "bandPrivate": "Ventanas privadas",
+  "keepsPrivate": "Guardar lo copiado en ventanas privadas",
+  "keepsPrivateWhy": "Solo Chrome y Edge. Se guarda todo lo que copias desde una página web en una ventana privada, incluidas las contraseñas que se ven en páginas web. Los objetos privados viven como máximo 12 horas y luego se borran automáticamente; no se pueden anclar. Lo que marcan los gestores de contraseñas sigue sin guardarse"
 }

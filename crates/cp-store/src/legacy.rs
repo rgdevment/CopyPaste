@@ -282,7 +282,7 @@ enum Landed {
 
 fn carry(into: &Store, row: &Row, at: i64, root: Option<&Path>) -> Result<Landed> {
     let (item, without_picture) = made_of(row, root);
-    if into.find_by_hash(&item)?.is_some() {
+    if into.find_kept(&item, false)?.is_some() {
         return Ok(Landed::Already);
     }
     let name = named(row, at);

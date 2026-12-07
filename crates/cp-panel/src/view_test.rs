@@ -201,7 +201,7 @@ fn a_card_wears_what_is_wrong_with_it() {
     let mut broken = row(Some(Kind::File));
     broken.broken_since = Some(10);
     assert_eq!(alert_of(&broken, None, 1_000), "No encontrado");
-    assert_eq!(badge_of(None), "");
+    assert_eq!(badge_of(None, None, 0), "");
 
     let plain = row(Some(Kind::Text));
     assert_eq!(alert_of(&plain, None, 1_000), "");
@@ -210,7 +210,7 @@ fn a_card_wears_what_is_wrong_with_it() {
     token.preview = EXPIRED.into();
     let claims = claims_in(&token);
     assert_eq!(
-        badge_of(claims.as_ref()),
+        badge_of(claims.as_ref(), None, 0),
         "JWT",
         "un token legible se marca"
     );
@@ -228,7 +228,7 @@ fn a_card_wears_what_is_wrong_with_it() {
     let mut fake = row(Some(Kind::Token));
     fake.preview = "no-es-un-token".into();
     assert_eq!(
-        badge_of(claims_in(&fake).as_ref()),
+        badge_of(claims_in(&fake).as_ref(), None, 0),
         "",
         "lo que no se lee no lleva insignia"
     );
@@ -1549,4 +1549,53 @@ fn a_card_of_many_files_shows_the_count_instead_of_the_measures_of_one() {
     assert_eq!(single.files_badge.as_str(), "");
     assert_eq!(single.files_said.as_str(), "");
     assert!(single.media_measures.contains("800"));
+}
+
+fn marked(since: &str) -> MetaOfOne {
+    MetaOfOne::from([(cp_store::PRIVATE.to_owned(), since.to_owned())])
+}
+
+#[test]
+fn what_is_private_counts_down_what_is_left_of_its_twelve_hours() {
+    let hour = 60 * 60 * 1_000;
+    let meta = marked("1000");
+    assert_eq!(
+        private_left(Some(&meta), 1_000 + 2 * hour),
+        Some(cp_store::PRIVATE_FOR - 2 * hour)
+    );
+    assert_eq!(
+        private_left(Some(&meta), 1_000),
+        Some(cp_store::PRIVATE_FOR)
+    );
+    assert_eq!(
+        private_left(Some(&meta), 1_000 + cp_store::PRIVATE_FOR + hour),
+        Some(0),
+        "never below nothing"
+    );
+}
+
+#[test]
+fn what_is_not_private_has_no_time_left() {
+    assert_eq!(private_left(None, 0), None);
+    let other = MetaOfOne::from([("other".to_owned(), "1".to_owned())]);
+    assert_eq!(private_left(Some(&other), 0), None);
+}
+
+#[test]
+fn a_mark_that_cannot_be_read_counts_as_run_out() {
+    assert_eq!(private_left(Some(&marked("junk")), 1_000_000_000), Some(0));
+}
+
+#[test]
+fn a_private_card_wears_its_time_left_instead_of_the_token_badge() {
+    let hour = 60 * 60 * 1_000;
+    let meta = marked("0");
+    let badge = badge_of(None, Some(&meta), 2 * hour);
+    assert!(badge.starts_with("PRIVADO · "), "{badge}");
+    assert!(badge.len() > "PRIVADO · ".len(), "{badge}");
+    let mut token = row(Some(Kind::Token));
+    token.preview = EXPIRED.into();
+    let claims = claims_in(&token);
+    assert_ne!(badge_of(claims.as_ref(), Some(&meta), 0), "JWT");
+    assert_eq!(badge_of(claims.as_ref(), None, 0), "JWT");
 }

@@ -76,8 +76,24 @@ fn trim_left(lead: &str) -> String {
     format!("…{}", kept.trim_start())
 }
 
-pub fn badge_of(claims: Option<&Claims>) -> &'static str {
-    if claims.is_some() { "JWT" } else { "" }
+pub fn badge_of(claims: Option<&Claims>, meta: Option<&MetaOfOne>, now: i64) -> String {
+    if let Some(left) = private_left(meta, now) {
+        return crate::say::current().fill(
+            panel::PRIVATE_LEFT,
+            &[("left", &crate::age::span_in(crate::say::current(), left))],
+        );
+    }
+    if claims.is_some() {
+        "JWT".to_owned()
+    } else {
+        String::new()
+    }
+}
+
+pub fn private_left(meta: Option<&MetaOfOne>, now: i64) -> Option<i64> {
+    let since = meta?.get(cp_store::PRIVATE)?;
+    let since = since.parse::<i64>().unwrap_or(i64::MIN / 2);
+    Some((since + cp_store::PRIVATE_FOR - now).max(0))
 }
 
 pub fn alert_of(row: &Listed, claims: Option<&Claims>, now: i64) -> &'static str {
@@ -250,7 +266,7 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
             .into(),
         body: body.into(),
         found: !hit.is_empty(),
-        badge: badge_of(claims.as_ref()).into(),
+        badge: badge_of(claims.as_ref(), meta, now).into(),
         alert: alert_of(row, claims.as_ref(), now).into(),
         lead: lead.into(),
         hit: hit.into(),
@@ -937,6 +953,7 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_name_room(i32::try_from(NAME_ROOM).unwrap_or(i32::MAX));
     words.set_update_take(say(panel::UPDATE_TAKE).into());
     words.set_update_later(say(panel::UPDATE_LATER).into());
+    words.set_private_off(say(panel::PRIVATE_OFF).into());
     words.set_copy_it(say(panel::COPY_IT).into());
     words.set_pin(say(panel::PIN).into());
     words.set_unpin(say(panel::UNPIN).into());

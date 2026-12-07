@@ -28,5 +28,8 @@
   "emptyHour": "过去一小时",
   "emptyWeek": "过去一周",
   "emptyMonth": "过去一个月",
-  "emptyAll": "全部"
+  "emptyAll": "全部",
+  "bandPrivate": "隐私窗口",
+  "keepsPrivate": "保存在隐私窗口中复制的内容",
+  "keepsPrivateWhy": "仅限 Chrome 和 Edge。在隐私窗口中从网页复制的所有内容都会保存，包括网页上显示的密码。私密内容最多保留 12 小时，之后会自动删除，且无法固定。密码管理器标记的内容仍不会保存"
 }

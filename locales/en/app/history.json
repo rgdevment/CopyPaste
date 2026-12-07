@@ -30,5 +30,8 @@
   "emptyHour": "Last hour",
   "emptyWeek": "Last week",
   "emptyMonth": "Last month",
-  "emptyAll": "Everything"
+  "emptyAll": "Everything",
+  "bandPrivate": "Private windows",
+  "keepsPrivate": "Keep what you copy in private windows",
+  "keepsPrivateWhy": "Chrome and Edge only. Everything you copy from a web page in a private window is kept, passwords shown on web pages included. Private items live 12 hours at most and are then deleted automatically; they cannot be pinned. What password managers mark stays out"
 }

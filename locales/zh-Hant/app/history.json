@@ -28,5 +28,8 @@
   "emptyHour": "過去一小時",
   "emptyWeek": "過去一週",
   "emptyMonth": "過去一個月",
-  "emptyAll": "全部"
+  "emptyAll": "全部",
+  "bandPrivate": "私密視窗",
+  "keepsPrivate": "儲存在私密視窗中複製的內容",
+  "keepsPrivateWhy": "僅限 Chrome 和 Edge。在私密視窗中從網頁複製的所有內容都會儲存，包括網頁上顯示的密碼。私密內容最多保留 12 小時，之後會自動刪除，且無法固定。密碼管理器標記的內容仍不會儲存"
 }

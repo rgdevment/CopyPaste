@@ -6,12 +6,13 @@ use raw_window_handle::RawWindowHandle;
 use std::path::{Path, PathBuf};
 
 pub use platform::{
-    Dragged, Listening, THUMBNAILS_FILES, Watching, activated, ahead_now, capture_insisting,
-    clicks_activate, content_of, data_dir, double_click, drag_out, dress, files_in, forward, front,
-    ground, hand_back, holds_front, host, in_front, keep_awake, lives, media_of, ocr_available,
-    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
-    rebuilds_whole, screen_of, sequence, show_quietly, system_is_light, text_in, thumb_of_file,
-    thumbs_dir, to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    Dragged, KEEPS_PRIVATE, Listening, THUMBNAILS_FILES, Watching, activated, ahead_now,
+    capture_insisting, capture_private, clicks_activate, content_of, data_dir, double_click,
+    drag_out, dress, files_in, forward, front, ground, hand_back, holds_front, host, in_front,
+    keep_awake, lives, media_of, ocr_available, on_foreground, open_link, open_path, ours_up_front,
+    paste_into, pointer, read_stuck, rebuilds_whole, screen_of, sequence, show_quietly,
+    system_is_light, text_in, thumb_of_file, thumbs_dir, to_clipboard, towards, unreadable,
+    utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -122,6 +123,12 @@ mod platform {
 
     pub fn capture_insisting() -> Captured {
         cp_win::capture::capture_insisting(cp_win::capture::PATIENCE, cp_core::watch::RETRY)
+    }
+
+    pub const KEEPS_PRIVATE: bool = true;
+
+    pub fn capture_private() -> Captured {
+        cp_win::capture::capture_private_insisting(cp_win::capture::PATIENCE, cp_core::watch::RETRY)
     }
 
     pub fn in_front() -> Option<String> {
@@ -417,6 +424,12 @@ mod platform {
 
     pub fn capture_insisting() -> Captured {
         cp_mac::capture::capture_insisting(cp_mac::capture::PATIENCE, cp_core::watch::RETRY)
+    }
+
+    pub const KEEPS_PRIVATE: bool = false;
+
+    pub fn capture_private() -> Captured {
+        Captured::Nothing
     }
 
     pub fn in_front() -> Option<String> {

@@ -50,6 +50,7 @@ fn what_goes_in_comes_back() {
         bubble_size: BubbleSize::Large,
         updates_itself: Some(true),
         updates_itself_put_off: Some("3.6".into()),
+        keeps_private_windows: true,
     };
     write(&path, &mine).expect("writes");
     assert_eq!(read(&path).expect("reads"), mine);
@@ -1008,4 +1009,36 @@ hides-when-left = false
     let read = read(&path).expect("reads");
     assert_eq!(read.opens_at, OpensAt::Newest);
     assert!(!read.hides_when_left);
+}
+
+#[test]
+fn private_windows_are_not_kept_unless_asked() {
+    assert!(!Config::default().keeps_private_windows);
+}
+
+#[test]
+fn a_config_without_the_private_windows_key_reads_as_not_kept() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        "theme = \"dark\"
+",
+    )
+    .expect("written");
+    assert!(!read(&path).expect("reads").keeps_private_windows);
+}
+
+#[test]
+fn keeping_private_windows_survives_writing_and_reading() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let asked = Config {
+        keeps_private_windows: true,
+        ..Config::default()
+    };
+    write(&path, &asked).expect("writes");
+    assert!(read(&path).expect("reads").keeps_private_windows);
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(text.contains("keeps-private-windows = true"), "{text}");
 }

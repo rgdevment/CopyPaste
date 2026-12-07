@@ -513,6 +513,9 @@ impl Store {
     }
 
     fn erase(&self, id: i64, at: i64) -> Result<Gone> {
+        if self.is_private(id)? {
+            return self.purge(id);
+        }
         let mut gone = Gone::default();
         gone.thumbs.extend(self.thumb_path(id)?);
         self.db.execute(
@@ -639,6 +642,17 @@ impl Store {
         preview: &str,
         created_at: i64,
     ) -> Result<i64> {
+        self.inserted(uuid, item, preview, created_at, false)
+    }
+
+    fn inserted(
+        &self,
+        uuid: &str,
+        item: &Item,
+        preview: &str,
+        created_at: i64,
+        private: bool,
+    ) -> Result<i64> {
         if self.blobs.is_none()
             && let Some(oversized) = item.oversized_format()
         {
@@ -666,6 +680,12 @@ impl Store {
         )?;
         let id = self.db.last_insert_rowid();
         self.write_rows(id, &rows)?;
+        if private {
+            self.db.execute(
+                "INSERT INTO item_meta (item_id, key, value) VALUES (?1, ?2, ?3)",
+                params![id, PRIVATE, created_at.to_string()],
+            )?;
+        }
         transaction.commit()?;
         Ok(id)
     }
@@ -818,8 +838,10 @@ impl Store {
         };
         self.db
             .execute("DELETE FROM item_formats WHERE item_id = ?1", [id])?;
-        self.db
-            .execute("DELETE FROM item_meta WHERE item_id = ?1", [id])?;
+        self.db.execute(
+            "DELETE FROM item_meta WHERE item_id = ?1 AND key <> ?2",
+            params![id, PRIVATE],
+        )?;
         self.db
             .execute("DELETE FROM pending_work WHERE item_id = ?1", [id])?;
         self.write_rows(id, &rows)?;
@@ -827,21 +849,6 @@ impl Store {
         self.forget(&previous)?;
         self.checkpoint_briefly()?;
         Ok(())
-    }
-
-    pub fn find_by_hash(&self, item: &Item) -> Result<Option<i64>> {
-        if !item.is_comparable() {
-            return Ok(None);
-        }
-        let hash = item.fingerprint() as i64;
-        Ok(self
-            .db
-            .query_row(
-                "SELECT id FROM items WHERE content_hash = ?1 AND deleted_at IS NULL LIMIT 1",
-                [hash],
-                |row| row.get(0),
-            )
-            .optional()?)
     }
 
     pub fn item(&self, id: i64) -> Result<Option<Item>> {
@@ -940,8 +947,12 @@ impl Store {
 
     pub fn set_pinned(&self, id: i64, pinned: bool, at: i64) -> Result<()> {
         self.db.execute(
-            "UPDATE items SET pinned = ?2, updated_at = ?3 WHERE id = ?1",
-            params![id, i64::from(pinned), at],
+            "UPDATE items SET pinned = ?2, updated_at = ?3
+             WHERE id = ?1
+               AND (?2 = 0 OR NOT EXISTS (
+                   SELECT 1 FROM item_meta WHERE item_id = items.id AND key = ?4
+               ))",
+            params![id, i64::from(pinned), at, PRIVATE],
         )?;
         Ok(())
     }
@@ -952,14 +963,6 @@ impl Store {
             params![id, path, at],
         )?;
         Ok(())
-    }
-
-    pub fn knows_name(&self, uuid: &str) -> Result<bool> {
-        Ok(self
-            .db
-            .query_row("SELECT 1 FROM items WHERE uuid = ?1", [uuid], |_| Ok(()))
-            .optional()?
-            .is_some())
     }
 
     pub fn came_from_the_former(&self) -> Result<crate::legacy::Came> {
@@ -1452,6 +1455,14 @@ pub use upkeep::{A_DAY, Policy, Swept};
 
 #[path = "store_glance.rs"]
 mod glance;
+
+#[path = "store_private.rs"]
+mod private;
+
+#[path = "store_identity.rs"]
+mod lookup;
+
+pub use private::{PRIVATE, PRIVATE_FOR};
 
 #[path = "store_grouped.rs"]
 mod grouped;

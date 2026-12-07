@@ -9,13 +9,14 @@ import {
   type Lives,
   moveData,
   nearLimit,
+  onMac,
   SPANS,
   type Span,
   storageUsed,
   whereItLives,
 } from "../core";
 import { sized, t } from "../locales";
-import { Band, Line, wentWrong } from "./Bits";
+import { Band, Knob, Line, wentWrong } from "./Bits";
 
 const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
@@ -234,6 +235,22 @@ function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: num
           ))}
         </select>
       </Line>
+
+      {!onMac() && (
+        <>
+          <Band says={t("bandPrivate")} />
+
+          <Line says={t("keepsPrivate")} why={t("keepsPrivateWhy")}>
+            <Knob
+              on={kept["keeps-private-windows"] === true}
+              says={t("keepsPrivate")}
+              onPress={() =>
+                change({ "keeps-private-windows": kept["keeps-private-windows"] !== true })
+              }
+            />
+          </Line>
+        </>
+      )}
     </>
   );
 }

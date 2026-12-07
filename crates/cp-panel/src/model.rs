@@ -82,6 +82,13 @@ pub fn meta_keys_for(filter: &Filter) -> &'static [&'static str] {
     }
 }
 
+pub fn with_private(keys: &[&'static str]) -> Vec<&'static str> {
+    keys.iter()
+        .copied()
+        .chain(std::iter::once(cp_store::PRIVATE))
+        .collect()
+}
+
 pub fn shut_height_for(filter: &Filter, metrics: &Metrics, plain_way: bool) -> f32 {
     if metrics.listed {
         return metrics.listed_row;
@@ -292,12 +299,10 @@ impl Rows {
                 return false;
             }
         };
-        let keys = meta_keys_for(&self.filter);
-        if !keys.is_empty() {
-            match self.store.meta_for(&[id], keys) {
-                Ok(found) => self.meta.borrow_mut().extend(found),
-                Err(why) => crate::note::note(&format!("{id} kept its old measures: {why}")),
-            }
+        let keys = with_private(meta_keys_for(&self.filter));
+        match self.store.meta_for(&[id], &keys) {
+            Ok(found) => self.meta.borrow_mut().extend(found),
+            Err(why) => crate::note::note(&format!("{id} kept its old measures: {why}")),
         }
         if let Some(row) = self.rows.borrow_mut().get_mut(index) {
             row.thumb_path = thumb;
@@ -504,13 +509,11 @@ impl Rows {
         *self.next.borrow_mut() = page.next;
         let start = self.rows.borrow().len();
         self.cards.borrow_mut().extend((0..added).map(|_| None));
-        let keys = meta_keys_for(&self.filter);
-        if !keys.is_empty() {
-            let ids: Vec<i64> = page.rows.iter().map(|one| one.id).collect();
-            match self.store.meta_for(&ids, keys) {
-                Ok(found) => self.meta.borrow_mut().extend(found),
-                Err(why) => crate::note::note(&format!("los metadatos no se pudieron leer: {why}")),
-            }
+        let keys = with_private(meta_keys_for(&self.filter));
+        let ids: Vec<i64> = page.rows.iter().map(|one| one.id).collect();
+        match self.store.meta_for(&ids, &keys) {
+            Ok(found) => self.meta.borrow_mut().extend(found),
+            Err(why) => crate::note::note(&format!("los metadatos no se pudieron leer: {why}")),
         }
         self.rows.borrow_mut().extend(page.rows);
         {
