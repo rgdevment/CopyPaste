@@ -36,6 +36,8 @@ impl Balloon {
         let stays = self.showing().is_some_and(|id| still_worth(ui, id));
         if !stays {
             self.hide();
+        } else if let Some(bubble) = self.window.get() {
+            self.aim(ui, bubble);
         }
         let later = ui.as_weak();
         let mut up = Some(up);
@@ -150,9 +152,9 @@ impl Balloon {
             bottom: f64::from(at.y) + f64::from(size.height),
         };
         let card = f64::from(ui.get_list_top())
-            + f64::from(ui.get_sheet_anchor())
+            + f64::from(ui.get_mark_anchor())
             + f64::from(ui.get_scroll_y())
-            + f64::from(ui.get_sheet_span()) / 2.0;
+            + f64::from(ui.get_mark_span()) / 2.0;
         let middle = panel.top + card.clamp(0.0, f64::from(size.height) / scale) * scale;
         let screen = crate::app::handle_of(window)
             .and_then(crate::here::screen_of)
@@ -183,19 +185,34 @@ impl Balloon {
 }
 
 pub fn still_worth(ui: &Panel, id: i32) -> bool {
-    let at = ui.get_current();
+    let at = ui.get_marked();
     ui.window().is_visible()
         && !ui.get_lingering()
-        && !ui.get_opened()
+        && !(ui.get_opened() && at == ui.get_current())
         && !ui.get_expanded()
         && !ui.get_sheet_open()
         && ui.get_naming() < 0
         && !(ui.get_layout() == "image" && ui.get_way() != "rows")
         && at >= 0
+        && in_view(ui, at)
         && usize::try_from(at)
             .ok()
             .and_then(|at| slint::Model::row_data(&ui.get_cards(), at))
             .is_some_and(|card| card.id == id)
+}
+
+fn in_view(ui: &Panel, at: i32) -> bool {
+    ui.get_mark_row() == at
+        && in_sight(
+            ui.get_mark_anchor() + ui.get_scroll_y(),
+            ui.get_mark_span(),
+            ui.get_viewport_height(),
+        )
+}
+
+pub fn in_sight(top: f32, span: f32, height: f32) -> bool {
+    let middle = top + span / 2.0;
+    span > 0.0 && middle >= 0.0 && middle < height
 }
 
 pub fn bubble_up(
@@ -208,7 +225,7 @@ pub fn bubble_up(
     if !kept.look.bubble.on {
         return;
     }
-    let Some(card) = usize::try_from(ui.get_current())
+    let Some(card) = usize::try_from(ui.get_marked())
         .ok()
         .and_then(|at| slint::Model::row_data(&ui.get_cards(), at))
     else {

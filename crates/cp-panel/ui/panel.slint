@@ -73,6 +73,10 @@ export component Panel inherits Window {
     in property <bool> lingering;
     in property <duration> linger;
     in-out property <int> hovered: -1;
+    out property <int> marked: root.hovered >= 0 ? root.hovered : root.current;
+    out property <length> mark-anchor;
+    out property <length> mark-span;
+    out property <int> mark-row: -1;
     property <int> last-chosen: -1;
     property <duration> last-at;
     property <length> last-x;
@@ -151,7 +155,7 @@ export component Panel inherits Window {
     callback dragged(int);
     callback widen(int);
     callback settled();
-    changed current => { root.settled(); }
+    changed marked => { root.settled(); }
     changed opened => { root.settled(); }
     changed expanded => { root.settled(); }
     changed sheet-open => { root.settled(); }
@@ -224,6 +228,7 @@ export component Panel inherits Window {
         if (root.sheet-open && root.sheet-armed && abs(root.scroll-y - root.sheet-at) > 12px) {
             root.sheet-open = false;
         }
+        root.settled();
     }
 
     panel := Rectangle {
@@ -784,12 +789,30 @@ export component Panel inherits Window {
                     animate content-y { duration: root.gliding ? 110ms : 0ms; easing: ease-out; }
                     for card[index] in root.cards : Rectangle {
                         property <bool> mine: index == root.current;
+                        property <bool> marked-here: index == root.marked;
                         property <bool> heads-view: self.y + list.content-y <= 0px
                             && self.y + self.height + list.content-y > 0px;
                         init => {
                             if (self.mine) {
                                 root.sheet-anchor = self.y;
                                 root.sheet-span = self.height;
+                            }
+                            if (self.marked-here) {
+                                root.mark-anchor = self.y;
+                                root.mark-span = self.height;
+                                root.mark-row = index;
+                            }
+                        }
+                        changed marked-here => {
+                            if (self.marked-here) {
+                                root.mark-anchor = self.y;
+                                root.mark-span = self.height;
+                                root.mark-row = index;
+                            }
+                        }
+                        changed y => {
+                            if (self.marked-here) {
+                                root.mark-anchor = self.y;
                             }
                         }
                         changed heads-view => {
@@ -819,6 +842,9 @@ export component Panel inherits Window {
                         changed height => {
                             if (self.mine) {
                                 root.sheet-span = self.height;
+                            }
+                            if (self.marked-here) {
+                                root.mark-span = self.height;
                             }
                         }
                         property <bool> open-here: index == root.current && root.opened;

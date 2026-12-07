@@ -179,3 +179,14 @@ fn getting_ready_applies_a_change_of_density_alone() {
     assert_eq!((after.0, after.1, after.4), (before.0, before.1, before.4));
     assert_eq!((after.5, after.6), (before.5, before.6));
 }
+
+#[test]
+fn appearing_asks_whether_the_marked_card_is_worth_a_bubble() {
+    once_on_a_testing_platform();
+    let panel = Panel::new().expect("the panel builds");
+    let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+    let counted = asked.clone();
+    panel.on_settled(move || counted.set(counted.get() + 1));
+    appear(&panel);
+    assert_eq!(asked.get(), 1);
+}
