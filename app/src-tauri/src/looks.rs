@@ -38,6 +38,26 @@ pub fn dressed<'a, R: Runtime, M: Manager<R>>(
     builder.theme(chosen).background_color(ground(chosen))
 }
 
+#[cfg(target_os = "windows")]
+pub const BADGE: &[u8] = include_bytes!("../icons/small.ico");
+
+#[cfg(target_os = "windows")]
+pub fn badged<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    let Ok(hwnd) = window.hwnd() else {
+        return;
+    };
+    let raw = hwnd.0 as isize;
+    cp_win_sys::badge::wear(raw, BADGE);
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::ScaleFactorChanged { .. }) {
+            cp_win_sys::badge::wear(raw, BADGE);
+        }
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn badged<R: Runtime>(_window: &tauri::WebviewWindow<R>) {}
+
 pub fn wear<R: Runtime>(app: &AppHandle<R>) {
     let chosen = chosen();
     for label in WINDOWS {

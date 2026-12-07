@@ -159,6 +159,7 @@ pub fn open<R: Runtime>(app: &AppHandle<R>) {
     .build();
     match built {
         Ok(window) => {
+            crate::looks::badged(&window);
             let handle = app.clone();
             window.on_window_event(move |event| {
                 if matches!(event, tauri::WindowEvent::Destroyed) && !only_keys(&handle) {
