@@ -157,10 +157,21 @@ export component Panel inherits Window {
     callback dragged(int);
     callback widen(int);
     callback settled();
+    callback let-go(int);
     changed marked => { root.settled(); }
     changed opened => { root.settled(); }
     changed expanded => { root.settled(); }
     changed sheet-open => { root.settled(); }
+    changed cards => { root.settled(); }
+    changed shown => { root.settled(); }
+    changed lingering => { root.settled(); }
+    changed layout => { root.settled(); }
+    changed way => { root.settled(); }
+    changed mark-row => { root.settled(); }
+    changed mark-anchor => { root.settled(); }
+    changed mark-span => { root.settled(); }
+    changed viewport-height => { root.settled(); }
+    changed list-top => { root.settled(); }
 
     forward-focus: input;
 
@@ -902,6 +913,7 @@ export component Panel inherits Window {
                                 }
                             }
                             dragged(id) => { root.dragged(id); }
+                            let-go => { root.let-go(index); }
                             unfold => { root.unfold-at(index); }
                             fold => {
                                 root.current = index;

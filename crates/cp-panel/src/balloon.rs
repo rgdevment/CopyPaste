@@ -1,4 +1,4 @@
-use crate::bubble::{LOOKS, head_of, place, trimmed, worth};
+use crate::bubble::{Pointed, head_of, left_behind, place, pointed, trimmed, worth};
 use crate::kept::Bubble as Chosen;
 use crate::placing::Area;
 use crate::{Bubble, Panel};
@@ -16,7 +16,9 @@ pub fn quiet_now() -> bool {
 pub struct Balloon {
     window: OnceCell<Bubble>,
     shown: Cell<Option<i32>>,
-    watching: slint::Timer,
+    under: Cell<Option<i32>>,
+    away: Cell<bool>,
+    placed: Cell<Option<(i32, i32, bool, i32)>>,
     resting: slint::Timer,
 }
 
@@ -25,7 +27,9 @@ impl Default for Balloon {
         Self {
             window: OnceCell::new(),
             shown: Cell::new(None),
-            watching: slint::Timer::default(),
+            under: Cell::new(None),
+            away: Cell::new(false),
+            placed: Cell::new(None),
             resting: slint::Timer::default(),
         }
     }
@@ -33,7 +37,7 @@ impl Default for Balloon {
 
 impl Balloon {
     pub fn settled(&self, ui: &Panel, up: impl FnOnce(&Panel) + 'static) {
-        let stays = self.showing().is_some_and(|id| still_worth(ui, id));
+        let stays = self.showing().is_some_and(|id| still_worth(ui, id)) && !self.held_back(ui);
         if !stays {
             self.hide();
         } else if let Some(bubble) = self.window.get() {
@@ -59,6 +63,36 @@ impl Balloon {
 
     pub fn showing(&self) -> Option<i32> {
         self.shown.get()
+    }
+
+    pub fn pointed(&self, ui: &Panel, row: i32) {
+        self.away.set(false);
+        let was_under = self.under.replace(Some(row));
+        match pointed(row, ui.get_marked(), was_under) {
+            Pointed::Elsewhere => self.put_away(),
+            Pointed::Back => ui.invoke_settled(),
+            Pointed::Still => {}
+        }
+    }
+
+    pub fn let_go(&self, row: i32) {
+        if self.under.get() == Some(row) {
+            self.under.set(None);
+            self.put_away();
+        }
+    }
+
+    pub fn unfocused(&self) {
+        self.away.set(true);
+        self.put_away();
+    }
+
+    pub fn focused(&self) {
+        self.away.set(false);
+    }
+
+    fn held_back(&self, ui: &Panel) -> bool {
+        self.away.get() || left_behind(self.under.get(), ui.get_marked(), ui.get_hovered())
     }
 
     pub fn show(&self, ui: &Panel, id: i32, text: &str, chosen: Chosen, kept: crate::kept::Kept) {
@@ -96,27 +130,19 @@ impl Balloon {
         if !quietly && !first {
             let _ = bubble.show();
         }
+        bubble.set_shown(true);
         self.shown.set(Some(id));
-        let later = ui.as_weak();
-        let watched = id;
-        self.watching
-            .start(slint::TimerMode::Repeated, LOOKS, move || {
-                if let Some(ui) = later.upgrade()
-                    && !still_worth(&ui, watched)
-                {
-                    ui.invoke_settled();
-                }
-            });
     }
 
     pub fn hide(&self) {
-        self.watching.stop();
         if self.shown.take().is_none() {
             return;
         }
         let Some(bubble) = self.window.get() else {
             return;
         };
+        bubble.set_shown(false);
+        self.placed.set(None);
         let quietly = crate::app::handle_of(bubble.window())
             .is_some_and(|handle| crate::here::show_quietly(handle, false));
         if !quietly {
@@ -173,20 +199,29 @@ impl Balloon {
             f64::from(bubble.get_wanted_height()) * own,
         );
         let spot = place(panel, middle, wanted, screen, own);
+        #[allow(clippy::cast_possible_truncation)]
+        let now = (
+            spot.x.round() as i32,
+            spot.y.round() as i32,
+            spot.tail_left,
+            spot.tail_y.round() as i32,
+        );
+        if self.placed.replace(Some(now)) == Some(now) {
+            return;
+        }
         bubble.set_tail_left(spot.tail_left);
         #[allow(clippy::cast_possible_truncation)]
         bubble.set_tail_y((spot.tail_y / own) as f32);
-        #[allow(clippy::cast_possible_truncation)]
-        bubble.window().set_position(slint::PhysicalPosition::new(
-            spot.x.round() as i32,
-            spot.y.round() as i32,
-        ));
+        bubble
+            .window()
+            .set_position(slint::PhysicalPosition::new(now.0, now.1));
     }
 }
 
 pub fn still_worth(ui: &Panel, id: i32) -> bool {
     let at = ui.get_marked();
     ui.window().is_visible()
+        && ui.get_shown() > 0.0
         && !ui.get_lingering()
         && !(ui.get_opened() && at == ui.get_current())
         && !ui.get_expanded()
@@ -231,7 +266,7 @@ pub fn bubble_up(
     else {
         return;
     };
-    if !still_worth(ui, card.id) {
+    if !still_worth(ui, card.id) || balloon.held_back(ui) {
         return;
     }
     let Ok(Some(item)) = store.item(i64::from(card.id)) else {

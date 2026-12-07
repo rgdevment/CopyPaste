@@ -10,6 +10,7 @@ export component Bubble inherits Window {
     in property <length> words-size: 13px;
     in property <length> wide: 340px;
     in property <length> tallest: 460px;
+    in property <bool> shown;
     property <length> tail: root.points ? 10px : 0px;
     out property <length> wanted-height: min(root.tallest, said.preferred-height + 50px);
 
@@ -40,79 +41,83 @@ export component Bubble inherits Window {
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
 
-    box := Rectangle {
-        x: root.tail-left ? root.tail : 0px;
-        y: 0px;
-        width: root.width - root.tail;
-        height: root.height;
-        border-radius: root.corner;
-        border-width: 1px;
-        border-color: root.edge;
-        background: root.paper;
-        clip: true;
-        VerticalLayout {
-            padding-left: 16px;
-            padding-right: 16px;
-            padding-top: 12px;
-            padding-bottom: 14px;
-            spacing: 8px;
-            HorizontalLayout {
-                height: 14px;
-                spacing: 6px;
-                Rectangle {
-                    width: 6px;
-                    height: 6px;
-                    y: (parent.height - 6px) / 2;
-                    border-radius: 3px;
-                    background: root.heading;
+    Rectangle {
+        opacity: root.shown ? 1.0 : 0.0;
+        animate opacity { duration: root.shown ? 60ms : 0ms; easing: ease-out; }
+        box := Rectangle {
+            x: root.tail-left ? root.tail : 0px;
+            y: 0px;
+            width: root.width - root.tail;
+            height: root.height;
+            border-radius: root.corner;
+            border-width: 1px;
+            border-color: root.edge;
+            background: root.paper;
+            clip: true;
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 12px;
+                padding-bottom: 14px;
+                spacing: 8px;
+                HorizontalLayout {
+                    height: 14px;
+                    spacing: 6px;
+                    Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        y: (parent.height - 6px) / 2;
+                        border-radius: 3px;
+                        background: root.heading;
+                    }
+                    Text {
+                        text: root.head;
+                        color: root.heading;
+                        font-size: 11px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
                 }
-                Text {
-                    text: root.head;
-                    color: root.heading;
-                    font-size: 11px;
-                    font-weight: 600;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
+                said := Text {
+                    text: root.text;
+                    color: root.ink;
+                    font-size: root.words-size;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    vertical-stretch: 1;
+                    vertical-alignment: top;
                 }
-            }
-            said := Text {
-                text: root.text;
-                color: root.ink;
-                font-size: root.words-size;
-                wrap: word-wrap;
-                overflow: elide;
-                vertical-stretch: 1;
-                vertical-alignment: top;
             }
         }
-    }
 
-    if said.preferred-height + 50px > root.tallest : Rectangle {
-        x: box.x + 1px;
-        y: root.height - 30px;
-        width: box.width - 2px;
-        height: 29px;
-        border-radius: root.corner;
-        background: @linear-gradient(180deg, root.paper.transparentize(1.0) 0%, root.paper 75%);
-    }
+        if said.preferred-height + 50px > root.tallest : Rectangle {
+            x: box.x + 1px;
+            y: root.height - 30px;
+            width: box.width - 2px;
+            height: 29px;
+            border-radius: root.corner;
+            background: @linear-gradient(180deg, root.paper.transparentize(1.0) 0%, root.paper 75%);
+        }
 
-    if root.points : Path {
-        x: root.tail-left ? 0px : root.width - root.tail - 1px;
-        y: clamp(root.tail-y - 8px, root.corner, max(root.corner, root.height - 16px - root.corner));
-        width: root.tail + 1px;
-        height: 16px;
-        viewbox-width: 11;
-        viewbox-height: 16;
-        commands: root.tail-left ? "M 11 0 L 0 8 L 11 16 Z" : "M 0 0 L 11 8 L 0 16 Z";
-        fill: root.paper;
-        stroke: root.edge;
-        stroke-width: 1px;
-    }
-    if root.points : Rectangle {
-        x: root.tail-left ? root.tail : root.width - root.tail - 1px;
-        y: clamp(root.tail-y - 7px, root.corner, max(root.corner, root.height - 16px - root.corner)) ;
-        width: 1px;
-        height: 14px;
-        background: root.paper;
+        if root.points : Path {
+            x: root.tail-left ? 0px : root.width - root.tail - 1px;
+            y: clamp(root.tail-y - 8px, root.corner, max(root.corner, root.height - 16px - root.corner));
+            width: root.tail + 1px;
+            height: 16px;
+            viewbox-width: 11;
+            viewbox-height: 16;
+            commands: root.tail-left ? "M 11 0 L 0 8 L 11 16 Z" : "M 0 0 L 11 8 L 0 16 Z";
+            fill: root.paper;
+            stroke: root.edge;
+            stroke-width: 1px;
+        }
+        if root.points : Rectangle {
+            x: root.tail-left ? root.tail : root.width - root.tail - 1px;
+            y: clamp(root.tail-y - 7px, root.corner, max(root.corner, root.height - 16px - root.corner)) ;
+            width: 1px;
+            height: 14px;
+            background: root.paper;
+        }
     }
 }

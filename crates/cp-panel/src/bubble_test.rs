@@ -153,3 +153,30 @@ fn the_tail_points_at_the_chosen_card() {
     let spot = place(panel_at(100.0, 580.0), 400.0, (340.0, 200.0), screen(), 1.0);
     assert_eq!(spot.y + spot.tail_y, 400.0);
 }
+
+#[test]
+fn pointing_at_another_row_than_the_marked_one_is_elsewhere() {
+    assert_eq!(pointed(1, 0, None), Pointed::Elsewhere);
+    assert_eq!(pointed(1, 0, Some(0)), Pointed::Elsewhere);
+    assert_eq!(pointed(1, 0, Some(1)), Pointed::Elsewhere);
+}
+
+#[test]
+fn arriving_on_the_marked_row_is_back() {
+    assert_eq!(pointed(2, 2, None), Pointed::Back);
+    assert_eq!(pointed(2, 2, Some(1)), Pointed::Back);
+}
+
+#[test]
+fn moving_within_the_marked_row_is_still() {
+    assert_eq!(pointed(2, 2, Some(2)), Pointed::Still);
+}
+
+#[test]
+fn a_hovered_mark_is_left_behind_while_the_pointer_is_not_on_it() {
+    assert!(left_behind(None, 3, 3));
+    assert!(left_behind(Some(2), 3, 3));
+    assert!(!left_behind(Some(3), 3, 3));
+    assert!(!left_behind(None, 3, 2), "the mark is not the hovered row");
+    assert!(!left_behind(None, 0, -1), "keyboard selection");
+}
