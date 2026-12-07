@@ -765,3 +765,73 @@ fn a_leftover_temp_copy_is_swept_even_when_nothing_moves() {
 
     assert!(!stale.exists());
 }
+
+#[test]
+fn a_fresh_install_has_nothing_to_move() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let store = root.path().join("store");
+    let new = root.path().join(".copanda");
+    assert!(!moves(&new, &[local(&old), from_store(&store, &old)]));
+}
+
+#[test]
+fn nothing_moves_once_the_shared_folder_exists_even_with_old_history_left() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let new = root.path().join(".copanda");
+    add(&old, "u1", "one", 100);
+    std::fs::create_dir_all(&new).expect("new");
+    assert!(!moves(&new, &[local(&old)]));
+}
+
+#[test]
+fn a_start_moves_when_only_the_old_folder_holds_a_history() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let store = root.path().join("store");
+    let new = root.path().join(".copanda");
+    add(&old, "u1", "one", 100);
+    assert!(moves(&new, &[local(&old), from_store(&store, &old)]));
+}
+
+#[test]
+fn a_start_moves_when_only_a_config_is_there() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let new = root.path().join(".copanda");
+    std::fs::write(old.join(CONFIG), b"theme = 1").expect("config");
+    assert!(moves(&new, &[local(&old)]));
+}
+
+#[test]
+fn a_start_moves_when_only_a_lives_in_pointer_is_there() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let new = root.path().join(".copanda");
+    std::fs::write(old.join(POINTER), b"elsewhere").expect("pointer");
+    assert!(moves(&new, &[local(&old)]));
+}
+
+#[test]
+fn a_start_moves_when_only_the_store_folder_holds_a_history() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let store = root.path().join("store");
+    let new = root.path().join(".copanda");
+    std::fs::create_dir_all(&store).expect("store");
+    add(&store, "u1", "one", 100);
+    assert!(moves(&new, &[local(&old), from_store(&store, &old)]));
+}
+
+#[test]
+fn nothing_moves_after_the_data_was_moved() {
+    let root = tempfile::tempdir().expect("root");
+    let old = older_folder(root.path());
+    let new = root.path().join(".copanda");
+    add(&old, "u1", "one", 100);
+    let sources = [local(&old)];
+    assert!(moves(&new, &sources));
+    assert_eq!(settled_at(&new, &sources, &[]), Settled::Moved);
+    assert!(!moves(&new, &sources));
+}

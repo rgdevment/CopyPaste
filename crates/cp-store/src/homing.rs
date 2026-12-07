@@ -78,6 +78,10 @@ impl Taken {
     }
 }
 
+pub fn moves(new: &Path, sources: &[Source]) -> bool {
+    !new.exists() && sources.iter().any(holds)
+}
+
 fn holds(source: &Source) -> bool {
     cp_core::elsewhere::holds_history(&source.db)
         || source

@@ -16,5 +16,6 @@
   "selectAll": "Select All",
   "reportText": "Text",
   "privateOn": "Keep private windows",
-  "privateTip": "keeps private windows"
+  "privateTip": "keeps private windows",
+  "movingData": "Moving your data, please wait a few minutes"
 }
