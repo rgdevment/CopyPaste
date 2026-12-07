@@ -1,9 +1,13 @@
 use std::cell::RefCell;
 use tauri::image::Image;
-use tray_icon::menu::{Menu, MenuItem};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 pub const ID: &str = "copypaste";
+
+pub const PRIVATE: &str = "private";
+
+const PRIVATE_AT: usize = 2;
 
 #[cfg(not(debug_assertions))]
 pub const GUID: u128 = 0xa049_0bd6_732c_4bf4_a770_796c_6dbc_850a;
@@ -12,7 +16,11 @@ pub const GUID: u128 = 0x904b_90f8_d88b_4ff1_9df1_9704_d7c2_fe43;
 
 struct Held {
     icon: TrayIcon,
+    menu: Menu,
     items: Vec<MenuItem>,
+    private: CheckMenuItem,
+    gap: PredefinedMenuItem,
+    shown: bool,
     guid: Option<u128>,
 }
 
@@ -35,7 +43,7 @@ fn built(menu: &Menu, picture: &Image<'_>, guid: Option<u128>) -> Option<TrayIco
     builder.build().ok()
 }
 
-pub fn raise(entries: [(&str, &str); 4], picture: &Image<'_>) -> Option<()> {
+pub fn raise(entries: [(&str, &str); 4], private: &str, picture: &Image<'_>) -> Option<()> {
     let items: Vec<MenuItem> = entries
         .iter()
         .map(|(id, said)| MenuItem::with_id(*id, *said, true, None))
@@ -58,8 +66,18 @@ pub fn raise(entries: [(&str, &str); 4], picture: &Image<'_>) -> Option<()> {
             crate::note::note("the tray icon waits for the taskbar to come up");
         }
     }
+    let private = CheckMenuItem::with_id(PRIVATE, private, true, true, None);
+    let gap = PredefinedMenuItem::separator();
     HELD.with(|held| {
-        *held.borrow_mut() = Some(Held { icon, items, guid });
+        *held.borrow_mut() = Some(Held {
+            icon,
+            menu,
+            items,
+            private,
+            gap,
+            shown: false,
+            guid,
+        });
     });
     Some(())
 }
@@ -83,12 +101,43 @@ pub fn retip(said: &str) {
     });
 }
 
-pub fn reword(words: [&str; 4]) {
+pub fn reword(words: [&str; 4], private: &str) {
     HELD.with(|held| {
         if let Some(held) = held.borrow().as_ref() {
             for (item, said) in held.items.iter().zip(words) {
                 item.set_text(said);
             }
+            held.private.set_text(private);
+        }
+    });
+}
+
+pub fn show_private(on: bool) {
+    HELD.with(|held| {
+        let mut held = held.borrow_mut();
+        let Some(held) = held.as_mut() else {
+            return;
+        };
+        let placed = match (held.shown, on) {
+            (true, true) => {
+                held.private.set_checked(true);
+                Ok(())
+            }
+            (false, false) => Ok(()),
+            (false, true) => held
+                .menu
+                .insert_items(&[&held.gap, &held.private], PRIVATE_AT)
+                .map(|()| held.private.set_checked(true)),
+            (true, false) => held
+                .menu
+                .remove(&held.private)
+                .and_then(|()| held.menu.remove(&held.gap)),
+        };
+        match placed {
+            Ok(()) => held.shown = on,
+            Err(why) => crate::note::note(&format!(
+                "the tray could not say whether private windows are kept: {why}"
+            )),
         }
     });
 }

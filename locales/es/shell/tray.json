@@ -14,5 +14,7 @@
   "copy": "Copiar",
   "paste": "Pegar",
   "selectAll": "Seleccionar todo",
-  "reportText": "Texto"
+  "reportText": "Texto",
+  "privateOn": "Guardar ventanas privadas",
+  "privateTip": "guarda ventanas privadas"
 }

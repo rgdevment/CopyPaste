@@ -88,6 +88,16 @@ fn a_name_from_the_2x_says_where_it_came_from() {
     assert!(named(&nameless, 9).starts_with('9'));
 }
 
+fn text_item(what: &str) -> cp_core::item::Item {
+    cp_core::item::Item {
+        kind: Some(Kind::Text),
+        formats: vec![cp_core::item::Format {
+            id: SYNTHETIC_TEXT.into(),
+            payload: cp_core::item::Payload::Inline(what.as_bytes().to_vec()),
+        }],
+    }
+}
+
 const FORMER: &str = "CREATE TABLE clipboard_items (
             id TEXT NOT NULL PRIMARY KEY,
             content TEXT NOT NULL,
@@ -287,6 +297,32 @@ fn bringing_the_same_history_twice_adds_nothing_the_second_time() {
     assert_eq!(first.added, 5);
     assert_eq!(again.added, 0);
     assert_eq!(again.already, 5);
+    assert_eq!(into.count().expect("counted"), 5);
+}
+
+#[test]
+fn a_private_twin_of_a_2x_item_is_made_regular_and_not_added_twice() {
+    let there = tempfile::tempdir().expect("a folder");
+    let picture = there.path().join("shot.png");
+    std::fs::write(&picture, b"png").expect("written");
+    let former = a_former_history(there.path(), &picture);
+
+    let here = tempfile::tempdir().expect("a folder");
+    let into = Store::open(&here.path().join("history.db")).expect("opened");
+    let twin = into
+        .insert_private(
+            "twin",
+            &text_item("just some text"),
+            "just some text",
+            1,
+            Some("1:2:3"),
+        )
+        .expect("stored");
+    let brought = bring(&former, &into, 2).expect("brought");
+    assert_eq!(brought.added, 4);
+    assert_eq!(brought.already, 1);
+    assert!(!into.is_private(twin).expect("read"));
+    assert_eq!(into.meta(twin, crate::PRIVATE_WINDOW).expect("read"), None);
     assert_eq!(into.count().expect("counted"), 5);
 }
 

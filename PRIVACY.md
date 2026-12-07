@@ -146,9 +146,9 @@ The limits matter more than the promise, so plainly:
 
 ### Private Browser Windows (Optional, Off by Default)
 
-Browsers mark what you copy in a private window too, and by default CoPanda skips it like any other marked copy. On Windows, the setting **Keep what you copy in private windows** (Settings › History) changes that for two browsers only: **Google Chrome** (Incognito) and **Microsoft Edge** (InPrivate). It is off unless you turn it on.
+Browsers mark what you copy in a private window too, and by default CoPanda skips it like any other marked copy. On Windows, the setting **Keep what you copy in private windows** (Settings › History) changes that for five browsers only: **Google Chrome** (Incognito), **Microsoft Edge** (InPrivate), **Brave**, **Vivaldi** and **Opera** (Opera GX included). It is off unless you turn it on, and turning it on asks you to confirm first.
 
-With it on, everything you copy from a web page in a private window of those browsers is kept, **including passwords shown on web pages**, such as a password manager's web vault opened in that window. Keep that in mind before you turn it on.
+With it on, what you copy from a web page in a private window of those browsers is kept, **including passwords shown on web pages**, such as a password manager's web vault opened in that window. Keep that in mind before you turn it on.
 
 A copy counts as coming from a private window only when all of these hold:
 
@@ -156,25 +156,41 @@ A copy counts as coming from a private window only when all of these hold:
 | :--- | :--- |
 | No concealed marker | `ExcludeClipboardContentFromMonitorProcessing` and the other markers above are absent. They always win |
 | The private-window marker | `CanIncludeInClipboardHistory` set to 0 |
-| The browser placed it | The clipboard's owner is `chrome.exe` or `msedge.exe` |
+| The browser placed it | The clipboard's owner is `chrome.exe`, `msedge.exe`, `brave.exe`, `vivaldi.exe` or `opera.exe` |
 | It came from a web page | The browser's source address for the copy is an `http` or `https` address |
 
-The source address is only used to decide. It is never stored.
+The source address is only used to decide. It is never stored, and neither is the copy of it the browser writes at the top of the page's HTML: CoPanda removes that line before keeping a private copy.
+
+The list of browsers is closed: each one is named and was tried before it was added. An app that is not one of them never counts, even when it is built on the same engine as Chrome. That is what keeps password managers out, since some of them are built that way too.
 
 What stays excluded, even with the setting on:
 
-- **Password managers.** What they mark is never kept. Some of them, such as Bitwarden's desktop app, use the same private-window marker as Chrome and Edge, but they are not the browser and do not leave a web page's address, so they stay out.
-- **Chrome's own password manager.** Copying a saved password from Chrome's settings leaves no web page address, so it stays out.
-- **Firefox.** Its private windows use the same marker as password managers such as KeePass, so the two cannot be told apart and Firefox private windows stay out.
+- **Password managers.** What they mark is never kept. Some of them, such as Bitwarden's desktop app, use the same private-window marker as the browsers, but they are not one of the five and do not leave a web page's address, so they stay out.
+- **The browsers' own password managers.** Copying a saved password from Chrome's settings leaves no web page address, so it stays out.
+- **Firefox and the browsers built on it.** Their private windows use the same marker as password managers such as KeePass, so the two cannot be told apart and those private windows stay out.
 - **What you copy from the browser itself** rather than from a page, such as the address bar.
 
-How long they stay:
+How long they stay is up to you, under **Keep private items**:
 
-- **Private items live 12 hours at most and are then deleted automatically.** The 12 hours count from the moment you copied it: using, pasting or copying it again does not extend them, and a private item cannot be pinned.
-- While CoPanda runs, expired items go within a minute, and the panel drops them before it lists anything. If CoPanda was closed or the computer was asleep, they go as soon as it starts again, before anything is shown.
+- **When the private window closes**, the choice when you turn the setting on. What you copied in a private window is deleted when you close that window, even if other private windows are still open, and after 12 hours in any case, whichever comes first.
+- **12 hours**, **7 days** or **Same as the history**. The time counts from the moment you copied it: using, pasting or copying it again does not extend it. With **Same as the history**, private items go when the rest of your history would.
+- If you turned the setting on in CoPanda 3.11, you keep 12 hours until you change it.
+- If you pick a shorter time, what is already past it is deleted right away.
+
+How CoPanda knows a window closed:
+
+- When it keeps a private copy, CoPanda notes the browser window in front at that moment, but only if it belongs to the same browser process that placed the copy, together with that process and the time it started. It does not read the window's title or the page.
+- When that window no longer exists, or the process behind it is not the same one, what was copied in it is deleted. CoPanda checks every minute while it runs and before the panel lists anything. If CoPanda was closed or the computer was asleep or restarted, it checks as soon as it starts again, before anything is shown; after a restart everything kept this way is gone.
+- When CoPanda cannot tell which window a copy came from, that copy falls back to the 12-hour limit and its card shows the time left instead of "until closed". It never promises more than it can keep.
+
+Everything else about private items:
+
 - Deleting a private item removes it completely: it leaves no trace behind, unlike other deleted items. They are left out of backups.
-- Private and regular copies are kept apart: copying the same thing outside a private window adds a regular item and leaves the private one to expire on time.
-- Each private card says so and shows how long it has left. While the setting is on, the panel shows a notice saying so, with a button that turns it off.
+- **Pinning a private card makes it a regular card**: it loses its mark, stays like any other item and from then on can reach a backup.
+- **One card, not two.** Copying the same thing outside a private window turns the private card into a regular one. Copying in a private window something you already have keeps the regular card as it is; a regular card never becomes private.
+- Each private card says so and how long it has left. While the setting is on, the card that appears when CoPanda starts says so too, with the time you chose, and it cannot be hidden; it stays a little longer than usual and also appears after the welcome or the release notes. The tray menu shows the setting and turns it off.
+
+These notices cannot protect you from someone who already uses your Windows session: that person can turn the setting on, read the history or listen to the clipboard with another tool. Your Windows account is what keeps others out.
 
 On macOS the setting does not exist. Chrome's Incognito windows there put no marker on what they copy, so CoPanda already keeps those copies like any other. Firefox's private windows use the same concealed marker as password managers, so they stay out.
 

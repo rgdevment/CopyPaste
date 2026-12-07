@@ -89,6 +89,12 @@ impl Item {
             .collect();
         if with_bytes
             .iter()
+            .any(|(id, _)| !crate::identity::is_provenance(id))
+        {
+            with_bytes.retain(|(id, _)| !crate::identity::is_provenance(id));
+        }
+        if with_bytes
+            .iter()
             .any(|(id, _)| crate::identity::bears_identity(id))
         {
             with_bytes.retain(|(id, _)| crate::identity::bears_identity(id));

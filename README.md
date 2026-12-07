@@ -149,6 +149,7 @@ If you copy and paste throughout your day, this **clipboard manager** is for you
 - **No tracking** — no telemetry, no analytics, no hidden collection of any kind
 - **No automatic reporting** — errors are logged locally; nothing is sent without your explicit action
 - **Secrets marked as secret are never read** — what an app marks as secret or concealed when it copies, as most password managers (1Password, Bitwarden, etc.) do, never reaches the history
+- **Private browser windows stay out unless you ask** — on Windows you can choose to keep what you copy in a private window of Chrome, Edge, Brave, Vivaldi or Opera; by default it goes when you close that window, and after 12 hours at most
 - **Log export is voluntary** — you choose when and what to share; logs never contain clipboard content
 
 **By design, CoPanda will never have:** accounts, subscriptions, ads, cloud sync, or "AI analysis" of your clipboard.
@@ -191,6 +192,7 @@ If you care about privacy and control, this clipboard manager is made for you. R
 
 - **Private by Default:** All clipboard history stays on your computer. No cloud, no sync, no servers.
 - **Respects Sensitive Data:** What an app marks as secret or concealed when it copies — most password managers (1Password, Bitwarden, etc.) do — is never read, so it never gets saved. A password or API key copied from anywhere else carries no such mark and is kept like any other copy; tokens get a kind of their own, so they are easy to find and delete.
+- **Private Browser Windows, Only If You Ask:** Off by default. On Windows, **Keep what you copy in private windows** (Settings › History) asks you to confirm and then keeps what you copy from a web page in a private window of Chrome, Edge, Brave, Vivaldi or Opera. You choose how long: until you close that private window (the default, with 12 hours at most), 12 hours, 7 days or the same as the rest of your history. Each private card says so, pinning one makes it a regular card, the tray menu shows the setting and turns it off, and the card CoPanda shows when it starts says it too. Firefox stays out: its private windows mark copies the same way as password managers. The [Privacy Policy](PRIVACY.md#private-browser-windows-optional-off-by-default) has the details.
 
 ### Design and Experience
 
@@ -435,7 +437,7 @@ Yes. Completely free and open source. No premium tiers, no subscriptions, no pay
 No. Everything stays on your machine. There is no cloud, no server, no sync. CoPanda is a local-first clipboard manager by design — your copy paste data never leaves your computer.
 
 **Does it store passwords?**
-Not what an app marks as secret. Most password managers mark what they copy as secret or concealed, and CoPanda never reads it. A password copied from an ordinary place, such as a text file, carries no mark and is kept like any other text. The [Privacy Policy](PRIVACY.md#sensitive-data-protection) explains the limits.
+Not what an app marks as secret. Most password managers mark what they copy as secret or concealed, and CoPanda never reads it. A password copied from an ordinary place, such as a text file, carries no mark and is kept like any other text. What you copy in a browser's private window is left out too, unless you turn on keeping it in Settings › History. The [Privacy Policy](PRIVACY.md#sensitive-data-protection) explains the limits.
 
 **Do I need internet to use it?**
 No. CoPanda works fully offline. Outside the Microsoft Store it makes a lightweight check for updates when you open Settings → About, at most once a day (no user data sent), but works perfectly without a connection.

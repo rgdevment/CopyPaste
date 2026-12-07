@@ -15,6 +15,27 @@ pub struct Said<R: Runtime>(Mutex<Vec<MenuItem<R>>>);
 #[derive(Default)]
 pub struct Shown(Mutex<Option<cp_core::trouble::Trouble>>);
 
+pub fn private_on(config: Option<&cp_config::Config>) -> bool {
+    cfg!(target_os = "windows") && config.is_some_and(|one| one.keeps_private_windows)
+}
+
+pub fn tip_of(
+    trouble: Option<cp_core::trouble::Trouble>,
+    private: bool,
+    language: Language,
+) -> String {
+    let mut said = "CoPanda".to_owned();
+    if private {
+        said.push_str(" · ");
+        said.push_str(language.say(words::PRIVATE_TIP));
+    }
+    if let Some(what) = trouble {
+        said.push_str(": ");
+        said.push_str(what.worded_in(language));
+    }
+    said
+}
+
 pub fn language_for(locale: Option<&str>) -> Language {
     let asked = locale
         .map(str::to_owned)
@@ -107,6 +128,9 @@ fn raised<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
     app.on_menu_event(|app, event| {
         if IDS.contains(&event.id().as_ref()) {
             act(app, event.id().as_ref());
+        } else if event.id() == windows_icon::PRIVATE {
+            crate::settings::private_off(app);
+            show_private(app);
         }
     });
     app.on_tray_icon_event(|app, event| {
@@ -114,7 +138,7 @@ fn raised<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
             crate::panel::show(app);
         }
     });
-    windows_icon::raise(entries, &bar()?)
+    windows_icon::raise(entries, language.say(words::PRIVATE_ON), &bar()?)
 }
 
 #[cfg(not(windows))]
@@ -165,6 +189,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
     }
     raised(app, language)?;
     app.manage(Shown::default());
+    show_private(app);
 
     Some(())
 }
@@ -229,6 +254,19 @@ pub fn reword_tip<R: Runtime>(app: &AppHandle<R>, language: Language) {
     tell_in(app, shown, language);
 }
 
+pub fn show_private<R: Runtime>(app: &AppHandle<R>) {
+    let kept = crate::settings::settings().ok();
+    #[cfg(windows)]
+    {
+        let on = private_on(kept.as_ref());
+        let _ = app.run_on_main_thread(move || windows_icon::show_private(on));
+    }
+    reword_tip(
+        app,
+        language_for(kept.and_then(|one| one.locale).as_deref()),
+    );
+}
+
 pub fn tell<R: Runtime>(app: &AppHandle<R>, trouble: Option<cp_core::trouble::Trouble>) {
     let locale = crate::settings::settings().ok().and_then(|one| one.locale);
     tell_in(app, trouble, language_for(locale.as_deref()));
@@ -244,10 +282,8 @@ pub fn tell_in<R: Runtime>(
     {
         *shown = trouble;
     }
-    let said = trouble.map_or_else(
-        || "CoPanda".to_owned(),
-        |what| format!("CoPanda: {}", what.worded_in(language)),
-    );
+    let private = private_on(crate::settings::settings().ok().as_ref());
+    let said = tip_of(trouble, private, language);
     #[cfg(windows)]
     let _ = app.run_on_main_thread(move || windows_icon::retip(&said));
     #[cfg(not(windows))]
@@ -266,8 +302,9 @@ pub fn reword<R: Runtime>(app: &AppHandle<R>, language: Language) {
     let _ = settle_menu(app, language);
     #[cfg(windows)]
     {
+        let private = language.say(words::PRIVATE_ON);
         let words = worded(language);
-        let _ = app.run_on_main_thread(move || windows_icon::reword(words));
+        let _ = app.run_on_main_thread(move || windows_icon::reword(words, private));
     }
     let Some(items) = app.try_state::<Said<R>>() else {
         return;

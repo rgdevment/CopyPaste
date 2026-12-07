@@ -31,5 +31,15 @@
   "emptyAll": "全部",
   "bandPrivate": "隐私窗口",
   "keepsPrivate": "保存在隐私窗口中复制的内容",
-  "keepsPrivateWhy": "仅限 Chrome 和 Edge。在隐私窗口中从网页复制的所有内容都会保存，包括网页上显示的密码。私密内容最多保留 12 小时，之后会自动删除，且无法固定。密码管理器标记的内容仍不会保存"
+  "keepsPrivateWhy": "适用于 Chrome、Edge、Brave、Vivaldi 和 Opera。在隐私窗口中从网页复制的内容会被保存，包括网页上显示的密码。Firefox 及基于它的浏览器不在此列：它们标记复制内容的方式与 KeePass 等密码管理器相同，无法区分。密码管理器标记的内容仍然不会保存",
+  "keepsPrivateFor": "私密内容保留",
+  "keepsPrivateForWhy": "删除后不留痕迹。「关闭隐私窗口时」会在你关闭窗口时删除在其中复制的内容，最迟 12 小时后删除。如果你选择更短的时间，已超过的内容会立即删除。你固定的私密卡片会变成普通的历史记录",
+  "privateUntilClosed": "关闭隐私窗口时",
+  "privateTwelveHours": "12 小时",
+  "privateSevenDays": "7 天",
+  "privateLikeHistory": "与历史记录相同",
+  "privateAsk": "也保存你在隐私窗口中复制的内容吗？",
+  "privateAskWhy": "任何使用你的会话登录这台电脑的人都能在 CoPanda 面板中看到这些内容。每张私密卡片都有标记，你可以随时删除。",
+  "privateAskNo": "取消",
+  "privateAskYes": "保存私密内容"
 }

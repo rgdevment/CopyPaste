@@ -171,9 +171,11 @@ pub fn keep(app: tauri::AppHandle, config: Config) -> Result<Config, String> {
     if let Ok(now) = settings() {
         let _ = tauri::Emitter::emit(&app, "kept", now);
     }
+    crate::tray::show_private(&app);
     said
 }
 
+#[cfg(windows)]
 pub fn private_off<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     match turned_private_off(folder().as_deref()) {
         Ok(false) => {}
@@ -188,6 +190,7 @@ pub fn private_off<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     }
 }
 
+#[cfg(any(windows, test))]
 pub fn turned_private_off(dir: Option<&std::path::Path>) -> Result<bool, String> {
     let dir = dir.ok_or_else(nowhere)?;
     let path = cp_config::at(dir);
@@ -207,7 +210,8 @@ fn written(app: &tauri::AppHandle, config: Config) -> Result<Config, String> {
     let config = Config {
         welcomed: was.as_ref().and_then(|one| one.welcomed.clone()),
         ..config
-    };
+    }
+    .private_turned_on(was.as_ref());
     cp_config::write(&path, &config).map_err(|why| why.to_string())?;
     let landed = cp_config::read(&path).map_err(|why| why.to_string())?;
     let moved: Vec<Role> = Role::ALL

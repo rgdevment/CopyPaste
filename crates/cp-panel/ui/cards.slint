@@ -265,7 +265,7 @@ component CardActions inherits HorizontalLayout {
     Action { icon: @image-url("../assets/icons/pencil.svg"); says: Words.name-it; awake: root.awake; pressed => { root.edit(); } }
     if !card.broken : Action { icon: @image-url("../assets/icons/copy.svg"); says: Words.copy-it; awake: root.awake; pressed => { root.copy(); } }
     if !card.broken : Action { icon: @image-url("../assets/icons/arrow-right-to-line.svg"); says: Words.paste-as; awake: root.awake; marked: true; pressed => { root.forms(); } }
-    if card.can-pin : Action { icon: card.pinned ? @image-url("../assets/icons/pin-off.svg") : @image-url("../assets/icons/pin.svg"); says: card.pinned ? Words.unpin : Words.pin; awake: root.awake; pressed => { root.pin(); } }
+    Action { icon: card.pinned ? @image-url("../assets/icons/pin-off.svg") : @image-url("../assets/icons/pin.svg"); says: card.pinned ? Words.unpin : Words.pin; awake: root.awake; pressed => { root.pin(); } }
     Action { icon: @image-url("../assets/icons/trash-2.svg"); says: Words.remove; hot: Theme.danger; awake: root.awake; pressed => { root.remove(); } }
 }
 

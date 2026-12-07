@@ -33,5 +33,15 @@
   "emptyAll": "Todo",
   "bandPrivate": "Ventanas privadas",
   "keepsPrivate": "Guardar lo copiado en ventanas privadas",
-  "keepsPrivateWhy": "Solo Chrome y Edge. Se guarda todo lo que copias desde una página web en una ventana privada, incluidas las contraseñas que se ven en páginas web. Los objetos privados viven como máximo 12 horas y luego se borran automáticamente; no se pueden anclar. Lo que marcan los gestores de contraseñas sigue sin guardarse"
+  "keepsPrivateWhy": "Chrome, Edge, Brave, Vivaldi y Opera. Se guarda lo que copias desde una página web en una ventana privada, incluidas las contraseñas que se ven en páginas web. Firefox y los navegadores basados en él quedan fuera: marcan sus copias igual que gestores como KeePass y no se pueden distinguir. Lo que marcan los gestores de contraseñas sigue sin guardarse",
+  "keepsPrivateFor": "Conservar lo privado",
+  "keepsPrivateForWhy": "Se borra sin dejar rastro. «Al cerrar la ventana privada» borra lo que copiaste en ella cuando la cierras y, en todo caso, a las 12 horas. Si eliges un tiempo más corto, lo que ya lo superó se borra enseguida. Una tarjeta privada que anclas pasa a ser una más de tu historial",
+  "privateUntilClosed": "Al cerrar la ventana privada",
+  "privateTwelveHours": "12 horas",
+  "privateSevenDays": "7 días",
+  "privateLikeHistory": "Igual que el historial",
+  "privateAsk": "¿Guardar también lo que copias en ventanas privadas?",
+  "privateAskWhy": "Quien use este equipo con tu sesión podrá verlo en el panel de CoPanda. Cada tarjeta privada lleva su marca y puedes borrarla cuando quieras.",
+  "privateAskNo": "Cancelar",
+  "privateAskYes": "Guardar lo privado"
 }

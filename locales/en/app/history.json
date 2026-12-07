@@ -33,5 +33,15 @@
   "emptyAll": "Everything",
   "bandPrivate": "Private windows",
   "keepsPrivate": "Keep what you copy in private windows",
-  "keepsPrivateWhy": "Chrome and Edge only. Everything you copy from a web page in a private window is kept, passwords shown on web pages included. Private items live 12 hours at most and are then deleted automatically; they cannot be pinned. What password managers mark stays out"
+  "keepsPrivateWhy": "Chrome, Edge, Brave, Vivaldi and Opera. What you copy from a web page in a private window is kept, passwords shown on web pages included. Firefox and the browsers built on it stay out: they mark their copies the same way as password managers such as KeePass, so the two cannot be told apart. What password managers mark stays out",
+  "keepsPrivateFor": "Keep private items",
+  "keepsPrivateForWhy": "They are deleted without a trace. \"When the private window closes\" deletes what you copied in it when you close it, and after 12 hours in any case. If you pick a shorter time, what is already past it goes right away. A private card you pin becomes one more item in your history",
+  "privateUntilClosed": "When the private window closes",
+  "privateTwelveHours": "12 hours",
+  "privateSevenDays": "7 days",
+  "privateLikeHistory": "Same as the history",
+  "privateAsk": "Keep what you copy in private windows too?",
+  "privateAskWhy": "Anyone using this computer with your session will be able to see it in CoPanda's panel. Each private card is marked and you can delete it whenever you like.",
+  "privateAskNo": "Cancel",
+  "privateAskYes": "Keep private copies"
 }

@@ -4,7 +4,7 @@ import { Card, Chip, FormRow } from "types.slint";
 import { Theme } from "theme.slint";
 import { Words } from "words.slint";
 import { Icon, Action, Pill, Tag, CardView, Hue } from "cards.slint";
-import { NewerStrip, PrivateStrip } from "newer.slint";
+import { NewerStrip } from "newer.slint";
 import { Chooser } from "chooser.slint";
 import { Big, BigView } from "big.slint";
 import { Bubble } from "bubble.slint";
@@ -113,8 +113,6 @@ export component Panel inherits Window {
     in property <string> update-line;
     callback update-taken();
     callback update-put-away();
-    in property <string> private-line;
-    callback private-off();
     callback nudge(length, length);
     callback reopened();
     callback to-the-top();
@@ -280,10 +278,6 @@ export component Panel inherits Window {
                     taken => { root.update-taken(); }
                     put-away => { root.update-put-away(); }
                 }
-                if root.private-line != "" : PrivateStrip {
-                    line: root.private-line;
-                    turned-off => { root.private-off(); }
-                }
                 HorizontalLayout {
                     height: 34px;
                     spacing: 8px;
@@ -435,7 +429,7 @@ export component Panel inherits Window {
                                         root.remove(root.cards[root.current].id);
                                         return accept;
                                     }
-                                    if event.text == "p" && event.modifiers.control && root.current >= 0 && root.cards[root.current].can-pin {
+                                    if event.text == "p" && event.modifiers.control && root.current >= 0 {
                                         root.pin(root.cards[root.current].id, !root.cards[root.current].pinned);
                                         return accept;
                                     }

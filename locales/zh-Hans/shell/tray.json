@@ -14,5 +14,7 @@
   "copy": "复制",
   "paste": "粘贴",
   "selectAll": "全选",
-  "reportText": "文本"
+  "reportText": "文本",
+  "privateOn": "保存隐私窗口内容",
+  "privateTip": "正在保存隐私窗口内容"
 }

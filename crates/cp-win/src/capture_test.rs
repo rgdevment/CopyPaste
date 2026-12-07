@@ -224,7 +224,7 @@ fn a_converted_bitmap_replaces_an_unreadable_mime_png() {
             }],
         },
         bitmap: Some(Bitmap::Raw(a_dib_of_one_colour())),
-        private: false,
+        private: None,
     };
     let item = gathered
         .finished()
@@ -298,7 +298,7 @@ fn finishing_a_gathered_picture_appends_the_png_after_the_formats_it_had() {
     let gathered = Gathered::Kept {
         item,
         bitmap: Some(Bitmap::Kept("CF_DIB")),
-        private: false,
+        private: None,
     };
     let item = gathered.finished().kept().expect("the item is kept");
     let ids: Vec<&str> = item.formats.iter().map(|one| one.id.as_str()).collect();
@@ -314,7 +314,7 @@ fn finishing_a_gathered_item_without_a_bitmap_adds_nothing() {
     let gathered = Gathered::Kept {
         item,
         bitmap: None,
-        private: false,
+        private: None,
     };
     let item = gathered.finished().kept().expect("the item is kept");
     assert_eq!(item.formats.len(), 1);
@@ -329,10 +329,11 @@ fn a_private_gathering_finishes_as_private_and_any_other_as_kept() {
     let private = Gathered::Kept {
         item: item.clone(),
         bitmap: Some(Bitmap::Kept("CF_DIB")),
-        private: true,
+        private: Some(Some(42)),
     };
     match private.finished() {
-        Captured::Private(kept) => {
+        Captured::Private(kept, owner) => {
+            assert_eq!(owner, Some(42));
             let ids: Vec<&str> = kept.formats.iter().map(|one| one.id.as_str()).collect();
             assert_eq!(ids, ["CF_DIB", SYNTHETIC_IMAGE]);
         }
@@ -341,7 +342,7 @@ fn a_private_gathering_finishes_as_private_and_any_other_as_kept() {
     let ordinary = Gathered::Kept {
         item,
         bitmap: None,
-        private: false,
+        private: None,
     };
     assert!(matches!(ordinary.finished(), Captured::Kept(_)));
 }
@@ -350,4 +351,50 @@ fn a_private_gathering_finishes_as_private_and_any_other_as_kept() {
 fn finishing_something_already_decided_returns_it_untouched() {
     let gathered = Gathered::Done(Captured::Nothing);
     assert!(matches!(gathered.finished(), Captured::Nothing));
+}
+
+fn cf_html_with_page() -> Vec<u8> {
+    b"Version:0.9\r\nStartHTML:0000000052\r\nSourceURL:http://a.test/\r\n<html></html>".to_vec()
+}
+
+#[test]
+fn a_private_markup_payload_loses_the_page_it_came_from() {
+    for name in ["HTML Format", "public.html", "text/html"] {
+        let kept = without_its_page(name, Payload::Inline(cf_html_with_page()));
+        match kept {
+            Payload::Inline(bytes) => {
+                assert!(
+                    !String::from_utf8_lossy(&bytes).contains("SourceURL"),
+                    "{name}"
+                );
+                assert!(bytes.ends_with(b"<html></html>"), "{name}");
+            }
+            other => panic!("{name}: {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_blob_of_markup_loses_its_page_too() {
+    let kept = without_its_page("HTML Format", Payload::Blob(cf_html_with_page()));
+    assert!(
+        matches!(kept, Payload::Inline(ref bytes) | Payload::Blob(ref bytes)
+        if !String::from_utf8_lossy(bytes).contains("SourceURL"))
+    );
+}
+
+#[test]
+fn formats_that_are_not_markup_are_left_untouched_by_the_page_strip() {
+    for name in ["CF_UNICODETEXT", "Rich Text Format", "PNG"] {
+        let kept = without_its_page(name, Payload::Inline(cf_html_with_page()));
+        assert_eq!(kept, Payload::Inline(cf_html_with_page()), "{name}");
+    }
+}
+
+#[test]
+fn payloads_without_bytes_and_markup_without_a_page_are_left_untouched() {
+    let big = Payload::TooBig { size: 99 };
+    assert_eq!(without_its_page("HTML Format", big.clone()), big);
+    let plain = Payload::Inline(b"<b>hi</b>".to_vec());
+    assert_eq!(without_its_page("HTML Format", plain.clone()), plain);
 }

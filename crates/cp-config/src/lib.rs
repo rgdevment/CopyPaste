@@ -72,6 +72,30 @@ pub enum OpensAt {
     WhereLeft,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PrivateFor {
+    UntilClosed,
+    TwelveHours,
+    SevenDays,
+    LikeHistory,
+}
+
+pub const PRIVATE_AT_MOST_MS: i64 = 12 * 60 * 60 * 1_000;
+
+const A_WEEK_MS: i64 = 7 * 24 * 60 * 60 * 1_000;
+
+impl PrivateFor {
+    #[must_use]
+    pub const fn lasts_ms(self) -> Option<i64> {
+        match self {
+            PrivateFor::UntilClosed | PrivateFor::TwelveHours => Some(PRIVATE_AT_MOST_MS),
+            PrivateFor::SevenDays => Some(A_WEEK_MS),
+            PrivateFor::LikeHistory => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Config {
@@ -111,6 +135,38 @@ pub struct Config {
     pub updates_itself: Option<bool>,
     pub updates_itself_put_off: Option<String>,
     pub keeps_private_windows: bool,
+    #[serde(with = "maybe", skip_serializing_if = "Option::is_none")]
+    pub private_for: Option<PrivateFor>,
+}
+
+mod maybe {
+    use serde::de::IntoDeserializer;
+    use serde::de::value::{Error, StrDeserializer};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S: Serializer>(
+        value: &Option<super::PrivateFor>,
+        writer: S,
+    ) -> Result<S::Ok, S::Error> {
+        value.serialize(writer)
+    }
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Said {
+        Word(String),
+        Other(serde::de::IgnoredAny),
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        reader: D,
+    ) -> Result<Option<super::PrivateFor>, D::Error> {
+        let Said::Word(said) = Said::deserialize(reader)? else {
+            return Ok(None);
+        };
+        let plain: StrDeserializer<'_, Error> = said.as_str().into_deserializer();
+        Ok(super::PrivateFor::deserialize(plain).ok())
+    }
 }
 
 mod count {
@@ -165,11 +221,26 @@ impl Default for Config {
             updates_itself: None,
             updates_itself_put_off: None,
             keeps_private_windows: false,
+            private_for: None,
         }
     }
 }
 
 impl Config {
+    #[must_use]
+    pub fn private_span(&self) -> PrivateFor {
+        self.private_for.unwrap_or(PrivateFor::TwelveHours)
+    }
+
+    #[must_use]
+    pub fn private_turned_on(mut self, was: Option<&Config>) -> Self {
+        let was_on = was.is_some_and(|one| one.keeps_private_windows);
+        if self.keeps_private_windows && !was_on && self.private_for.is_none() {
+            self.private_for = Some(PrivateFor::UntilClosed);
+        }
+        self
+    }
+
     #[must_use]
     pub fn sane(mut self) -> Self {
         if self.shortcut.trim().is_empty() || the_systems(&self.shortcut) {

@@ -2162,6 +2162,43 @@ button:disabled {
   line-height: 1.45;
 }
 
+.ask {
+  margin: 10px 0 2px;
+  padding: 10px 12px;
+  border-radius: var(--r-inset);
+  background: var(--accent-soft);
+  border: 1px solid var(--selected-edge);
+  font-size: var(--fs-small);
+}
+
+.ask b {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.ask-answers {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ready-private {
+  margin: 6px 14px 0;
+  padding: 6px 8px;
+  border-radius: var(--r-inset);
+  background: var(--tile);
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  text-align: center;
+}
+
+.ready-private b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .ready-foot {
   display: flex;
   align-items: center;

@@ -1,4 +1,4 @@
-use super::{IDS, language_for, shows_panel, worded};
+use super::{IDS, language_for, private_on, shows_panel, tip_of, worded, words};
 use cp_core::language::Language;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent, TrayIconId};
 use tauri::{PhysicalPosition, PhysicalSize, Rect};
@@ -198,9 +198,11 @@ fn the_taskbar_guid_is_set_and_differs_from_the_other_build_profile() {
 #[cfg(target_os = "windows")]
 #[test]
 fn changing_the_tip_the_words_or_forgetting_does_nothing_when_no_icon_was_raised() {
-    use super::windows_icon::{forget, retip, reword};
+    use super::windows_icon::{forget, retip, reword, show_private};
     retip("CoPanda: something");
-    reword(worded(Language::EN));
+    reword(worded(Language::EN), "Keep private windows");
+    show_private(true);
+    show_private(false);
     forget();
     forget();
 }
@@ -224,4 +226,58 @@ fn the_tray_crate_built_here_is_the_one_tauri_listens_to() {
     };
     let heard: tauri::menu::MenuEvent = picked.into();
     assert_eq!(heard.id().as_ref(), IDS[0]);
+}
+
+fn asking(on: bool) -> cp_config::Config {
+    cp_config::Config {
+        keeps_private_windows: on,
+        ..cp_config::Config::default()
+    }
+}
+
+#[test]
+fn the_tip_is_just_the_name_when_nothing_is_on_and_nothing_is_wrong() {
+    assert_eq!(tip_of(None, false, spoken("en")), "CoPanda");
+}
+
+#[test]
+fn the_tip_says_private_windows_are_kept_only_when_they_are() {
+    let en = spoken("en");
+    assert_eq!(
+        tip_of(None, true, en),
+        format!("CoPanda · {}", en.say(words::PRIVATE_TIP))
+    );
+    assert!(!tip_of(None, false, en).contains(en.say(words::PRIVATE_TIP)));
+}
+
+#[test]
+fn the_tip_adds_the_trouble_after_everything_else() {
+    let en = spoken("en");
+    let trouble = cp_core::trouble::Trouble::ClipboardDenied;
+    assert_eq!(
+        tip_of(Some(trouble), false, en),
+        format!("CoPanda: {}", trouble.worded_in(en))
+    );
+    assert_eq!(
+        tip_of(Some(trouble), true, en),
+        format!(
+            "CoPanda · {}: {}",
+            en.say(words::PRIVATE_TIP),
+            trouble.worded_in(en)
+        )
+    );
+}
+
+#[test]
+fn the_tip_speaks_the_language_it_is_given() {
+    let es = spoken("es");
+    assert!(tip_of(None, true, es).contains(es.say(words::PRIVATE_TIP)));
+    assert_ne!(tip_of(None, true, es), tip_of(None, true, spoken("en")));
+}
+
+#[test]
+fn private_windows_count_as_on_only_with_a_config_that_asks_and_only_on_windows() {
+    assert!(!private_on(None));
+    assert!(!private_on(Some(&asking(false))));
+    assert_eq!(private_on(Some(&asking(true))), cfg!(target_os = "windows"));
 }

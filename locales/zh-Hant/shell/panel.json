@@ -85,7 +85,7 @@
   "footerOpen": "貼上 · →：放大 · ←：收起",
   "footerBig": "貼上 · ↑↓：切換 · ←：返回",
   "bubbleLines_other": "全文 · {{count}} 行",
-  "privateOn": "你已開啟儲存在私密視窗中複製的內容。你的密碼或其他私密資料可能會留在歷史記錄中。私密內容最多保留 12 小時，之後會自動刪除",
-  "privateOff": "關閉",
-  "privateLeft": "私密 · {{left}}"
+  "privateLeft": "私密 · {{left}}",
+  "privateUntilClosed": "私密 · 關閉視窗即刪",
+  "privateMark": "私密"
 }

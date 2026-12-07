@@ -10,6 +10,9 @@ import {
   moveData,
   nearLimit,
   onMac,
+  PRIVATE_SPANS,
+  type PrivateFor,
+  privateSpan,
   SPANS,
   type Span,
   storageUsed,
@@ -20,6 +23,13 @@ import { Band, Knob, Line, wentWrong } from "./Bits";
 
 const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
+const PRIVATE_SAID = {
+  "until-closed": "privateUntilClosed",
+  "twelve-hours": "privateTwelveHours",
+  "seven-days": "privateSevenDays",
+  "like-history": "privateLikeHistory",
+} as const satisfies Record<PrivateFor, string>;
+
 const SPAN_SAID = {
   hour: "emptyHour",
   week: "emptyWeek",
@@ -236,20 +246,77 @@ function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: num
         </select>
       </Line>
 
-      {!onMac() && (
-        <>
-          <Band says={t("bandPrivate")} />
+      {!onMac() && <Private kept={kept} change={change} />}
+    </>
+  );
+}
 
-          <Line says={t("keepsPrivate")} why={t("keepsPrivateWhy")}>
-            <Knob
-              on={kept["keeps-private-windows"] === true}
-              says={t("keepsPrivate")}
-              onPress={() =>
-                change({ "keeps-private-windows": kept["keeps-private-windows"] !== true })
-              }
-            />
-          </Line>
-        </>
+function Private({ kept, change }: { kept: Kept; change: Change }) {
+  const [asking, setAsking] = useState(false);
+  const on = kept["keeps-private-windows"] === true;
+
+  return (
+    <>
+      <Band says={t("bandPrivate")} />
+
+      <Line
+        says={t("keepsPrivate")}
+        why={t("keepsPrivateWhy")}
+        more={
+          asking ? (
+            <div className="ask" role="alertdialog" aria-label={t("privateAsk")}>
+              <b>{t("privateAsk")}</b>
+              {t("privateAskWhy")}
+              <div className="ask-answers">
+                <button type="button" onClick={() => setAsking(false)}>
+                  {t("privateAskNo")}
+                </button>
+                <button
+                  type="button"
+                  className="strong"
+                  onClick={() => {
+                    setAsking(false);
+                    change({
+                      "keeps-private-windows": true,
+                      "private-for": kept["private-for"] ?? "until-closed",
+                    });
+                  }}
+                >
+                  {t("privateAskYes")}
+                </button>
+              </div>
+            </div>
+          ) : null
+        }
+      >
+        <Knob
+          on={on}
+          says={t("keepsPrivate")}
+          onPress={() => {
+            if (on) {
+              setAsking(false);
+              change({ "keeps-private-windows": false });
+            } else {
+              setAsking(true);
+            }
+          }}
+        />
+      </Line>
+
+      {on && (
+        <Line says={t("keepsPrivateFor")} why={t("keepsPrivateForWhy")} stacked>
+          <select
+            aria-label={t("keepsPrivateFor")}
+            value={privateSpan(kept)}
+            onChange={(event) => change({ "private-for": event.target.value as PrivateFor })}
+          >
+            {PRIVATE_SPANS.map((one) => (
+              <option key={one} value={one}>
+                {t(PRIVATE_SAID[one])}
+              </option>
+            ))}
+          </select>
+        </Line>
       )}
     </>
   );

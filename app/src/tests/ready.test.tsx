@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adopt } from "../locales";
-import Ready, { LASTS_MS, midnight } from "../ui/Ready";
+import Ready, { keepsPrivate, LASTS_MS, LASTS_PRIVATE_MS, midnight } from "../ui/Ready";
 import { scene, theWindow } from "./setup";
 
 async function asked() {
@@ -78,6 +78,108 @@ describe("the ready card", () => {
     fireEvent.mouseLeave(card);
     act(() => vi.advanceTimersByTime(LASTS_MS));
     expect(theWindow.close).toHaveBeenCalled();
+  });
+});
+
+const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
+
+async function settingsWith(extra: Record<string, unknown>) {
+  const invoke = await asked();
+  const real = invoke.getMockImplementation() as (what: string, args?: never) => Promise<unknown>;
+  invoke.mockImplementation(((what: string, args?: never) =>
+    what === "settings"
+      ? real(what, args).then((one) => ({ ...(one as object), ...extra }))
+      : real(what, args)) as never);
+  return () => invoke.mockImplementation(real as never);
+}
+
+describe("the ready card and private windows", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("says nothing about private windows while they are not kept", async () => {
+    scene.locale = "en";
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    const { container } = render(<Ready />);
+    await screen.findByText("CoPanda is ready");
+    expect(container.querySelector(".ready-private")).toBeNull();
+    expect(container.querySelector(".ready-bar i")?.getAttribute("style")).toContain(
+      `${LASTS_MS}ms`,
+    );
+  });
+
+  it("says private windows are kept until they close, with the twelve hour cap", async () => {
+    scene.locale = "en";
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    const restore = await settingsWith({
+      "keeps-private-windows": true,
+      "private-for": "until-closed",
+    });
+    const { container } = render(<Ready />);
+    await screen.findByText("CoPanda is ready");
+    const line = container.querySelector(".ready-private");
+    expect(line).not.toBeNull();
+    expect(line?.textContent).toContain("Private windows:");
+    expect(line?.textContent).toContain("kept until you close them");
+    expect(line?.textContent).toContain("12 h max.");
+    expect(container.querySelector(".ready-bar i")?.getAttribute("style")).toContain(
+      `${LASTS_PRIVATE_MS}ms`,
+    );
+    restore();
+  });
+
+  it("names the other spans without the cap", async () => {
+    scene.locale = "en";
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    const restore = await settingsWith({
+      "keeps-private-windows": true,
+      "private-for": "seven-days",
+    });
+    const { container } = render(<Ready />);
+    await screen.findByText("CoPanda is ready");
+    const line = container.querySelector(".ready-private");
+    expect(line?.textContent).toContain("kept 7 days");
+    expect(line?.textContent).not.toContain("12 h max.");
+    restore();
+  });
+
+  it("does not mention private windows on a Mac even when the setting is on", async () => {
+    scene.locale = "en";
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
+    const restore = await settingsWith({ "keeps-private-windows": true });
+    const { container } = render(<Ready />);
+    await screen.findByText("CoPanda is ready");
+    expect(container.querySelector(".ready-private")).toBeNull();
+    restore();
+  });
+
+  it("stays longer while private windows are kept", async () => {
+    scene.locale = "en";
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    const restore = await settingsWith({ "keeps-private-windows": true });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    theWindow.close.mockClear();
+    render(<Ready />);
+    await screen.findByText("CoPanda is ready");
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(LASTS_MS + 1000));
+    expect(theWindow.close).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(LASTS_PRIVATE_MS));
+    expect(theWindow.close).toHaveBeenCalled();
+    restore();
+  });
+
+  it("is a private notice only for a kept setting that is on, away from a Mac", () => {
+    const on = { "keeps-private-windows": true } as never;
+    const off = { "keeps-private-windows": false } as never;
+    expect(keepsPrivate(on, false)).toBe(true);
+    expect(keepsPrivate(on, true)).toBe(false);
+    expect(keepsPrivate(off, false)).toBe(false);
+    expect(keepsPrivate({} as never, false)).toBe(false);
+    expect(keepsPrivate(null, false)).toBe(false);
   });
 });
 

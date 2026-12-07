@@ -8,5 +8,11 @@
   "readyEmpty": "Nothing saved yet. Copy something and it will show up here.",
   "readyOpenWith": "Open it with",
   "readyShow": "Show history",
-  "readySettings": "Settings"
+  "readySettings": "Settings",
+  "readyPrivate": "Private windows:",
+  "readyPrivateUntilClosed": "kept until you close them",
+  "readyPrivateCap": "12 h max.",
+  "readyPrivateTwelveHours": "kept 12 h",
+  "readyPrivateSevenDays": "kept 7 days",
+  "readyPrivateLikeHistory": "kept like the history"
 }

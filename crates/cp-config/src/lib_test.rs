@@ -51,6 +51,7 @@ fn what_goes_in_comes_back() {
         updates_itself: Some(true),
         updates_itself_put_off: Some("3.6".into()),
         keeps_private_windows: true,
+        private_for: Some(PrivateFor::SevenDays),
     };
     write(&path, &mine).expect("writes");
     assert_eq!(read(&path).expect("reads"), mine);
@@ -1041,4 +1042,131 @@ fn keeping_private_windows_survives_writing_and_reading() {
     assert!(read(&path).expect("reads").keeps_private_windows);
     let text = std::fs::read_to_string(&path).expect("file");
     assert!(text.contains("keeps-private-windows = true"), "{text}");
+}
+
+fn kept_for(span: Option<PrivateFor>, on: bool) -> Config {
+    Config {
+        keeps_private_windows: on,
+        private_for: span,
+        ..Config::default()
+    }
+}
+
+#[test]
+fn how_long_private_items_stay_survives_writing_and_reading() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    for span in [
+        PrivateFor::UntilClosed,
+        PrivateFor::TwelveHours,
+        PrivateFor::SevenDays,
+        PrivateFor::LikeHistory,
+    ] {
+        write(&path, &kept_for(Some(span), true)).expect("writes");
+        assert_eq!(read(&path).expect("reads").private_for, Some(span));
+    }
+    write(&path, &kept_for(Some(PrivateFor::UntilClosed), true)).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(text.contains("private-for = \"until-closed\""), "{text}");
+}
+
+#[test]
+fn nothing_chosen_writes_no_private_for_key() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    write(&path, &kept_for(None, true)).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(!text.contains("private-for"), "{text}");
+    assert_eq!(read(&path).expect("reads").private_for, None);
+}
+
+#[test]
+fn a_private_for_nobody_knows_reads_as_nothing_chosen_and_never_resets_the_file() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    for line in [
+        "private-for = \"fortnight\"",
+        "private-for = 12",
+        "private-for = [1]",
+    ] {
+        std::fs::write(
+            &path,
+            format!(
+                "theme = \"dark\"
+keeps-private-windows = true
+{line}
+"
+            ),
+        )
+        .expect("written");
+        let read = read_or_reset(&path, BROKEN_AT_MS).expect("carries on");
+        assert_eq!(read.private_for, None, "{line}");
+        assert!(read.keeps_private_windows, "{line}");
+        assert!(
+            !dir.path()
+                .join(format!("config.broken-{BROKEN_AT_MS}.toml"))
+                .exists(),
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn with_nothing_chosen_private_items_last_twelve_hours() {
+    assert_eq!(Config::default().private_span(), PrivateFor::TwelveHours);
+    assert_eq!(
+        kept_for(Some(PrivateFor::SevenDays), true).private_span(),
+        PrivateFor::SevenDays
+    );
+}
+
+#[test]
+fn each_span_says_how_long_it_lasts() {
+    assert_eq!(PrivateFor::UntilClosed.lasts_ms(), Some(PRIVATE_AT_MOST_MS));
+    assert_eq!(
+        PrivateFor::TwelveHours.lasts_ms(),
+        Some(12 * 60 * 60 * 1_000)
+    );
+    assert_eq!(
+        PrivateFor::SevenDays.lasts_ms(),
+        Some(7 * 24 * 60 * 60 * 1_000)
+    );
+    assert_eq!(PrivateFor::LikeHistory.lasts_ms(), None);
+}
+
+#[test]
+fn turning_private_windows_on_with_no_span_chooses_until_closed() {
+    let off = kept_for(None, false);
+    let on = kept_for(None, true);
+    assert_eq!(
+        on.clone().private_turned_on(Some(&off)).private_for,
+        Some(PrivateFor::UntilClosed)
+    );
+    assert_eq!(
+        on.private_turned_on(None).private_for,
+        Some(PrivateFor::UntilClosed)
+    );
+}
+
+#[test]
+fn a_config_that_was_already_on_keeps_its_span_unchosen() {
+    let was = kept_for(None, true);
+    let now = kept_for(None, true);
+    assert_eq!(now.private_turned_on(Some(&was)).private_for, None);
+}
+
+#[test]
+fn turning_on_keeps_a_span_that_was_already_there() {
+    let off = kept_for(Some(PrivateFor::LikeHistory), false);
+    let on = kept_for(Some(PrivateFor::LikeHistory), true);
+    assert_eq!(
+        on.private_turned_on(Some(&off)).private_for,
+        Some(PrivateFor::LikeHistory)
+    );
+}
+
+#[test]
+fn staying_off_chooses_nothing() {
+    let off = kept_for(None, false);
+    assert_eq!(off.clone().private_turned_on(Some(&off)).private_for, None);
 }

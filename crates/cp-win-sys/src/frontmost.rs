@@ -26,6 +26,17 @@ pub fn foreground() -> Option<HWND> {
     (!window.is_invalid()).then_some(window)
 }
 
+pub fn foreground_root() -> Option<HWND> {
+    let window = foreground()?;
+    let root = unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetAncestor(
+            window,
+            windows::Win32::UI::WindowsAndMessaging::GA_ROOTOWNER,
+        )
+    };
+    Some(if root.is_invalid() { window } else { root })
+}
+
 pub fn capture_target() -> Option<Target> {
     let window = foreground()?;
 

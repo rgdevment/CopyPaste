@@ -221,7 +221,10 @@ fn carry(source: &Store, into: &Store, row: &crate::Listed, at: i64) -> Result<b
     let Some(item) = source.item(row.id)? else {
         return Ok(false);
     };
-    if into.find_kept(&item, false)?.is_some() {
+    if let Some(found) = into.find_kept(&item)? {
+        if found.private {
+            into.make_regular(found.id)?;
+        }
         return Ok(false);
     }
     if !item.is_comparable() && taken(into, &named(source, row.id, at)) {

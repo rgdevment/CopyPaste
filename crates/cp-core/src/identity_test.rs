@@ -96,3 +96,297 @@ fn every_occurrence_goes_and_what_follows_the_guid_stays() {
         "the GUID may come in uppercase"
     );
 }
+
+mod provenance {
+    use super::super::{PROVENANCE, is_provenance};
+    use crate::item::{Format, Item, Payload};
+
+    fn with(id: &str, bytes: &[u8]) -> Format {
+        Format {
+            id: id.into(),
+            payload: Payload::Inline(bytes.to_vec()),
+        }
+    }
+
+    fn item(formats: Vec<Format>) -> Item {
+        Item {
+            kind: None,
+            formats,
+        }
+    }
+
+    const HTML: &[u8] = b"Version:0.9\r\n<html><body>hello</body></html>";
+
+    fn chrome_normal() -> Item {
+        item(vec![
+            with("HTML Format", HTML),
+            with("CF_UNICODETEXT", "hello".as_bytes()),
+            with("Chromium internal source RFH token", b"1234"),
+            with("Chromium internal source URL", b"https://example.com/"),
+            with("CF_LOCALE", &[9, 4, 0, 0]),
+            with("CF_TEXT", b"hello"),
+            with("CF_OEMTEXT", b"hello"),
+        ])
+    }
+
+    fn chrome_private() -> Item {
+        item(vec![
+            with("HTML Format", HTML),
+            with("CF_UNICODETEXT", "hello".as_bytes()),
+            with("CanIncludeInClipboardHistory", &[0, 0, 0, 0]),
+            with("CF_LOCALE", &[9, 4, 0, 0]),
+            with("CF_TEXT", b"hello"),
+            with("CF_OEMTEXT", b"hello"),
+        ])
+    }
+
+    #[test]
+    fn the_formats_that_only_say_where_a_copy_came_from_are_known_whatever_their_case() {
+        for one in PROVENANCE {
+            assert!(is_provenance(one));
+            assert!(is_provenance(&one.to_ascii_uppercase()));
+        }
+        assert!(!is_provenance("CF_UNICODETEXT"));
+        assert!(!is_provenance("HTML Format"));
+    }
+
+    #[test]
+    fn a_chrome_copy_and_its_private_window_version_share_a_fingerprint() {
+        assert_eq!(
+            chrome_normal().fingerprint(),
+            chrome_private().fingerprint()
+        );
+    }
+
+    #[test]
+    fn provenance_formats_do_not_change_the_fingerprint_of_what_else_is_there() {
+        let bare = item(vec![with("CF_UNICODETEXT", b"hi")]);
+        let marked = item(vec![
+            with("CF_UNICODETEXT", b"hi"),
+            with("CanUploadToCloudClipboard", &[0, 0, 0, 0]),
+        ]);
+        assert_eq!(bare.fingerprint(), marked.fingerprint());
+    }
+
+    #[test]
+    fn different_text_still_has_a_different_fingerprint_with_or_without_provenance() {
+        let other = item(vec![
+            with("HTML Format", HTML),
+            with("CF_UNICODETEXT", "goodbye".as_bytes()),
+            with("CanIncludeInClipboardHistory", &[0, 0, 0, 0]),
+        ]);
+        assert_ne!(other.fingerprint(), chrome_private().fingerprint());
+        assert_ne!(other.fingerprint(), chrome_normal().fingerprint());
+    }
+
+    #[test]
+    fn an_item_holding_only_provenance_bytes_is_still_comparable_and_hashes_by_them() {
+        let only = item(vec![with("Chromium internal source URL", b"https://a/")]);
+        let other = item(vec![with("Chromium internal source URL", b"https://b/")]);
+        assert!(only.is_comparable());
+        assert_ne!(only.fingerprint(), other.fingerprint());
+        assert_eq!(
+            only.fingerprint(),
+            item(vec![with("Chromium internal source URL", b"https://a/")]).fingerprint()
+        );
+    }
+}
+
+mod source_url {
+    use super::super::{stable, without_source_url};
+    use crate::item::{Format, Item, Payload};
+
+    const BODY_START: &str = "<html>\r\n<body>\r\n<!--StartFragment-->";
+    const BODY_END: &str = "<!--EndFragment-->\r\n</body>\r\n</html>";
+
+    fn cf_html(eol: &str, url: Option<&str>, fragment: &str, selection: bool) -> Vec<u8> {
+        let header = |start: usize, end: usize, from: usize, to: usize| {
+            let mut head = format!("Version:0.9{eol}");
+            head.push_str(&format!("StartHTML:{start:010}{eol}EndHTML:{end:010}{eol}"));
+            head.push_str(&format!(
+                "StartFragment:{from:010}{eol}EndFragment:{to:010}{eol}"
+            ));
+            if selection {
+                head.push_str(&format!(
+                    "StartSelection:{from:010}{eol}EndSelection:{to:010}{eol}"
+                ));
+            }
+            if let Some(url) = url {
+                head.push_str(&format!("SourceURL:{url}{eol}"));
+            }
+            head
+        };
+        let size = header(0, 0, 0, 0).len();
+        let from = size + BODY_START.len();
+        let to = from + fragment.len();
+        let end = to + BODY_END.len();
+        let mut out = header(size, end, from, to).into_bytes();
+        out.extend_from_slice(BODY_START.as_bytes());
+        out.extend_from_slice(fragment.as_bytes());
+        out.extend_from_slice(BODY_END.as_bytes());
+        out
+    }
+
+    fn number(bytes: &[u8], name: &str) -> usize {
+        let text = std::str::from_utf8(bytes).unwrap();
+        let at = text.find(name).unwrap() + name.len();
+        text[at..at + 10].parse().unwrap()
+    }
+
+    fn fragment(bytes: &[u8]) -> &[u8] {
+        &bytes[number(bytes, "StartFragment:")..number(bytes, "EndFragment:")]
+    }
+
+    fn with(id: &str, bytes: Vec<u8>) -> Format {
+        Format {
+            id: id.into(),
+            payload: Payload::Inline(bytes),
+        }
+    }
+
+    fn item(bytes: Vec<u8>) -> Item {
+        Item {
+            kind: None,
+            formats: vec![with("HTML Format", bytes)],
+        }
+    }
+
+    #[test]
+    fn removing_the_source_url_keeps_the_fragment_byte_identical() {
+        let url = "http://localhost:8080/";
+        let before = cf_html("\r\n", Some(url), "<b>hello</b>", false);
+        let after = without_source_url(&before).expect("had a source url");
+        assert_eq!(
+            before.len() - after.len(),
+            format!("SourceURL:{url}\r\n").len()
+        );
+        assert!(!String::from_utf8_lossy(&after).contains("SourceURL"));
+        assert_eq!(fragment(&before), b"<b>hello</b>");
+        assert_eq!(fragment(&after), fragment(&before));
+        assert_eq!(number(&after, "EndHTML:"), after.len());
+        assert_eq!(&after[number(&after, "StartHTML:")..][..6], b"<html>");
+        assert_eq!(after, cf_html("\r\n", None, "<b>hello</b>", false));
+    }
+
+    #[test]
+    fn selection_offsets_are_moved_back_too() {
+        let before = cf_html("\r\n", Some("https://example.com/a?b=c"), "text", true);
+        let after = without_source_url(&before).expect("had a source url");
+        assert_eq!(fragment(&after), b"text");
+        assert_eq!(
+            &after[number(&after, "StartSelection:")..number(&after, "EndSelection:")],
+            b"text"
+        );
+        assert_eq!(after, cf_html("\r\n", None, "text", true));
+    }
+
+    #[test]
+    fn markup_with_no_source_url_is_left_alone() {
+        let plain = cf_html("\r\n", None, "<i>x</i>", false);
+        assert_eq!(without_source_url(&plain), None);
+    }
+
+    #[test]
+    fn something_that_is_not_cf_html_is_left_alone() {
+        assert_eq!(without_source_url(b"<b>SourceURL:x\r\n</b>"), None);
+        assert_eq!(without_source_url(b"SourceURL:x\r\n<b>hi</b>"), None);
+        assert_eq!(without_source_url(b"Version:0.9\r\nSourceURL:x\r\n"), None);
+        assert_eq!(without_source_url(b""), None);
+    }
+
+    #[test]
+    fn a_source_url_after_the_markup_starts_is_not_a_header_line() {
+        let html = b"Version:0.9\r\nStartHTML:0000000030\r\n<p>\r\nSourceURL:x\r\n</p>";
+        assert_eq!(without_source_url(html), None);
+    }
+
+    #[test]
+    fn lines_ending_in_line_feed_only_work_the_same() {
+        let before = cf_html("\n", Some("http://a.test/"), "<u>lf</u>", true);
+        let after = without_source_url(&before).expect("had a source url");
+        assert_eq!(fragment(&after), b"<u>lf</u>");
+        assert_eq!(after, cf_html("\n", None, "<u>lf</u>", true));
+    }
+
+    #[test]
+    fn a_source_url_as_the_last_header_line_is_found() {
+        let before = cf_html("\r\n", Some("http://a.test/"), "<s>z</s>", false);
+        assert!(
+            String::from_utf8_lossy(&before).contains("SourceURL:http://a.test/\r\n<html>"),
+            "the builder puts it last"
+        );
+        let after = without_source_url(&before).expect("had a source url");
+        assert!(after.starts_with(b"Version:0.9\r\n"));
+        assert_eq!(fragment(&after), b"<s>z</s>");
+    }
+
+    #[test]
+    fn a_source_url_without_its_line_ending_before_the_markup_is_removed() {
+        let before = b"Version:0.9\r\nStartHTML:0000000030\r\nSourceURL:x<p>hi</p>".to_vec();
+        let after = without_source_url(&before).expect("had a source url");
+        assert_eq!(
+            after,
+            b"Version:0.9\r\nStartHTML:0000000030\r\n<p>hi</p>".to_vec()
+        );
+    }
+
+    #[test]
+    fn an_offset_that_lies_before_the_removed_line_stays() {
+        let before =
+            b"Version:0.9\r\nStartHTML:0000000005\r\nEndHTML:0000000100\r\nSourceURL:abc\r\n<p>"
+                .to_vec();
+        let after = without_source_url(&before).expect("had a source url");
+        assert_eq!(number(&after, "StartHTML:"), 5);
+        assert_eq!(number(&after, "EndHTML:"), 100 - "SourceURL:abc\r\n".len());
+    }
+
+    #[test]
+    fn stable_markup_ignores_the_source_url_line() {
+        let with_url = cf_html("\r\n", Some("http://a.test/"), "<b>hi</b>", false);
+        let without = cf_html("\r\n", None, "<b>hi</b>", false);
+        assert_eq!(
+            stable("HTML Format", &with_url),
+            stable("HTML Format", &without)
+        );
+        assert_ne!(
+            stable("CF_UNICODETEXT", &with_url),
+            stable("CF_UNICODETEXT", &without)
+        );
+    }
+
+    #[test]
+    fn a_copy_with_the_page_and_the_same_copy_without_it_share_a_fingerprint() {
+        let with_url = item(cf_html(
+            "\r\n",
+            Some("http://localhost:8080/"),
+            "<b>hi</b>",
+            false,
+        ));
+        let without = item(cf_html("\r\n", None, "<b>hi</b>", false));
+        assert_eq!(with_url.fingerprint(), without.fingerprint());
+    }
+
+    #[test]
+    fn different_pages_for_the_same_body_share_a_fingerprint_and_different_bodies_do_not() {
+        let one = item(cf_html(
+            "\r\n",
+            Some("https://one.test/"),
+            "<b>hi</b>",
+            false,
+        ));
+        let two = item(cf_html(
+            "\r\n",
+            Some("https://another.example/long/path"),
+            "<b>hi</b>",
+            false,
+        ));
+        let other = item(cf_html(
+            "\r\n",
+            Some("https://one.test/"),
+            "<b>bye</b>",
+            false,
+        ));
+        assert_eq!(one.fingerprint(), two.fingerprint());
+        assert_ne!(one.fingerprint(), other.fingerprint());
+    }
+}

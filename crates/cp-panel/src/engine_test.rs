@@ -145,7 +145,7 @@ fn somewhere() -> (tempfile::TempDir, Store) {
 #[test]
 fn without_a_window_in_front_the_card_simply_has_no_app() {
     let (_dir, store) = somewhere();
-    let id = keep(&store, &text("from nowhere at all"), 1_000, None, false).expect("stored");
+    let id = keep(&store, &text("from nowhere at all"), 1_000, None, None).expect("stored");
     let page = store
         .list(&cp_store::Filter::default(), 10, None)
         .expect("listed");
@@ -156,7 +156,7 @@ fn without_a_window_in_front_the_card_simply_has_no_app() {
 #[test]
 fn what_is_copied_lands_with_its_preview_and_its_kind() {
     let (_dir, store) = somewhere();
-    let id = keep(&store, &text("the first thing"), 1_000, None, false).expect("stored");
+    let id = keep(&store, &text("the first thing"), 1_000, None, None).expect("stored");
     let kept = store.item(id).expect("read").expect("still there");
     assert_eq!(kept.kind, Some(Kind::Text));
     assert_eq!(store.count().expect("counted"), 1);
@@ -165,8 +165,8 @@ fn what_is_copied_lands_with_its_preview_and_its_kind() {
 #[test]
 fn the_same_thing_copied_twice_is_one_row_that_rises() {
     let (_dir, store) = somewhere();
-    let first = keep(&store, &text("the same"), 1_000, None, false).expect("stored");
-    let again = keep(&store, &text("the same"), 5_000, None, false).expect("recognised");
+    let first = keep(&store, &text("the same"), 1_000, None, None).expect("stored");
+    let again = keep(&store, &text("the same"), 5_000, None, None).expect("recognised");
     assert_eq!(first, again);
     assert_eq!(store.count().expect("counted"), 1);
 }
@@ -174,15 +174,15 @@ fn the_same_thing_copied_twice_is_one_row_that_rises() {
 #[test]
 fn two_different_copies_are_two_rows() {
     let (_dir, store) = somewhere();
-    keep(&store, &text("one"), 1_000, None, false).expect("stored");
-    keep(&store, &text("another"), 2_000, None, false).expect("stored");
+    keep(&store, &text("one"), 1_000, None, None).expect("stored");
+    keep(&store, &text("another"), 2_000, None, None).expect("stored");
     assert_eq!(store.count().expect("counted"), 2);
 }
 
 #[test]
 fn an_image_leaves_its_reading_and_its_thumbnail_pending() {
     let (_dir, store) = somewhere();
-    let id = keep(&store, &image(), 1_000, None, false).expect("stored");
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
     let mut waiting = store.take_pending("ocr", 2_000, 10).expect("the queue");
     waiting.extend(store.take_pending("thumb", 2_000, 10).expect("the queue"));
     assert_eq!(waiting, [id, id]);
@@ -196,7 +196,7 @@ fn what_was_copied_remembers_the_app_it_came_from() {
         &text("from the browser"),
         1_000,
         Some("chrome"),
-        false,
+        None,
     )
     .expect("stored");
     let page = store
@@ -210,7 +210,7 @@ fn what_was_copied_remembers_the_app_it_came_from() {
 fn a_picture_ends_up_with_a_thumbnail_it_can_show() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
-    let id = keep(&store, &drawn(600), 1_000, None, false).expect("stored");
+    let id = keep(&store, &drawn(600), 1_000, None, None).expect("stored");
     assert!(errand(&store, &thumbs, &unseen), "there was work to do");
     let page = store
         .list(&cp_store::Filter::default(), 10, None)
@@ -263,21 +263,14 @@ fn keeping_things_forever_and_without_a_limit_sweeps_nothing() {
 fn what_is_older_than_the_setting_goes_and_what_is_pinned_stays() {
     let (_dir, store) = somewhere();
     let now = 100 * A_DAY;
-    let old = keep(
-        &store,
-        &text("from long ago"),
-        now - 40 * A_DAY,
-        None,
-        false,
-    )
-    .expect("stored");
-    let recent = keep(&store, &text("from yesterday"), now - A_DAY, None, false).expect("stored");
+    let old = keep(&store, &text("from long ago"), now - 40 * A_DAY, None, None).expect("stored");
+    let recent = keep(&store, &text("from yesterday"), now - A_DAY, None, None).expect("stored");
     let pinned = keep(
         &store,
         &text("pinned and old"),
         now - 40 * A_DAY,
         None,
-        false,
+        None,
     )
     .expect("stored");
     store.set_pinned(pinned, true, now).expect("pinned");
@@ -305,7 +298,7 @@ fn nothing_waiting_means_nothing_to_do() {
 fn something_that_cannot_be_drawn_waits_instead_of_spinning() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
-    let id = keep(&store, &image(), 1_000, None, false).expect("stored");
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
     assert!(errand(&store, &thumbs, &unseen), "it gave it a try");
     let now = crate::app::now_ms();
     assert!(
@@ -324,7 +317,7 @@ fn something_that_cannot_be_drawn_waits_instead_of_spinning() {
 #[test]
 fn plain_text_asks_nobody_for_anything() {
     let (_dir, store) = somewhere();
-    keep(&store, &text("with no trimmings"), 1_000, None, false).expect("stored");
+    keep(&store, &text("with no trimmings"), 1_000, None, None).expect("stored");
     assert!(
         store
             .take_pending("thumb", 2_000, 10)
@@ -427,9 +420,9 @@ fn a_copy_with_nothing_readable_is_not_stored_as_an_empty_card() {
                 payload,
             }],
         };
-        assert_eq!(keep(&store, &item, 1_000, None, false), None);
+        assert_eq!(keep(&store, &item, 1_000, None, None), None);
     }
-    assert_eq!(keep(&store, &of_kind(Kind::Text), 1_000, None, false), None);
+    assert_eq!(keep(&store, &of_kind(Kind::Text), 1_000, None, None), None);
     assert_eq!(store.count().expect("counted"), 0);
 }
 
@@ -451,7 +444,7 @@ fn a_copy_with_one_readable_format_among_unread_ones_is_still_kept() {
             },
         ],
     };
-    assert!(keep(&store, &item, 1_000, None, false).is_some());
+    assert!(keep(&store, &item, 1_000, None, None).is_some());
     assert_eq!(store.count().expect("counted"), 1);
 }
 
@@ -471,7 +464,7 @@ fn refuse_writes_to_the_queue(store: &Store) {
 fn an_errand_whose_outcome_cannot_be_written_backs_off_instead_of_spinning() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
-    keep(&store, &image(), 1_000, None, false).expect("stored");
+    keep(&store, &image(), 1_000, None, None).expect("stored");
     refuse_writes_to_the_queue(&store);
     assert!(
         !errand(&store, &thumbs, &unseen),
@@ -482,7 +475,7 @@ fn an_errand_whose_outcome_cannot_be_written_backs_off_instead_of_spinning() {
 #[test]
 fn done_and_giving_up_say_whether_they_were_written() {
     let (_dir, store) = somewhere();
-    let id = keep(&store, &image(), 1_000, None, false).expect("stored");
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
     assert!(give_up(&store, id, "thumb", "no luck", 1_000));
     refuse_writes_to_the_queue(&store);
     assert!(!give_up(&store, id, "thumb", "no luck", 1_000));
@@ -507,7 +500,7 @@ fn waiting(store: &Store, job: &str) -> Vec<i64> {
 fn each_kind_of_errand_is_taken_and_leaves_its_queue() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
-    let id = keep(&store, &text("nothing to measure"), 1_000, None, false).expect("stored");
+    let id = keep(&store, &text("nothing to measure"), 1_000, None, None).expect("stored");
     for job in ["ocr", "media", "folder"] {
         store.enqueue(id, job).expect("queued");
         assert!(
@@ -526,7 +519,7 @@ fn a_real_folder_is_counted_and_a_missing_one_waits_for_later() {
     std::fs::create_dir(&folder).expect("folder");
     std::fs::write(folder.join("one"), b"1").expect("one");
     let here = folder.to_string_lossy().into_owned();
-    let id = keep(&store, &files(&[&here]), 1_000, None, false).expect("stored");
+    let id = keep(&store, &files(&[&here]), 1_000, None, None).expect("stored");
     store.enqueue(id, "folder").expect("queued");
     run_out(&store, &thumbs);
     assert!(waiting(&store, "folder").is_empty());
@@ -547,7 +540,7 @@ fn a_file_the_system_knows_nothing_about_is_measured_later() {
     let plain = dir.path().join("notes.txt");
     std::fs::write(&plain, b"just words").expect("file");
     let here = plain.to_string_lossy().into_owned();
-    let id = keep(&store, &files(&[&here]), 1_000, None, false).expect("stored");
+    let id = keep(&store, &files(&[&here]), 1_000, None, None).expect("stored");
     store.enqueue(id, "media").expect("queued");
     assert!(errand(&store, &thumbs, &unseen));
 }
@@ -555,7 +548,7 @@ fn a_file_the_system_knows_nothing_about_is_measured_later() {
 #[test]
 fn an_errand_that_keeps_failing_is_let_go_and_still_counts_as_written() {
     let (_dir, store) = somewhere();
-    let id = keep(&store, &image(), 1_000, None, false).expect("stored");
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
     for _ in 0..12 {
         assert!(give_up(&store, id, "thumb", "never", 1_000));
     }
@@ -569,7 +562,7 @@ fn an_errand_that_keeps_failing_is_let_go_and_still_counts_as_written() {
 fn every_kind_of_errand_naps_when_its_outcome_cannot_be_written() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
-    let id = keep(&store, &text("nothing to measure"), 1_000, None, false).expect("stored");
+    let id = keep(&store, &text("nothing to measure"), 1_000, None, None).expect("stored");
     for job in ["ocr", "media", "folder"] {
         store.enqueue(id, job).expect("queued");
     }
@@ -635,7 +628,7 @@ fn only_a_kept_copy_goes_on_to_be_stored() {
     let item = text("kept");
     assert_eq!(
         taken(Captured::Kept(item.clone()), readable, &mut notice),
-        Some((item, false))
+        Some((item, None))
     );
     for lost in [
         Captured::Refused(cp_core::formats::Refusal::Marked("Clipboard Viewer Ignore")),
@@ -676,7 +669,7 @@ fn told(store: &Store, thumbs: &std::path::Path) -> Vec<i64> {
 fn a_thumbnail_that_lands_is_told_so_its_card_can_be_drawn_again() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
-    let id = keep(&store, &drawn(600), 1_000, None, false).expect("stored");
+    let id = keep(&store, &drawn(600), 1_000, None, None).expect("stored");
     assert_eq!(told(&store, &thumbs), [id]);
 }
 
@@ -684,7 +677,7 @@ fn a_thumbnail_that_lands_is_told_so_its_card_can_be_drawn_again() {
 fn a_thumbnail_that_cannot_be_drawn_tells_nobody() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
-    keep(&store, &image(), 1_000, None, false).expect("stored");
+    keep(&store, &image(), 1_000, None, None).expect("stored");
     assert!(told(&store, &thumbs).is_empty());
 }
 
@@ -695,7 +688,7 @@ fn a_counted_folder_is_told_and_a_missing_one_is_not() {
     let folder = dir.path().join("counted");
     std::fs::create_dir(&folder).expect("folder");
     let here = folder.to_string_lossy().into_owned();
-    let id = keep(&store, &files(&[&here]), 1_000, None, false).expect("stored");
+    let id = keep(&store, &files(&[&here]), 1_000, None, None).expect("stored");
     store.enqueue(id, "folder").expect("queued");
     assert!(told(&store, &thumbs).contains(&id));
     std::fs::remove_dir_all(&folder).expect("gone");
@@ -736,8 +729,22 @@ fn a_private_copy_goes_on_to_be_stored_as_private() {
     let mut notice = Notice::default();
     let item = text("private");
     assert_eq!(
-        taken(Captured::Private(item.clone()), readable, &mut notice),
-        Some((item, true))
+        taken(
+            Captured::Private(item.clone(), Some(77)),
+            readable,
+            &mut notice
+        ),
+        Some((item, Some(Some(77))))
+    );
+}
+
+#[test]
+fn a_private_copy_with_no_known_owner_is_still_stored_as_private() {
+    let mut notice = Notice::default();
+    let item = text("private");
+    assert_eq!(
+        taken(Captured::Private(item.clone(), None), readable, &mut notice),
+        Some((item, Some(None)))
     );
 }
 
@@ -764,35 +771,187 @@ fn a_marked_copy_stays_refused_even_when_private_windows_are_kept() {
 #[test]
 fn a_private_copy_is_stored_with_its_mark() {
     let (_dir, store) = somewhere();
-    let id = keep(&store, &text("closed"), 1_000, None, true).expect("stored");
+    let id = keep(
+        &store,
+        &text("closed"),
+        1_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
     assert!(store.is_private(id).expect("read"));
 }
 
 #[test]
-fn the_same_text_copied_outside_a_private_window_becomes_a_new_normal_item() {
+fn the_same_text_copied_outside_a_private_window_promotes_the_private_item() {
     let (_dir, store) = somewhere();
-    let secret = keep(&store, &text("shared"), 1_000, None, true).expect("stored");
-    let open = keep(&store, &text("shared"), 2_000, None, false).expect("stored");
-    assert_ne!(secret, open);
-    assert!(store.is_private(secret).expect("read"));
-    assert!(!store.is_private(open).expect("read"));
+    let secret = keep(
+        &store,
+        &text("shared"),
+        1_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    let open = keep(&store, &text("shared"), 2_000, None, None).expect("stored");
+    assert_eq!(secret, open);
+    assert!(!store.is_private(secret).expect("read"));
+    assert_eq!(store.count().expect("counted"), 1);
 }
 
 #[test]
-fn the_same_text_copied_in_a_private_window_becomes_a_new_private_item() {
+fn the_same_text_copied_in_a_private_window_reuses_the_regular_item_and_leaves_it_regular() {
     let (_dir, store) = somewhere();
-    let open = keep(&store, &text("shared"), 1_000, None, false).expect("stored");
-    let secret = keep(&store, &text("shared"), 2_000, None, true).expect("stored");
-    assert_ne!(open, secret);
+    let open = keep(&store, &text("shared"), 1_000, None, None).expect("stored");
+    let secret = keep(
+        &store,
+        &text("shared"),
+        2_000,
+        None,
+        Some((Some("1:2:3"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("recognised");
+    assert_eq!(open, secret);
     assert!(!store.is_private(open).expect("read"));
-    assert!(store.is_private(secret).expect("read"));
+    assert_eq!(
+        store.meta(open, cp_store::PRIVATE_WINDOW).expect("read"),
+        None
+    );
+    assert_eq!(store.count().expect("counted"), 1);
+}
+
+#[test]
+fn a_private_copy_remembers_the_window_it_came_from() {
+    let (_dir, store) = somewhere();
+    let id = keep(
+        &store,
+        &text("closed"),
+        1_000,
+        None,
+        Some((Some("1:2:3"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    assert_eq!(
+        store.meta(id, cp_store::PRIVATE_WINDOW).expect("read"),
+        Some("1:2:3".into())
+    );
+}
+
+#[test]
+fn a_private_copy_repeated_in_a_private_window_is_reactivated_not_duplicated() {
+    let (_dir, store) = somewhere();
+    let first = keep(
+        &store,
+        &text("shared"),
+        1_000,
+        None,
+        Some((Some("1:2:3"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &text("shared"),
+        2_000,
+        None,
+        Some((Some("1:2:3"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("again");
+    assert_eq!(first, again);
+    assert!(store.is_private(first).expect("read"));
+    assert_eq!(store.count().expect("counted"), 1);
+}
+
+#[test]
+fn a_private_repeat_in_another_window_moves_the_tie_to_that_window() {
+    let (_dir, store) = somewhere();
+    let first = keep(
+        &store,
+        &text("shared"),
+        1000,
+        None,
+        Some((Some("1:2:3"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &text("shared"),
+        2000,
+        None,
+        Some((Some("4:5:6"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("again");
+    assert_eq!(first, again);
+    assert_eq!(
+        store.meta(first, cp_store::PRIVATE_WINDOW).expect("read"),
+        Some("4:5:6".into())
+    );
+}
+
+#[test]
+fn a_private_repeat_with_no_window_keeps_the_old_tie() {
+    let (_dir, store) = somewhere();
+    let first = keep(
+        &store,
+        &text("shared"),
+        1000,
+        None,
+        Some((Some("1:2:3"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &text("shared"),
+        2000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("again");
+    assert_eq!(first, again);
+    assert_eq!(
+        store.meta(first, cp_store::PRIVATE_WINDOW).expect("read"),
+        Some("1:2:3".into())
+    );
+}
+
+#[test]
+fn a_regular_repeat_of_a_tied_private_item_drops_both_marks() {
+    let (_dir, store) = somewhere();
+    let first = keep(
+        &store,
+        &text("shared"),
+        1000,
+        None,
+        Some((Some("1:2:3"), cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    let again = keep(&store, &text("shared"), 2_000, None, None).expect("again");
+    assert_eq!(first, again);
+    assert!(!store.is_private(first).expect("read"));
+    assert_eq!(
+        store.meta(first, cp_store::PRIVATE_WINDOW).expect("read"),
+        None
+    );
 }
 
 #[test]
 fn a_private_repeat_rises_without_resetting_its_clock() {
     let (_dir, store) = somewhere();
-    let first = keep(&store, &text("shared"), 1_000, None, true).expect("stored");
-    let again = keep(&store, &text("shared"), 5_000, None, true).expect("recognised");
+    let first = keep(
+        &store,
+        &text("shared"),
+        1_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &text("shared"),
+        5_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("recognised");
     assert_eq!(first, again);
     assert_eq!(
         store.meta(first, cp_store::PRIVATE).expect("read"),
@@ -803,9 +962,23 @@ fn a_private_repeat_rises_without_resetting_its_clock() {
 #[test]
 fn a_private_repeat_after_its_time_is_a_fresh_item() {
     let (_dir, store) = somewhere();
-    keep(&store, &text("late"), 1_000, None, true).expect("stored");
+    keep(
+        &store,
+        &text("late"),
+        1_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
     let later = 1_000 + cp_store::PRIVATE_FOR + 1;
-    let again = keep(&store, &text("late"), later, None, true).expect("stored again");
+    let again = keep(
+        &store,
+        &text("late"),
+        later,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored again");
     assert_eq!(store.count().expect("counted"), 1);
     assert_eq!(
         store.meta(again, cp_store::PRIVATE).expect("read"),

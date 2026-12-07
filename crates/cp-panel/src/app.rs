@@ -346,14 +346,6 @@ impl App {
             ui.set_update_line(Default::default());
         });
         let ui = self.ui.clone();
-        panel.on_private_off(move || {
-            let Some(ui) = ui.upgrade() else {
-                return;
-            };
-            crate::note::tell("private-off");
-            ui.set_private_line(Default::default());
-        });
-        let ui = self.ui.clone();
         panel.on_nudge(move |dx, dy| {
             if let Some(ui) = ui.upgrade() {
                 crate::showing::nudge(&ui, dx, dy);
@@ -699,7 +691,7 @@ impl App {
                 }
                 ui.set_one_click(kept.one_click);
                 let where_left = kept.where_left;
-                crate::newer::show_strips(&ui, kept.private);
+                crate::newer::show_strip(&ui);
                 dress_theme(ui.global::<crate::Theme>(), kept);
                 refresh(&ui, &state);
                 back_to_the_newest(&ui, &state);
@@ -978,11 +970,8 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
             state.metrics,
         )
     };
-    if let Err(why) = store.expire_private(now) {
-        note(&format!(
-            "what was copied in a private window could not be let go: {why}"
-        ));
-    }
+    crate::private::hold(state.borrow().kept.get().private_for);
+    crate::private::forget(&store, now, crate::private::held(), here::still_open);
     let keys = keys_of(&filter);
     let full = filter.clone();
     let layout = crate::layout::layout_for(&filter.kinds);
