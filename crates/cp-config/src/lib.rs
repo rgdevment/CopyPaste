@@ -74,6 +74,35 @@ pub enum OpensAt {
     WhereLeft,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ThumbQuality {
+    Low,
+    #[default]
+    Medium,
+    High,
+}
+
+impl ThumbQuality {
+    #[must_use]
+    pub const fn side(self) -> u32 {
+        match self {
+            Self::Low => 160,
+            Self::Medium => 256,
+            Self::High => 768,
+        }
+    }
+
+    #[must_use]
+    pub const fn held_bytes(self) -> usize {
+        match self {
+            Self::Low => 8 * 1024 * 1024,
+            Self::Medium => 16 * 1024 * 1024,
+            Self::High => 96 * 1024 * 1024,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PrivateFor {
@@ -115,6 +144,8 @@ pub struct Config {
     pub keeps_days: Option<u16>,
     #[serde(with = "count", default)]
     pub images_quota_mb: Option<u32>,
+    #[serde(with = "look::lenient")]
+    pub thumb_quality: ThumbQuality,
     pub welcomed: Option<String>,
     #[serde(with = "look::lenient")]
     pub text_size: TextSize,
@@ -210,6 +241,7 @@ impl Default for Config {
             opens_at: OpensAt::default(),
             keeps_days: Some(KEEPS_DAYS),
             images_quota_mb: Some(IMAGES_QUOTA_MB),
+            thumb_quality: ThumbQuality::default(),
             welcomed: None,
             text_size: TextSize::default(),
             density: Density::default(),

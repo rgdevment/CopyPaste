@@ -985,3 +985,148 @@ fn a_private_repeat_after_its_time_is_a_fresh_item() {
         Some(later.to_string())
     );
 }
+
+fn run_sized(store: &Store, thumbs: &std::path::Path, side: u32) -> Vec<i64> {
+    let seen = std::cell::RefCell::new(Vec::new());
+    for _ in 0..16 {
+        if !errand_sized(store, thumbs, &|id| seen.borrow_mut().push(id), side) {
+            break;
+        }
+    }
+    seen.into_inner()
+}
+
+fn longest_side_of(store: &Store, id: i64) -> u32 {
+    let made = store
+        .thumb_path(id)
+        .expect("looked up")
+        .expect("a thumbnail");
+    let size = cp_core::thumbnail::size_of(&std::fs::read(made).expect("read")).expect("a size");
+    size.width.max(size.height)
+}
+
+fn stamp_of(store: &Store, id: i64) -> Option<String> {
+    store.meta(id, cp_store::THUMB_SIDE).expect("meta")
+}
+
+fn parts_in(thumbs: &std::path::Path) -> usize {
+    std::fs::read_dir(thumbs)
+        .expect("the folder")
+        .filter_map(Result::ok)
+        .filter(|one| one.file_name().to_string_lossy().ends_with(".part"))
+        .count()
+}
+
+#[test]
+fn a_picture_is_drawn_no_larger_than_the_side_asked_and_stamped_with_it() {
+    for side in [160, 768] {
+        let (dir, store) = somewhere();
+        let thumbs = dir.path().join("thumbs");
+        let id = keep(&store, &drawn(1_500), 1_000, None, None).expect("stored");
+        assert_eq!(run_sized(&store, &thumbs, side), [id]);
+        let longest = longest_side_of(&store, id);
+        assert!(longest <= side, "{longest} is over {side}");
+        assert!(longest > side / 2, "{longest} is far under {side}");
+        assert_eq!(stamp_of(&store, id), Some(side.to_string()));
+    }
+}
+
+#[test]
+fn a_new_side_redraws_the_thumbnails_already_there_in_the_background() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let id = keep(&store, &drawn(1_500), 1_000, None, None).expect("stored");
+    run_sized(&store, &thumbs, 160);
+    let small = longest_side_of(&store, id);
+    assert_eq!(sized_as(&store, Some(160), 768), Some(768));
+    assert_eq!(waiting(&store, cp_store::RETHUMB), [id]);
+    assert_eq!(run_sized(&store, &thumbs, 768), [id]);
+    assert!(
+        longest_side_of(&store, id) > small,
+        "the file was overwritten"
+    );
+    assert!(longest_side_of(&store, id) <= 768);
+    assert_eq!(stamp_of(&store, id), Some("768".into()));
+    assert_eq!(parts_in(&thumbs), 0, "no half-written file is left");
+    assert!(waiting(&store, cp_store::RETHUMB).is_empty());
+}
+
+#[test]
+fn the_same_side_as_before_queues_nothing() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    keep(&store, &drawn(600), 1_000, None, None).expect("stored");
+    run_sized(&store, &thumbs, 256);
+    assert_eq!(sized_as(&store, Some(256), 256), Some(256));
+    assert!(waiting(&store, cp_store::RETHUMB).is_empty());
+}
+
+#[test]
+fn a_redraw_whose_stamp_already_matches_only_leaves_the_queue() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let id = keep(&store, &drawn(1_500), 1_000, None, None).expect("stored");
+    run_sized(&store, &thumbs, 160);
+    let made = std::fs::metadata(store.thumb_path(id).expect("p").expect("p")).expect("meta");
+    store.enqueue(id, cp_store::RETHUMB).expect("queued");
+    assert!(run_sized(&store, &thumbs, 160).is_empty(), "nobody is told");
+    assert!(waiting(&store, cp_store::RETHUMB).is_empty());
+    let after = std::fs::metadata(store.thumb_path(id).expect("p").expect("p")).expect("meta");
+    assert_eq!(made.modified().expect("t"), after.modified().expect("t"));
+}
+
+#[test]
+fn a_redraw_waits_until_the_rest_of_the_work_is_done() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let id = keep(&store, &drawn(1_500), 1_000, None, None).expect("stored");
+    run_sized(&store, &thumbs, 160);
+    let other = keep(&store, &text("to read"), 2_000, None, None).expect("stored");
+    store.enqueue(id, cp_store::RETHUMB).expect("queued");
+    store.enqueue(other, "ocr").expect("queued");
+    assert!(errand_sized(&store, &thumbs, &unseen, 768));
+    assert!(waiting(&store, "ocr").is_empty(), "the reading came first");
+    assert_eq!(
+        waiting(&store, cp_store::RETHUMB),
+        [id],
+        "the redraw waited"
+    );
+    assert_eq!(stamp_of(&store, id), Some("160".into()));
+    assert!(errand_sized(&store, &thumbs, &unseen, 768));
+    assert!(waiting(&store, cp_store::RETHUMB).is_empty());
+    assert_eq!(stamp_of(&store, id), Some("768".into()));
+}
+
+#[test]
+fn a_redraw_that_keeps_failing_is_stamped_and_keeps_the_thumbnail_it_had() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
+    store.work_done(id, "thumb").expect("cleared");
+    store.set_thumb(id, Some("old.png"), 1_000).expect("thumb");
+    store.enqueue(id, cp_store::RETHUMB).expect("queued");
+    for _ in 0..cp_store::Store::MAX_ATTEMPTS {
+        assert_eq!(
+            stamp_of(&store, id),
+            None,
+            "not stamped before the last try"
+        );
+        store
+            .raw()
+            .execute("UPDATE pending_work SET not_before = 0", [])
+            .expect("due");
+        assert!(run_sized(&store, &thumbs, 160).is_empty());
+    }
+    assert_eq!(stamp_of(&store, id), Some("160".into()));
+    assert!(waiting(&store, cp_store::RETHUMB).is_empty());
+    assert_eq!(store.thumb_path(id).expect("p").as_deref(), Some("old.png"));
+    assert_eq!(store.queue_rethumbs(160, 256).expect("queued"), 0);
+}
+
+#[test]
+fn the_medium_side_is_the_one_every_thumbnail_was_drawn_at_before() {
+    assert_eq!(
+        cp_config::ThumbQuality::Medium.side(),
+        cp_core::thumbnail::MAX_SIDE
+    );
+}

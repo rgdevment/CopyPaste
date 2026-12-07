@@ -9,6 +9,7 @@ pub struct Kept {
     pub one_click: bool,
     pub where_left: bool,
     pub private_for: cp_config::PrivateFor,
+    pub thumbs: cp_config::ThumbQuality,
     pub look: Look,
 }
 
@@ -134,6 +135,7 @@ pub fn resolve(config: Option<&cp_config::Config>, fonts: &cp_config::look::Choi
         one_click: config.is_none_or(|kept| kept.paste_with == cp_config::PasteWith::SingleClick),
         where_left: config.is_some_and(|kept| kept.opens_at == cp_config::OpensAt::WhereLeft),
         private_for: crate::private::chosen(config),
+        thumbs: config.map_or_else(cp_config::ThumbQuality::default, |kept| kept.thumb_quality),
         look: look_of(config.unwrap_or(&cp_config::Config::default()), fonts),
     }
 }

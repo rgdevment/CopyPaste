@@ -135,3 +135,25 @@ describe("the space of the history in Settings", () => {
     }
   });
 });
+
+describe("the quality of the previews in Settings", () => {
+  afterEach(() => adopt("es"));
+
+  it("shows medium by default and saves the quality that is chosen", async () => {
+    adopt("en");
+    const change = vi.fn();
+    render(<History kept={kept(5120)} change={change} />);
+    const select = await screen.findByRole("combobox", { name: "Image preview quality" });
+    expect(select).toHaveValue("medium");
+    await userEvent.selectOptions(select, "high");
+    expect(change).toHaveBeenCalledWith({ "thumb-quality": "high" });
+  });
+
+  it("shows the quality that was saved", async () => {
+    adopt("es");
+    render(<History kept={{ ...kept(5120), "thumb-quality": "low" }} change={vi.fn()} />);
+    expect(
+      await screen.findByRole("combobox", { name: "Calidad de las vistas previas" }),
+    ).toHaveValue("low");
+  });
+});

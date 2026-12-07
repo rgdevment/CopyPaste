@@ -36,6 +36,7 @@ fn what_goes_in_comes_back() {
         opens_at: OpensAt::WhereLeft,
         keeps_days: None,
         images_quota_mb: Some(512),
+        thumb_quality: ThumbQuality::High,
         welcomed: Some("3.0.0".into()),
         text_size: TextSize::Large,
         density: Density::Compact,
@@ -1264,4 +1265,67 @@ fn turning_on_keeps_a_span_that_was_already_there() {
 fn staying_off_chooses_nothing() {
     let off = kept_for(None, false);
     assert_eq!(off.clone().private_turned_on(Some(&off)).private_for, None);
+}
+
+#[test]
+fn the_preview_quality_is_medium_unless_said_otherwise() {
+    assert_eq!(Config::default().thumb_quality, ThumbQuality::Medium);
+    assert_eq!(ThumbQuality::default(), ThumbQuality::Medium);
+}
+
+#[test]
+fn every_preview_quality_comes_back_as_it_went_in() {
+    for quality in [ThumbQuality::Low, ThumbQuality::Medium, ThumbQuality::High] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        let mine = Config {
+            thumb_quality: quality,
+            ..Config::default()
+        };
+        write(&path, &mine).expect("writes");
+        assert_eq!(read(&path).expect("reads").thumb_quality, quality);
+    }
+}
+
+#[test]
+fn a_preview_quality_this_version_does_not_know_reads_as_medium() {
+    for said in ["\"ultra\"", "3", "true", "[1]"] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        std::fs::write(
+            &path,
+            format!(
+                "theme = \"dark\"
+thumb-quality = {said}
+"
+            ),
+        )
+        .expect("writes");
+        let kept = read(&path).expect("reads");
+        assert_eq!(kept.thumb_quality, ThumbQuality::Medium, "{said}");
+        assert_eq!(kept.theme, Theme::Dark);
+    }
+}
+
+#[test]
+fn the_preview_quality_is_written_as_a_lowercase_word() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let mine = Config {
+        thumb_quality: ThumbQuality::High,
+        ..Config::default()
+    };
+    write(&path, &mine).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("reads");
+    assert!(text.contains("thumb-quality = \"high\""), "{text}");
+}
+
+#[test]
+fn each_preview_quality_has_its_side_and_its_memory_budget() {
+    assert_eq!(ThumbQuality::Low.side(), 160);
+    assert_eq!(ThumbQuality::Medium.side(), 256);
+    assert_eq!(ThumbQuality::High.side(), 768);
+    assert_eq!(ThumbQuality::Low.held_bytes(), 8 * 1024 * 1024);
+    assert_eq!(ThumbQuality::Medium.held_bytes(), 16 * 1024 * 1024);
+    assert_eq!(ThumbQuality::High.held_bytes(), 96 * 1024 * 1024);
 }

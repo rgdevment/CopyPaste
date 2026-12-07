@@ -46,3 +46,15 @@ fn asking_for_a_small_image_never_calls_it_an_icon() {
         "if small was asked for, small is fine"
     );
 }
+
+#[test]
+fn a_small_square_is_still_an_icon_when_the_asked_side_is_smaller_than_the_default() {
+    assert!(is_an_icon(64, 64, 160));
+    assert!(is_an_icon(32, 32, 65));
+}
+
+#[test]
+fn a_small_square_asked_at_its_own_size_is_no_icon() {
+    assert!(!is_an_icon(32, 32, 32));
+    assert!(!is_an_icon(64, 64, 64));
+}

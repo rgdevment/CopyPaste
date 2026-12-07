@@ -1366,6 +1366,7 @@ pub fn forward(panel: &Panel) {
 }
 
 pub fn dress_theme(theme: crate::Theme<'_>, kept: crate::kept::Kept) {
+    crate::pictures::hold_at_most(kept.thumbs.held_bytes());
     let (light, look) = (kept.light(here::system_is_light()), kept.look);
     theme.set_light(light);
     let swatch = look.accent.swatch(light);

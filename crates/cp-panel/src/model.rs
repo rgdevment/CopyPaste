@@ -194,6 +194,23 @@ pub struct Rows {
     loading: Cell<bool>,
     notify: ModelNotify,
     weak: RefCell<Weak<Rows>>,
+    shelf: u64,
+    shown: RefCell<Shown>,
+}
+
+#[derive(Default)]
+struct Shown {
+    held: crate::pictures::Held,
+    pictures: std::collections::HashMap<i64, slint::Image>,
+    epochs: std::collections::HashMap<i64, u64>,
+    asked: std::collections::HashSet<i64>,
+    broken: std::collections::HashSet<i64>,
+}
+
+impl Drop for Rows {
+    fn drop(&mut self) {
+        crate::pictures::unshelve(self.shelf);
+    }
 }
 
 impl Rows {
@@ -223,8 +240,11 @@ impl Rows {
             loading: Cell::new(false),
             notify: ModelNotify::default(),
             weak: RefCell::new(Weak::new()),
+            shelf: crate::pictures::next_shelf(),
+            shown: RefCell::new(Shown::default()),
         });
         *rows.weak.borrow_mut() = Rc::downgrade(&rows);
+        crate::pictures::shelve(rows.shelf, Rc::downgrade(&rows));
         rows.load_page();
         rows
     }
@@ -333,6 +353,7 @@ impl Rows {
         if let Some(row) = self.rows.borrow_mut().get_mut(index) {
             row.thumb_path = thumb;
         }
+        self.forget_picture(id);
         self.thumbless.borrow_mut().remove(&index);
         if let Some(slot) = self.cards.borrow_mut().get_mut(index) {
             *slot = None;
@@ -555,6 +576,118 @@ impl Rows {
         added
     }
 
+    fn drawable(&self, id: i64, path: &str) -> bool {
+        !self.shown.borrow().broken.contains(&id) && std::path::Path::new(path).exists()
+    }
+
+    fn picture_of(&self, id: i64) -> Option<slint::Image> {
+        let mut shown = self.shown.borrow_mut();
+        let image = shown.pictures.get(&id).cloned()?;
+        shown.held.touch(id);
+        Some(image)
+    }
+
+    fn ask_for(&self, id: i64, path: &str) {
+        let mut shown = self.shown.borrow_mut();
+        if shown.pictures.contains_key(&id) || !shown.asked.insert(id) {
+            return;
+        }
+        let epoch = shown.epochs.get(&id).copied().unwrap_or(0);
+        drop(shown);
+        crate::pictures::ask(crate::pictures::Asked {
+            shelf: self.shelf,
+            id,
+            epoch,
+            path: path.to_owned(),
+        });
+    }
+
+    fn look_around(&self, index: usize) {
+        let near: Vec<(i64, String)> = {
+            let rows = self.rows.borrow();
+            let shown = self.shown.borrow();
+            let from = index.saturating_sub(crate::pictures::AROUND);
+            let to = (index + crate::pictures::AROUND + 1).min(rows.len());
+            rows.get(from..to)
+                .unwrap_or_default()
+                .iter()
+                .filter(|row| !shown.broken.contains(&row.id))
+                .filter_map(|row| Some((row.id, row.thumb_path.clone()?)))
+                .collect()
+        };
+        for (id, path) in near {
+            self.shown.borrow_mut().held.touch(id);
+            self.ask_for(id, &path);
+        }
+    }
+
+    fn forget_picture(&self, id: i64) {
+        let mut shown = self.shown.borrow_mut();
+        *shown.epochs.entry(id).or_insert(0) += 1;
+        shown.pictures.remove(&id);
+        shown.held.forget(id);
+        shown.asked.remove(&id);
+        shown.broken.remove(&id);
+    }
+
+    pub fn not_asked(&self, id: i64, epoch: u64) {
+        let mut shown = self.shown.borrow_mut();
+        if shown.epochs.get(&id).copied().unwrap_or(0) == epoch {
+            shown.asked.remove(&id);
+        }
+    }
+
+    pub fn landed(&self, id: i64, epoch: u64, drawn: Option<crate::pictures::Pixels>) {
+        {
+            let mut shown = self.shown.borrow_mut();
+            if shown.epochs.get(&id).copied().unwrap_or(0) != epoch {
+                return;
+            }
+            shown.asked.remove(&id);
+        }
+        let Some(index) = self.index_of(id) else {
+            return;
+        };
+        let Some(pixels) = drawn else {
+            self.shown.borrow_mut().broken.insert(id);
+            self.let_go_of(index);
+            self.notify.row_changed(index);
+            return;
+        };
+        let bytes = pixels.as_bytes().len();
+        let image = slint::Image::from_rgba8(pixels);
+        let let_go = {
+            let mut shown = self.shown.borrow_mut();
+            let let_go = shown.held.hold(id, bytes, crate::pictures::held_at_most());
+            for gone in &let_go {
+                shown.pictures.remove(gone);
+            }
+            shown.pictures.insert(id, image.clone());
+            let_go
+        };
+        for gone in let_go {
+            if let Some(at) = self.index_of(gone) {
+                self.let_go_of(at);
+            }
+        }
+        let drawn_now = match self.cards.borrow_mut().get_mut(index) {
+            Some(Some(card)) if card.has_thumb => {
+                card.thumb = image;
+                true
+            }
+            _ => false,
+        };
+        if drawn_now {
+            self.notify.row_changed(index);
+        }
+    }
+
+    fn let_go_of(&self, index: usize) {
+        if let Some(slot) = self.cards.borrow_mut().get_mut(index) {
+            *slot = None;
+        }
+    }
+
     fn needs_more(&self, index: usize) -> bool {
         !self.exhausted.get() && !self.loading.get() && index + AHEAD >= self.rows.borrow().len()
     }
@@ -614,10 +747,15 @@ impl Rows {
             card.heads_group = true;
             card.group_said = row.group.clone().into();
         }
-        if let Some(path) = &row.thumb_path
-            && let Ok(image) = slint::Image::load_from_path(std::path::Path::new(path))
+        if let Some(path) = row
+            .thumb_path
+            .as_deref()
+            .filter(|path| self.drawable(row.id, path))
         {
-            card.thumb = image;
+            match self.picture_of(row.id) {
+                Some(image) => card.thumb = image,
+                None => self.ask_for(row.id, path),
+            }
         } else {
             card.has_thumb = false;
             let face = crate::view::face_for(row, false, self.metrics.shut_lines);
@@ -655,7 +793,9 @@ impl Model for Rows {
         if self.needs_more(index) {
             self.fetch_ahead();
         }
-        self.materialize(index)
+        let card = self.materialize(index);
+        self.look_around(index);
+        card
     }
 
     fn set_row_data(&self, index: usize, card: Card) {
@@ -677,3 +817,11 @@ impl Model for Rows {
 #[cfg(test)]
 #[path = "model_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "model_images_test.rs"]
+mod images_tests;
+
+#[cfg(test)]
+#[path = "model_thumbs_test.rs"]
+mod thumbs_tests;

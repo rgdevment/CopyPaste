@@ -182,3 +182,67 @@ fn counting_files_again_replaces_the_count_and_a_missing_clip_is_not_an_error() 
     assert_eq!(files_of(&store, id), Some(5));
     store.set_files(9_999, 2).expect("nothing there");
 }
+
+fn with_thumb(store: &Store, kind: Kind, at: i64) -> i64 {
+    let id = kept(store, kind, "a picture", at);
+    store.set_thumb(id, Some("a.png"), at).expect("thumb");
+    id
+}
+
+fn rethumbs(store: &Store) -> Vec<i64> {
+    let mut ids = store.take_pending(RETHUMB, i64::MAX, 100).expect("queue");
+    ids.sort_unstable();
+    ids
+}
+
+#[test]
+fn only_live_non_audio_thumbnails_of_another_size_are_queued_again() {
+    let store = Store::in_memory().expect("schema");
+    let old = with_thumb(&store, Kind::Image, 1);
+    let stamped_other = with_thumb(&store, Kind::Image, 2);
+    store
+        .set_meta(stamped_other, THUMB_SIDE, "160")
+        .expect("meta");
+    let stamped_same = with_thumb(&store, Kind::Image, 3);
+    store
+        .set_meta(stamped_same, THUMB_SIDE, "768")
+        .expect("meta");
+    let _no_thumb = kept(&store, Kind::Image, "bare", 4);
+    let audio = with_thumb(&store, Kind::Audio, 5);
+    let gone = with_thumb(&store, Kind::Image, 6);
+    store
+        .raw()
+        .execute("UPDATE items SET deleted_at = 9 WHERE id = ?1", [gone])
+        .expect("deleted");
+    assert_eq!(store.queue_rethumbs(768, 256).expect("queued"), 2);
+    let queued = rethumbs(&store);
+    assert_eq!(queued, vec![old, stamped_other]);
+    assert!(!queued.contains(&audio));
+}
+
+#[test]
+fn a_thumbnail_without_a_stamp_counts_as_the_size_it_was_made_at() {
+    let store = Store::in_memory().expect("schema");
+    let id = with_thumb(&store, Kind::Image, 1);
+    assert_eq!(store.queue_rethumbs(256, 256).expect("queued"), 0);
+    assert_eq!(store.queue_rethumbs(160, 256).expect("queued"), 1);
+    assert_eq!(rethumbs(&store), vec![id]);
+}
+
+#[test]
+fn asking_twice_queues_nothing_twice() {
+    let store = Store::in_memory().expect("schema");
+    with_thumb(&store, Kind::Image, 1);
+    assert_eq!(store.queue_rethumbs(768, 256).expect("queued"), 1);
+    assert_eq!(store.queue_rethumbs(768, 256).expect("queued"), 0);
+    assert_eq!(rethumbs(&store).len(), 1);
+}
+
+#[test]
+fn when_every_stamp_matches_nothing_is_queued() {
+    let store = Store::in_memory().expect("schema");
+    let id = with_thumb(&store, Kind::Image, 1);
+    store.set_meta(id, THUMB_SIDE, "256").expect("meta");
+    assert_eq!(store.queue_rethumbs(256, 160).expect("queued"), 0);
+    assert!(rethumbs(&store).is_empty());
+}
