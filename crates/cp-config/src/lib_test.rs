@@ -52,6 +52,7 @@ fn what_goes_in_comes_back() {
         updates_itself_put_off: Some("3.6".into()),
         keeps_private_windows: true,
         private_for: Some(PrivateFor::SevenDays),
+        revised: REVISED,
     };
     write(&path, &mine).expect("writes");
     assert_eq!(read(&path).expect("reads"), mine);
@@ -761,20 +762,114 @@ fn a_file_from_before_pasting_with_a_click_reads_as_a_single_click() {
     );
 }
 
+fn an_old_config(extra: &str) -> String {
+    format!("paste-with = \"double-click\"\n{extra}")
+}
+
 #[test]
-fn a_double_click_chosen_before_stays_after_the_default_changes() {
+fn a_double_click_from_before_the_revision_reads_as_a_single_click() {
     let dir = a_dir();
     let path = at(dir.path());
-    std::fs::write(
-        &path,
-        "paste-with = \"double-click\"
-",
-    )
-    .expect("writes");
+    std::fs::write(&path, an_old_config("")).expect("writes");
+    let config = read(&path).expect("reads");
+    assert_eq!(config.paste_with, PasteWith::SingleClick);
+    assert_eq!(config.revised, REVISED);
+}
+
+#[test]
+fn revising_an_old_config_rewrites_it_as_a_single_click_once() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, an_old_config("")).expect("writes");
+    assert!(revise(&path).expect("revises"));
+    let text = std::fs::read_to_string(&path).expect("reads the file");
+    assert!(text.contains("revised = 1"), "{text}");
+    assert!(text.contains("paste-with = \"single-click\""), "{text}");
+    assert!(!revise(&path).expect("revises again"));
+    assert_eq!(std::fs::read_to_string(&path).expect("reads"), text);
+}
+
+#[test]
+fn a_double_click_in_a_revised_config_stays_and_is_left_untouched() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, an_old_config("revised = 1\n")).expect("writes");
+    let before = std::fs::read(&path).expect("reads the file");
     assert_eq!(
         read(&path).expect("reads").paste_with,
         PasteWith::DoubleClick
     );
+    assert!(!revise(&path).expect("revises"));
+    assert_eq!(std::fs::read(&path).expect("reads the file"), before);
+}
+
+#[test]
+fn a_fresh_config_is_a_single_click_and_already_revised() {
+    let config = Config::default();
+    assert_eq!(config.paste_with, PasteWith::SingleClick);
+    assert_eq!(config.revised, REVISED);
+}
+
+#[test]
+fn a_double_click_chosen_after_the_revision_stays_for_good() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, an_old_config("")).expect("writes");
+    assert!(revise(&path).expect("revises"));
+    let mut mine = read(&path).expect("reads");
+    mine.paste_with = PasteWith::DoubleClick;
+    write(&path, &mine).expect("writes");
+    assert_eq!(
+        read(&path).expect("reads").paste_with,
+        PasteWith::DoubleClick
+    );
+    assert!(!revise(&path).expect("revises again"));
+    assert_eq!(
+        read(&path).expect("reads again").paste_with,
+        PasteWith::DoubleClick
+    );
+}
+
+#[test]
+fn writing_a_config_never_changes_the_way_it_pastes_but_stamps_the_revision() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let mine = Config {
+        paste_with: PasteWith::DoubleClick,
+        revised: 0,
+        ..Config::default()
+    };
+    write(&path, &mine).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("reads the file");
+    assert!(text.contains("paste-with = \"double-click\""), "{text}");
+    assert!(text.contains("revised = 1"), "{text}");
+    let back = read(&path).expect("reads");
+    assert_eq!(back.paste_with, PasteWith::DoubleClick);
+    assert_eq!(back.revised, REVISED);
+}
+
+#[test]
+fn revising_a_missing_file_does_nothing() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    assert!(!revise(&path).expect("revises"));
+    assert!(!path.exists());
+}
+
+#[test]
+fn revising_an_old_config_keeps_its_other_settings() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        an_old_config("hides-when-left = false\nlocale = \"es\"\n"),
+    )
+    .expect("writes");
+    assert!(revise(&path).expect("revises"));
+    let config = read(&path).expect("reads");
+    assert!(!config.hides_when_left);
+    assert_eq!(config.locale.as_deref(), Some("es"));
+    assert_eq!(config.paste_with, PasteWith::SingleClick);
 }
 
 #[test]
