@@ -119,3 +119,18 @@ fn a_folder_with_a_history_file_holds_a_history() {
     std::fs::write(dir.join(HISTORY), b"ours").expect("db");
     assert!(holds_history(&dir));
 }
+
+#[test]
+fn a_folder_holds_ours_with_any_one_of_a_history_a_config_or_a_pointer() {
+    let empty = scratch("ours-empty");
+    assert!(!holds_ours(&empty));
+    for (name, file) in [
+        ("ours-history", HISTORY),
+        ("ours-config", CONFIG),
+        ("ours-pointer", POINTER),
+    ] {
+        let dir = scratch(name);
+        std::fs::write(dir.join(file), b"ours").expect("one of ours");
+        assert!(holds_ours(&dir), "{file}");
+    }
+}

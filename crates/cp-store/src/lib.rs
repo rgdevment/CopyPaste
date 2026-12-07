@@ -2,6 +2,7 @@ pub mod backup;
 pub mod blobs;
 pub mod carry;
 pub mod enrich;
+pub mod homing;
 pub mod legacy;
 pub mod query;
 pub mod recover;

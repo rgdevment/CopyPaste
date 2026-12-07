@@ -16,5 +16,6 @@
   "selectAll": "全選",
   "reportText": "文字",
   "privateOn": "儲存私密視窗內容",
-  "privateTip": "正在儲存私密視窗內容"
+  "privateTip": "正在儲存私密視窗內容",
+  "movingData": "正在移轉你的資料，請稍候幾分鐘"
 }

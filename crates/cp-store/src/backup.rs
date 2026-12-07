@@ -190,6 +190,36 @@ pub fn bring(from: &Path, into: &Store, at: i64, say: &dyn Fn(&str)) -> Result<B
             .as_deref()
             .is_some_and(|made| made != WHERE_IT_WAS_MADE),
     };
+    brought_in(&source, into, None, at, say, &mut brought)?;
+    Ok(brought)
+}
+
+pub fn merge(
+    source: &Store,
+    into: &Store,
+    since: Option<i64>,
+    at: i64,
+    say: &dyn Fn(&str),
+) -> Result<Brought> {
+    let mut brought = Brought {
+        added: 0,
+        already: 0,
+        refused: 0,
+        blobs: 0,
+        from_elsewhere: false,
+    };
+    brought_in(source, into, since, at, say, &mut brought)?;
+    Ok(brought)
+}
+
+fn brought_in(
+    source: &Store,
+    into: &Store,
+    since: Option<i64>,
+    at: i64,
+    say: &dyn Fn(&str),
+    brought: &mut Brought,
+) -> Result<()> {
     let mut after = None;
     loop {
         let page = source.list(&everything(), Store::PAGE, after)?;
@@ -197,7 +227,10 @@ pub fn bring(from: &Path, into: &Store, at: i64, say: &dyn Fn(&str)) -> Result<B
             break;
         }
         for row in &page.rows {
-            match carry(&source, into, row, at) {
+            if since.is_some_and(|since| row.created_at <= since) {
+                continue;
+            }
+            match carry(source, into, row, at) {
                 Ok(true) => brought.added += 1,
                 Ok(false) => brought.already += 1,
                 Err(why) => {
@@ -214,7 +247,7 @@ pub fn bring(from: &Path, into: &Store, at: i64, say: &dyn Fn(&str)) -> Result<B
             break;
         }
     }
-    Ok(brought)
+    Ok(())
 }
 
 fn carry(source: &Store, into: &Store, row: &crate::Listed, at: i64) -> Result<bool> {

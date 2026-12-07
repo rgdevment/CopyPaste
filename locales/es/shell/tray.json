@@ -16,5 +16,6 @@
   "selectAll": "Seleccionar todo",
   "reportText": "Texto",
   "privateOn": "Guardar ventanas privadas",
-  "privateTip": "guarda ventanas privadas"
+  "privateTip": "guarda ventanas privadas",
+  "movingData": "Migrando tus datos, por favor espera unos minutos"
 }

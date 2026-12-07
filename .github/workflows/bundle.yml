@@ -161,6 +161,20 @@ jobs:
             "leave the log folder only once its own logs are gone"
           want 'RmDir "$LOCALAPPDATA\${HOMENAME}"' \
             "leave the shared folder standing unless it is already empty"
+          for one in history.db history.db-wal history.db-shm config.toml update.json; do
+            want "Delete \"\$PROFILE\\.copanda\\$one\"" \
+              "take the $one the shared folder holds when asked to delete its data"
+          done
+          for one in cp-gui.log cp-panel.log; do
+            want "Delete \"\$PROFILE\\.copanda\\logs\\$one\"" \
+              "take its own $one from the shared folder"
+          done
+          want 'RmDir "$PROFILE\.copanda"' \
+            "leave the shared folder standing unless it is already empty"
+          want 'FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.CopyPaste-ClipboardManager_*"' \
+            "look for a Store copy before deleting the history it shares"
+          want '${If} $R6 == ""' \
+            "delete the shared history only when no Store copy is installed"
           stray=$(grep -oiE 'RmDir( /[A-Za-z]+)* /r "[^"]*"' "$flat" \
             | grep -viE '(\\blobs|\\thumbs|\$\{BUNDLEID\}|\$INSTDIR)"$' || true)
           if [ -n "$stray" ]; then

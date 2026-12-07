@@ -786,3 +786,46 @@ fn a_private_twin_is_made_regular_by_a_backup_and_nothing_is_added() {
     );
     assert_eq!(landed.count().expect("counted"), 1);
 }
+
+fn seeded(rows: &[(&str, &str, i64)]) -> (tempfile::TempDir, Store) {
+    let (dir, store) = somewhere("history.db");
+    for (uuid, what, at) in rows {
+        store
+            .insert_item(uuid, &text(what), what, *at)
+            .expect("stored");
+    }
+    (dir, store)
+}
+
+#[test]
+fn merging_without_a_mark_brings_everything_once() {
+    let (_there, from) = seeded(&[("a", "one", 10), ("b", "two", 20)]);
+    let (_here, into) = somewhere("history.db");
+    let first = merge(&from, &into, None, 5_000, &quietly).expect("merged");
+    assert_eq!((first.added, first.already, first.refused), (2, 0, 0));
+    let again = merge(&from, &into, None, 6_000, &quietly).expect("merged again");
+    assert_eq!((again.added, again.already), (0, 2));
+    assert_eq!(into.count().expect("counted"), 2);
+}
+
+#[test]
+fn merging_with_a_mark_skips_what_is_at_or_before_it() {
+    let (_there, from) = seeded(&[("a", "old", 10), ("b", "edge", 20), ("c", "fresh", 30)]);
+    let (_here, into) = somewhere("history.db");
+    let brought = merge(&from, &into, Some(20), 5_000, &quietly).expect("merged");
+    assert_eq!(brought.added, 1);
+    assert_eq!(brought.already, 0, "skipped rows are not even looked at");
+    assert_eq!(into.count().expect("counted"), 1);
+    assert!(into.find_by_hash(&text("fresh")).expect("found").is_some());
+    assert!(into.find_by_hash(&text("edge")).expect("found").is_none());
+}
+
+#[test]
+fn merging_never_removes_or_duplicates_what_the_target_already_has() {
+    let (_there, from) = seeded(&[("a", "same", 10), ("b", "new", 20)]);
+    let (_here, into) = seeded(&[("x", "same", 1), ("y", "mine", 2)]);
+    let brought = merge(&from, &into, None, 5_000, &quietly).expect("merged");
+    assert_eq!((brought.added, brought.already), (1, 1));
+    assert_eq!(into.count().expect("counted"), 3);
+    assert!(!brought.from_elsewhere);
+}
