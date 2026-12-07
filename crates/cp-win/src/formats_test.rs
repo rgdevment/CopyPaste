@@ -105,6 +105,26 @@ const SNIP: &[&str] = &[
     "CF_DIBV5",
 ];
 
+#[test]
+fn a_wechat_screenshot_prefers_its_mime_png_to_the_bitmaps() {
+    let formats = &[
+        "DataObject",
+        "CF_DIB",
+        "application/x-capturer-status",
+        "WeChatScreenshotFormat",
+        "image/png",
+        "image/bmp",
+        "Ole Private Data",
+        "CF_BITMAP",
+        "CF_DIBV5",
+    ];
+    assert_eq!(CATALOG.classify(formats), Some(Family::Image));
+    assert_eq!(CATALOG.refusal(formats), None);
+    assert_eq!(CATALOG.preferred_image(formats), Some("image/png"));
+    assert_eq!(kept(formats), vec!["image/png"]);
+    assert_eq!(CATALOG.preferred_image(&["image/png", "PNG"]), Some("PNG"));
+}
+
 const TERMINAL: &[&str] = &["CF_UNICODETEXT", "CF_LOCALE", "CF_TEXT", "CF_OEMTEXT"];
 
 fn kept(offered: &[&str]) -> Vec<&'static str> {

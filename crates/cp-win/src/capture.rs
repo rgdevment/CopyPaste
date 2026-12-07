@@ -117,7 +117,11 @@ impl Gathered {
                 private,
             } => {
                 if let Some(png) = bitmap.and_then(|bitmap| transcoded(&item.formats, &bitmap)) {
-                    item.formats.push(png);
+                    if let Some(slot) = item.formats.iter_mut().find(|one| one.id == png.id) {
+                        *slot = png;
+                    } else {
+                        item.formats.push(png);
+                    }
                 }
                 if private {
                     Captured::Private(item)
@@ -231,10 +235,14 @@ fn bitmap_to_transcode(
     offered: &[&str],
     formats: &[Format],
 ) -> Option<Bitmap> {
-    let chosen = CATALOG.preferred_image(offered)?;
-    if !chosen.starts_with("CF_DIB") {
-        return None;
-    }
+    let preferred = CATALOG.preferred_image(offered)?;
+    let chosen = match preferred {
+        "CF_DIBV5" | "CF_DIB" => preferred,
+        SYNTHETIC_IMAGE if bytes_of(formats, SYNTHETIC_IMAGE).is_none() => ["CF_DIBV5", "CF_DIB"]
+            .into_iter()
+            .find(|id| offered.contains(id))?,
+        _ => return None,
+    };
     if bytes_of(formats, chosen).is_some() {
         return Some(Bitmap::Kept(chosen));
     }

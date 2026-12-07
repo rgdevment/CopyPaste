@@ -182,6 +182,58 @@ fn a_picture_on_the_clipboard_crosses_as_a_png_and_not_as_its_raw_bitmap() {
 
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
+#[test]
+fn a_wechat_screenshot_keeps_its_native_png_without_transcoding_the_bitmap() {
+    let png = dib::to_png(&a_dib_of_one_colour()).expect("the fixture encodes as PNG");
+    let mime = clipboard::register(SYNTHETIC_IMAGE).expect("the MIME format registers");
+    let status = clipboard::register("application/x-capturer-status")
+        .expect("the screenshot status format registers");
+    let screenshot =
+        clipboard::register("WeChatScreenshotFormat").expect("the screenshot format registers");
+    {
+        let clipboard = Clipboard::to_write().expect("the clipboard opens to write");
+        assert_eq!(
+            clipboard.replace(&[
+                (cp_win_sys::formats::CF_DIB, &[0; 40]),
+                (status, &[1]),
+                (screenshot, &[1]),
+                (mime, &png),
+            ]),
+            cp_win_sys::writing::Written::Placed { formats: 4 },
+        );
+    }
+    let clipboard = Clipboard::open().expect("the clipboard opens");
+    let item = capture(&clipboard)
+        .kept()
+        .expect("a screenshot was captured");
+    assert_eq!(item.kind, Some(Kind::Image));
+    assert_eq!(
+        bytes_of(&item.formats, SYNTHETIC_IMAGE),
+        Some(png.as_slice())
+    );
+}
+
+#[test]
+fn a_converted_bitmap_replaces_an_unreadable_mime_png() {
+    let gathered = Gathered::Kept {
+        item: Item {
+            kind: Some(Kind::Image),
+            formats: vec![Format {
+                id: SYNTHETIC_IMAGE.into(),
+                payload: Payload::Absent,
+            }],
+        },
+        bitmap: Some(Bitmap::Raw(a_dib_of_one_colour())),
+        private: false,
+    };
+    let item = gathered
+        .finished()
+        .kept()
+        .expect("the fallback was captured");
+    assert_eq!(item.formats.len(), 1);
+    assert!(png_bytes_of(&item.formats[0]).starts_with(PNG_SIGNATURE));
+}
+
 fn a_stored_dib() -> Vec<Format> {
     vec![Format {
         id: "CF_DIB".into(),
