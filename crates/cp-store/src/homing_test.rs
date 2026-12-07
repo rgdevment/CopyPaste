@@ -705,6 +705,7 @@ fn a_leftover_temp_copy_from_an_earlier_start_is_swept_by_a_move() {
     let stale = std::env::temp_dir().join("cp-homing-999-0");
     std::fs::create_dir_all(&stale).expect("stale");
     std::fs::write(stale.join(HISTORY), b"left behind").expect("left");
+    aged(&stale);
     add(&old, "u1", "one", 100);
 
     assert_eq!(settled_at(&new, &[local(&old)], &[]), Settled::Moved);
@@ -760,6 +761,7 @@ fn a_leftover_temp_copy_is_swept_even_when_nothing_moves() {
     std::fs::create_dir_all(&new).expect("home");
     let stale = std::env::temp_dir().join("cp-homing-998-0-already-there");
     std::fs::create_dir_all(&stale).expect("stale");
+    aged(&stale);
 
     assert_eq!(settled_at(&new, &[], &[]), Settled::AlreadyThere);
 
@@ -834,4 +836,35 @@ fn nothing_moves_after_the_data_was_moved() {
     assert!(moves(&new, &sources));
     assert_eq!(settled_at(&new, &sources, &[]), Settled::Moved);
     assert!(!moves(&new, &sources));
+}
+
+fn aged(dir: &Path) {
+    let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    #[cfg(windows)]
+    let opened = {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::File::options()
+            .access_mode(0x100)
+            .custom_flags(0x0200_0000)
+            .open(dir)
+    };
+    #[cfg(not(windows))]
+    let opened = std::fs::File::open(dir);
+    opened
+        .and_then(|handle| handle.set_modified(long_ago))
+        .expect("aged");
+}
+
+#[test]
+fn a_fresh_temp_copy_of_another_start_is_left_alone() {
+    let root = tempfile::tempdir().expect("root");
+    let new = root.path().join(".copanda");
+    std::fs::create_dir_all(&new).expect("home");
+    let busy = std::env::temp_dir().join("cp-homing-997-0-still-working");
+    std::fs::create_dir_all(&busy).expect("busy");
+
+    assert_eq!(settled_at(&new, &[], &[]), Settled::AlreadyThere);
+
+    assert!(busy.exists());
+    std::fs::remove_dir_all(&busy).expect("tidied");
 }

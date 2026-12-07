@@ -8,6 +8,7 @@ use crate::{Error, Result, Store};
 
 const RETRIES: u32 = 10;
 const POLL: std::time::Duration = std::time::Duration::from_millis(200);
+const LEFT_BEHIND: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Settled {
@@ -378,10 +379,22 @@ fn swept(parent: &Path, leaf: &str) {
     };
     for entry in entries.filter_map(std::result::Result::ok) {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with(&prefix) && !ours.as_ref().is_some_and(|ours| name.starts_with(ours)) {
+        if !name.starts_with(&prefix) {
+            continue;
+        }
+        let left = ours
+            .as_ref()
+            .is_none_or(|ours| !name.starts_with(ours) && settled_long_ago(&entry.path()));
+        if left {
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
+}
+
+fn settled_long_ago(at: &Path) -> bool {
+    written(at)
+        .and_then(|when| when.elapsed().ok())
+        .is_some_and(|since| since >= LEFT_BEHIND)
 }
 
 fn landed(part: &Path, new: &Path) -> std::io::Result<()> {
