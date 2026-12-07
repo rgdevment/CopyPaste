@@ -193,7 +193,7 @@ fn the_unfold_button_says_how_many_files_it_shows() {
 
 #[test]
 fn a_thumb_name_is_a_sixteen_digit_hex_png() {
-    let name = thumb_name("C:/a.png", 10, 20);
+    let name = thumb_name("C:/a.png", 10, 20, 256);
     let digits = name
         .strip_prefix("spot-")
         .and_then(|rest| rest.strip_suffix(".png"))
@@ -205,11 +205,11 @@ fn a_thumb_name_is_a_sixteen_digit_hex_png() {
 
 #[test]
 fn a_thumb_name_is_stable_and_changes_with_the_file() {
-    let base = thumb_name("C:/a.png", 10, 20);
-    assert_eq!(base, thumb_name("C:/a.png", 10, 20));
-    assert_ne!(base, thumb_name("C:/a.png", 11, 20));
-    assert_ne!(base, thumb_name("C:/a.png", 10, 21));
-    assert_ne!(base, thumb_name("C:/b.png", 10, 20));
+    let base = thumb_name("C:/a.png", 10, 20, 256);
+    assert_eq!(base, thumb_name("C:/a.png", 10, 20, 256));
+    assert_ne!(base, thumb_name("C:/a.png", 11, 20, 256));
+    assert_ne!(base, thumb_name("C:/a.png", 10, 21, 256));
+    assert_ne!(base, thumb_name("C:/b.png", 10, 20, 256));
 }
 
 #[test]

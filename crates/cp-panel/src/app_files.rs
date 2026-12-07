@@ -109,8 +109,11 @@ fn unfold(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
     ui.set_spread(i32::try_from(id).unwrap_or(-1));
     ui.set_spread_paste(crate::spread::paste_said(crate::say::current(), 0, count).into());
     if let (Some(spread), Some(dir)) = (spread, here::thumbs_dir()) {
-        let spreading = state.borrow().spreading.clone();
-        draw(ui.as_weak(), spreading, turn, spread.paths, dir);
+        let (spreading, side) = {
+            let held = state.borrow();
+            (held.spreading.clone(), held.kept.get().thumbs.side())
+        };
+        draw(ui.as_weak(), (spreading, turn), spread.paths, dir, side);
     }
 }
 
@@ -258,10 +261,10 @@ fn regrouped(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, files: i64, previe
 
 fn draw(
     ui: slint::Weak<Panel>,
-    spreading: Arc<AtomicU64>,
-    turn: u64,
+    (spreading, turn): (Arc<AtomicU64>, u64),
     paths: Vec<String>,
     dir: PathBuf,
+    side: u32,
 ) {
     let spawned = std::thread::Builder::new()
         .name("spots".into())
@@ -270,7 +273,7 @@ fn draw(
                 if spreading.load(Ordering::SeqCst) != turn {
                     return;
                 }
-                let drawn = drawn_for(Path::new(&path), &dir);
+                let drawn = drawn_for(Path::new(&path), &dir, side);
                 let still = spreading.clone();
                 let posted = ui.upgrade_in_event_loop(move |ui| {
                     if still.load(Ordering::SeqCst) == turn {
@@ -289,10 +292,10 @@ fn draw(
 
 struct Drawn {
     folder: bool,
-    thumb: Option<PathBuf>,
+    thumb: Option<crate::pictures::Pixels>,
 }
 
-fn drawn_for(path: &Path, dir: &Path) -> Drawn {
+fn drawn_for(path: &Path, dir: &Path, side: u32) -> Drawn {
     let Ok(meta) = std::fs::metadata(path) else {
         return Drawn {
             folder: false,
@@ -307,31 +310,32 @@ fn drawn_for(path: &Path, dir: &Path) -> Drawn {
     }
     Drawn {
         folder: false,
-        thumb: thumb_for(path, &meta, dir),
+        thumb: thumb_for(path, &meta, dir, side)
+            .and_then(|landed| crate::pictures::read(&landed.to_string_lossy())),
     }
 }
 
-fn thumb_for(path: &Path, meta: &std::fs::Metadata, dir: &Path) -> Option<PathBuf> {
+fn thumb_for(path: &Path, meta: &std::fs::Metadata, dir: &Path, side: u32) -> Option<PathBuf> {
     let said = path.to_string_lossy();
     let modified = meta
         .modified()
         .ok()
         .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or(0, |since| since.as_secs());
-    let landed = dir.join(crate::spread::thumb_name(&said, meta.len(), modified));
+    let landed = dir.join(crate::spread::thumb_name(&said, meta.len(), modified, side));
     if landed.is_file() {
         return Some(landed);
     }
-    let png = picture_of(path, meta.len())?;
+    let png = picture_of(path, meta.len(), side)?;
     std::fs::create_dir_all(dir).ok()?;
     std::fs::write(&landed, png).ok()?;
     let _ = cp_store::restrict(&landed, 0o600);
     Some(landed)
 }
 
-fn picture_of(path: &Path, length: u64) -> Option<Vec<u8>> {
+fn picture_of(path: &Path, length: u64, side: u32) -> Option<Vec<u8>> {
     if here::THUMBNAILS_FILES
-        && let Some(png) = here::thumb_of_file(path, crate::spread::SIDE)
+        && let Some(png) = here::thumb_of_file(path, i32::try_from(side).unwrap_or(i32::MAX))
     {
         return Some(png);
     }
@@ -340,7 +344,7 @@ fn picture_of(path: &Path, length: u64) -> Option<Vec<u8>> {
         return None;
     }
     let bytes = std::fs::read(path).ok()?;
-    cp_core::thumbnail::of_image(&bytes, crate::spread::SIDE.unsigned_abs())
+    cp_core::thumbnail::of_image(&bytes, side)
 }
 
 fn shown(ui: &Panel, at: usize, drawn: Drawn) {
@@ -351,11 +355,8 @@ fn shown(ui: &Panel, at: usize, drawn: Drawn) {
     if drawn.folder {
         spot.kind = cp_core::kind::Kind::Folder.as_str().into();
     }
-    if let Some(image) = drawn
-        .thumb
-        .and_then(|path| slint::Image::load_from_path(&path).ok())
-    {
-        spot.thumb = image;
+    if let Some(pixels) = drawn.thumb {
+        spot.thumb = slint::Image::from_rgba8(pixels);
         spot.has_thumb = true;
     }
     spots.set_row_data(at, spot);

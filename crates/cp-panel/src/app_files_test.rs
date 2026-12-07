@@ -2,6 +2,8 @@ use super::*;
 use cp_core::item::{Format, Item, Payload};
 use std::cell::Cell;
 
+const SIDE: u32 = 128;
+
 thread_local! {
     static PLATFORM: Cell<bool> = const { Cell::new(false) };
 }
@@ -383,22 +385,30 @@ fn a_picture_is_drawn_once_and_found_again() {
     let thumbs = bench.dir.path().join("thumbs");
     let picture = Path::new(&bench.paths[0]);
 
-    let first = drawn_for(picture, &thumbs);
-    let landed = first.thumb.clone().expect("a thumbnail for a picture");
-    assert!(!first.folder);
+    let meta = std::fs::metadata(picture).expect("the picture is there");
+
+    let landed = thumb_for(picture, &meta, &thumbs, SIDE).expect("a thumbnail for a picture");
     assert!(landed.is_file());
     let name = landed
         .file_name()
         .and_then(|name| name.to_str())
         .expect("a name");
     assert!(name.starts_with("spot-"));
-
-    let again = drawn_for(picture, &thumbs);
     assert_eq!(
-        again.thumb,
-        Some(landed),
+        thumb_for(picture, &meta, &thumbs, SIDE),
+        Some(landed.clone()),
         "the same file finds its thumbnail"
     );
+    assert_ne!(
+        thumb_for(picture, &meta, &thumbs, SIDE * 2),
+        Some(landed),
+        "another quality draws its own"
+    );
+
+    let drawn = drawn_for(picture, &thumbs, SIDE);
+    assert!(!drawn.folder);
+    let pixels = drawn.thumb.expect("pixels read off the thumbnail");
+    assert!(pixels.width() > 0 && pixels.height() > 0);
 }
 
 #[test]
@@ -406,13 +416,13 @@ fn a_folder_is_marked_as_one_and_a_missing_file_draws_nothing() {
     let bench = bench();
     let thumbs = bench.dir.path().join("thumbs");
 
-    let folder = drawn_for(Path::new(&bench.paths[3]), &thumbs);
+    let folder = drawn_for(Path::new(&bench.paths[3]), &thumbs, SIDE);
     assert!(folder.folder);
-    assert_eq!(folder.thumb, None);
+    assert!(folder.thumb.is_none());
 
-    let gone = drawn_for(&bench.dir.path().join("gone.png"), &thumbs);
+    let gone = drawn_for(&bench.dir.path().join("gone.png"), &thumbs, SIDE);
     assert!(!gone.folder);
-    assert_eq!(gone.thumb, None);
+    assert!(gone.thumb.is_none());
 }
 
 #[test]
@@ -420,17 +430,17 @@ fn only_pictures_small_enough_are_decoded() {
     let bench = bench();
     let text = Path::new(&bench.paths[1]);
     if !here::THUMBNAILS_FILES {
-        assert_eq!(picture_of(text, 3), None, "text is not decoded");
+        assert_eq!(picture_of(text, 3, SIDE), None, "text is not decoded");
     }
     let picture = Path::new(&bench.paths[0]);
     if !here::THUMBNAILS_FILES {
         assert_eq!(
-            picture_of(picture, crate::spread::BIGGEST_DECODED + 1),
+            picture_of(picture, crate::spread::BIGGEST_DECODED + 1, SIDE),
             None,
             "too big to decode"
         );
     }
-    assert!(picture_of(picture, 10).is_some());
+    assert!(picture_of(picture, 10, SIDE).is_some());
 }
 
 #[test]
@@ -438,7 +448,7 @@ fn a_drawn_picture_lands_on_its_spot() {
     let bench = bench();
     opened(&bench);
     let thumbs = bench.dir.path().join("thumbs");
-    let picture = drawn_for(Path::new(&bench.paths[0]), &thumbs);
+    let picture = drawn_for(Path::new(&bench.paths[0]), &thumbs, SIDE);
 
     shown(&bench.panel, 0, picture);
     shown(
@@ -471,17 +481,17 @@ fn the_drawing_thread_stops_when_nothing_listens() {
     let spreading = Arc::new(AtomicU64::new(3));
     draw(
         bench.panel.as_weak(),
-        spreading.clone(),
-        3,
+        (spreading.clone(), 3),
         bench.paths.clone(),
         bench.dir.path().join("thumbs"),
+        SIDE,
     );
     draw(
         bench.panel.as_weak(),
-        spreading,
-        2,
+        (spreading, 2),
         bench.paths.clone(),
         bench.dir.path().join("thumbs"),
+        SIDE,
     );
     std::thread::sleep(Duration::from_millis(300));
     assert_eq!(names(&bench.panel).len(), 0, "nothing was spread meanwhile");

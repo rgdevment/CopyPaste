@@ -7,7 +7,6 @@ pub const SHOWN_ROWS: usize = 3;
 pub const CELL: f32 = 80.0;
 pub const CELL_GAP: f32 = 6.0;
 pub const PLAIN_FRAME: f32 = 50.0;
-pub const SIDE: i32 = 192;
 pub const BIGGEST_DECODED: u64 = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,8 +113,8 @@ pub fn show_said(language: Language, count: i64) -> String {
     language.fill(panel::SPREAD_SHOW, &[("count", &count)])
 }
 
-pub fn thumb_name(path: &str, length: u64, modified: u64) -> String {
-    let said = format!("{path}\u{1f}{length}\u{1f}{modified}");
+pub fn thumb_name(path: &str, length: u64, modified: u64, side: u32) -> String {
+    let said = format!("{path}\u{1f}{length}\u{1f}{modified}\u{1f}{side}");
     format!(
         "spot-{:016x}.png",
         cp_core::hash::content_hash(said.as_bytes())
