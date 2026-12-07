@@ -11,9 +11,9 @@ pub use platform::{
     double_click, drag_out, dress, files_in, forward, front, front_now, ground, hand_back,
     holds_front, host, in_front, keep_awake, lives, media_of, narrowed, ocr_available,
     on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
-    rebuilds_whole, screen_of, sequence, show_quietly, still_open, system_is_light, text_in,
-    thumb_of_file, thumbs_dir, tie, to_clipboard, towards, unreadable, utc_offset_at, watch_start,
-    worn_sequence,
+    rebuilds_whole, screen_of, sequence, show_quietly, still_open, system_is_light,
+    tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard, towards,
+    unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -43,6 +43,8 @@ mod platform {
     use super::*;
     use cp_win_sys::clipboard::Clipboard;
     use std::time::Duration;
+
+    const STUCK_FOLLOWED: Duration = Duration::from_secs(60);
 
     pub use cp_core::thumbnail::THUMBNAILS_FILES;
     pub use cp_core::watching::Watching;
@@ -124,6 +126,44 @@ mod platform {
 
     pub fn capture_insisting() -> Captured {
         cp_win::capture::capture_insisting(cp_win::capture::PATIENCE, cp_core::watch::RETRY)
+    }
+
+    pub fn tell_the_stuck_read() {
+        let stuck = match cp_win::stuck::latest_now() {
+            None => return,
+            Some(cp_win::stuck::Latest::Answered { took, with, .. }) => {
+                crate::note::note(&format!(
+                    "the read that never came back answered just after we gave up, {} ms after it began, with {with}",
+                    took.as_millis()
+                ));
+                return;
+            }
+            Some(cp_win::stuck::Latest::Running(stuck)) => stuck,
+        };
+        crate::note::note(&format!(
+            "the read that never came back {}",
+            cp_win::stuck::told_now(&stuck)
+        ));
+        std::thread::spawn(move || {
+            let until = std::time::Instant::now() + STUCK_FOLLOWED;
+            let answered = loop {
+                let ended = cp_win::stuck::ended(stuck.id);
+                if ended.is_some() || std::time::Instant::now() >= until {
+                    break ended;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            };
+            crate::note::note(&match answered {
+                Some((took, with)) => format!(
+                    "the read that never came back answered {} ms after it began, with {with}",
+                    took.as_millis()
+                ),
+                None => format!(
+                    "the read that never came back still had not answered {} s after it began",
+                    (stuck.in_all + STUCK_FOLLOWED).as_secs()
+                ),
+            });
+        });
     }
 
     pub const KEEPS_PRIVATE: bool = true;
@@ -445,6 +485,8 @@ mod platform {
     pub fn keep_awake() -> cp_mac_sys::awake::Awake {
         cp_mac_sys::awake::keep_awake("copypaste panel watching the clipboard")
     }
+
+    pub fn tell_the_stuck_read() {}
 
     pub fn capture_insisting() -> Captured {
         let finished = cp_mac::capture::capture_once_written(

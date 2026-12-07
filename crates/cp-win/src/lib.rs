@@ -7,6 +7,7 @@ pub mod formats;
 pub mod paste;
 pub mod private;
 pub mod restore;
+pub mod stuck;
 pub mod transfer;
 pub mod virtual_files;
 pub mod watch;
