@@ -360,3 +360,7 @@ fn shown(ui: &Panel, at: usize, drawn: Drawn) {
     }
     spots.set_row_data(at, spot);
 }
+
+#[cfg(test)]
+#[path = "app_files_test.rs"]
+mod tests;
