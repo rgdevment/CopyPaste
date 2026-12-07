@@ -35,8 +35,25 @@ pub fn hand_over(
     id: i64,
     towards: Towards,
 ) -> bool {
+    hand_over_picked(store, engine, id, towards, None)
+}
+
+pub fn narrowed_to(item: cp_core::item::Item, picked: Option<&[String]>) -> cp_core::item::Item {
+    match picked {
+        Some(kept) if !kept.is_empty() => here::narrowed(&item, kept),
+        _ => item,
+    }
+}
+
+pub fn hand_over_picked(
+    store: &Store,
+    engine: Option<&crate::engine::Engine>,
+    id: i64,
+    towards: Towards,
+    picked: Option<&[String]>,
+) -> bool {
     let item = match store.item(id) {
-        Ok(Some(item)) => item,
+        Ok(Some(item)) => narrowed_to(item, picked),
         Ok(None) => {
             note(&format!("pasting {id}: it is no longer in the store"));
             return false;
@@ -150,9 +167,14 @@ fn glimpse(rendered: Option<cp_core::paste_as::Rendered>) -> String {
 }
 
 pub fn forms_of(store: &Store, id: i64) -> Vec<FormRow> {
+    forms_of_picked(store, id, None)
+}
+
+pub fn forms_of_picked(store: &Store, id: i64, picked: Option<&[String]>) -> Vec<FormRow> {
     let Ok(Some(item)) = store.item(id) else {
         return Vec::new();
     };
+    let item = narrowed_to(item, picked);
     let ocr = store.ocr_text(id).ok().flatten();
     let content = here::content_of(&item, ocr.as_deref());
     let mut rows = vec![FormRow {
@@ -212,12 +234,23 @@ pub fn paste_as(
     key: &str,
     towards: Towards,
 ) -> Result<(), Refused> {
+    paste_as_picked(store, engine, (id, key), towards, None)
+}
+
+pub fn paste_as_picked(
+    store: &Store,
+    engine: Option<&crate::engine::Engine>,
+    (id, key): (i64, &str),
+    towards: Towards,
+    picked: Option<&[String]>,
+) -> Result<(), Refused> {
     if key == AS_IS {
-        return written_or_not(hand_over(store, engine, id, towards));
+        return written_or_not(hand_over_picked(store, engine, id, towards, picked));
     }
     let Ok(Some(item)) = store.item(id) else {
         return Err(Refused::Failed);
     };
+    let item = narrowed_to(item, picked);
     let ocr = store.ocr_text(id).ok().flatten();
     let content = here::content_of(&item, ocr.as_deref());
     let form = if key == PLAIN {

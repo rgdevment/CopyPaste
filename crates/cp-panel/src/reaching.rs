@@ -61,7 +61,7 @@ pub fn reach_for(store: &Store, id: i64) -> Reached {
     opened(path, on_disk)
 }
 
-fn opened(path: std::path::PathBuf, on_disk: bool) -> Reached {
+pub fn opened(path: std::path::PathBuf, on_disk: bool) -> Reached {
     let asking = cp_core::reading::begin(move || {
         let opened = here::open_path(&path);
         landing_of(opened, on_disk, path.exists())

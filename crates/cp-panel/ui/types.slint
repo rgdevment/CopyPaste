@@ -45,6 +45,8 @@ export struct Card {
     badge: string,
     files-badge: string,
     files-said: string,
+    files-show: string,
+    files-count: int,
     alert: string,
     lines: int,
     body-lines: int,
@@ -61,6 +63,14 @@ export struct Card {
     pinned: bool,
     broken: bool,
     blank: bool,
+}
+
+export struct Spot {
+    name: string,
+    kind: string,
+    thumb: image,
+    has-thumb: bool,
+    marked: bool,
 }
 
 export struct Chip {

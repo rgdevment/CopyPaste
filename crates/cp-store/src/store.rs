@@ -284,9 +284,9 @@ impl Clauses {
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-struct Gone {
-    thumbs: Vec<String>,
-    digests: Vec<String>,
+pub(crate) struct Gone {
+    pub(crate) thumbs: Vec<String>,
+    pub(crate) digests: Vec<String>,
 }
 
 impl Gone {
@@ -363,7 +363,7 @@ impl Store {
 
     pub const INTERACTIVE_WAIT: std::time::Duration = std::time::Duration::from_millis(50);
 
-    fn checkpoint_briefly(&self) -> Result<bool> {
+    pub(crate) fn checkpoint_briefly(&self) -> Result<bool> {
         self.db.busy_timeout(Self::INTERACTIVE_WAIT)?;
         let done = self.checkpoint();
         self.db.busy_timeout(std::time::Duration::from_secs(5))?;
@@ -556,7 +556,7 @@ impl Store {
         Ok(gone)
     }
 
-    fn forget(&self, gone: &Gone) -> Result<()> {
+    pub(crate) fn forget(&self, gone: &Gone) -> Result<()> {
         for path in &gone.thumbs {
             let _ = crate::blobs::remove_at(std::path::Path::new(path));
         }
@@ -591,7 +591,7 @@ impl Store {
         Ok(ids.len())
     }
 
-    fn blobs_of(&self, id: i64) -> Result<Vec<String>> {
+    pub(crate) fn blobs_of(&self, id: i64) -> Result<Vec<String>> {
         let mut stmt = self
             .db
             .prepare("SELECT digest FROM item_formats WHERE item_id = ?1 AND digest IS NOT NULL")?;
@@ -757,7 +757,7 @@ impl Store {
         Ok(out)
     }
 
-    fn rows_of(&self, item: &Item) -> Result<Vec<FormatRow>> {
+    pub(crate) fn rows_of(&self, item: &Item) -> Result<Vec<FormatRow>> {
         let mut rows = Vec::with_capacity(item.formats.len());
         for format in &item.formats {
             let (inline, blob, size) = match &format.payload {
@@ -783,7 +783,7 @@ impl Store {
         Ok(rows)
     }
 
-    fn write_rows(&self, id: i64, rows: &[FormatRow]) -> Result<()> {
+    pub(crate) fn write_rows(&self, id: i64, rows: &[FormatRow]) -> Result<()> {
         for row in rows {
             self.db.execute(
                 "INSERT INTO item_formats (item_id, format, size_bytes, inline_data, digest)
@@ -1203,7 +1203,7 @@ impl Store {
 
 pub const PREVIEW_UP_TO: usize = 64 * 1024;
 
-fn head_of(text: &str) -> &str {
+pub(crate) fn head_of(text: &str) -> &str {
     let mut end = text.len().min(PREVIEW_UP_TO);
     while !text.is_char_boundary(end) {
         end -= 1;
@@ -1211,7 +1211,7 @@ fn head_of(text: &str) -> &str {
     &text[..end]
 }
 
-struct FormatRow {
+pub(crate) struct FormatRow {
     id: String,
     size: Option<i64>,
     inline: Option<Vec<u8>>,

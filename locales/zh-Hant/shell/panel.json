@@ -87,5 +87,13 @@
   "bubbleLines_other": "全文 · {{count}} 行",
   "privateLeft": "私密 · {{left}}",
   "privateUntilClosed": "私密 · 關閉視窗即刪",
-  "privateMark": "私密"
+  "privateMark": "私密",
+  "spreadShow": "查看全部 {{count}} 個",
+  "spreadPasteAll": "貼上全部 {{count}} 個",
+  "spreadPasteSome": "貼上 {{marked}} 個（共 {{count}} 個）",
+  "spotCopy": "僅複製這一個",
+  "spotDrop": "移出這一組",
+  "spotMark": "標記",
+  "footerSpread": "空白鍵：標記 · ⏎ 貼上 · Esc 收起",
+  "spotDropFailed": "無法移出這一組"
 }

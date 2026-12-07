@@ -2,6 +2,7 @@ import { Card } from "types.slint";
 import { Theme } from "theme.slint";
 import { Action } from "cards.slint";
 import { Words } from "words.slint";
+import { ShowAll } from "pile.slint";
 
 export component GridCell inherits Rectangle {
     in property <Card> card;
@@ -13,6 +14,7 @@ export component GridCell inherits Rectangle {
     callback open-asked();
     callback stirred();
     callback dragged();
+    callback unfolded();
     property <bool> dragging;
     property <bool> shifted;
     border-radius: Theme.radius-card;
@@ -89,6 +91,12 @@ export component GridCell inherits Rectangle {
                 x: 0;
                 y: 0;
                 image-fit: fill;
+            }
+            if card.files-show != "" : ShowAll {
+                x: 6px;
+                y: 6px;
+                says: card.files-show;
+                pressed => { root.unfolded(); }
             }
             if !card.has-thumb : VerticalLayout {
                 alignment: center;

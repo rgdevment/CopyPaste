@@ -1,0 +1,182 @@
+use super::*;
+use cp_core::item::{Format, Payload};
+use cp_core::kind::Kind;
+
+fn files(paths: &str) -> Item {
+    Item {
+        kind: Some(Kind::Image),
+        formats: vec![Format {
+            id: "public.file-url".into(),
+            payload: Payload::Inline(paths.as_bytes().to_vec()),
+        }],
+    }
+}
+
+#[test]
+fn a_narrowed_group_keeps_its_id_and_holds_only_what_is_left() {
+    let store = Store::in_memory().expect("schema");
+    let id = store
+        .insert_item("uuid-1", &files("a\nb\nc"), "a\nb\nc", 1)
+        .expect("stored");
+    store.set_files(id, 3).expect("counted");
+    let left = files("a\nc");
+
+    store
+        .narrow_files(
+            id,
+            &Narrowed {
+                item: &left,
+                preview: "a\nc",
+                files: 2,
+                first_gone: false,
+            },
+            5,
+        )
+        .expect("narrowed");
+
+    assert_eq!(store.item(id).expect("read"), Some(left.clone()));
+    let (count, hash): (i64, i64) = store
+        .raw()
+        .query_row(
+            "SELECT file_count, content_hash FROM items WHERE id = ?1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("read");
+    assert_eq!(count, 2);
+    assert_eq!(hash, left.fingerprint() as i64);
+}
+
+#[test]
+fn narrowing_what_is_gone_says_so() {
+    let store = Store::in_memory().expect("schema");
+    let left = files("a");
+    let said = store.narrow_files(
+        99,
+        &Narrowed {
+            item: &left,
+            preview: "a",
+            files: 1,
+            first_gone: true,
+        },
+        5,
+    );
+    assert!(matches!(said, Err(Error::NoSuchItem { id: 99 })));
+}
+
+fn stored(store: &Store) -> i64 {
+    let id = store
+        .insert_item("uuid-1", &files("a\nb\nc"), "a\nb\nc", 1)
+        .expect("stored");
+    store.set_files(id, 3).expect("counted");
+    store.set_thumb(id, Some("thumbs/a.png"), 2).expect("thumb");
+    store.set_ocr_text(id, "words", 2).expect("ocr");
+    store.set_meta(id, "width", "800").expect("meta");
+    store.set_meta(id, PRIVATE, "1000").expect("private");
+    store
+        .set_meta(id, PRIVATE_WINDOW, "firefox")
+        .expect("window");
+    store.enqueue(id, "ocr").expect("queued");
+    id
+}
+
+fn pending(store: &Store, id: i64) -> i64 {
+    store
+        .raw()
+        .query_row(
+            "SELECT COUNT(*) FROM pending_work WHERE item_id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .expect("count")
+}
+
+fn narrow(store: &Store, id: i64, left: &Item, preview: &str, first_gone: bool) {
+    store
+        .narrow_files(
+            id,
+            &Narrowed {
+                item: left,
+                preview,
+                files: 2,
+                first_gone,
+            },
+            9,
+        )
+        .expect("narrowed");
+}
+
+#[test]
+fn losing_the_first_file_clears_what_was_made_from_it_and_keeps_the_private_marks() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    narrow(&store, id, &files("b\nc"), "b\nc", true);
+
+    assert_eq!(store.thumb_path(id).expect("read"), None);
+    assert_eq!(store.ocr_text(id).expect("read"), None);
+    assert_eq!(store.meta(id, "width").expect("read"), None);
+    assert_eq!(
+        store.meta(id, PRIVATE).expect("read"),
+        Some("1000".to_owned())
+    );
+    assert_eq!(
+        store.meta(id, PRIVATE_WINDOW).expect("read"),
+        Some("firefox".to_owned())
+    );
+    assert_eq!(pending(&store, id), 0);
+}
+
+#[test]
+fn keeping_the_first_file_keeps_its_thumb_and_meta() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    narrow(&store, id, &files("a\nc"), "a\nc", false);
+
+    assert_eq!(
+        store.thumb_path(id).expect("read"),
+        Some("thumbs/a.png".to_owned())
+    );
+    assert_eq!(store.ocr_text(id).expect("read"), Some("words".to_owned()));
+    assert_eq!(
+        store.meta(id, "width").expect("read"),
+        Some("800".to_owned())
+    );
+    assert_eq!(pending(&store, id), 1);
+}
+
+#[test]
+fn narrowing_rewrites_the_preview_and_the_search_text() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    narrow(&store, id, &files("b\nc"), "Bee\nCee", false);
+
+    let (preview, search): (String, String) = store
+        .raw()
+        .query_row(
+            "SELECT preview_text, search_text FROM items WHERE id = ?1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("read");
+    assert_eq!(preview, "Bee\nCee");
+    assert_eq!(search, cp_core::search::fold("Bee\nCee"));
+}
+
+#[test]
+fn narrowing_a_deleted_item_says_it_is_gone() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    store.mark_deleted(id, 3).expect("deleted");
+    let left = files("b\nc");
+    let said = store.narrow_files(
+        id,
+        &Narrowed {
+            item: &left,
+            preview: "b\nc",
+            files: 2,
+            first_gone: false,
+        },
+        9,
+    );
+    assert!(matches!(said, Err(Error::NoSuchItem { .. })));
+}

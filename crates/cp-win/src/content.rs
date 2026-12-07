@@ -3,7 +3,7 @@ use cp_core::paste_as::Content;
 use cp_win_sys::writing::text_of;
 use std::borrow::Cow;
 
-use crate::drop::paths_in;
+use crate::drop::{drop_of, paths_in};
 
 pub fn content_of<'a>(item: &'a Item, ocr: Option<&'a str>) -> Content<'a> {
     let bytes = |id: &str| {
@@ -57,6 +57,23 @@ pub fn files_in(item: &Item) -> usize {
         .collect::<std::collections::BTreeSet<_>>()
         .len()
 }
+
+pub fn narrowed<S: AsRef<str>>(item: &Item, kept: &[S]) -> Item {
+    let mut formats = vec![cp_core::item::Format {
+        id: "CF_HDROP".into(),
+        payload: Payload::Inline(drop_of(kept)),
+    }];
+    formats.push(cp_core::item::Format {
+        id: DROP_EFFECT.into(),
+        payload: Payload::Inline(crate::transfer::COPY.to_le_bytes().to_vec()),
+    });
+    Item {
+        kind: item.kind,
+        formats,
+    }
+}
+
+const DROP_EFFECT: &str = "Preferred DropEffect";
 
 #[cfg(test)]
 #[path = "content_test.rs"]

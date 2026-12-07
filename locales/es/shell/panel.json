@@ -93,5 +93,13 @@
   "bubbleLines_other": "Texto completo · {{count}} líneas",
   "privateLeft": "PRIVADO · {{left}}",
   "privateUntilClosed": "PRIVADO · hasta cerrar",
-  "privateMark": "PRIVADO"
+  "privateMark": "PRIVADO",
+  "spreadShow": "Ver los {{count}}",
+  "spreadPasteAll": "Pegar los {{count}}",
+  "spreadPasteSome": "Pegar {{marked}} de {{count}}",
+  "spotCopy": "copiar solo este",
+  "spotDrop": "quitarlo del grupo",
+  "spotMark": "marcar",
+  "footerSpread": "espacio: marcar · ⏎ pegar · esc: cerrar",
+  "spotDropFailed": "no se pudo quitar del grupo"
 }

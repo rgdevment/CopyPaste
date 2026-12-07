@@ -336,6 +336,54 @@ fn what_is_nested_in_a_folder_counts_as_that_folder() {
     assert_eq!(files_in(&described(&[r"Dir\x.txt", r"dir\y.txt"])), 1);
 }
 
+fn picked_files() -> Item {
+    Item {
+        kind: Some(Kind::Image),
+        formats: vec![
+            inline(
+                "CF_HDROP",
+                &drop_of(&[r"C:\p\a.png", r"C:\p\b.png", r"C:\p\c.png"]),
+            ),
+            unicode(r"C:\p\a.png C:\p\b.png C:\p\c.png"),
+            inline("PNG", b"png-bytes"),
+        ],
+    }
+}
+
+#[test]
+fn a_narrowed_group_lists_only_the_kept_paths() {
+    let kept = [r"C:\p\a.png".to_owned(), r"C:\p\c.png".to_owned()];
+    let narrowed = narrowed(&picked_files(), &kept);
+    assert_eq!(content_of(&narrowed, None).paths, kept.to_vec());
+    assert_eq!(files_in(&narrowed), 2);
+}
+
+#[test]
+fn a_narrowed_group_keeps_its_kind_and_drops_every_other_format() {
+    let narrowed = narrowed(&picked_files(), &[r"C:\p\b.png"]);
+    assert_eq!(narrowed.kind, Some(Kind::Image));
+    let ids: Vec<&str> = narrowed.formats.iter().map(|one| one.id.as_str()).collect();
+    assert_eq!(ids, vec!["CF_HDROP", "Preferred DropEffect"]);
+    let content = content_of(&narrowed, None);
+    assert_eq!(content.text, None);
+    assert_eq!(content.image, None);
+    assert_eq!(files_in(&narrowed), 1);
+}
+
+#[test]
+fn a_narrowed_group_asks_to_be_copied_not_moved() {
+    let narrowed = narrowed(&picked_files(), &[r"C:\p\a.png"]);
+    let effect = narrowed
+        .formats
+        .iter()
+        .find(|one| one.id == "Preferred DropEffect")
+        .expect("drop effect");
+    assert_eq!(
+        effect.payload,
+        Payload::Inline(crate::transfer::COPY.to_le_bytes().to_vec())
+    );
+}
+
 fn real_jpeg(width: u32, height: u32) -> Vec<u8> {
     let canvas = image::RgbImage::from_pixel(width, height, image::Rgb([200, 40, 40]));
     let mut out = Vec::new();

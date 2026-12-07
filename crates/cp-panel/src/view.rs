@@ -269,6 +269,13 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         }
         .into(),
         files_badge: files_badge_of(row).into(),
+        files_show: files_in(row)
+            .map(|count| crate::spread::show_said(crate::say::current(), count))
+            .unwrap_or_default()
+            .into(),
+        files_count: files_in(row)
+            .and_then(|count| i32::try_from(count).ok())
+            .unwrap_or(0),
         files_said: files_said.into(),
         link_domain: link
             .as_ref()
@@ -339,6 +346,14 @@ pub fn opened_for(row: &Listed, face: crate::face::Face) -> crate::face::Opened 
 }
 
 pub fn mixed_open_px(row: &Listed, thumb: bool, now: i64, room: f32, most: i32) -> f32 {
+    if let Some(count) = files_in(row) {
+        let body = crate::spread::grid_px(usize::try_from(count).unwrap_or(usize::MAX));
+        return if row.broken_since.is_some() {
+            crate::face::open_lost_px(body)
+        } else {
+            crate::face::open_px(body)
+        };
+    }
     let face = face_for(row, thumb, most);
     let opened = opened_for(row, face);
     let claims = if row.kind == Some(Kind::Token) {
@@ -987,6 +1002,10 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_previous(say(panel::PREVIOUS).into());
     words.set_next(say(panel::NEXT).into());
     words.set_footer_open(say(panel::FOOTER_OPEN).into());
+    words.set_footer_spread(say(panel::FOOTER_SPREAD).into());
+    words.set_spot_copy(say(panel::SPOT_COPY).into());
+    words.set_spot_drop(say(panel::SPOT_DROP).into());
+    words.set_spot_mark(say(panel::SPOT_MARK).into());
     words.set_footer_big(say(panel::FOOTER_BIG).into());
 }
 

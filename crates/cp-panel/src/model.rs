@@ -103,6 +103,11 @@ pub fn shut_height_for(filter: &Filter, metrics: &Metrics, plain_way: bool) -> f
     }
 }
 
+pub fn spread_px(row: &Listed) -> Option<f32> {
+    crate::view::files_in(row)
+        .map(|count| crate::spread::plain_open_px(usize::try_from(count).unwrap_or(usize::MAX)))
+}
+
 pub fn wears_cards(plain_way: bool) -> bool {
     !plain_way
 }
@@ -334,6 +339,17 @@ impl Rows {
         }
     }
 
+    pub fn regrouped(&self, id: i64, files: i64, preview: String) -> bool {
+        let Some(index) = self.index_of(id) else {
+            return false;
+        };
+        if let Some(row) = self.rows.borrow_mut().get_mut(index) {
+            row.files = Some(files);
+            row.preview = preview;
+        }
+        self.renew(id)
+    }
+
     pub fn renew(&self, id: i64) -> bool {
         let Some(index) = self.index_of(id) else {
             return false;
@@ -417,6 +433,9 @@ impl Rows {
         if wears_cards(self.plain_way) {
             return self.mixed_open(row, false);
         }
+        if let Some(spread) = spread_px(row) {
+            return spread;
+        }
         if row.thumb_path.is_some() {
             return self.metrics.tall;
         }
@@ -449,7 +468,7 @@ impl Rows {
                 .rows
                 .borrow()
                 .get(index)
-                .is_some_and(|row| row.thumb_path.is_some())
+                .is_some_and(|row| row.thumb_path.is_some() && spread_px(row).is_none())
     }
 
     fn base_of(&self, index: usize) -> f32 {
@@ -503,6 +522,9 @@ impl Rows {
         };
         if wears_cards(self.plain_way) {
             return self.mixed_open(row, has_thumb);
+        }
+        if let Some(spread) = spread_px(row) {
+            return spread;
         }
         if has_thumb {
             return self.metrics.tall;

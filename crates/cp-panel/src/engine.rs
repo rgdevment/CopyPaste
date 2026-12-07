@@ -59,6 +59,10 @@ impl Engine {
         }
     }
 
+    pub fn wake(&self) {
+        self.rest.wake();
+    }
+
     pub fn writing(&self) -> bool {
         self.watching.writing()
     }
@@ -788,7 +792,7 @@ pub fn files_worth_counting(count: usize) -> Option<i64> {
     (count > 0).then(|| i64::try_from(count).unwrap_or(i64::MAX))
 }
 
-fn preview_of(item: &Item) -> String {
+pub fn preview_of(item: &Item) -> String {
     let content = here::content_of(item, None);
     if let Some(text) = content.text {
         return text.into_owned();
@@ -808,7 +812,7 @@ fn name_for(at: i64, _item: &Item) -> String {
     format!("{at:x}-{since:08x}{turn:08x}")
 }
 
-fn jobs_for(item: &Item) -> &'static [&'static str] {
+pub fn jobs_for(item: &Item) -> &'static [&'static str] {
     match item.kind {
         Some(Kind::Image) => &["thumb", "ocr", "media"],
         Some(Kind::Video) => &["thumb", "media"],

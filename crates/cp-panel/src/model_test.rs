@@ -1426,3 +1426,87 @@ fn a_clip_too_deep_to_reach_quickly_is_left_alone() {
     assert_eq!(rows.reach(oldest), None);
     assert_eq!(rows.loaded(), PAGE * REACHES_PAGES);
 }
+
+#[test]
+fn a_group_of_files_opens_to_its_grid_and_a_single_one_does_not() {
+    let group = cp_store::Listed {
+        kind: Some(cp_core::kind::Kind::Image),
+        files: Some(8),
+        ..grouped("")
+    };
+    assert_eq!(spread_px(&group), Some(crate::spread::plain_open_px(8)));
+    let single = cp_store::Listed {
+        files: Some(1),
+        ..group.clone()
+    };
+    assert_eq!(spread_px(&single), None);
+    let text = cp_store::Listed {
+        kind: Some(cp_core::kind::Kind::Text),
+        ..group
+    };
+    assert_eq!(spread_px(&text), None);
+}
+
+fn store_of_a_group(files: i64, thumb: bool) -> (Rc<Store>, i64) {
+    let store = Store::in_memory().expect("esquema");
+    let item = cp_core::item::Item {
+        kind: Some(cp_core::kind::Kind::Image),
+        formats: vec![cp_core::item::Format {
+            id: "public.file-url".into(),
+            payload: cp_core::item::Payload::Inline(b"file:///a.png\nfile:///b.png".to_vec()),
+        }],
+    };
+    let id = store
+        .insert_item("group", &item, "/a.png\n/b.png", 1)
+        .expect("insert");
+    store.set_files(id, files).expect("counted");
+    if thumb {
+        store.set_thumb(id, Some("missing.png"), 1).expect("thumb");
+    }
+    (Rc::new(store), id)
+}
+
+fn only_images(store: Rc<Store>) -> Rc<Rows> {
+    let filter = Filter {
+        kinds: vec![cp_core::kind::Kind::Image],
+        ..Default::default()
+    };
+    Rows::open(store, filter, 10, SIZES, true, None)
+}
+
+#[test]
+fn a_group_in_rows_opens_to_the_height_of_its_grid() {
+    for thumb in [false, true] {
+        let (store, _) = store_of_a_group(8, thumb);
+        let rows = only_images(store);
+        rows.open_at(Some(0));
+        assert_eq!(
+            rows.span_of(0).map(|(_, span)| span),
+            Some(crate::spread::plain_open_px(8)),
+            "with a thumbnail: {thumb}"
+        );
+        assert_eq!(
+            rows.row_data(0).map(|card| card.open_px),
+            Some(crate::spread::plain_open_px(8))
+        );
+    }
+}
+
+#[test]
+fn a_regrouped_row_takes_its_new_count_and_height() {
+    let (store, id) = store_of_a_group(8, false);
+    let rows = only_images(store);
+    rows.open_at(Some(0));
+
+    assert!(rows.regrouped(id, 5, "/a.png\n/b.png".into()));
+
+    assert_eq!(
+        rows.span_of(0).map(|(_, span)| span),
+        Some(crate::spread::plain_open_px(5))
+    );
+    assert_eq!(rows.row_data(0).map(|card| card.files_count), Some(5));
+    assert!(
+        !rows.regrouped(id + 50, 2, String::new()),
+        "an id not listed"
+    );
+}
