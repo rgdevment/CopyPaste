@@ -18,7 +18,7 @@ impl Waking {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn waking() -> Waking {
     there::waking()
 }
@@ -35,7 +35,7 @@ pub fn on_first_run() {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn wake(wanted: bool) -> Result<Waking, String> {
     there::wake(wanted).map_err(|why| why.to_string())?;
     Ok(there::waking())
@@ -44,27 +44,45 @@ pub fn wake(wanted: bool) -> Result<Waking, String> {
 #[cfg(windows)]
 mod there {
     use super::Waking;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
+    use windows::ApplicationModel::{StartupTask, StartupTaskState};
+    use windows::core::HSTRING;
     use winreg::enums::{HKEY_CURRENT_USER, KEY_WRITE};
 
     const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
     const APPROVED: &str =
         r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     const NAME: &str = "CopyPaste";
+    const TASK: &str = "CopyPasteStartup";
 
-    pub fn settle() {}
+    pub fn settle() {
+        let Ok(exe) = std::env::current_exe() else {
+            return;
+        };
+        if packaged(&exe) {
+            return;
+        }
+        let Some(said) = written() else {
+            return;
+        };
+        if ours(&said, &exe) || !stale(&said) {
+            return;
+        }
+        if let Err(why) = hold(&exe) {
+            crate::note::note(&format!(
+                "the startup entry still names a copy that is gone: {why}"
+            ));
+        }
+    }
 
     pub fn waking() -> Waking {
         let Ok(exe) = std::env::current_exe() else {
             return Waking::none();
         };
         if packaged(&exe) {
-            return Waking {
-                offered: true,
-                wakes: false,
-                theirs: false,
-                managed: true,
-            };
+            return task()
+                .and_then(|task| task.State())
+                .map_or_else(|_| shown(None), |state| shown(Some(state)));
         }
         let ours = written().is_some_and(|said| ours(&said, &exe));
         let approved = approved();
@@ -79,25 +97,68 @@ mod there {
     pub fn wake(wanted: bool) -> std::io::Result<()> {
         let exe = std::env::current_exe()?;
         if packaged(&exe) {
-            return Err(std::io::Error::other(
-                "Windows manages the startup of the installed app in Settings > Apps > Startup",
-            ));
+            return ask_windows(wanted).map_err(std::io::Error::other);
         }
-        if written().is_some_and(|said| !ours(&said, &exe)) {
+        if written().is_some_and(|said| !ours(&said, &exe) && !stale(&said)) {
             return Err(std::io::Error::other(
                 "another program holds the startup entry under CopyPaste's name",
             ));
         }
-        let key =
-            winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(RUN, KEY_WRITE)?;
         if !wanted {
+            let key =
+                winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(RUN, KEY_WRITE)?;
             return match key.delete_value(NAME) {
                 Err(why) if why.kind() == std::io::ErrorKind::NotFound => Ok(()),
                 other => other,
             };
         }
-        key.set_value(NAME, &format!("\"{}\"", exe.display()))?;
+        hold(&exe)?;
         approve()
+    }
+
+    fn hold(exe: &Path) -> std::io::Result<()> {
+        let key =
+            winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(RUN, KEY_WRITE)?;
+        key.set_value(NAME, &format!("\"{}\"", exe.display()))
+    }
+
+    fn task() -> windows::core::Result<StartupTask> {
+        StartupTask::GetAsync(&HSTRING::from(TASK))?.join()
+    }
+
+    fn ask_windows(wanted: bool) -> windows::core::Result<()> {
+        let task = task()?;
+        if wanted {
+            task.RequestEnableAsync()?.join()?;
+            return Ok(());
+        }
+        task.Disable()
+    }
+
+    pub fn shown(state: Option<StartupTaskState>) -> Waking {
+        let offered = |wakes: bool, theirs: bool| Waking {
+            offered: true,
+            wakes,
+            theirs,
+            managed: false,
+        };
+        match state {
+            Some(StartupTaskState::Enabled) => offered(true, false),
+            Some(StartupTaskState::Disabled) => offered(false, false),
+            Some(StartupTaskState::DisabledByUser) => offered(false, true),
+            Some(StartupTaskState::EnabledByPolicy) => Waking {
+                offered: true,
+                wakes: true,
+                theirs: false,
+                managed: true,
+            },
+            _ => Waking {
+                offered: true,
+                wakes: false,
+                theirs: false,
+                managed: true,
+            },
+        }
     }
 
     fn approve() -> std::io::Result<()> {
@@ -136,16 +197,32 @@ mod there {
         !matches!(bytes.first(), Some(3 | 6))
     }
 
-    pub fn ours(said: &str, exe: &Path) -> bool {
+    pub fn named(said: &str) -> Option<PathBuf> {
         let said = said.trim();
-        let named = exe.display().to_string();
         let Some(rest) = said.strip_prefix('"') else {
-            return said.eq_ignore_ascii_case(&named);
+            return (!said.is_empty()).then(|| PathBuf::from(said));
         };
-        let Some((quoted, after)) = rest.split_once('"') else {
-            return false;
-        };
-        !quoted.is_empty() && after.trim().is_empty() && quoted.eq_ignore_ascii_case(&named)
+        let (quoted, after) = rest.split_once('"')?;
+        (!quoted.is_empty() && after.trim().is_empty()).then(|| PathBuf::from(quoted))
+    }
+
+    pub fn stale(said: &str) -> bool {
+        named(said).is_some_and(|exe| {
+            exe.is_absolute()
+                && exe
+                    .extension()
+                    .is_some_and(|ends| ends.eq_ignore_ascii_case("exe"))
+                && !exe.exists()
+        })
+    }
+
+    pub fn ours(said: &str, exe: &Path) -> bool {
+        named(said).is_some_and(|named| {
+            named
+                .display()
+                .to_string()
+                .eq_ignore_ascii_case(&exe.display().to_string())
+        })
     }
 }
 

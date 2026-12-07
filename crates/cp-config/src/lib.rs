@@ -18,6 +18,8 @@ pub const PLAIN_SHORTCUT: &str = "Alt+Shift+V";
 
 pub const FORMS_SHORTCUT: &str = "Ctrl+Alt+P";
 
+pub const REVISED: u32 = 1;
+
 #[cfg(target_os = "macos")]
 const FORMER_SHORTCUT: &str = "Cmd+Alt+V";
 
@@ -137,6 +139,8 @@ pub struct Config {
     pub keeps_private_windows: bool,
     #[serde(with = "maybe", skip_serializing_if = "Option::is_none")]
     pub private_for: Option<PrivateFor>,
+    #[serde(default)]
+    pub revised: u32,
 }
 
 mod maybe {
@@ -222,11 +226,21 @@ impl Default for Config {
             updates_itself_put_off: None,
             keeps_private_windows: false,
             private_for: None,
+            revised: REVISED,
         }
     }
 }
 
 impl Config {
+    #[must_use]
+    pub fn revised(mut self) -> Self {
+        if self.revised < 1 {
+            self.paste_with = PasteWith::SingleClick;
+        }
+        self.revised = self.revised.max(REVISED);
+        self
+    }
+
     #[must_use]
     pub fn private_span(&self) -> PrivateFor {
         self.private_for.unwrap_or(PrivateFor::TwelveHours)
@@ -370,7 +384,21 @@ pub fn read(path: &Path) -> Result<Config, Error> {
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(Config::default()),
         Err(why) => return Err(why.into()),
     };
-    Ok(toml::from_str::<Config>(&said)?.sane())
+    Ok(toml::from_str::<Config>(&said)?.revised().sane())
+}
+
+pub fn revise(path: &Path) -> Result<bool, Error> {
+    let said = match std::fs::read_to_string(path) {
+        Ok(said) => said,
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(why) => return Err(why.into()),
+    };
+    let kept = toml::from_str::<Config>(&said)?;
+    if kept.revised >= REVISED {
+        return Ok(false);
+    }
+    write(path, &kept.revised())?;
+    Ok(true)
 }
 
 pub fn read_or_reset(path: &Path, at_ms: i64) -> Result<Config, Error> {
@@ -396,7 +424,10 @@ fn reset(path: &Path, at_ms: i64) -> Result<Config, Error> {
 }
 
 pub fn write(path: &Path, config: &Config) -> Result<(), Error> {
-    let said = toml::to_string_pretty(&config.clone().sane())?;
+    let said = toml::to_string_pretty(&Config {
+        revised: config.revised.max(REVISED),
+        ..config.clone().sane()
+    })?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }

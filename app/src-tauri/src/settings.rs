@@ -129,6 +129,9 @@ pub fn settle() -> bool {
     };
     let path = cp_config::at(&dir);
     if path.exists() {
+        if let Err(why) = cp_config::revise(&path) {
+            crate::note::note(&format!("the settings kept their older defaults: {why}"));
+        }
         return false;
     }
     match cp_config::write(&path, &Config::default()) {
