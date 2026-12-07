@@ -64,3 +64,50 @@ fn the_costlier_twin_of_an_image_is_only_announced() {
     assert!(reads(family, "public.png", &offered));
     assert!(!reads(family, "public.tiff", &offered));
 }
+
+#[test]
+fn an_empty_clipboard_or_a_declared_type_without_its_data_is_unfinished() {
+    let declared = Item {
+        kind: Some(Kind::Text),
+        formats: vec![Format {
+            id: "public.utf8-plain-text".to_string(),
+            payload: Payload::Absent,
+        }],
+    };
+    assert!(unfinished(&Captured::Nothing, readable));
+    assert!(unfinished(&Captured::Kept(declared), readable));
+}
+
+fn readable() -> Option<Unreadable> {
+    None
+}
+
+fn denied() -> Option<Unreadable> {
+    Some(Unreadable::Denied)
+}
+
+#[test]
+fn an_empty_clipboard_the_system_will_not_let_us_read_is_not_waited_for() {
+    assert!(!unfinished(&Captured::Nothing, denied));
+}
+
+#[test]
+fn a_whole_copy_and_every_other_answer_are_finished() {
+    let whole = Item {
+        kind: Some(Kind::Text),
+        formats: vec![
+            Format {
+                id: "public.utf8-plain-text".to_string(),
+                payload: Payload::stored(b"all here".to_vec()),
+            },
+            Format {
+                id: "public.tiff".to_string(),
+                payload: Payload::Announced { size: None },
+            },
+        ],
+    };
+    assert!(!unfinished(&Captured::Kept(whole), readable));
+    assert!(!unfinished(&Captured::Superseded, readable));
+    assert!(!unfinished(&Captured::TooSlow, readable));
+    assert!(!unfinished(&Captured::Busy, readable));
+}

@@ -1,6 +1,6 @@
 use crate::formats::CATALOG;
 pub use cp_core::capture::Captured;
-use cp_core::capture::{Unreadable, insisting_afresh};
+use cp_core::capture::{Finished, Unreadable, insisting_afresh, once_written};
 use cp_core::formats::{Family, Take};
 use cp_core::item::{Format, Item, Payload};
 use cp_core::kind::{self, Kind};
@@ -24,6 +24,33 @@ pub fn capture_insisting(patience: std::time::Duration, retry: cp_core::watch::R
         pasteboard::change_count_from_any_thread,
         || reading::begin(|| capture(&Pasteboard::general_from_any_thread())),
     )
+}
+
+pub fn capture_once_written(
+    patience: std::time::Duration,
+    retry: cp_core::watch::Retry,
+    mid_write: cp_core::watch::Retry,
+) -> Finished {
+    let began = std::time::Instant::now();
+    once_written(
+        mid_write,
+        pasteboard::change_count_from_any_thread,
+        |captured| unfinished(captured, unreadable),
+        || capture_insisting(patience, retry),
+        std::thread::sleep,
+        || began.elapsed(),
+    )
+}
+
+pub fn unfinished(captured: &Captured, unreadable: fn() -> Option<Unreadable>) -> bool {
+    match captured {
+        Captured::Nothing => unreadable().is_none(),
+        Captured::Kept(item) => item
+            .formats
+            .iter()
+            .any(|one| matches!(one.payload, Payload::Absent)),
+        _ => false,
+    }
 }
 
 pub fn unreadable() -> Option<Unreadable> {
