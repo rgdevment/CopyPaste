@@ -1233,6 +1233,7 @@ fn aimed(state: &Rc<RefCell<State>>) -> Aimed {
 
 fn open_sheet(ui: &Panel, title: &str, rows: Vec<FormRow>) {
     ui.set_sheet_narrow(false);
+    ui.set_sheet_empties(false);
     ui.set_sheet_at(ui.get_scroll_y());
     ui.set_sheet_armed(false);
     ui.set_sheet_title(title.into());
@@ -1262,6 +1263,7 @@ fn ask_to_empty(ui: &Panel, state: &Rc<RefCell<State>>) {
         crate::emptying::title(language),
         crate::emptying::rows(language, &loose),
     );
+    ui.set_sheet_empties(true);
     arm_sheet(state, ui);
 }
 

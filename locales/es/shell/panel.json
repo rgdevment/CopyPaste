@@ -46,6 +46,7 @@
   "items_other": "{{count}} elementos",
   "updateReady": "CoPanda {{version}} está lista",
   "emptyTitle": "¿BORRAR EL HISTORIAL?",
+  "emptyFooter": "↑↓ elegir · 1-5 · ⏎ confirmar · esc",
   "emptyWarning": "no se puede deshacer",
   "emptyAsks": "borrar el historial",
   "emptyFailed": "no se pudo vaciar el historial",

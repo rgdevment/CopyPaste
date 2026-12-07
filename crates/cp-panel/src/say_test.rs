@@ -35,3 +35,17 @@ fn every_language_comes_back_from_what_is_stored() {
         "before the settings are read the panel speaks as it always did"
     );
 }
+
+#[test]
+fn the_empty_footer_differs_from_the_paste_footer_and_never_mentions_pasting() {
+    for language in Language::ALL {
+        let empty = language.say(panel::EMPTY_FOOTER);
+        let paste = language.say(panel::SHEET_FOOTER);
+        assert!(!empty.is_empty(), "{}", language.code());
+        assert_ne!(empty, paste, "{}", language.code());
+        for word in ["paste", "pegar", "粘贴", "貼上"] {
+            assert!(!empty.to_lowercase().contains(word), "{empty}");
+        }
+        assert!(empty.contains('⏎'), "{empty}");
+    }
+}

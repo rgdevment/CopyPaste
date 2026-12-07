@@ -275,6 +275,7 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         can_open: crate::opening::can_open(row.kind, &paths_of(row))
             || crate::opening::can_open_link(row.kind, &row.preview),
         can_drag: crate::dragging::can_drag(row.kind, &paths_of(row)),
+        can_pin: private_left(meta, now).is_none(),
         paint: shown_as_colour(row).unwrap_or_default(),
         paint_said: paint_said(row).into(),
         paints: shown_as_colour(row).is_some(),
@@ -944,6 +945,7 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_hint(say(panel::HINT).into());
     words.set_footer(say(footer).into());
     words.set_sheet_footer(say(panel::SHEET_FOOTER).into());
+    words.set_empty_footer(say(panel::EMPTY_FOOTER).into());
     words.set_paste_as(say(panel::PASTE_AS).into());
     words.set_paste_it(say(panel::PASTE_IT).into());
     words.set_paste_plain(say(panel::PASTE_PLAIN).into());

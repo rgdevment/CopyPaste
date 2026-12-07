@@ -34,7 +34,7 @@ export component MediaBody inherits HorizontalLayout {
             overflow: elide;
             wrap: no-wrap;
         }
-        if card.media-measures != "" : Text {
+        if card.files-said == "" && card.media-measures != "" : Text {
             text: card.media-measures;
             color: Theme.muted;
             font-size: Theme.fs-meta;

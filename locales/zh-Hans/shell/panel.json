@@ -45,6 +45,7 @@
   "items_other": "{{count}} 条记录",
   "updateReady": "CoPanda {{version}} 已可更新",
   "emptyTitle": "清除历史记录？",
+  "emptyFooter": "↑↓ 选择 · 1-5 · ⏎ 确认 · Esc 关闭",
   "emptyWarning": "此操作无法撤销",
   "emptyAsks": "清除历史记录",
   "emptyFailed": "无法清空历史记录",
