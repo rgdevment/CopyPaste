@@ -1599,3 +1599,19 @@ fn a_private_card_wears_its_time_left_instead_of_the_token_badge() {
     assert_ne!(badge_of(claims.as_ref(), Some(&meta), 0), "JWT");
     assert_eq!(badge_of(claims.as_ref(), None, 0), "JWT");
 }
+
+#[test]
+fn a_private_card_cannot_be_pinned_and_any_other_can() {
+    let meta = marked("0");
+    let other = MetaOfOne::from([("other".to_owned(), "1".to_owned())]);
+    assert!(!card_of(&row(None), 1_000, Some(&meta), 2).can_pin);
+    assert!(card_of(&row(None), 1_000, Some(&other), 2).can_pin);
+    assert!(card_of(&row(None), 1_000, None, 2).can_pin);
+}
+
+#[test]
+fn a_private_mark_run_out_still_blocks_the_pin() {
+    let meta = marked("0");
+    let past = cp_store::PRIVATE_FOR * 3;
+    assert!(!card_of(&row(None), past, Some(&meta), 2).can_pin);
+}
