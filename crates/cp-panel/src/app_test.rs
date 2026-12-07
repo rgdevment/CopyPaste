@@ -354,19 +354,3 @@ fn a_second_pick_before_the_confirm_sheet_settles_is_ignored() {
     );
     assert_eq!(loose_now(&bench).all, 2, "a double click deletes nothing");
 }
-
-#[test]
-fn everything_with_nothing_loose_says_the_history_is_empty() {
-    let bench = bench(1, false);
-    ask_to_empty(&bench.panel, &bench.app.state);
-    let store = bench.app.state.borrow().store.clone();
-    store
-        .clear_all_unpinned(now_ms())
-        .expect("cleared elsewhere");
-    bench.panel.invoke_sheet_chosen("empty".into());
-    assert!(!bench.panel.get_sheet_sure());
-    assert_eq!(
-        bench.panel.get_count_text().as_str(),
-        crate::emptying::done(crate::say::current(), 0)
-    );
-}

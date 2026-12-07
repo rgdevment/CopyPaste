@@ -386,3 +386,36 @@ fn the_sure_title_asks_and_differs_between_the_tongues() {
         }
     }
 }
+
+#[test]
+fn sure_of_asks_only_when_the_period_reaches_something() {
+    for key in [HOUR, WEEK, MONTH, EMPTY] {
+        match sure_of(en(), &loose(), key) {
+            Sure::Ask(rows) => assert_eq!(rows[1].key.as_str(), key),
+            _ => panic!("{key} should ask"),
+        }
+    }
+    assert!(matches!(sure_of(en(), &loose(), KEEP), Sure::Skip));
+    assert!(matches!(sure_of(en(), &loose(), "never"), Sure::Skip));
+}
+
+#[test]
+fn sure_of_says_so_when_nothing_is_reached() {
+    let none = Loose {
+        hour: 0,
+        week: 0,
+        month: 0,
+        all: 0,
+        pinned: 3,
+    };
+    for english in [es(), en()] {
+        match sure_of(english, &none, HOUR) {
+            Sure::Say(said) => assert_eq!(said, cleared(english, 0)),
+            _ => panic!("an empty hour should only say so"),
+        }
+        match sure_of(english, &none, EMPTY) {
+            Sure::Say(said) => assert_eq!(said, done(english, 3)),
+            _ => panic!("an empty history should only say so"),
+        }
+    }
+}
