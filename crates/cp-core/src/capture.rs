@@ -97,6 +97,50 @@ pub fn insisting_afresh(
     }
 }
 
+pub const MID_WRITE: Retry = Retry {
+    attempts: 10,
+    pause: std::time::Duration::from_millis(50),
+};
+
+const _: () = assert!(MID_WRITE.attempts as u128 * MID_WRITE.pause.as_millis() <= 1_000);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finished {
+    pub captured: Captured,
+    pub rereads: u8,
+    pub waited: std::time::Duration,
+}
+
+pub fn once_written(
+    retry: Retry,
+    count: impl Fn() -> i64,
+    unfinished: impl Fn(&Captured) -> bool,
+    mut read: impl FnMut() -> Captured,
+    pause: impl Fn(std::time::Duration),
+    elapsed: impl Fn() -> std::time::Duration,
+) -> Finished {
+    let budget = retry.pause * u32::from(retry.attempts);
+    let started = count();
+    let mut captured = read();
+    let mut rereads = 0;
+    let mut waited = std::time::Duration::ZERO;
+    while unfinished(&captured) && rereads < retry.attempts && elapsed() < budget {
+        pause(retry.pause);
+        waited += retry.pause;
+        if count() != started {
+            captured = Captured::Superseded;
+            break;
+        }
+        captured = read();
+        rereads += 1;
+    }
+    Finished {
+        captured,
+        rereads,
+        waited,
+    }
+}
+
 fn answered_late(
     pending: &Pending<Captured>,
     patience: std::time::Duration,

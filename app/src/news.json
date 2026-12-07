@@ -857,5 +857,96 @@
         "said": "面板開啟時顯示最新的剪貼項目；也可在「設定 › 一般」中選擇停在上次離開的位置。Ctrl+O（⌘O）現在也能在編輯器中開啟文字、程式碼和 JSON。"
       }
     ]
+  },
+  {
+    "version": "3.11.0",
+    "es": [
+      {
+        "title": "Borra solo lo último",
+        "said": "El botón de la papelera, o Ctrl+Mayús+Supr (⌘⇧⌫), ahora pregunta qué borrar: la última hora, la última semana, el último mes o todo, y cuántos clips se van con cada opción. También en Ajustes › Historial. Lo anclado se queda."
+      },
+      {
+        "title": "Varios archivos, una tarjeta",
+        "said": "Una tarjeta con varios archivos ahora dice cuántos guarda, con una insignia +N sobre una pila. Los clips copiados antes de esta versión lo muestran la próxima vez que los copies."
+      },
+      {
+        "title": "La burbuja va contigo",
+        "said": "La burbuja con el texto entero ahora acompaña a la tarjeta marcada, la que señalas con el puntero o a la que llegas con las flechas, y se va cuando esa tarjeta sale de la vista."
+      },
+      {
+        "title": "Ventanas privadas, si quieres",
+        "said": "En Windows, CoPanda ahora puede guardar lo que copias en una ventana de incógnito de Chrome o InPrivate de Edge, hasta 12 horas y sin anclar. Viene apagado: lo enciendes en Ajustes › Historial y, mientras está encendido, un aviso queda sobre la búsqueda. Guarda también las contraseñas que se ven en páginas web; solo lo que marcan los gestores de contraseñas queda fuera."
+      },
+      {
+        "title": "La marca CP en la barra de tareas",
+        "said": "En Windows, la barra de tareas y la bandeja ahora muestran solo la marca CP, simple y nítida en tamaño pequeño."
+      }
+    ],
+    "en": [
+      {
+        "title": "Clear just the latest",
+        "said": "The trash button, or Ctrl+Shift+Delete (⌘⇧⌫), now asks what to delete: the last hour, the last week, the last month or everything, and how many clips each one takes. Settings › History does it too. Pinned clips stay."
+      },
+      {
+        "title": "Several files, one card",
+        "said": "A card holding several files now says how many, with a +N badge on a stacked tile. Clips copied before this version show it the next time you copy them."
+      },
+      {
+        "title": "The bubble comes along",
+        "said": "The full-text bubble now follows the marked card, the one you point at with the mouse or reach with the arrows, and leaves when that card scrolls out of sight."
+      },
+      {
+        "title": "Private windows, if you want",
+        "said": "On Windows, CoPanda can now keep what you copy in a Chrome Incognito or Edge InPrivate window, for 12 hours at most and never pinned. It is off until you turn it on in Settings › History, and a notice stays above the search while it is on. It keeps passwords shown on web pages too; only what password managers mark stays out."
+      },
+      {
+        "title": "The CP mark on the taskbar",
+        "said": "On Windows, the taskbar and the tray now show the CP mark alone, plain and sharp at small sizes."
+      }
+    ],
+    "zh": [
+      {
+        "title": "只删除最近的内容",
+        "said": "现在点击垃圾桶按钮或按 Ctrl+Shift+Delete（⌘⇧⌫）时，会询问要删除的范围：过去一小时、过去一周、过去一个月或全部，并显示每个选项会删除多少剪贴项。也可在“设置 › 历史记录”中操作。固定的内容会保留。"
+      },
+      {
+        "title": "多个文件，一张卡片",
+        "said": "包含多个文件的卡片现在会显示文件数量，并在叠放的缩略图上显示 +N 标记。此版本之前复制的剪贴项，下次复制时就会显示。"
+      },
+      {
+        "title": "气泡跟随标记的卡片",
+        "said": "完整文字气泡现在会跟随标记的卡片，即鼠标指向或用方向键选到的卡片；该卡片滚出视野时气泡随之消失。"
+      },
+      {
+        "title": "隐私窗口，按需开启",
+        "said": "在 Windows 上，CoPanda 现在可以保存在 Chrome 无痕窗口或 Edge InPrivate 窗口中复制的内容，最多保留 12 小时，且无法固定。此功能默认关闭，可在“设置 › 历史记录”中开启；开启期间，搜索框上方会一直显示提示。网页上显示的密码也会被保存；只有密码管理器标记的内容不会保存。"
+      },
+      {
+        "title": "任务栏上的 CP 标志",
+        "said": "在 Windows 上，任务栏和托盘现在只显示 CP 标志，小尺寸下简洁清晰。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "只刪除最近的內容",
+        "said": "現在按一下垃圾桶按鈕或按 Ctrl+Shift+Delete（⌘⇧⌫）時，會詢問要刪除的範圍：過去一小時、過去一週、過去一個月或全部，並顯示每個選項會刪除多少剪貼項目。也可在「設定 › 歷史紀錄」中操作。固定的內容會保留。"
+      },
+      {
+        "title": "多個檔案，一張卡片",
+        "said": "包含多個檔案的卡片現在會顯示檔案數量，並在疊放的縮圖上顯示 +N 標記。此版本之前複製的剪貼項目，下次複製時就會顯示。"
+      },
+      {
+        "title": "泡泡跟著標記的卡片",
+        "said": "完整文字泡泡現在會跟著標記的卡片，也就是滑鼠指向或用方向鍵選到的卡片；該卡片捲出畫面時泡泡隨之消失。"
+      },
+      {
+        "title": "私密視窗，需要時再開",
+        "said": "在 Windows 上，CoPanda 現在可以儲存在 Chrome 無痕視窗或 Edge InPrivate 視窗中複製的內容，最多保留 12 小時，且無法固定。此功能預設關閉，可在「設定 › 歷史紀錄」中開啟；開啟期間，搜尋框上方會持續顯示提示。網頁上顯示的密碼也會儲存；只有密碼管理器標記的內容不會儲存。"
+      },
+      {
+        "title": "工作列上的 CP 標誌",
+        "said": "在 Windows 上，工作列和系統匣現在只顯示 CP 標誌，小尺寸下簡潔清晰。"
+      }
+    ]
   }
 ]

@@ -207,9 +207,23 @@ impl Panel {
     }
 
     pub fn wait_for(&self, what: &str, mut ask: impl FnMut(&[Copy]) -> bool) -> Vec<Copy> {
-        until(what, || {
+        poll(WAIT, || {
             let copies = self.copies();
             ask(&copies).then_some(copies)
+        })
+        .unwrap_or_else(|| {
+            panic!(
+                "gave up waiting for {what}
+kept:
+{}
+said:
+{}",
+                described(&self.copies()),
+                self.said().join(
+                    "
+"
+                )
+            )
         })
     }
 
@@ -241,6 +255,34 @@ pub struct Copy {
     pub thumb: Option<String>,
     pub touched: i64,
     pub item: cp_core::item::Item,
+}
+
+fn described(copies: &[Copy]) -> String {
+    copies
+        .iter()
+        .map(|one| {
+            let formats: Vec<String> = one
+                .item
+                .formats
+                .iter()
+                .map(|format| match &format.payload {
+                    cp_core::item::Payload::Absent => format!("{} absent", format.id),
+                    other => format!("{} {:?}", format.id, other.size()),
+                })
+                .collect();
+            format!(
+                "  {} {:?} [{}] {:.40?}",
+                one.id,
+                one.kind,
+                formats.join(", "),
+                one.text
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(
+            "
+",
+        )
 }
 
 fn text_in(item: &cp_core::item::Item) -> String {
