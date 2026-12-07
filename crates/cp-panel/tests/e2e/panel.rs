@@ -62,7 +62,7 @@ impl Sandbox {
 
     #[cfg(target_os = "windows")]
     pub fn data_dir(&self) -> PathBuf {
-        self.path().join("home").join("CopyPaste")
+        self.path().join("home").join(".copanda")
     }
 
     #[cfg(target_os = "macos")]

@@ -13,6 +13,7 @@ pub mod formats;
 pub mod frontmost;
 pub mod keystroke;
 pub mod media;
+pub mod notice;
 pub mod notify;
 pub mod ocr;
 pub mod ole;

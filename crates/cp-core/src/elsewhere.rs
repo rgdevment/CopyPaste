@@ -3,6 +3,18 @@ use std::path::{Path, PathBuf};
 pub const POINTER: &str = "lives-in.txt";
 pub const HISTORY: &str = "history.db";
 pub const ENDS_WHILE_AWAY: i32 = 75;
+pub const CONFIG: &str = "config.toml";
+pub const MOVED: &str = "MOVED.txt";
+pub const TAKEN: &str = ".taken";
+pub const TUCKED: &str = ".kept";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    pub name: &'static str,
+    pub db: PathBuf,
+    pub wal: Vec<PathBuf>,
+    pub layers: Vec<PathBuf>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lives {
@@ -50,6 +62,10 @@ pub fn lives(usual: PathBuf, also: &[PathBuf]) -> Lives {
 
 pub fn lived_in(usual: PathBuf, also: &[PathBuf]) -> Option<PathBuf> {
     lives(usual, also).reachable().map(Path::to_path_buf)
+}
+
+pub fn holds_ours(dir: &Path) -> bool {
+    holds_history(dir) || dir.join(CONFIG).is_file() || dir.join(POINTER).is_file()
 }
 
 pub fn holds_history(dir: &Path) -> bool {

@@ -111,6 +111,8 @@ fn moving(app: &tauri::AppHandle, to: Option<String>) -> Result<Moved, String> {
         ));
     }
     let moved = landed?;
+    #[cfg(windows)]
+    crate::home::refence();
     take_up_kept(app);
     let _ = app.emit("moved", ());
     Ok(moved)

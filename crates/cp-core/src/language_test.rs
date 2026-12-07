@@ -213,3 +213,16 @@ fn a_regional_chain_never_leans_on_a_sibling_script() {
     assert!(!chain.contains(&hans.index()), "{chain:?}");
     assert_eq!(chain, &[hant.index(), table::REFERENCE]);
 }
+
+#[test]
+fn every_language_has_a_moving_data_notice_and_spanish_is_translated() {
+    let english = Language::EN.say(crate::words::tray::MOVING_DATA);
+    assert!(!english.is_empty());
+    for language in Language::ALL.iter().copied() {
+        assert!(!language.say(crate::words::tray::MOVING_DATA).is_empty());
+    }
+    assert_ne!(
+        Language::for_locale("es").say(crate::words::tray::MOVING_DATA),
+        english
+    );
+}

@@ -996,6 +996,45 @@ FunctionEnd
 Var DeepLinkCommand
 {{/if}}
 
+; A history moved elsewhere is named in lives-in.txt; that folder only ever holds ours.
+; The 2.x keeps its history in the old folder too, and it is not ours to delete.
+!macro ForgetChosenFrom DIR
+  ClearErrors
+  FileOpen $R0 "${DIR}\lives-in.txt" r
+  ${IfNot} ${Errors}
+    FileRead $R0 $R1
+    FileClose $R0
+    ${Do}
+      StrCpy $R2 $R1 1 -1
+      ${If} $R2 == "$\r"
+      ${OrIf} $R2 == "$\n"
+      ${OrIf} $R2 == " "
+        StrCpy $R1 $R1 -1
+      ${Else}
+        ${ExitDo}
+      ${EndIf}
+    ${Loop}
+    StrCpy $R2 $R1 2 1
+    StrCpy $R3 $R1 2
+    ${If} $R2 == ":\"
+    ${OrIf} $R3 == "\\"
+    ${AndIf} ${FileExists} "$R1\history.db"
+      Delete "$R1\history.db"
+      Delete "$R1\history.db-wal"
+      Delete "$R1\history.db-shm"
+      Delete "$R1\config.toml"
+      Delete "$R1\update.json"
+      Delete "$R1\logs\cp-gui.log"
+      Delete "$R1\logs\cp-panel.log"
+      RmDir /r "$R1\blobs"
+      RmDir /r "$R1\thumbs"
+      RmDir "$R1\logs"
+      RmDir "$R1"
+    ${EndIf}
+  ${EndIf}
+  Delete "${DIR}\lives-in.txt"
+!macroend
+
 Section Uninstall
 
   !ifmacrodef NSIS_HOOK_PREUNINSTALL
@@ -1116,53 +1155,40 @@ Section Uninstall
     DeleteRegKey /ifempty HKCU "${MANUKEY}"
 
     SetShellVarContext current
-    ; A history moved elsewhere is named in lives-in.txt; that folder only ever holds ours.
-    ClearErrors
-    FileOpen $R0 "$LOCALAPPDATA\${HOMENAME}\lives-in.txt" r
-    ${IfNot} ${Errors}
-      FileRead $R0 $R1
-      FileClose $R0
-      ${Do}
-        StrCpy $R2 $R1 1 -1
-        ${If} $R2 == "$\r"
-        ${OrIf} $R2 == "$\n"
-        ${OrIf} $R2 == " "
-          StrCpy $R1 $R1 -1
-        ${Else}
-          ${ExitDo}
-        ${EndIf}
-      ${Loop}
-      StrCpy $R2 $R1 2 1
-      StrCpy $R3 $R1 2
-      ${If} $R2 == ":\"
-      ${OrIf} $R3 == "\\"
-      ${AndIf} ${FileExists} "$R1\history.db"
-        Delete "$R1\history.db"
-        Delete "$R1\history.db-wal"
-        Delete "$R1\history.db-shm"
-        Delete "$R1\config.toml"
-        Delete "$R1\update.json"
-        Delete "$R1\logs\cp-gui.log"
-        Delete "$R1\logs\cp-panel.log"
-        RmDir /r "$R1\blobs"
-        RmDir /r "$R1\thumbs"
-        RmDir "$R1\logs"
-        RmDir "$R1"
-        Delete "$LOCALAPPDATA\${HOMENAME}\lives-in.txt"
-      ${EndIf}
+    ; The Store copy reads the same ~/.copanda, so its history goes only when no Store copy is left.
+    StrCpy $R6 ""
+    FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.CopyPaste-ClipboardManager_*"
+    FindClose $R5
+    ${If} $R6 == ""
+      !insertmacro ForgetChosenFrom "$PROFILE\.copanda"
+      Delete "$PROFILE\.copanda\history.db"
+      Delete "$PROFILE\.copanda\history.db-wal"
+      Delete "$PROFILE\.copanda\history.db-shm"
+      Delete "$PROFILE\.copanda\config.toml"
+      Delete "$PROFILE\.copanda\update.json"
+      Delete "$PROFILE\.copanda\logs\cp-gui.log"
+      Delete "$PROFILE\.copanda\logs\cp-panel.log"
+      RmDir /r "$PROFILE\.copanda\blobs"
+      RmDir /r "$PROFILE\.copanda\thumbs"
+      RmDir "$PROFILE\.copanda\logs"
+      Delete "$PROFILE\.copanda\.taken"
+      Delete "$PROFILE\.copanda\.taken.new"
+      Delete "$PROFILE\.copanda\.kept"
+      RmDir "$PROFILE\.copanda"
+      !insertmacro ForgetChosenFrom "$LOCALAPPDATA\${HOMENAME}"
+      Delete "$LOCALAPPDATA\${HOMENAME}\history.db"
+      Delete "$LOCALAPPDATA\${HOMENAME}\history.db-wal"
+      Delete "$LOCALAPPDATA\${HOMENAME}\history.db-shm"
+      Delete "$LOCALAPPDATA\${HOMENAME}\config.toml"
+      Delete "$LOCALAPPDATA\${HOMENAME}\update.json"
+      Delete "$LOCALAPPDATA\${HOMENAME}\logs\cp-gui.log"
+      Delete "$LOCALAPPDATA\${HOMENAME}\logs\cp-panel.log"
+      RmDir /r "$LOCALAPPDATA\${HOMENAME}\blobs"
+      RmDir /r "$LOCALAPPDATA\${HOMENAME}\thumbs"
+      RmDir "$LOCALAPPDATA\${HOMENAME}\logs"
+      Delete "$LOCALAPPDATA\${HOMENAME}\MOVED.txt"
+      RmDir "$LOCALAPPDATA\${HOMENAME}"
     ${EndIf}
-    ; The 2.x keeps its history in this same folder, and it is not ours to delete.
-    Delete "$LOCALAPPDATA\${HOMENAME}\history.db"
-    Delete "$LOCALAPPDATA\${HOMENAME}\history.db-wal"
-    Delete "$LOCALAPPDATA\${HOMENAME}\history.db-shm"
-    Delete "$LOCALAPPDATA\${HOMENAME}\config.toml"
-    Delete "$LOCALAPPDATA\${HOMENAME}\update.json"
-    Delete "$LOCALAPPDATA\${HOMENAME}\logs\cp-gui.log"
-    Delete "$LOCALAPPDATA\${HOMENAME}\logs\cp-panel.log"
-    RmDir /r "$LOCALAPPDATA\${HOMENAME}\blobs"
-    RmDir /r "$LOCALAPPDATA\${HOMENAME}\thumbs"
-    RmDir "$LOCALAPPDATA\${HOMENAME}\logs"
-    RmDir "$LOCALAPPDATA\${HOMENAME}"
     RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
   ${EndIf}
 
