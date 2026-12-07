@@ -40,6 +40,41 @@ pub fn files_in(item: &Item) -> usize {
     content_of(item, None).paths.len()
 }
 
+pub fn narrowed<S: AsRef<str>>(item: &Item, kept: &[S]) -> Item {
+    let urls = item
+        .format(FILE_URL)
+        .and_then(|format| match &format.payload {
+            Payload::Inline(bytes) | Payload::Blob(bytes) => std::str::from_utf8(bytes).ok(),
+            _ => None,
+        })
+        .unwrap_or_default();
+    let chosen: Vec<&str> = urls
+        .lines()
+        .filter(|url| {
+            !url.trim().is_empty()
+                && kept
+                    .iter()
+                    .any(|one| one.as_ref() == cp_mac_sys::files::path_of(url))
+        })
+        .collect();
+    Item {
+        kind: item.kind,
+        formats: vec![cp_core::item::Format {
+            id: FILE_URL.into(),
+            payload: Payload::Inline(
+                chosen
+                    .join(
+                        "
+",
+                    )
+                    .into_bytes(),
+            ),
+        }],
+    }
+}
+
+const FILE_URL: &str = "public.file-url";
+
 #[cfg(test)]
 #[path = "content_test.rs"]
 mod tests;

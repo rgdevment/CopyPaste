@@ -57,14 +57,62 @@ export component Pile inherits Rectangle {
 
 export component FilesPill inherits Rectangle {
     in property <string> more;
+    in property <string> says;
     in property <brush> ink: Theme.muted;
+    callback pressed();
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.says;
+    accessible-action-default => { root.pressed(); }
     width: files-row.preferred-width;
     height: 15px;
     border-radius: Theme.radius-badge;
-    background: Theme.tile;
+    background: touch.has-hover ? Theme.hover : Theme.tile;
     files-row := HorizontalLayout {
         padding-left: 5px;
         padding-right: 5px;
         Text { text: root.more; color: root.ink; font-size: Theme.fs-caption; font-weight: Theme.fw-title; vertical-alignment: center; }
+    }
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.pressed(); }
+    }
+}
+
+export component ShowAll inherits Rectangle {
+    in property <string> says;
+    in property <bool> open;
+    callback pressed();
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.says;
+    accessible-action-default => { root.pressed(); }
+    width: show-row.preferred-width;
+    height: 20px;
+    border-radius: Theme.radius-inset;
+    border-width: 1px;
+    border-color: touch.has-hover || root.open ? Theme.selected-edge : Theme.field-border;
+    background: touch.has-hover ? Theme.hover : root.open ? Theme.selected : Theme.field;
+    animate background { duration: 100ms; }
+    show-row := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 6px;
+        spacing: 4px;
+        Text {
+            text: root.says;
+            color: root.open || touch.has-hover ? Theme.accent : Theme.title;
+            font-size: Theme.fs-meta;
+            font-weight: Theme.fw-mid;
+            vertical-alignment: center;
+        }
+        Image {
+            source: root.open ? @image-url("../assets/icons/chevron-up.svg") : @image-url("../assets/icons/chevron-down.svg");
+            width: 11px;
+            height: 11px;
+            y: (parent.height - 11px) / 2;
+            colorize: root.open || touch.has-hover ? Theme.accent : Theme.muted;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.pressed(); }
     }
 }

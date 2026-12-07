@@ -210,3 +210,43 @@ fn bytes_that_are_not_text_do_not_pretend_to_be() {
     };
     assert_eq!(content_of(&item, None).text, None);
 }
+
+fn picked_files() -> Item {
+    Item {
+        kind: Some(Kind::Image),
+        formats: vec![
+            inline(
+                "public.file-url",
+                b"file:///Users/me/a%20b.png\nfile:///Users/me/c.png\nfile:///Users/me/d.png",
+            ),
+            inline("public.utf8-plain-text", b"a b.png"),
+            inline("public.png", b"png-bytes"),
+        ],
+    }
+}
+
+#[test]
+fn a_narrowed_group_lists_only_the_kept_paths() {
+    let kept = ["/Users/me/a b.png".to_owned(), "/Users/me/d.png".to_owned()];
+    let narrowed = narrowed(&picked_files(), &kept);
+    assert_eq!(content_of(&narrowed, None).paths, kept.to_vec());
+    assert_eq!(files_in(&narrowed), 2);
+}
+
+#[test]
+fn a_narrowed_group_keeps_its_kind_and_drops_every_other_format() {
+    let narrowed = narrowed(&picked_files(), &["/Users/me/c.png"]);
+    assert_eq!(narrowed.kind, Some(Kind::Image));
+    let ids: Vec<&str> = narrowed.formats.iter().map(|one| one.id.as_str()).collect();
+    assert_eq!(ids, vec!["public.file-url"]);
+    let content = content_of(&narrowed, None);
+    assert_eq!(content.text, None);
+    assert_eq!(content.image, None);
+    assert_eq!(files_in(&narrowed), 1);
+}
+
+#[test]
+fn a_narrowed_group_ignores_paths_it_never_held() {
+    let narrowed = narrowed(&picked_files(), &["/Users/me/other.png"]);
+    assert_eq!(files_in(&narrowed), 0);
+}

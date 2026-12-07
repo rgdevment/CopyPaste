@@ -1551,6 +1551,51 @@ fn a_card_of_many_files_shows_the_count_instead_of_the_measures_of_one() {
     assert!(single.media_measures.contains("800"));
 }
 
+#[test]
+fn a_card_of_eight_images_offers_to_show_them_all() {
+    let card = card_of(&files_row(Kind::Image, Some(8)), 1_000_000, None, 2);
+    assert_eq!(
+        card.files_show.as_str(),
+        crate::spread::show_said(crate::say::current(), 8)
+    );
+    assert!(!card.files_show.is_empty());
+    assert_eq!(card.files_count, 8);
+}
+
+#[test]
+fn a_card_of_a_single_file_has_nothing_to_unfold() {
+    for files in [None, Some(0), Some(1)] {
+        let card = card_of(&files_row(Kind::Image, files), 1_000_000, None, 2);
+        assert_eq!(card.files_show.as_str(), "");
+        assert_eq!(card.files_count, 0);
+    }
+}
+
+#[test]
+fn the_open_height_of_a_group_of_files_is_its_grid_inside_the_open_card() {
+    for count in [2_i64, 4, 5, 8, 13, 50] {
+        let size = usize::try_from(count).expect("small");
+        let row = files_row(Kind::Image, Some(count));
+        assert_eq!(
+            mixed_open_px(&row, false, 1_000_000, 300.0, 2),
+            crate::face::open_px(crate::spread::grid_px(size)),
+            "{count}"
+        );
+    }
+}
+
+#[test]
+fn a_lost_group_of_files_opens_with_the_lost_note() {
+    let row = Listed {
+        broken_since: Some(1),
+        ..files_row(Kind::Image, Some(8))
+    };
+    assert_eq!(
+        mixed_open_px(&row, false, 1_000_000, 300.0, 2),
+        crate::face::open_lost_px(crate::spread::grid_px(8))
+    );
+}
+
 fn marked(since: &str) -> MetaOfOne {
     MetaOfOne::from([(cp_store::PRIVATE.to_owned(), since.to_owned())])
 }

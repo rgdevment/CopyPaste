@@ -1426,3 +1426,23 @@ fn a_clip_too_deep_to_reach_quickly_is_left_alone() {
     assert_eq!(rows.reach(oldest), None);
     assert_eq!(rows.loaded(), PAGE * REACHES_PAGES);
 }
+
+#[test]
+fn a_group_of_files_opens_to_its_grid_and_a_single_one_does_not() {
+    let group = cp_store::Listed {
+        kind: Some(cp_core::kind::Kind::Image),
+        files: Some(8),
+        ..grouped("")
+    };
+    assert_eq!(spread_px(&group), Some(crate::spread::plain_open_px(8)));
+    let single = cp_store::Listed {
+        files: Some(1),
+        ..group.clone()
+    };
+    assert_eq!(spread_px(&single), None);
+    let text = cp_store::Listed {
+        kind: Some(cp_core::kind::Kind::Text),
+        ..group
+    };
+    assert_eq!(spread_px(&text), None);
+}

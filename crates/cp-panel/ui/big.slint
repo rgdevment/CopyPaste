@@ -1,4 +1,5 @@
-import { Card } from "types.slint";
+import { Card, Spot } from "types.slint";
+import { SpreadGrid } from "spread.slint";
 import { Theme, Hue } from "theme.slint";
 import { Words } from "words.slint";
 
@@ -84,6 +85,15 @@ export component BigView inherits Rectangle {
     in property <string> at-said;
     in property <bool> first;
     in property <bool> last;
+    in property <[Spot]> spots;
+    in property <bool> spreading;
+    in property <int> spot-at;
+    in property <bool> spot-keyed;
+    in property <string> spread-paste;
+    callback spot-marked(int);
+    callback spot-open(int);
+    callback spot-copy(int);
+    callback spot-drop(int);
     callback back();
     callback up();
     callback down();
@@ -178,13 +188,24 @@ export component BigView inherits Rectangle {
             }
             Labelled {
                 icon: @image-url("../assets/icons/corner-down-left.svg");
-                says: Words.paste-it;
+                says: root.spreading ? root.spread-paste : Words.paste-it;
                 strong: true;
                 pressed => { root.paste(); }
             }
         }
 
-        if root.big.pictured : VerticalLayout {
+        if root.spreading : SpreadGrid {
+            vertical-stretch: 1;
+            spots: root.spots;
+            at: root.spot-at;
+            keyed: root.spot-keyed;
+            marked(at) => { root.spot-marked(at); }
+            open-asked(at) => { root.spot-open(at); }
+            copied(at) => { root.spot-copy(at); }
+            dropped(at) => { root.spot-drop(at); }
+        }
+
+        if root.big.pictured && !root.spreading : VerticalLayout {
             vertical-stretch: 1;
             spacing: 6px;
             frame := Rectangle {
@@ -217,7 +238,7 @@ export component BigView inherits Rectangle {
             }
         }
 
-        if !root.big.pictured && root.big.domain != "" : VerticalLayout {
+        if !root.big.pictured && !root.spreading && root.big.domain != "" : VerticalLayout {
             spacing: 6px;
             Text {
                 text: root.big.domain;
@@ -229,9 +250,9 @@ export component BigView inherits Rectangle {
         }
 
         Rectangle {
-            visible: !root.big.pictured;
-            vertical-stretch: root.big.pictured ? 0 : 1;
-            max-height: root.big.pictured ? 0px : 100000px;
+            visible: !root.big.pictured && !root.spreading;
+            vertical-stretch: root.big.pictured || root.spreading ? 0 : 1;
+            max-height: root.big.pictured || root.spreading ? 0px : 100000px;
             border-radius: Theme.radius-card;
             background: Theme.card;
             clip: true;

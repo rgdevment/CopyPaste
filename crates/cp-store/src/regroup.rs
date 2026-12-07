@@ -1,0 +1,69 @@
+use crate::store::{Gone, PRIVATE, PRIVATE_WINDOW, Store, head_of};
+use crate::{Error, Result};
+use cp_core::item::Item;
+use cp_core::search::fold;
+use rusqlite::params;
+
+pub struct Narrowed<'a> {
+    pub item: &'a Item,
+    pub preview: &'a str,
+    pub files: i64,
+    pub first_gone: bool,
+}
+
+impl Store {
+    pub fn narrow_files(&self, id: i64, narrowed: &Narrowed<'_>, at: i64) -> Result<()> {
+        let rows = self.rows_of(narrowed.item)?;
+        let thumb = if narrowed.first_gone {
+            self.thumb_path(id)?
+        } else {
+            None
+        };
+        let transaction = self.raw().unchecked_transaction()?;
+        let changed = self.raw().execute(
+            "UPDATE items
+             SET preview_text = ?2, search_text = ?3, content_hash = ?4, file_count = ?5,
+                 updated_at = ?6
+             WHERE id = ?1 AND deleted_at IS NULL",
+            params![
+                id,
+                head_of(narrowed.preview),
+                fold(narrowed.preview),
+                narrowed.item.fingerprint() as i64,
+                narrowed.files,
+                at
+            ],
+        )?;
+        if changed == 0 {
+            return Err(Error::NoSuchItem { id });
+        }
+        let previous = Gone {
+            thumbs: thumb.into_iter().collect(),
+            digests: self.blobs_of(id)?,
+        };
+        if narrowed.first_gone {
+            self.raw().execute(
+                "UPDATE items SET thumb_path = NULL, ocr_text = NULL, search_ocr = ''
+                 WHERE id = ?1",
+                [id],
+            )?;
+            self.raw().execute(
+                "DELETE FROM item_meta WHERE item_id = ?1 AND key NOT IN (?2, ?3)",
+                params![id, PRIVATE, PRIVATE_WINDOW],
+            )?;
+            self.raw()
+                .execute("DELETE FROM pending_work WHERE item_id = ?1", [id])?;
+        }
+        self.raw()
+            .execute("DELETE FROM item_formats WHERE item_id = ?1", [id])?;
+        self.write_rows(id, &rows)?;
+        transaction.commit()?;
+        self.forget(&previous)?;
+        self.checkpoint_briefly()?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[path = "regroup_test.rs"]
+mod tests;

@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { GridCell } from "bodies_grid.slint";
-import { Card, Chip, FormRow } from "types.slint";
+import { Card, Chip, FormRow, Spot } from "types.slint";
 import { Theme } from "theme.slint";
 import { Words } from "words.slint";
 import { Icon, Action, Pill, Tag, CardView, Hue } from "cards.slint";
@@ -10,7 +10,7 @@ import { Big, BigView } from "big.slint";
 import { Bubble } from "bubble.slint";
 import { GroupHead } from "heading.slint";
 
-export { Card, Chip, FormRow, Theme, Words, Chooser, Big, Bubble }
+export { Card, Chip, FormRow, Spot, Theme, Words, Chooser, Big, Bubble }
 
 export component Panel inherits Window {
     width: Theme.width;
@@ -68,6 +68,19 @@ export component Panel inherits Window {
     }
     in-out property <bool> opened: false;
     in-out property <bool> expanded: false;
+    in property <[Spot]> spots;
+    in property <int> spread: -1;
+    in-out property <int> spot-at: 0;
+    in-out property <bool> spot-keyed: false;
+    in property <string> spread-paste;
+    property <bool> spreading: root.current >= 0 && root.current < root.cards.length
+        && (root.opened || root.expanded) && root.spots.length > 0
+        && root.spread == root.cards[root.current].id;
+    callback spread-check();
+    callback spot-marked(int);
+    callback spot-open(int);
+    callback spot-copy(int);
+    callback spot-drop(int);
     in property <Big> big;
     in property <string> at-said;
     in property <int> total;
@@ -158,8 +171,16 @@ export component Panel inherits Window {
     callback widen(int);
     callback settled();
     changed marked => { root.settled(); }
-    changed opened => { root.settled(); }
-    changed expanded => { root.settled(); }
+    changed opened => {
+        root.settled();
+        root.spread-check();
+    }
+    changed expanded => {
+        root.settled();
+        root.spread-check();
+    }
+    changed current => { root.spread-check(); }
+    changed spread => { root.spot-keyed = false; }
     changed sheet-open => { root.settled(); }
 
     forward-focus: input;
@@ -216,6 +237,24 @@ export component Panel inherits Window {
         root.moved(root.current);
         root.widen(root.current);
         big-view.to-the-start();
+    }
+
+    function spot-step(key: string) -> int {
+        if (key == Key.LeftArrow) {
+            return max(root.spot-at - 1, 0);
+        }
+        if (key == Key.RightArrow) {
+            return min(root.spot-at + 1, root.spots.length - 1);
+        }
+        if (key == Key.UpArrow) {
+            return root.spot-at >= Theme.spot-columns ? root.spot-at - Theme.spot-columns : root.spot-at;
+        }
+        if (root.spot-at + Theme.spot-columns < root.spots.length) {
+            return root.spot-at + Theme.spot-columns;
+        }
+        return floor(root.spot-at / Theme.spot-columns) < floor((root.spots.length - 1) / Theme.spot-columns)
+            ? root.spots.length - 1
+            : root.spot-at;
     }
 
     function tapped(id: int, plain: bool) {
@@ -378,6 +417,25 @@ export component Panel inherits Window {
                                         }
                                         root.sheet-open = false;
                                         return reject;
+                                    }
+                                    if root.spreading
+                                        && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                                        if event.text == Key.Space {
+                                            root.spot-keyed = true;
+                                            root.spot-marked(root.spot-at);
+                                            return accept;
+                                        }
+                                        if !event.modifiers.shift
+                                            && (event.text == Key.LeftArrow || event.text == Key.RightArrow
+                                                || event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                                            root.hovered = -1;
+                                            root.spot-keyed = true;
+                                            root.spot-at = root.spot-step(event.text);
+                                            return accept;
+                                        }
+                                    }
+                                    if root.spreading && event.text == Key.Return {
+                                        root.hovered = -1;
                                     }
                                     if root.kind-ready
                                         && (event.text == Key.Tab || event.text == Key.Return)
@@ -763,6 +821,7 @@ export component Panel inherits Window {
                             open-asked => { root.open-asked(root.cards[line * 2].id); }
                             stirred => { root.stirred(line * 2); }
                             dragged => { root.dragged(root.cards[line * 2].id); }
+                            unfolded => { root.unfold-at(line * 2); }
                         }
                         if line * 2 + 1 < root.cards.length : GridCell {
                             card: root.cards[line * 2 + 1];
@@ -777,6 +836,7 @@ export component Panel inherits Window {
                             open-asked => { root.open-asked(root.cards[line * 2 + 1].id); }
                             stirred => { root.stirred(line * 2 + 1); }
                             dragged => { root.dragged(root.cards[line * 2 + 1].id); }
+                            unfolded => { root.unfold-at(line * 2 + 1); }
                         }
                         if line * 2 + 1 >= root.cards.length : Rectangle {
                             horizontal-stretch: 1;
@@ -887,6 +947,15 @@ export component Panel inherits Window {
                             one-kind: root.one-kind;
                             quiet: root.quiet;
                             one-click: root.one-click;
+                            spots: root.spots;
+                            spread-here: card.id == root.spread;
+                            spot-at: root.spot-at;
+                            spot-keyed: root.spot-keyed;
+                            spread-paste: root.spread-paste;
+                            spot-marked(at) => { root.spot-marked(at); }
+                            spot-open(at) => { root.spot-open(at); }
+                            spot-copy(at) => { root.spot-copy(at); }
+                            spot-drop(at) => { root.spot-drop(at); }
                             paste-clicked(id, plain) => { root.tapped(id, plain); }
                             stirred(ax, ay) => {
                                 if (root.quiet && root.rest-x < 0px) {
@@ -937,8 +1006,10 @@ export component Panel inherits Window {
                             paste(id) => { root.paste(id); }
                             plain(id) => { root.paste-as(id, "plain"); }
                             forms(id) => {
+                                if (!(index == root.current && root.spreading)) {
+                                    root.opened = false;
+                                }
                                 root.current = index;
-                                root.opened = false;
                                 root.moved(index);
                                 root.ask-forms(id);
                             }
@@ -1030,6 +1101,15 @@ export component Panel inherits Window {
                     at-said: root.at-said;
                     first: root.current <= 0;
                     last: root.current >= root.cards.length - 1;
+                    spots: root.spots;
+                    spreading: root.spreading && root.expanded;
+                    spot-at: root.spot-at;
+                    spot-keyed: root.spot-keyed;
+                    spread-paste: root.spread-paste;
+                    spot-marked(at) => { root.spot-marked(at); }
+                    spot-open(at) => { root.spot-open(at); }
+                    spot-copy(at) => { root.spot-copy(at); }
+                    spot-drop(at) => { root.spot-drop(at); }
                     back => { root.fold-back(); }
                     up => { root.widen-by(-1); }
                     down => { root.widen-by(1); }
@@ -1085,6 +1165,7 @@ export component Panel inherits Window {
                                 text: root.sheet-open && root.sheet-sure ? Words.empty-sure-footer
                                     : root.sheet-open && root.sheet-empties ? Words.empty-footer
                                     : root.sheet-open ? Words.sheet-footer
+                                    : root.spreading ? Words.footer-spread
                                     : root.expanded ? Words.footer-big
                                     : root.opened && !root.gridded ? Words.footer-open
                                     : Words.footer;

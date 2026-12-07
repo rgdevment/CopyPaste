@@ -5,6 +5,7 @@ pub mod enrich;
 pub mod legacy;
 pub mod query;
 pub mod recover;
+pub mod regroup;
 pub mod schema;
 mod seek;
 pub mod store;

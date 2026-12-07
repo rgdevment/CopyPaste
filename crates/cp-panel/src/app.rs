@@ -1,6 +1,6 @@
 use crate::aside::Leaving;
 use crate::emptying::span_of;
-use crate::handing::{forms_of, hand_over, paste_as};
+use crate::handing::{hand_over, hand_over_picked, paste_as_picked};
 use crate::here;
 use crate::landing::Towards;
 use crate::model::{Metrics, Rows};
@@ -57,6 +57,8 @@ struct State {
     kept: crate::kept::Shelf,
     generation: Arc<AtomicU64>,
     counter: mpsc::Sender<Request>,
+    spread: Option<crate::spread::Spread>,
+    spreading: Arc<AtomicU64>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -129,6 +131,8 @@ impl App {
             kept: crate::kept::Shelf::new(kept.clone(), fonts),
             generation,
             counter,
+            spread: None,
+            spreading: Arc::new(AtomicU64::new(0)),
         }));
         let app = Self {
             ui: panel.as_weak(),
@@ -136,6 +140,7 @@ impl App {
         };
         app.wire(&panel);
         app.wire_quick(&panel);
+        app.wire_files(&panel);
         panel.set_one_click(kept.one_click);
         dress_theme(panel.global::<crate::Theme>(), kept);
         refresh(&panel, &app.state);
@@ -273,7 +278,15 @@ impl App {
             match asking {
                 Asking::Forms(id) => {
                     let (store, engine, towards) = aimed(&state);
-                    match paste_as(&store, engine.as_deref(), id, key.as_str(), towards) {
+                    let picked = picked_now(&state, id);
+                    let asked = (id, key.as_str());
+                    match paste_as_picked(
+                        &store,
+                        engine.as_deref(),
+                        asked,
+                        towards,
+                        picked.as_deref(),
+                    ) {
                         Ok(()) => deliver(&ui, &state, Going::AtOnce),
                         Err(refused) => complain(&ui, refused.said()),
                     }
@@ -592,7 +605,7 @@ impl App {
             let Some(ui) = ui.upgrade() else {
                 return;
             };
-            let rows = forms_of(&state.borrow().store, i64::from(id));
+            let rows = forms_now(&state, i64::from(id));
             if rows.is_empty() {
                 return;
             }
@@ -1293,7 +1306,14 @@ enum Going {
 
 fn paste_card(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, going: Going) {
     let (store, engine, towards) = aimed(state);
-    if hand_over(&store, engine.as_deref(), i64::from(id), towards) {
+    let picked = picked_now(state, i64::from(id));
+    if hand_over_picked(
+        &store,
+        engine.as_deref(),
+        i64::from(id),
+        towards,
+        picked.as_deref(),
+    ) {
         deliver(ui, state, going);
     } else {
         complain(ui, busy());
@@ -1302,7 +1322,9 @@ fn paste_card(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, going: Going) {
 
 fn paste_card_as(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, key: &str, going: Going) {
     let (store, engine, towards) = aimed(state);
-    let done = paste_as(&store, engine.as_deref(), i64::from(id), key, towards);
+    let picked = picked_now(state, i64::from(id));
+    let asked = (i64::from(id), key);
+    let done = paste_as_picked(&store, engine.as_deref(), asked, towards, picked.as_deref());
     ui.set_sheet_open(false);
     match done {
         Ok(()) => deliver(ui, state, going),
@@ -1410,6 +1432,10 @@ fn watch_leaving(ui: &Panel, state: &Rc<RefCell<State>>) {
 
 #[path = "app_widening.rs"]
 mod widening;
+
+#[path = "app_files.rs"]
+mod files;
+use files::{forms_now, picked_now};
 
 #[path = "app_clearing.rs"]
 mod clearing;
