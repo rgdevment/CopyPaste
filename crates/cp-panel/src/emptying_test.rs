@@ -309,3 +309,80 @@ fn the_sheet_speaks_traditional_chinese_with_words_of_its_own() {
     assert_eq!(asked[4].preview.as_str(), reach(zh, 7, 2));
     assert_eq!(asked[1].preview.as_str(), reaching(zh, 1));
 }
+
+fn periods() -> [(&'static str, i64); 4] {
+    [(HOUR, 2), (WEEK, 5), (MONTH, 9), (EMPTY, 12)]
+}
+
+#[test]
+fn reaches_reports_the_count_of_each_period_and_nothing_for_other_keys() {
+    let loose = loose();
+    for (key, count) in periods() {
+        assert_eq!(reaches(&loose, key), Some(count), "{key}");
+    }
+    assert_eq!(reaches(&loose, KEEP), None);
+    assert_eq!(reaches(&loose, "year"), None);
+    assert_eq!(reaches(&loose, ""), None);
+}
+
+#[test]
+fn the_confirm_sheet_has_cancel_first_then_only_the_chosen_period() {
+    for (english, delete) in [
+        (en(), "Delete"),
+        (es(), "Borrar"),
+        (zh(), "删除"),
+        (zh_hant(), "刪除"),
+    ] {
+        for (key, count) in periods() {
+            let sheet = sure_rows(english, &loose(), key);
+            assert_eq!(sheet.len(), 2, "{key}");
+            assert_eq!(sheet[0].key.as_str(), KEEP);
+            assert_eq!(
+                sheet[0].label.as_str(),
+                rows(english, &loose())[0].label.as_str()
+            );
+            assert!(sheet[0].preview.is_empty());
+            assert_eq!(sheet[1].key.as_str(), key);
+            assert_eq!(sheet[1].label.as_str(), delete);
+            let period = rows(english, &loose())
+                .into_iter()
+                .find(|row| row.key.as_str() == key)
+                .expect("the period row");
+            assert!(sheet[1].preview.contains(period.label.as_str()), "{key}");
+            assert!(sheet[1].preview.contains(&count.to_string()), "{key}");
+        }
+    }
+}
+
+#[test]
+fn the_confirm_sheet_labels_are_cancel_and_delete_in_the_two_main_tongues() {
+    let en_sheet = sure_rows(en(), &loose(), HOUR);
+    assert_eq!(en_sheet[0].label.as_str(), "Cancel");
+    assert_eq!(en_sheet[1].label.as_str(), "Delete");
+    let es_sheet = sure_rows(es(), &loose(), HOUR);
+    assert_eq!(es_sheet[0].label.as_str(), "Cancelar");
+    assert_eq!(es_sheet[1].label.as_str(), "Borrar");
+}
+
+#[test]
+fn the_confirm_sheet_for_keep_or_an_unknown_key_only_offers_cancel() {
+    for key in [KEEP, "year", "", "HOUR"] {
+        let sheet = sure_rows(en(), &loose(), key);
+        assert_eq!(sheet.len(), 1, "{key}");
+        assert_eq!(sheet[0].key.as_str(), KEEP);
+    }
+}
+
+#[test]
+fn the_sure_title_asks_and_differs_between_the_tongues() {
+    assert_eq!(sure_title(en()), "SURE?");
+    assert_eq!(sure_title(es()), "¿SEGURO?");
+    let all = [en(), es(), zh(), zh_hant()];
+    for (at, one) in all.iter().enumerate() {
+        assert!(!sure_title(*one).is_empty());
+        assert_ne!(sure_title(*one), title(*one));
+        for other in &all[at + 1..] {
+            assert_ne!(sure_title(*one), sure_title(*other));
+        }
+    }
+}

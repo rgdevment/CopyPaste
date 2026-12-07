@@ -242,3 +242,131 @@ fn the_empty_sheet_says_so_and_any_other_sheet_clears_it() {
     assert!(bench.panel.get_sheet_open());
     assert!(!bench.panel.get_sheet_empties());
 }
+
+fn loose_now(bench: &Bench) -> crate::emptying::Loose {
+    crate::emptying::loose_of(&bench.app.state.borrow().store, now_ms()).expect("the counts")
+}
+
+fn dated(bench: &Bench) {
+    let store = bench.app.state.borrow().store.clone();
+    let now = now_ms();
+    store
+        .insert_text("recent", "recent", now - 30 * 60 * 1000)
+        .expect("a clip");
+    store
+        .insert_text("days", "days", now - 2 * 86_400_000)
+        .expect("a clip");
+    store
+        .insert_text("weeks", "weeks", now - 10 * 86_400_000)
+        .expect("a clip");
+}
+
+fn row_keys(bench: &Bench) -> Vec<String> {
+    bench
+        .panel
+        .get_sheet_rows()
+        .iter()
+        .map(|row| row.key.to_string())
+        .collect()
+}
+
+#[test]
+fn choosing_a_period_asks_again_and_only_the_second_yes_deletes() {
+    for (key, gone) in [("hour", 1), ("week", 2), ("month", 3), ("empty", 6)] {
+        let bench = bench(3, false);
+        dated(&bench);
+        let before = loose_now(&bench).all;
+        assert_eq!(before, 6);
+        ask_to_empty(&bench.panel, &bench.app.state);
+        assert!(!bench.panel.get_sheet_sure());
+        bench.panel.invoke_sheet_chosen(key.into());
+        assert_eq!(loose_now(&bench).all, before, "{key} asked, deleted early");
+        assert!(bench.panel.get_sheet_open(), "{key}");
+        assert!(bench.panel.get_sheet_sure(), "{key}");
+        assert!(bench.panel.get_sheet_empties(), "{key}");
+        assert_eq!(row_keys(&bench), ["keep", key]);
+
+        tick(300);
+        bench.panel.invoke_sheet_chosen("keep".into());
+        assert_eq!(loose_now(&bench).all, before, "{key} keep deleted");
+
+        ask_to_empty(&bench.panel, &bench.app.state);
+        bench.panel.invoke_sheet_chosen(key.into());
+        assert!(bench.panel.get_sheet_sure(), "{key}");
+        tick(300);
+        let mut tries = 0;
+        while tries < 40 && loose_now(&bench).all == before {
+            bench.panel.invoke_sheet_chosen(key.into());
+            tries += 1;
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        assert_eq!(loose_now(&bench).all, before - gone, "{key}");
+    }
+}
+
+#[test]
+fn opening_another_sheet_clears_the_sure_flag() {
+    let bench = bench(2, false);
+    ask_to_empty(&bench.panel, &bench.app.state);
+    bench.panel.invoke_sheet_chosen("empty".into());
+    assert!(bench.panel.get_sheet_sure());
+    open_sheet(&bench.panel, "other", Vec::new());
+    assert!(!bench.panel.get_sheet_sure());
+    assert!(!bench.panel.get_sheet_empties());
+}
+
+#[test]
+fn a_period_with_nothing_to_delete_does_not_open_the_confirm_sheet() {
+    let bench = bench(2, false);
+    ask_to_empty(&bench.panel, &bench.app.state);
+    bench.panel.invoke_sheet_chosen("hour".into());
+    assert!(!bench.panel.get_sheet_sure());
+    assert_eq!(loose_now(&bench).all, 2);
+    assert_eq!(
+        bench.panel.get_count_text().as_str(),
+        crate::emptying::cleared(crate::say::current(), 0)
+    );
+}
+
+#[test]
+fn an_order_from_settings_empties_at_once_without_asking() {
+    let bench = bench(3, false);
+    let mut tries = 0;
+    while tries < 40 && loose_now(&bench).all > 0 {
+        bench.panel.invoke_emptied("empty".into());
+        tries += 1;
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    assert_eq!(loose_now(&bench).all, 0);
+    assert!(!bench.panel.get_sheet_sure());
+}
+
+#[test]
+fn a_second_pick_before_the_confirm_sheet_settles_is_ignored() {
+    let bench = bench(2, false);
+    ask_to_empty(&bench.panel, &bench.app.state);
+    bench.panel.invoke_sheet_chosen("empty".into());
+    assert!(bench.panel.get_sheet_sure());
+    bench.panel.invoke_sheet_chosen("empty".into());
+    assert!(
+        bench.panel.get_sheet_open(),
+        "a double click keeps the question open"
+    );
+    assert_eq!(loose_now(&bench).all, 2, "a double click deletes nothing");
+}
+
+#[test]
+fn everything_with_nothing_loose_says_the_history_is_empty() {
+    let bench = bench(1, false);
+    ask_to_empty(&bench.panel, &bench.app.state);
+    let store = bench.app.state.borrow().store.clone();
+    store
+        .clear_all_unpinned(now_ms())
+        .expect("cleared elsewhere");
+    bench.panel.invoke_sheet_chosen("empty".into());
+    assert!(!bench.panel.get_sheet_sure());
+    assert_eq!(
+        bench.panel.get_count_text().as_str(),
+        crate::emptying::done(crate::say::current(), 0)
+    );
+}

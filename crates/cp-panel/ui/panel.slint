@@ -44,6 +44,7 @@ export component Panel inherits Window {
     in property <string> way;
     in property <bool> sheet-narrow;
     in property <bool> sheet-empties;
+    in property <bool> sheet-sure;
     in-out property <length> chip-x;
     in property <string> count-text;
     in property <bool> complaining;
@@ -1087,7 +1088,8 @@ export component Panel inherits Window {
                             alignment: end;
                             Icon { source: @image-url("../assets/icons/corner-down-left.svg"); tint: Theme.muted; width: 12px; height: 12px; y: (parent.height - 12px) / 2; }
                             Text {
-                                text: root.sheet-open && root.sheet-empties ? Words.empty-footer
+                                text: root.sheet-open && root.sheet-sure ? Words.empty-sure-footer
+                                    : root.sheet-open && root.sheet-empties ? Words.empty-footer
                                     : root.sheet-open ? Words.sheet-footer
                                     : root.expanded ? Words.footer-big
                                     : root.opened && !root.gridded ? Words.footer-open

@@ -85,6 +85,54 @@ pub fn rows(language: Language, loose: &Loose) -> Vec<FormRow> {
     ]
 }
 
+pub fn sure_title(language: Language) -> &'static str {
+    language.say(panel::EMPTY_SURE_TITLE)
+}
+
+pub fn reaches(loose: &Loose, key: &str) -> Option<i64> {
+    match key {
+        HOUR => Some(loose.hour),
+        WEEK => Some(loose.week),
+        MONTH => Some(loose.month),
+        EMPTY => Some(loose.all),
+        _ => None,
+    }
+}
+
+pub fn sure_rows(language: Language, loose: &Loose, key: &str) -> Vec<FormRow> {
+    let chosen = rows(language, loose)
+        .into_iter()
+        .find(|row| row.key.as_str() == key && key != KEEP);
+    let mut sure = vec![FormRow {
+        key: KEEP.into(),
+        label: language.say(panel::EMPTY_CANCEL).into(),
+        preview: Default::default(),
+    }];
+    if let Some(chosen) = chosen {
+        sure.push(FormRow {
+            key: chosen.key,
+            label: language.say(panel::EMPTY_DO).into(),
+            preview: format!("{} · {}", chosen.label, chosen.preview).into(),
+        });
+    }
+    sure
+}
+
+pub enum Sure {
+    Ask(Vec<FormRow>),
+    Say(String),
+    Skip,
+}
+
+pub fn sure_of(language: Language, loose: &Loose, key: &str) -> Sure {
+    match reaches(loose, key) {
+        None => Sure::Skip,
+        Some(0) if key == EMPTY => Sure::Say(done(language, loose.pinned)),
+        Some(0) => Sure::Say(cleared(language, 0)),
+        Some(_) => Sure::Ask(sure_rows(language, loose, key)),
+    }
+}
+
 pub fn loose_of(store: &cp_store::Store, now: i64) -> cp_store::Result<Loose> {
     let since = |key| match span_of(key, now) {
         Some(Span::Since(cutoff)) => store.loose_count_since(cutoff),
