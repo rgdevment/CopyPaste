@@ -85,6 +85,8 @@ ${StrLoc}
 !define UNINSTALLERSIGNCOMMAND "{{uninstaller_sign_cmd}}"
 !define ESTIMATEDSIZE "{{estimated_size}}"
 !define STARTMENUFOLDER "{{start_menu_folder}}"
+!define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define APPROVEDKEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 
 ; Command line flags, set to 1 when the flag was passed to the installer
 Var PassiveMode    ; /P
@@ -117,6 +119,10 @@ Var ExistingVersion
 ; How ${VERSION} compares to the version of a previous installation,
 ; 0 if equal, 1 if we are upgrading and -1 if we are downgrading
 Var VersionCompareResult
+
+; Uninstall command of a previous installation of this build, read before any
+; page runs, empty on a first install or after the person removed the old copy
+Var FormerUninstall
 
 ; Macros and variables only, with no instructions and no dependency on installer
 ; state, so that they stay safe to include from anywhere in a template
@@ -564,6 +570,9 @@ Function PageLeaveReinstall
       ${If} $UpdateMode = 1
       ${OrIf} $VersionCompareResult <> 0
         StrCpy $UninstallCommand "$UninstallCommand /UPDATE"
+      ${Else}
+        ; Removed for good, so its startup entry goes with it and this one is a first install
+        StrCpy $FormerUninstall ""
       ${EndIf}
       ${IfThen} $PassiveMode = 1 ${|} StrCpy $UninstallCommand "$UninstallCommand /P" ${|} ; append /P
       StrCpy $UninstallCommand "$UninstallCommand _?=$PreviousInstallDir" ; append uninstall directory
@@ -717,6 +726,8 @@ Function .onInit
   !if "${INSTALLMODE}" == "both"
     !insertmacro MULTIUSER_INIT
   !endif
+
+  ReadRegStr $FormerUninstall SHCTX "${UNINSTKEY}" "UninstallString"
 
   ; Abort downgrades if they are disabled, in the modes that skip the reinstall page choice:
   ; silent, passive and update
@@ -910,6 +921,21 @@ Section Install
     Call CreateOrUpdateDesktopShortcut
   ${EndIf}
 
+  ; Start with the session. The installer turns it on for a first install instead
+  ; of the app's first run, which never comes when the Store copy is the one running
+  ; or when the history was already there; an entry left by an earlier copy is
+  ; pointed at this one, and an update keeps it off if the person turned it off
+  ReadRegStr $R0 HKCU "${RUNKEY}" "${HOMENAME}"
+  ${StrCase} $R0 $R0 "L"
+  ${StrLoc} $R1 "$R0" "cp-gui.exe" ">"
+  ${If} $R1 != ""
+  ${OrIf} $FormerUninstall == ""
+    WriteRegStr HKCU "${RUNKEY}" "${HOMENAME}" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\""
+  ${EndIf}
+  ${If} $FormerUninstall == ""
+    DeleteRegValue HKCU "${APPROVEDKEY}" "${HOMENAME}"
+  ${EndIf}
+
   !ifmacrodef NSIS_HOOK_POSTINSTALL
     !insertmacro NSIS_HOOK_POSTINSTALL
   !endif
@@ -1071,7 +1097,9 @@ Section Uninstall
   ; If it doesn't exist, it does nothing.
   ; We do this when not updating (to preserve the registry value on updates)
   ${If} $UpdateMode <> 1
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${HOMENAME}"
+    DeleteRegValue HKCU "${RUNKEY}" "${HOMENAME}"
+    ; and whether Task Manager had it turned off, so a later install starts clean
+    DeleteRegValue HKCU "${APPROVEDKEY}" "${HOMENAME}"
   ${EndIf}
 
   ; Delete app data if the checkbox is selected
