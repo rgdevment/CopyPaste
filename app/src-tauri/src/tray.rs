@@ -2,23 +2,18 @@ use cp_core::language::Language;
 use cp_core::words::tray as words;
 use std::sync::Mutex;
 use tauri::image::Image;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+#[cfg(not(windows))]
+use tauri::menu::Menu;
+use tauri::menu::MenuItem;
+#[cfg(not(windows))]
+use tauri::tray::TrayIconBuilder;
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 pub struct Said<R: Runtime>(Mutex<Vec<MenuItem<R>>>);
 
 #[derive(Default)]
 pub struct Shown(Mutex<Option<cp_core::trouble::Trouble>>);
-
-pub struct Private<R: Runtime> {
-    menu: Menu<R>,
-    item: CheckMenuItem<R>,
-    gap: PredefinedMenuItem<R>,
-    shown: Mutex<bool>,
-}
-
-pub const PRIVATE_AT: usize = 2;
 
 pub fn private_on(config: Option<&cp_config::Config>) -> bool {
     cfg!(target_os = "windows") && config.is_some_and(|one| one.keeps_private_windows)
@@ -103,6 +98,81 @@ fn revive<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+fn act<R: Runtime>(app: &AppHandle<R>, id: &str) {
+    match id {
+        "panel" => crate::panel::show(app),
+        "settings" => surface(app),
+        "restart" => revive(app),
+        "quit" => leave(app),
+        _ => {}
+    }
+}
+
+fn shows_panel(event: &TrayIconEvent) -> bool {
+    matches!(
+        event,
+        TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        }
+    )
+}
+
+const IDS: [&str; 4] = ["panel", "settings", "restart", "quit"];
+
+#[cfg(windows)]
+fn raised<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
+    let words = worded(language);
+    let entries = std::array::from_fn(|at| (IDS[at], words[at]));
+    app.on_menu_event(|app, event| {
+        if IDS.contains(&event.id().as_ref()) {
+            act(app, event.id().as_ref());
+        } else if event.id() == windows_icon::PRIVATE {
+            crate::settings::private_off(app);
+            show_private(app);
+        }
+    });
+    app.on_tray_icon_event(|app, event| {
+        if event.id() == windows_icon::ID && shows_panel(&event) {
+            crate::panel::show(app);
+        }
+    });
+    windows_icon::raise(entries, language.say(words::PRIVATE_ON), &bar()?)
+}
+
+#[cfg(not(windows))]
+fn raised<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
+    let [shows, asks, again, leaves] = worded(language);
+    let panel = MenuItem::with_id(app, IDS[0], shows, true, None::<&str>).ok()?;
+    let settings = MenuItem::with_id(app, IDS[1], asks, true, None::<&str>).ok()?;
+    let restart = MenuItem::with_id(app, IDS[2], again, true, None::<&str>).ok()?;
+    let quit = MenuItem::with_id(app, IDS[3], leaves, true, None::<&str>).ok()?;
+    let menu = Menu::with_items(app, &[&panel, &settings, &restart, &quit]).ok()?;
+
+    let tray = TrayIconBuilder::with_id("copypaste")
+        .icon(bar()?)
+        .tooltip("CoPanda")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| act(app, event.id.as_ref()))
+        .on_tray_icon_event(|tray, event| {
+            if shows_panel(&event) {
+                crate::panel::show(tray.app_handle());
+            }
+        })
+        .build(app)
+        .ok()?;
+
+    #[cfg(target_os = "macos")]
+    let _ = Image::from_bytes(BAR).map(|icon| tray.set_icon_templated(Some(icon)));
+    #[cfg(not(target_os = "macos"))]
+    let _ = &tray;
+
+    app.manage(Said(Mutex::new(vec![panel, settings, restart, quit])));
+    Some(())
+}
+
 pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
     #[cfg(target_os = "macos")]
     {
@@ -117,65 +187,8 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, language: Language) -> Option<()> {
             }
         });
     }
-    let [shows, asks, again, leaves] = worded(language);
-    let panel = MenuItem::with_id(app, "panel", shows, true, None::<&str>).ok()?;
-    let settings = MenuItem::with_id(app, "settings", asks, true, None::<&str>).ok()?;
-    let restart = MenuItem::with_id(app, "restart", again, true, None::<&str>).ok()?;
-    let quit = MenuItem::with_id(app, "quit", leaves, true, None::<&str>).ok()?;
-    let menu = Menu::with_items(app, &[&panel, &settings, &restart, &quit]).ok()?;
-    let private = CheckMenuItem::with_id(
-        app,
-        "private",
-        language.say(words::PRIVATE_ON),
-        true,
-        true,
-        None::<&str>,
-    )
-    .ok()?;
-    let gap = PredefinedMenuItem::separator(app).ok()?;
-
-    let tray = TrayIconBuilder::with_id("copypaste")
-        .icon(bar()?)
-        .tooltip("CoPanda")
-        .menu(&menu)
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "panel" => crate::panel::show(app),
-            "settings" => surface(app),
-            "restart" => revive(app),
-            "private" => {
-                crate::settings::private_off(app);
-                show_private(app);
-            }
-            "quit" => leave(app),
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                crate::panel::show(tray.app_handle());
-            }
-        })
-        .build(app)
-        .ok()?;
-
-    #[cfg(target_os = "macos")]
-    let _ = Image::from_bytes(BAR).map(|icon| tray.set_icon_templated(Some(icon)));
-    #[cfg(not(target_os = "macos"))]
-    let _ = &tray;
-
-    app.manage(Said(Mutex::new(vec![panel, settings, restart, quit])));
+    raised(app, language)?;
     app.manage(Shown::default());
-    app.manage(Private {
-        menu,
-        item: private,
-        gap,
-        shown: Mutex::new(false),
-    });
     show_private(app);
 
     Some(())
@@ -243,28 +256,10 @@ pub fn reword_tip<R: Runtime>(app: &AppHandle<R>, language: Language) {
 
 pub fn show_private<R: Runtime>(app: &AppHandle<R>) {
     let kept = crate::settings::settings().ok();
-    let on = private_on(kept.as_ref());
-    if let Some(state) = app.try_state::<Private<R>>()
-        && let Ok(mut shown) = state.shown.lock()
+    #[cfg(windows)]
     {
-        let placed = match (*shown, on) {
-            (true, true) => state.item.set_checked(true),
-            (false, false) => Ok(()),
-            (false, true) => state
-                .menu
-                .insert_items(&[&state.gap, &state.item], PRIVATE_AT)
-                .and_then(|()| state.item.set_checked(true)),
-            (true, false) => state
-                .menu
-                .remove(&state.item)
-                .and_then(|()| state.menu.remove(&state.gap)),
-        };
-        match placed {
-            Ok(()) => *shown = on,
-            Err(why) => crate::note::note(&format!(
-                "the tray could not say whether private windows are kept: {why}"
-            )),
-        }
+        let on = private_on(kept.as_ref());
+        let _ = app.run_on_main_thread(move || windows_icon::show_private(on));
     }
     reword_tip(
         app,
@@ -289,17 +284,28 @@ pub fn tell_in<R: Runtime>(
     }
     let private = private_on(crate::settings::settings().ok().as_ref());
     let said = tip_of(trouble, private, language);
-    let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        if let Some(tray) = handle.tray_by_id("copypaste") {
-            let _ = tray.set_tooltip(Some(said));
-        }
-    });
+    #[cfg(windows)]
+    let _ = app.run_on_main_thread(move || windows_icon::retip(&said));
+    #[cfg(not(windows))]
+    {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Some(tray) = handle.tray_by_id("copypaste") {
+                let _ = tray.set_tooltip(Some(said));
+            }
+        });
+    }
 }
 
 pub fn reword<R: Runtime>(app: &AppHandle<R>, language: Language) {
     #[cfg(target_os = "macos")]
     let _ = settle_menu(app, language);
+    #[cfg(windows)]
+    {
+        let private = language.say(words::PRIVATE_ON);
+        let words = worded(language);
+        let _ = app.run_on_main_thread(move || windows_icon::reword(words, private));
+    }
     let Some(items) = app.try_state::<Said<R>>() else {
         return;
     };
@@ -309,9 +315,11 @@ pub fn reword<R: Runtime>(app: &AppHandle<R>, language: Language) {
     for (item, said) in items.iter().zip(worded(language)) {
         let _ = item.set_text(said);
     }
-    if let Some(private) = app.try_state::<Private<R>>() {
-        let _ = private.item.set_text(language.say(words::PRIVATE_ON));
-    }
+}
+
+pub fn forget() {
+    #[cfg(windows)]
+    windows_icon::forget();
 }
 
 pub fn surface<R: Runtime>(app: &AppHandle<R>) {
@@ -388,6 +396,10 @@ fn ahead<R: Runtime>(window: &tauri::WebviewWindow<R>) {
         let _ = window.set_always_on_top(false);
     }
 }
+
+#[cfg(windows)]
+#[path = "tray_windows.rs"]
+mod windows_icon;
 
 #[cfg(test)]
 #[path = "tray_test.rs"]

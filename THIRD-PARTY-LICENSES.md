@@ -319,7 +319,7 @@ limitations under the License.
 
 ## Text 4
 
-Carried by `adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.157, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -441,7 +441,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 9
 
-Carried by `allocator-api2` 0.2.22, `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `parley_engine` 0.12.0, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.154, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27.
+Carried by `allocator-api2` 0.2.22, `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `parley_engine` 0.12.0, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.157, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27.
 
 ```text
 Apache License

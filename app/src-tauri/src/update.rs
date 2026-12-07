@@ -562,8 +562,11 @@ pub async fn update_install(
 
     forget();
     let handle = app.clone();
-    app.run_on_main_thread(move || handle.restart())
-        .map_err(|why| why.to_string())
+    app.run_on_main_thread(move || {
+        crate::tray::forget();
+        handle.restart()
+    })
+    .map_err(|why| why.to_string())
 }
 
 pub fn keep_looking(app: &tauri::AppHandle) {
