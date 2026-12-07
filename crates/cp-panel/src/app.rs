@@ -172,7 +172,20 @@ impl App {
         if serving {
             let state = self.state.borrow();
             let shelf = state.kept.clone();
-            leave_when_left(panel, move || shelf.get().hides);
+            let balloon = Rc::downgrade(&state.balloon);
+            leave_when_left(
+                panel,
+                move || shelf.get().hides,
+                move |focused| {
+                    if let Some(balloon) = balloon.upgrade() {
+                        if focused {
+                            balloon.focused();
+                        } else {
+                            balloon.unfocused();
+                        }
+                    }
+                },
+            );
             crate::orders::listen(
                 panel.as_weak(),
                 state.ahead.clone(),
@@ -344,12 +357,6 @@ impl App {
                 note(&format!("the update could not be put away: {why}"));
             }
             ui.set_update_line(Default::default());
-        });
-        let ui = self.ui.clone();
-        panel.on_nudge(move |dx, dy| {
-            if let Some(ui) = ui.upgrade() {
-                crate::showing::nudge(&ui, dx, dy);
-            }
         });
     }
 
@@ -638,27 +645,6 @@ impl App {
             ui.set_sheet_subject(Default::default());
             open_sheet(&ui, crate::say::say(panel::FILTER_BY_KIND), rows);
             arm_sheet(&state, &ui);
-        });
-        let ui = self.ui.clone();
-        let state = self.state.clone();
-        panel.on_stirred(move |index| {
-            let Some(ui) = ui.upgrade() else {
-                return;
-            };
-            if index < 0 {
-                state.borrow().pointing.stop();
-                ui.set_hovered(-1);
-                return;
-            }
-            let later = ui.as_weak();
-            state
-                .borrow()
-                .pointing
-                .start(slint::TimerMode::SingleShot, RESTS, move || {
-                    if let Some(ui) = later.upgrade() {
-                        ui.set_hovered(index);
-                    }
-                });
         });
         let ui = self.ui.clone();
         let state = self.state.clone();

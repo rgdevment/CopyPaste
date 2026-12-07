@@ -446,6 +446,7 @@ export component CardView inherits Rectangle {
     callback paste-clicked(int, bool);
     callback stirred(length, length);
     callback dragged(int);
+    callback let-go();
     callback unfold();
     callback fold();
     property <bool> dragging;
@@ -461,6 +462,11 @@ export component CardView inherits Rectangle {
     background: lit ? Theme.selected : hovering ? Theme.row-hover : Theme.card;
     animate background, border-color { duration: lit || hovering ? 0ms : Theme.let-go; easing: ease-out; }
     touch := TouchArea {
+        changed has-hover => {
+            if (!self.has-hover) {
+                root.let-go();
+            }
+        }
         clicked => {
             if (root.dragging) {
                 return;

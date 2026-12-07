@@ -217,11 +217,27 @@ fn clicks_activate(ui: &Panel, activate: bool) {
     }
 }
 
-pub fn leave_when_left(panel: &Panel, hides: impl Fn() -> bool + 'static) {
+pub fn leave_when_left(
+    panel: &Panel,
+    hides: impl Fn() -> bool + 'static,
+    focus: impl Fn(bool) + 'static,
+) {
     use i_slint_backend_winit::winit::event::WindowEvent;
     use i_slint_backend_winit::{EventResult, WinitWindowAccessor};
     let weak = panel.as_weak();
     panel.window().on_winit_window_event(move |_, event| {
+        if let WindowEvent::Focused(focused) = event {
+            focus(*focused);
+        }
+        if let WindowEvent::Focused(true) | WindowEvent::Moved(_) | WindowEvent::Resized(_) = event
+        {
+            let later = weak.clone();
+            slint::Timer::single_shot(Duration::ZERO, move || {
+                if let Some(ui) = later.upgrade() {
+                    ui.invoke_settled();
+                }
+            });
+        }
         if let WindowEvent::ScaleFactorChanged { .. } = event {
             let later = weak.clone();
             slint::Timer::single_shot(Duration::ZERO, move || {
