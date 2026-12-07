@@ -1197,6 +1197,7 @@ dependencies = [
  "tauri-plugin-shell",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tray-icon",
  "windows 0.101.0",
  "windows-future 0.101.0",
  "winreg",
