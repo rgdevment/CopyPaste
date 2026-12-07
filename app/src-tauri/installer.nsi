@@ -998,7 +998,7 @@ Var DeepLinkCommand
 
 ; A history moved elsewhere is named in lives-in.txt; that folder only ever holds ours.
 ; The 2.x keeps its history in the old folder too, and it is not ours to delete.
-!macro ForgetHistoryIn DIR
+!macro ForgetChosenFrom DIR
   ClearErrors
   FileOpen $R0 "${DIR}\lives-in.txt" r
   ${IfNot} ${Errors}
@@ -1033,16 +1033,6 @@ Var DeepLinkCommand
     ${EndIf}
   ${EndIf}
   Delete "${DIR}\lives-in.txt"
-  Delete "${DIR}\history.db"
-  Delete "${DIR}\history.db-wal"
-  Delete "${DIR}\history.db-shm"
-  Delete "${DIR}\config.toml"
-  Delete "${DIR}\update.json"
-  Delete "${DIR}\logs\cp-gui.log"
-  Delete "${DIR}\logs\cp-panel.log"
-  RmDir /r "${DIR}\blobs"
-  RmDir /r "${DIR}\thumbs"
-  RmDir "${DIR}\logs"
 !macroend
 
 Section Uninstall
@@ -1170,12 +1160,32 @@ Section Uninstall
     FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.CopyPaste-ClipboardManager_*"
     FindClose $R5
     ${If} $R6 == ""
-      !insertmacro ForgetHistoryIn "$PROFILE\.copanda"
+      !insertmacro ForgetChosenFrom "$PROFILE\.copanda"
+      Delete "$PROFILE\.copanda\history.db"
+      Delete "$PROFILE\.copanda\history.db-wal"
+      Delete "$PROFILE\.copanda\history.db-shm"
+      Delete "$PROFILE\.copanda\config.toml"
+      Delete "$PROFILE\.copanda\update.json"
+      Delete "$PROFILE\.copanda\logs\cp-gui.log"
+      Delete "$PROFILE\.copanda\logs\cp-panel.log"
+      RmDir /r "$PROFILE\.copanda\blobs"
+      RmDir /r "$PROFILE\.copanda\thumbs"
+      RmDir "$PROFILE\.copanda\logs"
       Delete "$PROFILE\.copanda\.taken"
       Delete "$PROFILE\.copanda\.taken.new"
       Delete "$PROFILE\.copanda\.kept"
       RmDir "$PROFILE\.copanda"
-      !insertmacro ForgetHistoryIn "$LOCALAPPDATA\${HOMENAME}"
+      !insertmacro ForgetChosenFrom "$LOCALAPPDATA\${HOMENAME}"
+      Delete "$LOCALAPPDATA\${HOMENAME}\history.db"
+      Delete "$LOCALAPPDATA\${HOMENAME}\history.db-wal"
+      Delete "$LOCALAPPDATA\${HOMENAME}\history.db-shm"
+      Delete "$LOCALAPPDATA\${HOMENAME}\config.toml"
+      Delete "$LOCALAPPDATA\${HOMENAME}\update.json"
+      Delete "$LOCALAPPDATA\${HOMENAME}\logs\cp-gui.log"
+      Delete "$LOCALAPPDATA\${HOMENAME}\logs\cp-panel.log"
+      RmDir /r "$LOCALAPPDATA\${HOMENAME}\blobs"
+      RmDir /r "$LOCALAPPDATA\${HOMENAME}\thumbs"
+      RmDir "$LOCALAPPDATA\${HOMENAME}\logs"
       Delete "$LOCALAPPDATA\${HOMENAME}\MOVED.txt"
       RmDir "$LOCALAPPDATA\${HOMENAME}"
     ${EndIf}
