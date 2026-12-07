@@ -1,5 +1,7 @@
-use super::{language_for, worded};
+use super::{IDS, language_for, shows_panel, worded};
 use cp_core::language::Language;
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent, TrayIconId};
+use tauri::{PhysicalPosition, PhysicalSize, Rect};
 
 fn code_for(locale: &str) -> &'static str {
     language_for(Some(locale)).code()
@@ -141,4 +143,85 @@ fn traditional_chinese_is_used_by_the_menu_and_every_trouble_tip() {
         assert_ne!(said, trouble.worded_in(Language::EN));
         assert_ne!(said, trouble.worded_in(spoken("es")));
     }
+}
+
+fn click(button: MouseButton, button_state: MouseButtonState) -> TrayIconEvent {
+    TrayIconEvent::Click {
+        id: TrayIconId::new("copypaste"),
+        position: PhysicalPosition::new(0.0, 0.0),
+        rect: Rect {
+            position: PhysicalPosition::new(0.0, 0.0).into(),
+            size: PhysicalSize::new(16, 16).into(),
+        },
+        button,
+        button_state,
+    }
+}
+
+#[test]
+fn the_menu_ids_line_up_one_to_one_with_the_words_and_never_repeat() {
+    assert_eq!(IDS.len(), worded(Language::EN).len());
+    for (at, id) in IDS.iter().enumerate() {
+        assert!(!IDS[..at].contains(id), "«{id}» is used twice");
+    }
+}
+
+#[test]
+fn only_a_left_button_release_on_the_icon_shows_the_panel() {
+    assert!(shows_panel(&click(MouseButton::Left, MouseButtonState::Up)));
+    assert!(!shows_panel(&click(
+        MouseButton::Left,
+        MouseButtonState::Down
+    )));
+    assert!(!shows_panel(&click(
+        MouseButton::Right,
+        MouseButtonState::Up
+    )));
+    assert!(!shows_panel(&click(
+        MouseButton::Middle,
+        MouseButtonState::Up
+    )));
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn the_taskbar_guid_is_set_and_differs_from_the_other_build_profile() {
+    use super::windows_icon::GUID;
+    #[cfg(debug_assertions)]
+    const OTHER: u128 = 0xa049_0bd6_732c_4bf4_a770_796c_6dbc_850a;
+    #[cfg(not(debug_assertions))]
+    const OTHER: u128 = 0x904b_90f8_d88b_4ff1_9df1_9704_d7c2_fe43;
+    assert_ne!(GUID, 0);
+    assert_ne!(GUID, OTHER);
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn changing_the_tip_the_words_or_forgetting_does_nothing_when_no_icon_was_raised() {
+    use super::windows_icon::{forget, retip, reword};
+    retip("CoPanda: something");
+    reword(worded(Language::EN));
+    forget();
+    forget();
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn the_tray_crate_built_here_is_the_one_tauri_listens_to() {
+    let click = tray_icon::TrayIconEvent::Click {
+        id: tray_icon::TrayIconId::new(super::windows_icon::ID),
+        position: tray_icon::dpi::PhysicalPosition::new(0.0, 0.0),
+        rect: tray_icon::Rect::default(),
+        button: tray_icon::MouseButton::Left,
+        button_state: tray_icon::MouseButtonState::Up,
+    };
+    let heard: TrayIconEvent = click.into();
+    assert!(shows_panel(&heard));
+    assert_eq!(heard.id(), super::windows_icon::ID);
+
+    let picked = tray_icon::menu::MenuEvent {
+        id: tray_icon::menu::MenuId::new(IDS[0]),
+    };
+    let heard: tauri::menu::MenuEvent = picked.into();
+    assert_eq!(heard.id().as_ref(), IDS[0]);
 }
