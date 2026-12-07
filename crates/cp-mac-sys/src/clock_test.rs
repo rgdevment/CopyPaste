@@ -16,3 +16,14 @@ fn the_offset_at_any_instant_is_whole_minutes_inside_the_zones_that_exist() {
 fn summer_and_winter_differ_by_at_most_the_hour_daylight_saving_moves() {
     assert!((utc_offset_at(JANUARY) - utc_offset_at(JULY)).abs() <= 3_600);
 }
+
+#[test]
+fn the_user_clock_is_read_as_twelve_or_twenty_four_hours() {
+    match hours() {
+        Hours::TwentyFour => {}
+        Hours::Twelve { am, pm, .. } => {
+            assert!(!am.is_empty() && !pm.is_empty());
+            assert_ne!(am, pm);
+        }
+    }
+}

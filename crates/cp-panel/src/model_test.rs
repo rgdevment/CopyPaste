@@ -708,7 +708,7 @@ fn the_general_list_is_grouped_by_when_it_was_copied() {
         noon,
         SIZES,
         false,
-        Some(Rc::new(|_| 0)),
+        Some(by_the_quarter(|_| 0)),
     );
     let cards: Vec<_> = (0..rows.row_count())
         .map(|at| rows.row_data(at).expect("card"))
@@ -733,6 +733,34 @@ fn the_general_list_is_grouped_by_when_it_was_copied() {
         Some(crate::face::Face::Words(1).shut_px()),
         "only the first of a group pays for the heading"
     );
+}
+
+fn a_today_card_with(clock: Option<Clock>) -> String {
+    let noon = 1_791_201_600_000;
+    let store = Store::in_memory().expect("esquema");
+    store
+        .insert_text("u0", "u0", noon - 5 * 3_600_000)
+        .expect("insert");
+    let rows = Rows::open(Rc::new(store), Filter::default(), noon, SIZES, false, clock);
+    rows.row_data(0).expect("card").age.to_string()
+}
+
+#[test]
+fn a_clock_told_to_use_twelve_hours_gives_the_cards_a_twelve_hour_age() {
+    let twelve = cp_core::hours::Hours::Twelve {
+        am: "AM".to_owned(),
+        pm: "PM".to_owned(),
+        mark_first: false,
+    };
+    assert_eq!(
+        a_today_card_with(Some(by_the_quarter(|_| 0).telling(twelve))),
+        "7:00 AM"
+    );
+}
+
+#[test]
+fn a_clock_with_no_hours_told_stays_on_twenty_four() {
+    assert_eq!(a_today_card_with(Some(by_the_quarter(|_| 0))), "07:00");
 }
 
 #[test]
@@ -842,14 +870,14 @@ fn the_offset_is_asked_once_per_quarter_of_an_hour() {
     let clock = by_the_quarter(counted_clock);
     let start = ASKED.load(std::sync::atomic::Ordering::SeqCst);
     for minute in 0..15 {
-        assert_eq!(clock(1_000 + minute * 60_000), -4 * 3_600_000);
+        assert_eq!(clock.offset(1_000 + minute * 60_000), -4 * 3_600_000);
     }
     assert_eq!(
         ASKED.load(std::sync::atomic::Ordering::SeqCst) - start,
         1,
         "fifteen rows in one quarter ask once"
     );
-    assert_eq!(clock(15 * 60_000 + 1), -4 * 3_600_000);
+    assert_eq!(clock.offset(15 * 60_000 + 1), -4 * 3_600_000);
     assert_eq!(
         ASKED.load(std::sync::atomic::Ordering::SeqCst) - start,
         2,
@@ -861,12 +889,12 @@ fn the_offset_is_asked_once_per_quarter_of_an_hour() {
 fn a_change_of_offset_on_the_quarter_is_never_blurred() {
     let clock = by_the_quarter(shifting_clock);
     assert_eq!(
-        clock(-1),
+        clock.offset(-1),
         -3 * 3_600_000,
         "the instant before keeps the old offset"
     );
     assert_eq!(
-        clock(0),
+        clock.offset(0),
         -4 * 3_600_000,
         "the instant of the change takes the new one"
     );

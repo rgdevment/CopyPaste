@@ -1,4 +1,5 @@
 use crate::say::{Language, Text};
+use cp_core::hours::Hours;
 use cp_core::words::dates;
 
 const MINUTE: i64 = 60_000;
@@ -90,9 +91,24 @@ pub fn when_said(when: When, language: Language) -> &'static str {
     })
 }
 
-pub fn clock_of(at: i64, offset: i64) -> String {
+pub fn clock_of(at: i64, offset: i64, hours: &Hours) -> String {
     let minutes = (at + offset * 1_000).div_euclid(MINUTE).rem_euclid(24 * 60);
-    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+    let (hour, minute) = (minutes / 60, minutes % 60);
+    match hours {
+        Hours::TwentyFour => format!("{hour:02}:{minute:02}"),
+        Hours::Twelve { am, pm, mark_first } => {
+            let mark = if hour < 12 { am } else { pm };
+            let shown = match hour % 12 {
+                0 => 12,
+                rest => rest,
+            };
+            if *mark_first {
+                format!("{mark} {shown}:{minute:02}")
+            } else {
+                format!("{shown}:{minute:02} {mark}")
+            }
+        }
+    }
 }
 
 const MONTHS: [Text; 12] = [
@@ -147,10 +163,11 @@ pub fn age_in_group(
     now_offset: i64,
     at_offset: i64,
     language: Language,
+    hours: &Hours,
 ) -> String {
     match when_of(now, at, now_offset, at_offset) {
         When::Now => age_in(language, now, at),
-        When::Today | When::Yesterday => clock_of(at, at_offset),
+        When::Today | When::Yesterday => clock_of(at, at_offset, hours),
         When::Before => date_of(now, at, now_offset, at_offset, language),
     }
 }

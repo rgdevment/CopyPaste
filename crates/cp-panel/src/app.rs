@@ -992,7 +992,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
         now,
         metrics,
         here.plain,
-        Some(crate::model::by_the_quarter(here::utc_offset_at)),
+        Some(crate::model::by_the_quarter(here::utc_offset_at).telling(here::clock_hours())),
     );
     ui.set_opened(false);
     ui.set_expanded(false);

@@ -7,12 +7,12 @@ use std::path::{Path, PathBuf};
 
 pub use platform::{
     Dragged, KEEPS_PRIVATE, Listening, THUMBNAILS_FILES, Watching, activated, ahead_now,
-    capture_insisting, capture_private, clicks_activate, content_of, data_dir, double_click,
-    drag_out, dress, files_in, forward, front, front_now, ground, hand_back, holds_front, host,
-    in_front, keep_awake, lives, media_of, ocr_available, on_foreground, open_link, open_path,
-    ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole, screen_of, sequence,
-    show_quietly, still_open, system_is_light, text_in, thumb_of_file, thumbs_dir, tie,
-    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    capture_insisting, capture_private, clicks_activate, clock_hours, content_of, data_dir,
+    double_click, drag_out, dress, files_in, forward, front, front_now, ground, hand_back,
+    holds_front, host, in_front, keep_awake, lives, media_of, ocr_available, on_foreground,
+    open_link, open_path, ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole,
+    screen_of, sequence, show_quietly, still_open, system_is_light, text_in, thumb_of_file,
+    thumbs_dir, tie, to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -178,6 +178,10 @@ mod platform {
 
     pub fn utc_offset_at(millis: i64) -> i64 {
         cp_win_sys::clock::utc_offset_at(millis)
+    }
+
+    pub fn clock_hours() -> cp_core::hours::Hours {
+        cp_win_sys::clock::hours()
     }
 
     pub fn towards(ahead: isize) -> crate::landing::Towards {
@@ -510,6 +514,10 @@ mod platform {
 
     pub fn utc_offset_at(millis: i64) -> i64 {
         cp_mac_sys::clock::utc_offset_at(millis)
+    }
+
+    pub fn clock_hours() -> cp_core::hours::Hours {
+        cp_mac_sys::clock::hours()
     }
 
     pub fn towards(ahead: isize) -> crate::landing::Towards {

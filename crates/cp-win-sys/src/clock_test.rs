@@ -21,3 +21,20 @@ fn summer_and_winter_differ_by_at_most_the_hour_daylight_saving_moves() {
 fn an_instant_before_windows_could_count_has_no_offset() {
     assert_eq!(utc_offset_at(i64::MIN), 0);
 }
+
+#[test]
+fn the_user_clock_is_read_as_twelve_or_twenty_four_hours() {
+    match hours() {
+        Hours::TwentyFour => {}
+        Hours::Twelve { am, pm, .. } => {
+            assert!(!am.is_empty() && !pm.is_empty());
+            assert_ne!(am, pm);
+        }
+    }
+}
+
+#[test]
+fn the_short_time_picture_of_the_user_names_an_hour() {
+    let picture = user_locale_said(LOCALE_SSHORTTIME);
+    assert!(picture.contains(['h', 'H']), "{picture}");
+}
