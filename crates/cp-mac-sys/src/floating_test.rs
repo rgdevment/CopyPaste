@@ -70,15 +70,6 @@ fn a_thread_that_never_lingered_keeps_no_keyless_window() {
 }
 
 #[test]
-fn off_the_main_thread_nothing_is_ordered_quietly() {
-    if MainThreadMarker::new().is_some() {
-        return;
-    }
-    assert!(!order_quietly(NonNull::dangling(), true));
-    assert!(!order_quietly(NonNull::dangling(), false));
-}
-
-#[test]
 fn off_the_main_thread_the_keys_are_never_said_to_be_elsewhere() {
     if MainThreadMarker::new().is_some() {
         return;

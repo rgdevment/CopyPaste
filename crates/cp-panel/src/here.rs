@@ -6,14 +6,15 @@ use raw_window_handle::RawWindowHandle;
 use std::path::{Path, PathBuf};
 
 pub use platform::{
-    BUBBLE_TAKES_KEYS, Dragged, KEEPS_PRIVATE, Listening, THUMBNAILS_FILES, Watching, activated,
-    ahead_now, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
+    BUBBLE_FILLS_WINDOW, BUBBLE_MADE_EARLY, BUBBLE_TAKES_KEYS, Dragged, KEEPS_PRIVATE, Listening,
+    THUMBNAILS_FILES, Watching, activated, ahead_now, bubble_born, bubble_corner, bubble_grounded,
+    bubble_ordered, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
     data_dir, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
     hand_back, holds_front, host, in_front, keep_awake, keys_with_another_of_ours, lives, media_of,
     narrowed, ocr_available, on_foreground, open_link, open_path, ours_up_front, paste_into,
-    pointer, read_stuck, rebuilds_whole, screen_of, sequence, show_quietly, still_open,
-    system_is_light, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard,
-    towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    pointer, read_stuck, rebuilds_whole, screen_of, sequence, still_open, system_is_light,
+    tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard, towards,
+    unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -399,7 +400,17 @@ mod platform {
         }
     }
 
-    pub fn show_quietly(handle: RawWindowHandle, shown: bool) -> bool {
+    pub fn bubble_born(handle: RawWindowHandle, _corner: f32) {
+        clicks_activate(handle, false);
+    }
+
+    pub fn bubble_corner(_handle: RawWindowHandle, _corner: f32) {}
+
+    pub fn bubble_ordered(
+        handle: RawWindowHandle,
+        _panel: Option<RawWindowHandle>,
+        shown: bool,
+    ) -> bool {
         let RawWindowHandle::Win32(win32) = handle else {
             return false;
         };
@@ -407,7 +418,13 @@ mod platform {
         true
     }
 
+    pub fn bubble_grounded(_handle: RawWindowHandle) {}
+
     pub const BUBBLE_TAKES_KEYS: bool = false;
+
+    pub const BUBBLE_FILLS_WINDOW: bool = false;
+
+    pub const BUBBLE_MADE_EARLY: bool = false;
 
     pub fn keys_with_another_of_ours(_handle: RawWindowHandle) -> bool {
         false
@@ -753,14 +770,46 @@ mod platform {
         }
     }
 
-    pub fn show_quietly(handle: RawWindowHandle, shown: bool) -> bool {
+    pub fn bubble_born(handle: RawWindowHandle, corner: f32) {
+        if let RawWindowHandle::AppKit(appkit) = handle
+            && !cp_mac_sys::bubble::born(appkit.ns_view, f64::from(corner))
+        {
+            crate::note::note("the bubble stayed a window that could take the keys");
+        }
+    }
+
+    pub fn bubble_corner(handle: RawWindowHandle, corner: f32) {
+        if let RawWindowHandle::AppKit(appkit) = handle {
+            cp_mac_sys::bubble::corner(appkit.ns_view, f64::from(corner));
+        }
+    }
+
+    pub fn bubble_ordered(
+        handle: RawWindowHandle,
+        panel: Option<RawWindowHandle>,
+        shown: bool,
+    ) -> bool {
         let RawWindowHandle::AppKit(appkit) = handle else {
             return false;
         };
-        cp_mac_sys::floating::order_quietly(appkit.ns_view, shown)
+        let panel = panel.and_then(|panel| match panel {
+            RawWindowHandle::AppKit(panel) => Some(panel.ns_view),
+            _ => None,
+        });
+        cp_mac_sys::bubble::ordered(appkit.ns_view, panel, shown)
+    }
+
+    pub fn bubble_grounded(handle: RawWindowHandle) {
+        if let RawWindowHandle::AppKit(appkit) = handle {
+            cp_mac_sys::bubble::grounded(appkit.ns_view);
+        }
     }
 
     pub const BUBBLE_TAKES_KEYS: bool = true;
+
+    pub const BUBBLE_FILLS_WINDOW: bool = true;
+
+    pub const BUBBLE_MADE_EARLY: bool = true;
 
     pub fn keys_with_another_of_ours(handle: RawWindowHandle) -> bool {
         let RawWindowHandle::AppKit(appkit) = handle else {

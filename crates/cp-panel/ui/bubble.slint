@@ -11,7 +11,9 @@ export component Bubble inherits Window {
     in property <length> wide: 340px;
     in property <length> tallest: 460px;
     in property <bool> shown;
-    property <length> tail: root.points ? 10px : 0px;
+    in property <bool> whole;
+    property <bool> pointy: root.points && !root.whole;
+    property <length> tail: root.pointy ? 10px : 0px;
     out property <length> wanted-height: min(root.tallest, said.preferred-height + 50px);
 
     property <color> paper: root.hue == "panel" ? #242840
@@ -35,7 +37,7 @@ export component Bubble inherits Window {
     height: root.wanted-height;
     no-frame: true;
     always-on-top: true;
-    background: transparent;
+    background: root.whole ? root.paper : transparent;
     title: "CoPanda";
     default-font-family: Theme.font;
     accessible-role: AccessibleRole.text;
@@ -100,7 +102,7 @@ export component Bubble inherits Window {
             background: @linear-gradient(180deg, root.paper.transparentize(1.0) 0%, root.paper 75%);
         }
 
-        if root.points : Path {
+        if root.pointy : Path {
             x: root.tail-left ? 0px : root.width - root.tail - 1px;
             y: clamp(root.tail-y - 8px, root.corner, max(root.corner, root.height - 16px - root.corner));
             width: root.tail + 1px;
@@ -112,7 +114,7 @@ export component Bubble inherits Window {
             stroke: root.edge;
             stroke-width: 1px;
         }
-        if root.points : Rectangle {
+        if root.pointy : Rectangle {
             x: root.tail-left ? root.tail : root.width - root.tail - 1px;
             y: clamp(root.tail-y - 7px, root.corner, max(root.corner, root.height - 16px - root.corner)) ;
             width: 1px;

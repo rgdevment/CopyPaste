@@ -429,6 +429,88 @@ fn the_panel_stays_open_while_the_full_text_bubble_shows() {
 
 #[test]
 #[ignore = "uses the system clipboard"]
+fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
+    let _clipboard = clip::borrow();
+    let sandbox = Sandbox::new();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock")
+        .as_millis() as i64;
+    {
+        let store = cp_store::Store::open(&sandbox.db()).expect("a seeded history");
+        for card in 0..30 {
+            let long = (0..12)
+                .map(|line| format!("card {card}, a long line of text number {line}"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            store
+                .insert_item(
+                    &format!("long-{card}"),
+                    &cp_core::item::Item::plain(&long),
+                    &long,
+                    now - i64::from(card) * 1_000,
+                )
+                .expect("seeded");
+        }
+    }
+    let mut panel = sandbox.start();
+    let signal = |name: &str| {
+        let flag = sandbox.signals().join(name);
+        std::fs::write(&flag, b"").expect("a signal");
+        assert!(
+            poll(Duration::from_secs(20), || (!flag.exists()).then_some(())).is_some(),
+            "the panel never took the {name} signal"
+        );
+    };
+    signal("keys");
+    signal("show");
+    std::thread::sleep(Duration::from_secs(1));
+    signal("down");
+    assert!(
+        poll(Duration::from_secs(20), || sandbox
+            .log_text()
+            .contains("the bubble showed")
+            .then_some(()))
+        .is_some(),
+        "the bubble never showed:\n{}",
+        sandbox.log_text()
+    );
+    for turn in 0..12 {
+        signal(if turn % 3 == 0 { "down" } else { "scroll" });
+        std::thread::sleep(Duration::from_millis(120));
+        assert!(
+            panel.alive(),
+            "the panel ended while the bubble was open:\n{}\n{}",
+            panel.said().join("\n"),
+            sandbox.log_text()
+        );
+    }
+    std::thread::sleep(Duration::from_secs(2));
+    calm(&mut panel, &sandbox);
+    let log = sandbox.log_text();
+    assert!(
+        !log.contains("the panel hid"),
+        "the panel hid while the list moved under the bubble:\n{log}"
+    );
+    signal("hide");
+    calm(&mut panel, &sandbox);
+    assert!(panel.quit().success());
+    until("the clean end in the log", || {
+        sandbox
+            .log_text()
+            .contains("the panel closed cleanly")
+            .then_some(())
+    });
+    let log = sandbox.log_text();
+    assert!(
+        !log.contains("the bubble stayed a window that could take the keys"),
+        "the bubble kept a window that can take the keys:\n{log}"
+    );
+    assert!(!log.contains("panic"));
+}
+
+#[test]
+#[ignore = "uses the system clipboard"]
 fn the_retention_setting_clears_old_copies_but_not_pinned_ones() {
     let _clipboard = clip::borrow();
     let sandbox = Sandbox::new();

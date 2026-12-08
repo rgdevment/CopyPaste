@@ -90,7 +90,8 @@ impl Sandbox {
             .env("TEMP", &temp)
             .env("TMP", &temp)
             .env("TMPDIR", &temp)
-            .env("CP_PANEL_SIGNALS", self.signals());
+            .env("CP_PANEL_SIGNALS", self.signals())
+            .env("RUST_BACKTRACE", "1");
         #[cfg(target_os = "windows")]
         command
             .env("LOCALAPPDATA", &home)
