@@ -127,6 +127,31 @@ fn losing_the_first_file_clears_what_was_made_from_it_and_keeps_the_private_mark
 }
 
 #[test]
+fn losing_the_first_file_lifts_a_give_up_mark_so_the_new_first_file_is_worked_on() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    for _ in 0..Store::MAX_ATTEMPTS {
+        store.work_failed(id, "ocr", "broken", 0).expect("failed");
+    }
+    store.enqueue(id, "ocr").expect("asked again");
+    assert!(
+        store
+            .take_pending("ocr", i64::MAX, 10)
+            .expect("queue")
+            .is_empty(),
+        "given up on the first file"
+    );
+
+    narrow(&store, id, &files("b\nc"), "b\nc", true);
+    store.enqueue(id, "ocr").expect("queued");
+
+    assert_eq!(
+        store.take_pending("ocr", i64::MAX, 10).expect("queue"),
+        vec![id]
+    );
+}
+
+#[test]
 fn keeping_the_first_file_keeps_its_thumb_and_meta() {
     let store = Store::in_memory().expect("schema");
     let id = stored(&store);

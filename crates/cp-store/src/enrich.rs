@@ -153,12 +153,16 @@ impl Store {
                AND COALESCE(
                      (SELECT m.value FROM item_meta m WHERE m.item_id = i.id AND m.key = ?2),
                      ?3
-                   ) <> ?4",
+                   ) <> ?4
+             ON CONFLICT(item_id, job) DO UPDATE
+             SET attempts = 0, last_error = NULL, not_before = 0
+             WHERE pending_work.attempts >= ?5",
             params![
                 RETHUMB,
                 THUMB_SIDE,
                 made_before.to_string(),
-                side.to_string()
+                side.to_string(),
+                Self::MAX_ATTEMPTS
             ],
         )?;
         Ok(queued)
@@ -170,10 +174,13 @@ impl Store {
              FROM pending_work w
              JOIN items i ON i.id = w.item_id
              WHERE w.job = ?1 AND w.not_before <= ?2 AND i.deleted_at IS NULL
+               AND w.attempts < ?4
              ORDER BY i.modified_at DESC
              LIMIT ?3",
         )?;
-        let rows = stmt.query_map(params![job, now, limit as i64], |row| row.get(0))?;
+        let rows = stmt.query_map(params![job, now, limit as i64, Self::MAX_ATTEMPTS], |row| {
+            row.get(0)
+        })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
@@ -203,11 +210,7 @@ impl Store {
             )
             .optional()?
             .unwrap_or(0);
-        if attempts >= Self::MAX_ATTEMPTS {
-            self.work_done(id, job)?;
-            return Ok(false);
-        }
-        Ok(true)
+        Ok(attempts < Self::MAX_ATTEMPTS)
     }
 }
 

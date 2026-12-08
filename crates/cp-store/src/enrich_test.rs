@@ -246,3 +246,93 @@ fn when_every_stamp_matches_nothing_is_queued() {
     assert_eq!(store.queue_rethumbs(256, 160).expect("queued"), 0);
     assert!(rethumbs(&store).is_empty());
 }
+
+fn fail_until_given_up(store: &Store, id: i64, job: &str) {
+    for _ in 1..Store::MAX_ATTEMPTS {
+        assert!(store.work_failed(id, job, "broken", 0).expect("failed"));
+    }
+    assert!(!store.work_failed(id, job, "broken", 0).expect("failed"));
+}
+
+fn attempts_of(store: &Store, id: i64, job: &str) -> Option<i64> {
+    store
+        .raw()
+        .query_row(
+            "SELECT attempts FROM pending_work WHERE item_id = ?1 AND job = ?2",
+            params![id, job],
+            |row| row.get(0),
+        )
+        .optional()
+        .expect("read")
+}
+
+#[test]
+fn a_job_given_up_for_good_is_not_taken_again_and_asking_for_it_again_does_not_bring_it_back() {
+    let store = Store::in_memory().expect("schema");
+    let id = kept(&store, Kind::Image, "broken", 1);
+    store.enqueue(id, "thumb").expect("queued");
+    fail_until_given_up(&store, id, "thumb");
+
+    store.enqueue(id, "thumb").expect("asked again");
+
+    assert!(
+        store
+            .take_pending("thumb", i64::MAX, 10)
+            .expect("queue")
+            .is_empty(),
+        "the give-up mark keeps it out of the queue"
+    );
+    assert_eq!(
+        attempts_of(&store, id, "thumb"),
+        Some(Store::MAX_ATTEMPTS),
+        "the mark stays where it was"
+    );
+    assert!(
+        !store.work_failed(id, "thumb", "broken", 0).expect("failed"),
+        "and it is still given up on"
+    );
+}
+
+#[test]
+fn a_job_that_has_not_run_out_of_attempts_is_taken_again() {
+    let store = Store::in_memory().expect("schema");
+    let id = kept(&store, Kind::Image, "flaky", 1);
+    store.enqueue(id, "thumb").expect("queued");
+    for _ in 1..Store::MAX_ATTEMPTS {
+        store.work_failed(id, "thumb", "flaky", 0).expect("failed");
+    }
+
+    assert_eq!(
+        store.take_pending("thumb", i64::MAX, 10).expect("queue"),
+        vec![id]
+    );
+}
+
+#[test]
+fn a_rethumb_given_up_at_one_size_is_queued_again_when_the_size_changes() {
+    let store = Store::in_memory().expect("schema");
+    let id = with_thumb(&store, Kind::Image, 1);
+    assert_eq!(store.queue_rethumbs(768, 256).expect("queued"), 1);
+    fail_until_given_up(&store, id, RETHUMB);
+    store.set_meta(id, THUMB_SIDE, "768").expect("stamped");
+
+    assert_eq!(store.queue_rethumbs(768, 256).expect("same size"), 0);
+    assert!(rethumbs(&store).is_empty(), "given up at this size");
+
+    assert_eq!(store.queue_rethumbs(160, 256).expect("new size"), 1);
+    assert_eq!(rethumbs(&store), vec![id]);
+    assert_eq!(attempts_of(&store, id, RETHUMB), Some(0));
+}
+
+#[test]
+fn a_rethumb_still_mid_attempts_is_left_as_it_is_for_the_same_size() {
+    let store = Store::in_memory().expect("schema");
+    let id = with_thumb(&store, Kind::Image, 1);
+    assert_eq!(store.queue_rethumbs(768, 256).expect("queued"), 1);
+    store.work_failed(id, RETHUMB, "once", 0).expect("failed");
+    assert_eq!(attempts_of(&store, id, RETHUMB), Some(1));
+
+    assert_eq!(store.queue_rethumbs(768, 256).expect("again"), 0);
+
+    assert_eq!(attempts_of(&store, id, RETHUMB), Some(1));
+}

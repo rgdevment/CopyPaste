@@ -559,6 +559,24 @@ fn an_errand_that_keeps_failing_is_let_go_and_still_counts_as_written() {
 }
 
 #[test]
+fn an_image_that_cannot_be_drawn_is_not_queued_again_by_the_next_launch() {
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
+    assert_eq!(waiting(&store, "thumb"), vec![id], "it starts out queued");
+    for _ in 0..Store::MAX_ATTEMPTS {
+        assert!(give_up(&store, id, "thumb", "cannot be decoded", 0));
+    }
+    assert!(waiting(&store, "thumb").is_empty());
+
+    catch_up(&store);
+
+    assert!(
+        !waiting(&store, "thumb").contains(&id),
+        "a new launch must not bring back what was given up for good"
+    );
+}
+
+#[test]
 fn every_kind_of_errand_naps_when_its_outcome_cannot_be_written() {
     let (dir, store) = somewhere();
     let thumbs = dir.path().join("thumbs");
