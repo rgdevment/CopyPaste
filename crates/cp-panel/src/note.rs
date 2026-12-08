@@ -48,7 +48,18 @@ pub fn spared(thread: Option<&str>) -> bool {
 }
 
 pub fn catch_panics() {
-    cp_core::note::catch_panics(note);
+    cp_core::note::catch_panics(note, image_base);
+    cp_core::note::listen(note);
+}
+
+#[cfg(target_os = "macos")]
+fn image_base() -> Option<usize> {
+    cp_mac_sys::image::base()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn image_base() -> Option<usize> {
+    None
 }
 
 pub fn end_on_panic(end: fn(&str)) {

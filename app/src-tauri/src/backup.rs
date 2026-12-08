@@ -66,7 +66,7 @@ pub fn save_backup(path: String, at: i64, password: Option<String>) -> Result<Sa
     }
     .map_err(|why| told(&why))?;
     crate::note::note(&format!(
-        "a copy written to {path}: {} items{}",
+        "a copy was written: {} items{}",
         made.items,
         if password.is_some() {
             ", locked with a password"
@@ -74,6 +74,7 @@ pub fn save_backup(path: String, at: i64, password: Option<String>) -> Result<Sa
             ""
         }
     ));
+    crate::runs::backed_up(at);
     Ok(Saved {
         path,
         items: made.items,
@@ -128,7 +129,7 @@ pub fn load_backup(
     }
     let brought = landed?;
     crate::note::note(&format!(
-        "{} items came from {path} and {} were already here",
+        "{} items came from a copy and {} were already here",
         brought.added, brought.already
     ));
     Ok(Brought {

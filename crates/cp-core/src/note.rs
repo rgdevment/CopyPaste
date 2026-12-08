@@ -36,30 +36,190 @@ pub fn said_to(out: &mut impl Write, what: &str) {
     let _ = out.flush();
 }
 
-pub fn catch_panics(note: impl Fn(&str) + Send + Sync + 'static) {
+pub const PANICKED: &str = "panic in thread";
+
+pub const WITHHELD: &str = "its message was put together while running, so it is left out";
+
+const FRAMES: usize = 48;
+
+pub const SLOW_PASTE: &str = "the paste took";
+
+pub const SLOW_AFTER: std::time::Duration = std::time::Duration::from_millis(1_000);
+
+pub fn slow_paste(took: std::time::Duration) -> Option<String> {
+    (took >= SLOW_AFTER).then(|| format!("{SLOW_PASTE} {} ms", took.as_millis()))
+}
+
+pub const LIBRARY_WARNED: &str = "a library warned";
+pub const LIBRARY_FAILED: &str = "a library failed";
+
+const HEARD_AT_MOST: usize = 200;
+const SAID_AT_MOST: usize = 300;
+
+pub const HEARD_FROM: [&str; 21] = [
+    "tauri",
+    "tao",
+    "wry",
+    "winit",
+    "softbuffer",
+    "wgpu",
+    "naga",
+    "gpu_allocator",
+    "i_slint",
+    "slint",
+    "reqwest",
+    "rustls",
+    "hyper",
+    "rfd",
+    "arboard",
+    "tauri_plugin_updater",
+    "tauri_plugin_single_instance",
+    "tauri_plugin_shell",
+    "tauri_plugin_global_shortcut",
+    "tauri_plugin_opener",
+    "tauri_plugin_dialog",
+];
+
+pub fn heard_from(target: &str) -> bool {
+    let root = target.split("::").next().unwrap_or(target);
+    HEARD_FROM.contains(&root)
+}
+
+pub fn library_line(failed: bool, target: &str, said: &str) -> String {
+    let what = if failed {
+        LIBRARY_FAILED
+    } else {
+        LIBRARY_WARNED
+    };
+    let said: String = said
+        .chars()
+        .map(|one| if one.is_control() { ' ' } else { one })
+        .take(SAID_AT_MOST)
+        .collect();
+    format!("{what}, {target}: {said}")
+}
+
+struct Listener {
+    note: fn(&str),
+    heard: std::sync::atomic::AtomicUsize,
+}
+
+impl log::Log for Listener {
+    fn enabled(&self, meta: &log::Metadata) -> bool {
+        meta.level() <= log::Level::Warn && heard_from(meta.target())
+    }
+
+    fn log(&self, record: &log::Record) {
+        if !self.enabled(record.metadata()) {
+            return;
+        }
+        let heard = self
+            .heard
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if heard < HEARD_AT_MOST {
+            (self.note)(&library_line(
+                record.level() == log::Level::Error,
+                record.target(),
+                &record.args().to_string(),
+            ));
+        } else if heard == HEARD_AT_MOST {
+            (self.note)("the libraries said too much, so the rest of this run is not written down");
+        }
+    }
+
+    fn flush(&self) {}
+}
+
+pub fn listen(note: fn(&str)) {
+    let listener = Listener {
+        note,
+        heard: std::sync::atomic::AtomicUsize::new(0),
+    };
+    if log::set_boxed_logger(Box::new(listener)).is_ok() {
+        log::set_max_level(log::LevelFilter::Warn);
+    }
+}
+
+pub const IMAGE_AT_MOST: usize = 0x1000_0000;
+
+pub fn catch_panics(note: impl Fn(&str) + Send + Sync + 'static, base: fn() -> Option<usize>) {
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        let at = info.location().map(|at| (at.file(), at.line()));
-        note(&panic_line(at, &said_in(info.payload())));
-        before(info);
+        if cfg!(debug_assertions) {
+            before(info);
+        }
+        let at = info
+            .location()
+            .map(|at| (at.file(), at.line(), at.column()));
+        let thread = std::thread::current();
+        let frames = frames_of(&backtrace::Backtrace::new_unresolved(), base());
+        note(&panic_line(
+            thread.name(),
+            at,
+            &said_in(info.payload()),
+            &frames,
+        ));
     }));
 }
 
-pub fn panic_line(at: Option<(&str, u32)>, said: &str) -> String {
-    match at {
-        Some((file, line)) => format!("panic at {file}:{line}: {said}"),
-        None => format!("a panic that could not be placed: {said}"),
-    }
+pub fn panic_line(
+    thread: Option<&str>,
+    at: Option<(&str, u32, u32)>,
+    said: &str,
+    frames: &str,
+) -> String {
+    let whose = thread.unwrap_or("without a name");
+    let place = at.map_or_else(
+        || "an unknown place".to_owned(),
+        |(file, line, column)| format!("{file}:{line}:{column}"),
+    );
+    format!("{PANICKED} '{whose}' at {place}: {said} · frames {frames}")
 }
 
 pub fn said_in(payload: &(dyn std::any::Any + Send)) -> String {
-    if let Some(said) = payload.downcast_ref::<&str>() {
+    if let Some(said) = payload.downcast_ref::<&'static str>() {
         return (*said).to_owned();
     }
-    payload
-        .downcast_ref::<String>()
-        .cloned()
-        .unwrap_or_else(|| "with nothing said".to_owned())
+    if payload.is::<String>() {
+        return WITHHELD.to_owned();
+    }
+    "with nothing said".to_owned()
+}
+
+pub fn frames_of(trace: &backtrace::Backtrace, base: Option<usize>) -> String {
+    let places: Vec<(usize, Option<usize>)> = trace
+        .frames()
+        .iter()
+        .map(|frame| {
+            (
+                frame.ip() as usize,
+                frame.module_base_address().map(|base| base as usize),
+            )
+        })
+        .collect();
+    offsets(&places, base)
+}
+
+pub fn offsets(places: &[(usize, Option<usize>)], base: Option<usize>) -> String {
+    let ours = places.first().and_then(|(_, base)| *base).or(base);
+    let said: Vec<String> = places
+        .iter()
+        .take(FRAMES)
+        .map(|(ip, its)| match ours {
+            Some(ours) if its.is_none_or(|its| its == ours) && within(*ip, ours) => {
+                format!("+{:x}", ip - ours)
+            }
+            _ => "?".to_owned(),
+        })
+        .collect();
+    if said.is_empty() {
+        return "none".to_owned();
+    }
+    said.join(" ")
+}
+
+fn within(ip: usize, base: usize) -> bool {
+    ip >= base && ip - base < IMAGE_AT_MOST
 }
 
 #[cfg(test)]

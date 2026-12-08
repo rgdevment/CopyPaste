@@ -39,3 +39,49 @@ fn the_clock_of_the_moment_is_a_date_of_this_century() {
     assert!(said.starts_with("20"), "{said}");
     assert!(said.ends_with('Z'), "{said}");
 }
+
+#[test]
+fn a_time_that_was_written_reads_back_as_the_same_second() {
+    let mut secs = -2_203_891_200_i64;
+    while secs < 4_200_000_000 {
+        assert_eq!(secs_of(&said_of(secs)), Some(secs), "{}", said_of(secs));
+        secs += 7_919 * 86_400 / 24 + 13;
+    }
+    for secs in [
+        0,
+        -1,
+        951_782_400,
+        951_868_799,
+        1_709_164_800,
+        1_709_251_199,
+        4_102_444_800,
+        4_107_542_400,
+        946_684_800,
+    ] {
+        assert_eq!(secs_of(&said_of(secs)), Some(secs), "{}", said_of(secs));
+    }
+}
+
+#[test]
+fn a_time_that_was_not_written_by_us_is_not_read() {
+    for said in [
+        "",
+        "yesterday",
+        "1970-01-01 00:00:00",
+        "1970-01-01T00:00:00Z",
+        "1970/01/01 00:00:00Z",
+        "1970-13-01 00:00:00Z",
+        "1970-00-01 00:00:00Z",
+        "1970-01-32 00:00:00Z",
+        "1970-01-00 00:00:00Z",
+        "1970-01-01 24:00:00Z",
+        "1970-01-01 00:60:00Z",
+        "1970-01-01 00:00:61Z",
+        "19x0-01-01 00:00:00Z",
+        "1970-01-01 00:00:00ZZ",
+        "é970-01-01 00:00:00Z",
+        "1970-01-01 00:00:0éZ",
+    ] {
+        assert_eq!(secs_of(said), None, "{said}");
+    }
+}

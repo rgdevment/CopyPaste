@@ -18,7 +18,7 @@
   "toolTaBear": "打開連結時，為每個連結選擇合適的瀏覽器",
   "toolTaBearHere": "已安裝 · 將通過它打開連結",
   "troubleTitle": "遇到問題時",
-  "troubleWhat": "診斷報告將 CoPanda 日誌、應用程式版本以及 Windows 或 macOS 版本合併到一個檔案中，並隱去使用者名稱和家目錄。",
+  "troubleWhat": "診斷報告將 CoPanda 日誌、應用程式版本、Windows 或 macOS 版本、你的設定以及歷史記錄的大小合併到一個檔案中，並隱去使用者名稱和家目錄。",
   "troubleNeverSent": "報告不會自動發送到任何地方",
   "troubleYours": "。它儲存在你選擇的位置，是否提交附件由你決定。",
   "troubleReport": "儲存診斷報告…",

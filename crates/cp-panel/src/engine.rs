@@ -690,13 +690,10 @@ impl Notice {
 }
 
 fn leave_if_away() {
-    if let Some(cp_core::elsewhere::Lives::Unreachable(dir)) = here::lives() {
+    if let Some(cp_core::elsewhere::Lives::Unreachable(_)) = here::lives() {
         crate::note::trouble(
             Trouble::Unreachable,
-            &format!(
-                "the folder the history lives in, {}, cannot be reached any more",
-                dir.display()
-            ),
+            "the folder the history lives in cannot be reached any more",
         );
         std::process::exit(cp_core::elsewhere::ENDS_WHILE_AWAY);
     }

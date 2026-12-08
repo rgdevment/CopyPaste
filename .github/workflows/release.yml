@@ -325,6 +325,18 @@ jobs:
           cp target/release/cp-panel.exe stage/
           cp app/src-tauri/binaries/*.dll stage/
 
+      # The frames of a panic in a report are offsets; these PDBs turn them into names.
+      - name: Keep the symbols of this build
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: symbols-windows-${{ needs.version.outputs.version }}
+          path: |
+            target/release/cp_gui.pdb
+            target/release/cp_panel.pdb
+          retention-days: 90
+          if-no-files-found: warn
+
       - name: Sign what the MSIX will carry
         if: env.HAS_PFX == 'true'
         shell: pwsh
@@ -480,6 +492,8 @@ jobs:
       ARCH: ${{ matrix.arch }}
       HAS_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
       HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
+      # Function names stay in both binaries, so the frames of a panic in a report read with atos.
+      CARGO_PROFILE_RELEASE_STRIP: debuginfo
     steps:
       - name: The signing secrets are here, and in pairs
         env:

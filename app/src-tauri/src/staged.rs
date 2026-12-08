@@ -181,12 +181,27 @@ fn installed(app: &tauri::AppHandle, want: &str, bytes: &[u8]) -> Result<(), Mis
     let mut held = update::kept();
     held.tried = Some(want.to_owned());
     update::keep(&held);
+    crate::runs::ended();
+    let went = install_either(app, &feeds, want, bytes, &update);
+    if went.is_err() {
+        crate::runs::resumed();
+    }
+    went
+}
+
+fn install_either(
+    app: &tauri::AppHandle,
+    feeds: &[tauri::Url],
+    want: &str,
+    bytes: &[u8],
+    update: &tauri_plugin_updater::Update,
+) -> Result<(), Missed> {
     match update.install(bytes) {
         Ok(()) => Ok(()),
         Err(why) if update::worth_the_spare(&why) => {
             let spare = tauri::async_runtime::block_on(update::checked(
                 app,
-                &feeds,
+                feeds,
                 want,
                 Some(update::SPARE),
                 AT_START,

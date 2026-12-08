@@ -1347,7 +1347,11 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
         }
     };
     let paste = move || {
+        let began = std::time::Instant::now();
         here::paste_into(ahead, hide, move |sent| {
+            if let Some(slow) = cp_core::note::slow_paste(began.elapsed()) {
+                note(&slow);
+            }
             let Some(ui) = later.upgrade() else {
                 return;
             };

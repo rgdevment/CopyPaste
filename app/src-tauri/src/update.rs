@@ -553,7 +553,9 @@ pub async fn update_install(
 
     let waiting = app.clone();
     let _ = tauri::async_runtime::spawn_blocking(move || crate::panel::quit(&waiting)).await;
+    crate::runs::ended();
     if let Err(why) = update.install(bytes) {
+        crate::runs::resumed();
         if let Err(back) = crate::panel::relight(&app) {
             crate::note::note(&format!("the panel did not come back: {back}"));
         }

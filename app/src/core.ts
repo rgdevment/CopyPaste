@@ -683,3 +683,25 @@ export function asksToUpdateItself(
   if (!offered) return false;
   return offered !== featureLine(here) && offered !== (kept["updates-itself-put-off"] ?? null);
 }
+
+export const placeOf = (file?: string, line?: number, column?: number): string => {
+  const name = (file ?? "").split(/[\\/]/).pop()?.split(/[?#]/)[0];
+  return `${name || "an unknown file"}:${line ?? 0}:${column ?? 0}`;
+};
+
+export const faultOf = (error: unknown): string =>
+  error instanceof Error ? error.name || "Error" : typeof error;
+
+export const listenForFaults = (
+  tell: (what: string) => Promise<unknown> = (what) => invoke("note_fault", { what }),
+): void => {
+  const say = (what: string) => {
+    tell(what).catch(() => {});
+  };
+  window.addEventListener("error", (event) => {
+    say(`${faultOf(event.error)} at ${placeOf(event.filename, event.lineno, event.colno)}`);
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    say(`a promise was turned down with ${faultOf(event.reason)}`);
+  });
+};
