@@ -69,7 +69,7 @@ If you discover a security vulnerability in **CoPanda**, please help us protect 
 - ❌ Feature requests or enhancements
 - ❌ General bugs that don't have security implications
 - ❌ Issues with third-party dependencies (report those upstream)
-- ❌ Windows SmartScreen warnings (see [README](README.md) for explanation)
+- ❌ Windows SmartScreen warnings (see the [installation guide](https://www.copanda.app/docs/installation/) for explanation)
 
 ### How to Report Securely
 
