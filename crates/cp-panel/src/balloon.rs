@@ -277,6 +277,7 @@ pub fn bubble_up(
     shut_lines: i32,
 ) {
     if !kept.look.bubble.on {
+        told("the bubble waits: off");
         return;
     }
     let Some(card) = usize::try_from(ui.get_marked())
@@ -286,16 +287,44 @@ pub fn bubble_up(
         return;
     };
     if !still_worth(ui, card.id) || balloon.held_back(ui) {
+        told(&format!(
+            "the bubble waits: visible {} shown {} lingering {} opened {} current {} marked {} expanded {} sheet {} naming {} layout {} way {} row {} anchor {} span {} scroll {} height {} away {} under {:?} hovered {}",
+            ui.window().is_visible(),
+            ui.get_shown(),
+            ui.get_lingering(),
+            ui.get_opened(),
+            ui.get_current(),
+            ui.get_marked(),
+            ui.get_expanded(),
+            ui.get_sheet_open(),
+            ui.get_naming(),
+            ui.get_layout(),
+            ui.get_way(),
+            ui.get_mark_row(),
+            ui.get_mark_anchor(),
+            ui.get_mark_span(),
+            ui.get_scroll_y(),
+            ui.get_viewport_height(),
+            balloon.away.get(),
+            balloon.under.get(),
+            ui.get_hovered()
+        ));
         return;
     }
     let Ok(Some(item)) = store.item(i64::from(card.id)) else {
+        told("the bubble waits: no item");
         return;
     };
     let content = crate::here::content_of(&item, None);
     let Some(text) = content.text.as_deref() else {
+        told("the bubble waits: no text");
         return;
     };
     if !worth(item.kind, text, shut_lines) {
+        told(&format!(
+            "the bubble waits: not worth {:?} {shut_lines}",
+            item.kind
+        ));
         return;
     }
     let chosen = kept.look.bubble;
