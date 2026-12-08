@@ -116,7 +116,14 @@ fn rounded(window: &NSWindow, corner: f64) -> bool {
         return false;
     };
     view.setWantsLayer(true);
-    let layer: Option<Retained<AnyObject>> = unsafe { msg_send![&*view, layer] };
+    let mut layer: Option<Retained<AnyObject>> = unsafe { msg_send![&*view, layer] };
+    if layer.is_none() {
+        let made: Option<Retained<AnyObject>> = unsafe { msg_send![&*view, makeBackingLayer] };
+        if let Some(made) = made.as_deref() {
+            let () = unsafe { msg_send![&*view, setLayer: made] };
+        }
+        layer = unsafe { msg_send![&*view, layer] };
+    }
     let Some(layer) = layer else {
         return false;
     };
