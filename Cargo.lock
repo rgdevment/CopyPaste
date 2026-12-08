@@ -1162,7 +1162,7 @@ dependencies = [
 [[package]]
 name = "const-field-offset"
 version = "0.2.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "const-field-offset-macro",
  "field-offset",
@@ -1171,7 +1171,7 @@ dependencies = [
 [[package]]
 name = "const-field-offset-macro"
 version = "0.2.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1880,6 +1880,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "drm"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a41816e58f47f49acfd956651055ddcf137c4882c2098c30c448817af21183a"
+dependencies = [
+ "bitflags 2.13.2",
+ "bytemuck",
+ "bytemuck_derive",
+ "drm-ffi",
+ "drm-fourcc",
+ "libc",
+ "rustix 1.1.6",
+]
+
+[[package]]
 name = "drm-ffi"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2448,7 +2463,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce852e998d3ca5e4a97014fb31c940dc5ef344ec7d364984525fd11e8a547e6a"
 dependencies = [
  "bitflags 2.13.2",
- "drm",
+ "drm 0.14.1",
  "drm-fourcc",
  "gbm-sys",
  "libc",
@@ -3162,11 +3177,11 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-linuxkms"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "calloop 0.14.5",
  "cfg_aliases",
- "drm",
+ "drm 0.14.1",
  "gbm",
  "gbm-sys",
  "glutin",
@@ -3186,7 +3201,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-selector"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "cfg_aliases",
  "i-slint-backend-linuxkms",
@@ -3201,7 +3216,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-testing"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "cfg_aliases",
  "i-slint-common",
@@ -3213,7 +3228,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-winit"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -3240,7 +3255,7 @@ dependencies = [
  "scoped-tls-hkt",
  "scopeguard",
  "smithay-clipboard",
- "softbuffer",
+ "softbuffer 0.4.8 (git+https://github.com/rust-windowing/softbuffer?rev=9a7c9caf4ac29a8ae361d68c9a5babb97e36dc70)",
  "strum",
  "vtable",
  "wasm-bindgen",
@@ -3254,7 +3269,7 @@ dependencies = [
 [[package]]
 name = "i-slint-common"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "derive_more",
  "euclid",
@@ -3272,7 +3287,7 @@ dependencies = [
 [[package]]
 name = "i-slint-compiler"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "annotate-snippets",
  "by_address",
@@ -3310,7 +3325,7 @@ dependencies = [
 [[package]]
 name = "i-slint-core"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "accesskit",
  "bitflags 2.13.2",
@@ -3362,7 +3377,7 @@ dependencies = [
 [[package]]
 name = "i-slint-core-macros"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "quote",
  "serde_json",
@@ -3372,7 +3387,7 @@ dependencies = [
 [[package]]
 name = "i-slint-renderer-skia"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "bytemuck",
  "cfg_aliases",
@@ -3395,7 +3410,7 @@ dependencies = [
  "read-fonts",
  "scoped-tls-hkt",
  "skia-safe",
- "softbuffer",
+ "softbuffer 0.4.8 (git+https://github.com/rust-windowing/softbuffer?rev=9a7c9caf4ac29a8ae361d68c9a5babb97e36dc70)",
  "spin_on",
  "unicode-segmentation",
  "vtable",
@@ -3409,7 +3424,7 @@ dependencies = [
 [[package]]
 name = "i-slint-renderer-software"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "bytemuck",
  "clru",
@@ -7095,7 +7110,7 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 [[package]]
 name = "slint"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "const-field-offset",
  "i-slint-backend-linuxkms",
@@ -7115,7 +7130,7 @@ dependencies = [
 [[package]]
 name = "slint-build"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "derive_more",
  "fontique",
@@ -7127,7 +7142,7 @@ dependencies = [
 [[package]]
 name = "slint-macros"
 version = "1.19.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "i-slint-compiler",
  "proc-macro2",
@@ -7269,12 +7284,8 @@ version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3"
 dependencies = [
- "as-raw-xcb-connection",
  "bytemuck",
- "drm",
- "fastrand",
  "js-sys",
- "memmap2",
  "ndk",
  "objc2 0.6.5",
  "objc2-core-foundation",
@@ -7283,6 +7294,31 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "raw-window-handle",
  "redox_syscall 0.5.18",
+ "tracing",
+ "wasm-bindgen",
+ "web-sys",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "softbuffer"
+version = "0.4.8"
+source = "git+https://github.com/rust-windowing/softbuffer?rev=9a7c9caf4ac29a8ae361d68c9a5babb97e36dc70#9a7c9caf4ac29a8ae361d68c9a5babb97e36dc70"
+dependencies = [
+ "as-raw-xcb-connection",
+ "drm 0.15.0",
+ "fastrand",
+ "js-sys",
+ "libc",
+ "libredox",
+ "memmap2",
+ "ndk",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "raw-window-handle",
  "rustix 1.1.6",
  "tiny-xlib",
  "tracing",
@@ -8129,7 +8165,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "percent-encoding",
  "raw-window-handle",
- "softbuffer",
+ "softbuffer 0.4.8 (registry+https://github.com/rust-lang/crates.io-index)",
  "tao",
  "tauri-runtime",
  "tauri-utils",
@@ -8886,7 +8922,7 @@ dependencies = [
 [[package]]
 name = "vtable"
 version = "0.5.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "const-field-offset",
  "portable-atomic",
@@ -8897,7 +8933,7 @@ dependencies = [
 [[package]]
 name = "vtable-macro"
 version = "0.5.1"
-source = "git+https://github.com/rgdevment/slint?rev=87ed6e7f1d9cfd47a9d325963dd6792f93cf4357#87ed6e7f1d9cfd47a9d325963dd6792f93cf4357"
+source = "git+https://github.com/rgdevment/slint?rev=a9894ed9dcc1f03f783e48a8207dad5338af77c9#a9894ed9dcc1f03f783e48a8207dad5338af77c9"
 dependencies = [
  "proc-macro2",
  "quote",
