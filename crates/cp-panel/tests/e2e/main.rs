@@ -501,6 +501,12 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
             .contains("the panel closed cleanly")
             .then_some(())
     });
+    let log = sandbox.log_text();
+    assert!(
+        !log.contains("the bubble stayed a window that could take the keys"),
+        "the bubble kept a window that can take the keys:\n{log}"
+    );
+    assert!(!log.contains("panic"));
 }
 
 #[test]

@@ -2,6 +2,7 @@
 
 pub mod activation;
 pub mod awake;
+pub mod bubble;
 pub mod clock;
 pub mod dragging;
 pub mod files;

@@ -87,22 +87,6 @@ pub fn keyless(ns_view: NonNull<c_void>, keyless: bool) -> bool {
     !window.isKeyWindow()
 }
 
-pub fn order_quietly(ns_view: NonNull<c_void>, shown: bool) -> bool {
-    if MainThreadMarker::new().is_none() {
-        return false;
-    }
-    let view: &NSView = unsafe { ns_view.cast::<NSView>().as_ref() };
-    let Some(window) = view.window() else {
-        return false;
-    };
-    if shown {
-        window.orderFrontRegardless();
-    } else {
-        window.orderOut(None);
-    }
-    true
-}
-
 pub fn keys_with_another_of_ours(ns_view: NonNull<c_void>) -> bool {
     let Some(mtm) = MainThreadMarker::new() else {
         return false;
@@ -150,7 +134,7 @@ fn floats(window: &NSWindow) -> bool {
     true
 }
 
-fn fits(panel: &AnyClass, window: &AnyClass) -> bool {
+pub(crate) fn fits(panel: &AnyClass, window: &AnyClass) -> bool {
     panel.instance_size() <= window.instance_size()
 }
 

@@ -76,6 +76,59 @@ fn the_panel_and_its_windows(b: &mut Battery) {
         },
     );
 
+    let worn = cp_mac_sys::bubble::a_bubble_would_wear(12.0);
+
+    b.case(
+        "S10",
+        "the full-text bubble rides the panel as its child and never takes the keys",
+        || {
+            let worn = worn.ok_or("this needs the main thread and windows of its own")?;
+            if !worn.keyless || !worn.refuses_the_keys {
+                return Err("the bubble could take the keys, and the panel would hide".into());
+            }
+            if !worn.never_activates {
+                return Err("the bubble would bring the whole app forward".into());
+            }
+            if !worn.lets_clicks_through {
+                return Err("the bubble would catch the pointer meant for the list".into());
+            }
+            if !worn.rides_the_panel {
+                return Err("the bubble is not a child of the panel".into());
+            }
+            if !worn.leaves_the_panel {
+                return Err("the hidden bubble is still tied to the panel or on screen".into());
+            }
+            if !worn.back_as_it_was {
+                return Err("the bubble kept its class, and AppKit aborts when it is let go".into());
+            }
+            Ok(())
+        },
+    );
+
+    b.case(
+        "S11",
+        "the full-text bubble draws no box around itself: see-through, unshadowed, clipped to its corners",
+        || {
+            let worn = worn.ok_or("this needs the main thread and windows of its own")?;
+            if !worn.see_through {
+                return Err("the bubble's window is opaque".into());
+            }
+            if !worn.without_shadow {
+                return Err("the bubble casts the shadow of a square window".into());
+            }
+            if !worn.appears_at_once {
+                return Err("AppKit would animate the bubble in and out".into());
+            }
+            if worn.corner != Some(12.0) || !worn.clipped {
+                return Err(format!(
+                    "the bubble's corners are not clipped: {:?}, {}",
+                    worn.corner, worn.clipped
+                ));
+            }
+            Ok(())
+        },
+    );
+
     b.case(
         "S5",
         "the settings window keeps close and minimise and loses zoom",
