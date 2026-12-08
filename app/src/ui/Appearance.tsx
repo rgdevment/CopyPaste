@@ -8,6 +8,7 @@ import {
   type Density,
   type Kept,
   type Look,
+  onMac,
   PANEL_SIZES,
   PLAIN_LOOK,
   SHUT_LINES,
@@ -90,7 +91,7 @@ export default function Appearance({
   const accent = kept.accent ?? "indigo";
   const panelSize = kept["panel-size"] ?? "normal";
   const contrast = kept["high-contrast"] ?? false;
-  const bubble = kept.bubble ?? true;
+  const bubble = kept.bubble ?? !onMac();
   const bubbleColor = kept["bubble-color"] ?? "panel";
 
   return (

@@ -18,7 +18,8 @@ pub const PLAIN_SHORTCUT: &str = "Alt+Shift+V";
 
 pub const FORMS_SHORTCUT: &str = "Ctrl+Alt+P";
 
-pub const REVISED: u32 = 1;
+pub const REVISED: u32 = 2;
+const BUBBLE_BY_DEFAULT: bool = !cfg!(target_os = "macos");
 
 #[cfg(target_os = "macos")]
 const FORMER_SHORTCUT: &str = "Cmd+Alt+V";
@@ -250,7 +251,7 @@ impl Default for Config {
             accent: Accent::default(),
             panel_size: PanelSize::default(),
             high_contrast: false,
-            bubble: true,
+            bubble: BUBBLE_BY_DEFAULT,
             bubble_color: BubbleColor::default(),
             bubble_shape: BubbleShape::default(),
             bubble_size: BubbleSize::default(),
@@ -265,9 +266,17 @@ impl Default for Config {
 
 impl Config {
     #[must_use]
-    pub fn revised(mut self) -> Self {
+    pub fn revised(self) -> Self {
+        self.revised_where(BUBBLE_BY_DEFAULT)
+    }
+
+    #[must_use]
+    fn revised_where(mut self, bubble_by_default: bool) -> Self {
         if self.revised < 1 {
             self.paste_with = PasteWith::SingleClick;
+        }
+        if self.revised < 2 && !bubble_by_default {
+            self.bubble = false;
         }
         self.revised = self.revised.max(REVISED);
         self

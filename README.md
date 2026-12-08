@@ -164,7 +164,9 @@ For responsible disclosure and security contact info, see [SECURITY.md](SECURITY
 CoPanda stores everything locally under your user profile. The 3.0 keeps one
 folder with the history, the files behind it and its settings:
 
-**Windows** — `%LOCALAPPDATA%\CopyPaste\`
+**Windows** — `%USERPROFILE%\.copanda\`, a hidden folder the Store and
+installer versions share. Before 3.12 it was `%LOCALAPPDATA%\CopyPaste\`; the
+first start of 3.12 or later copies it over and leaves the old one in place.
 
 **macOS** — `~/Library/Application Support/CopyPaste/`
 
@@ -446,7 +448,7 @@ No. CoPanda works fully offline. Outside the Microsoft Store it makes a lightwei
 No. There's intentionally no cloud sync. Your copy history stays on the device where you copied it. This is a local-first copy tool, not a cloud service.
 
 **Where is my clipboard history stored?**
-Windows: `%LOCALAPPDATA%\CopyPaste\` — macOS: `~/Library/Application Support/CopyPaste/`. Each folder contains the database, images, config, and logs. You can move it to another folder from Settings → History.
+Windows: `%USERPROFILE%\.copanda\` (hidden) — macOS: `~/Library/Application Support/CopyPaste/`. Each folder contains the database, images, config, and logs. You can move it to another folder from Settings → History.
 
 **What platforms does this copy-paste tool support?**
 Windows 10/11 and macOS (Ventura 13.3+).

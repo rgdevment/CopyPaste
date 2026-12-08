@@ -784,7 +784,7 @@ fn revising_an_old_config_rewrites_it_as_a_single_click_once() {
     std::fs::write(&path, an_old_config("")).expect("writes");
     assert!(revise(&path).expect("revises"));
     let text = std::fs::read_to_string(&path).expect("reads the file");
-    assert!(text.contains("revised = 1"), "{text}");
+    assert!(text.contains(&format!("revised = {REVISED}")), "{text}");
     assert!(text.contains("paste-with = \"single-click\""), "{text}");
     assert!(!revise(&path).expect("revises again"));
     assert_eq!(std::fs::read_to_string(&path).expect("reads"), text);
@@ -794,7 +794,7 @@ fn revising_an_old_config_rewrites_it_as_a_single_click_once() {
 fn a_double_click_in_a_revised_config_stays_and_is_left_untouched() {
     let dir = a_dir();
     let path = at(dir.path());
-    std::fs::write(&path, an_old_config("revised = 1\n")).expect("writes");
+    std::fs::write(&path, an_old_config(&format!("revised = {REVISED}\n"))).expect("writes");
     let before = std::fs::read(&path).expect("reads the file");
     assert_eq!(
         read(&path).expect("reads").paste_with,
@@ -843,7 +843,7 @@ fn writing_a_config_never_changes_the_way_it_pastes_but_stamps_the_revision() {
     write(&path, &mine).expect("writes");
     let text = std::fs::read_to_string(&path).expect("reads the file");
     assert!(text.contains("paste-with = \"double-click\""), "{text}");
-    assert!(text.contains("revised = 1"), "{text}");
+    assert!(text.contains(&format!("revised = {REVISED}")), "{text}");
     let back = read(&path).expect("reads");
     assert_eq!(back.paste_with, PasteWith::DoubleClick);
     assert_eq!(back.revised, REVISED);
@@ -1006,9 +1006,9 @@ fn what_was_put_off_is_unset_by_default_and_kept_trimmed() {
 }
 
 #[test]
-fn the_bubble_is_on_and_panel_pointed_medium_by_default() {
+fn the_bubble_follows_the_platform_and_is_panel_pointed_medium_by_default() {
     let config = Config::default();
-    assert!(config.bubble);
+    assert_eq!(config.bubble, BUBBLE_BY_DEFAULT);
     assert_eq!(config.bubble_color, BubbleColor::Panel);
     assert_eq!(config.bubble_shape, BubbleShape::Pointed);
     assert_eq!(config.bubble_size, BubbleSize::Medium);
@@ -1020,7 +1020,7 @@ fn a_file_without_the_bubble_keys_reads_the_bubble_defaults() {
     let path = at(dir.path());
     std::fs::write(&path, "hides-when-left = false\n").expect("writes");
     let read = read(&path).expect("reads");
-    assert!(read.bubble);
+    assert_eq!(read.bubble, BUBBLE_BY_DEFAULT);
     assert_eq!(read.bubble_color, BubbleColor::default());
     assert_eq!(read.bubble_shape, BubbleShape::default());
     assert_eq!(read.bubble_size, BubbleSize::default());
@@ -1328,4 +1328,66 @@ fn each_preview_quality_has_its_side_and_its_memory_budget() {
     assert_eq!(ThumbQuality::Low.held_bytes(), 8 * 1024 * 1024);
     assert_eq!(ThumbQuality::Medium.held_bytes(), 16 * 1024 * 1024);
     assert_eq!(ThumbQuality::High.held_bytes(), 96 * 1024 * 1024);
+}
+
+fn a_config_at(revised: u32, bubble: bool) -> Config {
+    Config {
+        revised,
+        bubble,
+        ..Config::default()
+    }
+}
+
+#[test]
+fn a_fresh_install_has_the_bubble_off_on_macos_and_on_elsewhere() {
+    assert_eq!(Config::default().bubble, BUBBLE_BY_DEFAULT);
+    assert_eq!(BUBBLE_BY_DEFAULT, !cfg!(target_os = "macos"));
+}
+
+#[test]
+fn a_config_from_before_the_bubble_revision_gets_it_off_where_it_is_off_by_default() {
+    let moved = a_config_at(1, true).revised_where(false);
+    assert!(!moved.bubble);
+    assert_eq!(moved.revised, REVISED);
+}
+
+#[test]
+fn an_unrevised_config_gets_a_single_click_and_the_bubble_off_where_it_is_off_by_default() {
+    let old = Config {
+        paste_with: PasteWith::DoubleClick,
+        ..a_config_at(0, true)
+    };
+    let moved = old.revised_where(false);
+    assert_eq!(moved.paste_with, PasteWith::SingleClick);
+    assert!(!moved.bubble);
+    assert_eq!(moved.revised, REVISED);
+}
+
+#[test]
+fn a_bubble_turned_on_after_the_revision_stays_on_where_it_is_off_by_default() {
+    let moved = a_config_at(REVISED, true).revised_where(false);
+    assert!(moved.bubble);
+    assert_eq!(moved.revised, REVISED);
+}
+
+#[test]
+fn the_bubble_is_left_as_it_was_where_it_is_on_by_default() {
+    assert!(a_config_at(1, true).revised_where(true).bubble);
+    assert!(!a_config_at(1, false).revised_where(true).bubble);
+    assert_eq!(a_config_at(1, true).revised_where(true).revised, REVISED);
+}
+
+#[test]
+fn revising_a_file_with_the_bubble_on_turns_it_off_once_where_it_is_off_by_default() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, "revised = 1\nbubble = true\n").expect("writes");
+    assert!(revise(&path).expect("revises"));
+    assert_eq!(read(&path).expect("reads").bubble, BUBBLE_BY_DEFAULT);
+    let mut mine = read(&path).expect("reads");
+    mine.bubble = true;
+    write(&path, &mine).expect("writes");
+    assert!(read(&path).expect("reads").bubble);
+    assert!(!revise(&path).expect("revises again"));
+    assert!(read(&path).expect("reads again").bubble);
 }
