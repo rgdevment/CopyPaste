@@ -707,3 +707,24 @@ fn a_relayed_panic_without_its_hint_stops_hiding_lines_once_its_moment_is_over()
     assert!(!said.contains("CANARY"), "{said}");
     assert!(said.contains("a warning much later"), "{said}");
 }
+
+#[test]
+fn a_relayed_line_that_only_mentions_a_panic_hides_nothing_after_it() {
+    let log = [
+        at(
+            "10:00:00",
+            "the panel said: worker panicked at startup, retrying",
+        ),
+        at(
+            "10:00:00",
+            "the panel said: Slint: long callback chain detected",
+        ),
+    ]
+    .join("\n");
+    let said = scrub(&log);
+    assert!(
+        said.contains("Slint: long callback chain detected"),
+        "{said}"
+    );
+    assert!(!said.contains(LEFT_OUT), "{said}");
+}

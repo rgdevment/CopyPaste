@@ -61,7 +61,7 @@ pub const LIBRARY_FAILED: &str = "a library failed";
 const HEARD_AT_MOST: usize = 200;
 const SAID_AT_MOST: usize = 300;
 
-pub const HEARD_FROM: [&str; 21] = [
+pub const HEARD_FROM: [&str; 20] = [
     "tauri",
     "tao",
     "wry",
@@ -76,7 +76,6 @@ pub const HEARD_FROM: [&str; 21] = [
     "rustls",
     "hyper",
     "rfd",
-    "arboard",
     "tauri_plugin_updater",
     "tauri_plugin_single_instance",
     "tauri_plugin_shell",
@@ -150,7 +149,7 @@ pub const IMAGE_AT_MOST: usize = 0x1000_0000;
 pub fn catch_panics(note: impl Fn(&str) + Send + Sync + 'static, base: fn() -> Option<usize>) {
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        if cfg!(debug_assertions) {
+        if cfg!(debug_assertions) && std::io::IsTerminal::is_terminal(&std::io::stderr()) {
             before(info);
         }
         let at = info

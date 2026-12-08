@@ -409,7 +409,8 @@ const OLD_SECOND_START: &str = "a second start came while this one was starting 
 const OLD_COPY_WRITTEN: &str = "a copy written to ";
 const OLD_STARTING_OVER: &str = "starting over ";
 const PANEL_SAID: &str = "the panel said: ";
-const RELAYED_PANIC: &str = "panicked at ";
+const RELAYED_THREAD: &str = "thread '";
+const RELAYED_PANIC: &str = " panicked at ";
 const RELAYED_HINT: &str = "note: run with `RUST_BACKTRACE";
 const WHERE_LOGS_GO: &str = "anything worth noting is written to";
 pub const LEFT_OUT: &str = "(a panic message, left out)";
@@ -436,7 +437,7 @@ pub fn scrub(text: &str) -> String {
             if in_panic.is_some_and(|began| at - began > PANIC_SPAN_SECS) {
                 in_panic = None;
             }
-            if said.contains(RELAYED_PANIC) {
+            if said.starts_with(RELAYED_THREAD) && said.contains(RELAYED_PANIC) {
                 in_panic = Some(at);
             } else if said.starts_with(RELAYED_HINT) {
                 in_panic = None;

@@ -379,3 +379,8 @@ fn a_plugin_that_handles_files_the_person_picked_is_not_listened_to() {
     assert!(!heard_from("tauri_plugin_fs::commands"));
     assert!(heard_from("tauri_plugin_updater::updater"));
 }
+
+#[test]
+fn the_clipboard_library_is_not_listened_to() {
+    assert!(!heard_from("arboard::platform::windows"));
+}
