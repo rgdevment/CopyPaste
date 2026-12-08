@@ -145,3 +145,33 @@ These are errors, and the checker shows each with its file and line:
 - a `{{word}}` that is lost, added or misspelled
 - a `meta.json` without `name`
 - a folder whose name is not a language code, such as `pt-br` or `french`
+
+## How CoPanda picks a language
+
+CoPanda follows the language of your computer. To use another one, open **Settings**, **General**, and pick
+it under **Language**; **System** goes back to following the computer.
+
+When it follows the computer, a Spanish system, from any country, gets Spanish, and a system in a language
+that has no folder yet gets English. Chinese is chosen by its script:
+
+| Your system says | You get |
+| :-- | :-- |
+| `zh`, `zh-CN`, `zh-SG`, `zh-MY` | Simplified Chinese |
+| `zh-TW`, `zh-HK`, `zh-MO` | Traditional Chinese |
+
+A script written in the code wins over the region: `zh-Hans-TW` gets Simplified Chinese and `zh-Hant-CN`
+gets Traditional Chinese. Capitals do not matter, and `zh_TW` is read the same as `zh-TW`.
+
+The `#` filters of the search are not tied to the language on screen: the words of every language work at
+once. `#图片`, `#文件夹` and `#代码`, or `#圖片`, `#資料夾` and `#程式碼`, find images, folders and code even
+with the app in English or Spanish. Each language lists its words in `shell/search.json`, with commas between
+synonyms.
+
+## Translators
+
+| Language | Tag | Status | Translated by |
+| :-- | :-- | :-- | :-- |
+| English | `en` | Complete | [@rgdevment](https://github.com/rgdevment) |
+| Spanish | `es` | Complete | [@rgdevment](https://github.com/rgdevment) |
+| Simplified Chinese | `zh-Hans` | Complete | [@omiyilove](https://github.com/omiyilove) |
+| Traditional Chinese | `zh-Hant` | Complete | [@omiyilove](https://github.com/omiyilove) |
