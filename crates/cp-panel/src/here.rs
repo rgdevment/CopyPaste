@@ -12,8 +12,9 @@ pub use platform::{
     hand_back, holds_front, host, in_front, keep_awake, keys_with_another_of_ours, lives, media_of,
     narrowed, ocr_available, on_foreground, open_link, open_path, ours_up_front, paste_into,
     pointer, read_stuck, rebuilds_whole, screen_of, sequence, show_quietly, still_open,
-    system_is_light, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard,
-    towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    system_is_light, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir,
+    ticks_outside_the_loop, tie, to_clipboard, towards, unreadable, utc_offset_at, watch_start,
+    worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -413,6 +414,10 @@ mod platform {
         false
     }
 
+    pub fn ticks_outside_the_loop(_each: Box<dyn Fn()>) -> bool {
+        false
+    }
+
     pub fn pointer() -> Option<super::Pointer> {
         let spot = cp_win_sys::pointer::spot()?;
         Some(super::Pointer {
@@ -767,6 +772,10 @@ mod platform {
             return false;
         };
         cp_mac_sys::floating::keys_with_another_of_ours(appkit.ns_view)
+    }
+
+    pub fn ticks_outside_the_loop(each: Box<dyn Fn()>) -> bool {
+        cp_mac_sys::runloop::every(1.0 / 60.0, each)
     }
 }
 

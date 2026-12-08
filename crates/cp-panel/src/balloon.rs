@@ -22,7 +22,8 @@ fn traced(what: &str) {
     if !TELLS.load(Ordering::Relaxed) {
         return;
     }
-    const WANTED: [&str; 22] = [
+    const WANTED: [&str; 23] = [
+        "runloop::fired",
         "change_tracker",
         "run_change_handlers",
         "DisplayLinkTarget",
