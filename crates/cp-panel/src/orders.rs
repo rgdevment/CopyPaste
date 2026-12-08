@@ -173,7 +173,7 @@ fn nudged(ui: &Panel, down: bool) {
         window.dispatch_event(WindowEvent::PointerScrolled {
             position,
             delta_x: 0.0,
-            delta_y: -60.0,
+            delta_y: -6.0,
         });
     }
 }

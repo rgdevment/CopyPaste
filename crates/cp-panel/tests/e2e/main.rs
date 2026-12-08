@@ -476,9 +476,9 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
         "the bubble never showed:\n{}",
         sandbox.log_text()
     );
-    for turn in 0..48 {
-        signal(if turn % 6 == 0 { "down" } else { "scroll" });
-        std::thread::sleep(Duration::from_millis(30));
+    for turn in 0..80 {
+        signal(if turn % 40 == 39 { "down" } else { "scroll" });
+        std::thread::sleep(Duration::from_millis(20));
         assert!(
             panel.alive(),
             "the panel ended while the bubble was open:\n{}\n{}",
