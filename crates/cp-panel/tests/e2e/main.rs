@@ -444,8 +444,9 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
                 .collect::<Vec<_>>()
                 .join("\n");
             store
-                .insert_text(
+                .insert_item(
                     &format!("long-{card}"),
+                    &cp_core::item::Item::plain(&long),
                     &long,
                     now - i64::from(card) * 1_000,
                 )
