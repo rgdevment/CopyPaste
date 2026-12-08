@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/rgdevment/CopyPaste/security/advisories/new
     about: A vulnerability goes through a private advisory, never a public issue.
   - name: 📖 Read the manual first
-    url: https://github.com/rgdevment/CopyPaste#table-of-contents
+    url: https://www.copanda.app/docs/
     about: Shortcuts, storage, privacy, and what the panel does with what you copied.

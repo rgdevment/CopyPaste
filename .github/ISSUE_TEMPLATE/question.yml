@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         English or Spanish, whichever you prefer. The
-        [manual](https://github.com/rgdevment/CopyPaste#table-of-contents) may already have the
+        [manual](https://www.copanda.app/docs/) may already have the
         answer: shortcuts, storage, privacy and what the panel does with what you copied.
   - type: textarea
     id: question

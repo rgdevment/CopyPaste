@@ -96,10 +96,10 @@ merged.
 
 ### Translate
 
-Translations live inside the application itself — check the
-[localization guide](README.md#localization-help-translate-copanda) in the README
-to bring CoPanda to another language. Repository documentation stays in English
-only, without translated copies such as `README.<lang>.md`.
+Translations live inside the application itself — follow
+[TRANSLATING.md](TRANSLATING.md) to bring CoPanda to another language.
+Repository documentation stays in English only, without translated copies such
+as `README.<lang>.md`.
 
 ### Improve Documentation
 
