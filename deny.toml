@@ -41,4 +41,4 @@ allow-wildcard-paths = true
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/rgdevment/slint"]
+allow-git = ["https://github.com/rgdevment/slint", "https://github.com/rust-windowing/softbuffer"]
