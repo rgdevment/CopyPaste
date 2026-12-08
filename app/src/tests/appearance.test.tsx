@@ -283,6 +283,18 @@ describe("the full-text bubble", () => {
     expect(screen.getByRole("radio", { name: "M" })).toBeChecked();
   });
 
+  it("starts with the switch off on a Mac when nothing was chosen yet", async () => {
+    const agent = vi
+      .spyOn(navigator, "userAgent", "get")
+      .mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    try {
+      await opened();
+      expect(screen.getByRole("switch", { name: "Burbuja de texto completo" })).not.toBeChecked();
+    } finally {
+      agent.mockRestore();
+    }
+  });
+
   it("hides colour, shape and size when the switch is off, and saves it", async () => {
     const who = await opened();
     const invoke = await saved();
