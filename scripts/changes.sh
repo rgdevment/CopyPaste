@@ -2,7 +2,7 @@
 set -uo pipefail
 
 aside='^(app/src/|app/(biome\.json|index\.html|package(-lock)?\.json|stryker\.config\.json'
-aside+='|tsconfig(\.node)?\.json|vite\.config\.ts)$|hooks/|packaging/|resources/|[^/]+\.md$'
+aside+='|tsconfig(\.node)?\.json|vite\.config\.ts)$|hooks/|packaging/|resources/|docs/help/|[^/]+\.md$'
 aside+='|package(-lock)?\.json$|\.markdownlint(-cli2\.jsonc|\.yaml)$|\.editorconfig$|\.github/ISSUE_TEMPLATE/'
 aside+='|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$'
 aside+='|\.github/(oversized|not-this-spanish|v2-release-pubkey)\.txt$|\.github/bridge/'
@@ -19,7 +19,8 @@ read_by_window='^locales/'
 read_by_installer='^(locales/[^/]+/shell/installer\.json|\.github/workflows/(bundle|release)\.yml)$'
 read_by_notices='^(app/package(-lock)?\.json|package(-lock)?\.json|scripts/third-party\.mjs|scripts/licences/)'
 
-changed=$(cat)
+# git diff quotes a path with an accent in it ("docs/help/Instalaci\303\263n.md"); the quotes would hide where it lives
+changed=$(sed -E 's/^"(.*)"$/\1/')
 first=$( { echo "$changed" | grep -E "$read_by_rust"; echo "$changed" | grep -vE "$aside"; } \
   | grep -v '^$' | head -1 || true)
 [ -n "$first" ] && rust=true || rust=false

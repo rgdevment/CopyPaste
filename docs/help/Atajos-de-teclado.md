@@ -1,0 +1,88 @@
+# Atajos de teclado
+
+CoPanda deja `Ctrl+V` en manos de la app donde estás y tiene tres atajos globales propios: uno abre el panel y dos pegan lo último sin abrirlo. En Mac el panel responde a las teclas del Mac: `⌘` donde Windows usa `Ctrl`.
+
+También puedes ver esta lista dentro de la app, en **Ajustes › Atajos de teclado**.
+
+## Desde cualquier app
+
+| Windows | macOS | Qué hace |
+| :-- | :-- | :-- |
+| `Ctrl+V` | `⌘V` | Pegar normal. CoPanda no lo intercepta |
+| `Ctrl+Alt+V` | `⌃⌥V` | Abrir el panel |
+| `Alt+Shift+V` | `⌃⇧V` | Pegar lo último en texto plano, sin abrir el panel |
+| `Ctrl+Alt+P` | `⌃⌥P` | Mostrar la tarjeta *Pegar como…* de lo último |
+
+**Pegar en texto plano** pega lo último de tu historial (lo que está arriba en el panel) como texto solo, sin formato. Un texto con formato llega como el puro texto; una imagen, como el texto que CoPanda leyó en ella (si no tiene, no se pega nada); los archivos, como sus rutas.
+
+**Pegar como…** muestra una tarjeta pequeña junto al puntero con las formas de pegar lo último, las mismas que le ofrece la hoja [[Pegar como…|Pegar-como]] del panel. Lo que eliges cae donde estabas escribiendo.
+
+### Cambiar los atajos globales
+
+**Ajustes › Atajos de teclado › En cualquier parte**, luego **Cambiar** en la línea que quieres y presiona la combinación nueva. *Pegar en texto plano* y *Pegar como…* también tienen **Quitar**, que los deja *Sin asignar*; **Asignar** les pone uno otra vez. *Pegar como se copió* es el mismo `Ctrl+V` y aparece ahí solo como recordatorio.
+
+Si otro atajo de CoPanda ya usa la combinación, CoPanda no la acepta y te lo dice. Si otro programa ya la usa, CoPanda te avisa y te sugiere combinaciones libres en tu equipo.
+
+> [!NOTE]
+> En CopyPaste 2 el atajo era `Ctrl+Alt+C`. En la 3 es `Ctrl+Alt+V`.
+
+## En el panel
+
+| Windows | macOS | Qué hace |
+| :-- | :-- | :-- |
+| *escribir* | *escribir* | Buscar. El buscador siempre tiene el foco |
+| `↑` `↓` | `↑` `↓` | Moverse por la lista |
+| `Enter` | `⏎` | Pegar lo seleccionado |
+| `Shift+Enter` | `⇧⏎` | Pegar en texto plano |
+| `Alt+Enter` · `Ctrl+Enter` | `⌥⏎` · `⌘⏎` | Abrir o cerrar *Pegar como…* |
+| `→` | `→` | Abrir o cerrar la tarjeta |
+| Clic | Clic | Abrir la tarjeta; otro clic la cierra |
+| Doble clic | Doble clic | Pegar esa tarjeta |
+| `Ctrl+P` | `⌘P` | Anclar o desanclar |
+| `F2` · `Ctrl+E` | `F2` · `⌘E` | Ponerle nombre |
+| `Ctrl+O` | `⌘O` | Abrirla fuera, con su app |
+| `Supr` | `⌘⌫` | Borrarla (con el buscador vacío) |
+| `Esc` | `Esc` | Cerrar el panel |
+| `F1` | `⌘,` · `F1` | Abrir Ajustes |
+
+## Filtros
+
+| Windows | macOS | Qué hace |
+| :-- | :-- | :-- |
+| `#imagen` · `#carpeta` | `#imagen` · `#carpeta` | Filtrar por tipo desde el buscador |
+| `Retroceso` | `⌫` | Quitar la última etiqueta (con el buscador vacío) |
+| `Tab` · `Shift+Tab` | `⇥` · `⇧⇥` | Recorrer los filtros |
+| `Ctrl` + clic en un tipo | `⌘` + clic en un tipo | Sumar tipos en vez de cambiar |
+| `Ctrl+1` · `Ctrl+2` | `⌘1` · `⌘2` | Todo · solo lo anclado |
+| `Alt+G` · `Alt+T` | `⌘G` · `⌘T` | Elegir el tipo desde el teclado |
+
+## En la hoja «Pegar como…»
+
+| Windows | macOS | Qué hace |
+| :-- | :-- | :-- |
+| `↑` `↓` · `Enter` | `↑` `↓` · `⏎` | Elegir una forma y pegarla |
+| `1` – `9` | `1` – `9` | Pegar directo esa forma |
+| `Esc` · `Tab` | `Esc` · `⇥` | Cerrar la hoja |
+
+## En la tarjeta «Pegar como…»
+
+La tarjeta que `Ctrl+Alt+P` (`⌃⌥P`) muestra junto al puntero:
+
+| Windows | macOS | Qué hace |
+| :-- | :-- | :-- |
+| `↑` `↓` · `Enter` | `↑` `↓` · `⏎` | Elegir una forma y pegarla |
+| `1` – `9` | `1` – `9` | Pegar directo esa forma |
+| `←` · `→` | `←` · `→` | Pasar a algo más antiguo · más reciente del historial |
+| `Esc` · clic fuera | `Esc` · clic fuera | Cerrar la tarjeta sin pegar |
+
+## En una tarjeta abierta
+
+Una tarjeta abierta muestra botones con sus teclas. Puedes hacer clic en ellos:
+
+| Botón | Qué hace |
+| :-- | :-- |
+| `⏎` | Pegar |
+| `⇧⏎` | Pegar en texto plano |
+| `Alt ⏎` · `⌥⏎` | Pegar como… |
+
+Ver también: [[El panel|El-panel]] · [[Pegar como…|Pegar-como]]
