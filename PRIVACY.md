@@ -48,9 +48,13 @@ CoPanda monitors your system clipboard to maintain a local history. The followin
 | Settings | Your preferences | `config.toml` |
 | Logs | Application events and errors, never what you copied. They name the app in front when a copy was refused, and they keep when CoPanda last updated itself and last wrote a backup. Warnings and errors from the libraries that draw the windows, talk to the system and check for updates are written there too; the ones that read what you copied (pictures, SVG, audio, fonts) are never listened to | `logs/` |
 
-Everything lives in one folder: `%LOCALAPPDATA%\CopyPaste\` on Windows and
+Everything lives in one folder: `%USERPROFILE%\.copanda\` on Windows, a hidden
+folder the Microsoft Store and installer versions share, and
 `~/Library/Application Support/CopyPaste/` on macOS, unless you move it to a
-folder of your own from Settings → History.
+folder of your own from Settings → History. Before 3.12, Windows kept it in
+`%LOCALAPPDATA%\CopyPaste\`; the first start of 3.12 or later copies what was
+there into `.copanda` and leaves the old folder in place, with a note saying
+where the history went.
 
 These folders are protected by your operating system's user account permissions. Other users on the same computer cannot access them under normal conditions. A folder you choose yourself keeps whatever permissions it already has, so pick one only you can read.
 
@@ -273,7 +277,8 @@ To completely remove all CoPanda data when uninstalling:
 **Windows:**
 
 1. Uninstall CoPanda (via Settings → Apps or the standalone uninstaller)
-2. Delete the data folder: `%LOCALAPPDATA%\CopyPaste\`, and the folder you moved it to if you did
+2. Delete the data folder: `%USERPROFILE%\.copanda\`, and the folder you moved it to if you did
+3. If you used a version before 3.12, also delete the copy it left in `%LOCALAPPDATA%\CopyPaste\`
 
 **macOS:**
 
