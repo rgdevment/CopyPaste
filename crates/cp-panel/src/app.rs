@@ -1331,6 +1331,7 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
                 held.leaving.stop();
                 linger(&ui, &held.lingering);
             } else {
+                crate::showing::hidden(&ui, crate::showing::Gone::Pasting);
                 let _ = ui.hide();
             }
         }
@@ -1343,7 +1344,7 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
             match sent {
                 here::Sent::Nobody => {
                     note("no window was left to paste into, it stays on the clipboard");
-                    vanish(&ui);
+                    vanish(&ui, crate::showing::Gone::NobodyToPaste);
                 }
                 here::Sent::Done => {}
                 here::Sent::Degraded(why) => {
@@ -1375,6 +1376,7 @@ fn step_aside(ui: &Panel, state: &Rc<RefCell<State>>, leaving: Leaving) {
     let balloon = state.borrow().balloon.clone();
     balloon.put_away();
     let back = crate::aside::handed_back(&state.borrow().ahead, leaving, here::activated);
+    crate::showing::hidden(ui, crate::showing::Gone::SteppedAside);
     let _ = ui.hide();
     if let Some(ahead) = back {
         here::hand_back(ahead);

@@ -379,6 +379,56 @@ fn showing_and_hiding_the_panel_leaves_it_working() {
 
 #[test]
 #[ignore = "uses the system clipboard"]
+fn the_panel_stays_open_while_the_full_text_bubble_shows() {
+    let _clipboard = clip::borrow();
+    let sandbox = Sandbox::new();
+    let mut panel = sandbox.start();
+    let long = (0..40)
+        .map(|line| format!("a long line of text number {line}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    clip::set_text(&long);
+    panel.wait_copy(&long);
+    for _ in 0..2 {
+        panel.order("show");
+        let flag = sandbox.signals().join("show");
+        std::fs::write(&flag, b"").expect("a signal");
+        assert!(
+            poll(Duration::from_secs(20), || (!flag.exists()).then_some(())).is_some(),
+            "the panel never took the show signal"
+        );
+        std::thread::sleep(Duration::from_secs(3));
+        calm(&mut panel, &sandbox);
+        let log = sandbox.log_text();
+        assert!(
+            !log.contains("the panel hid: the keys went to another app"),
+            "the panel hid itself after losing the keys:\n{log}"
+        );
+        assert!(
+            !log.contains("the panel hid: another app came to the front"),
+            "the panel hid itself after another app came to the front:\n{log}"
+        );
+        panel.order("hide");
+        let flag = sandbox.signals().join("hide");
+        std::fs::write(&flag, b"").expect("a signal");
+        assert!(
+            poll(Duration::from_secs(20), || (!flag.exists()).then_some(())).is_some(),
+            "the panel never took the hide signal"
+        );
+        calm(&mut panel, &sandbox);
+    }
+    assert!(panel.quit().success());
+    until("the clean end in the log", || {
+        sandbox
+            .log_text()
+            .contains("the panel closed cleanly")
+            .then_some(())
+    });
+    assert!(!sandbox.log_text().contains("panic"));
+}
+
+#[test]
+#[ignore = "uses the system clipboard"]
 fn the_retention_setting_clears_old_copies_but_not_pinned_ones() {
     let _clipboard = clip::borrow();
     let sandbox = Sandbox::new();

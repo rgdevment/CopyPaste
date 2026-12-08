@@ -6,14 +6,14 @@ use raw_window_handle::RawWindowHandle;
 use std::path::{Path, PathBuf};
 
 pub use platform::{
-    Dragged, KEEPS_PRIVATE, Listening, THUMBNAILS_FILES, Watching, activated, ahead_now,
-    capture_insisting, capture_private, clicks_activate, clock_hours, content_of, data_dir,
-    double_click, drag_out, dress, files_in, forward, front, front_now, ground, hand_back,
-    holds_front, host, in_front, keep_awake, lives, media_of, narrowed, ocr_available,
-    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
-    rebuilds_whole, screen_of, sequence, show_quietly, still_open, system_is_light,
-    tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard, towards,
-    unreadable, utc_offset_at, watch_start, worn_sequence,
+    BUBBLE_TAKES_KEYS, Dragged, KEEPS_PRIVATE, Listening, THUMBNAILS_FILES, Watching, activated,
+    ahead_now, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
+    data_dir, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
+    hand_back, holds_front, host, in_front, keep_awake, keys_with_another_of_ours, lives, media_of,
+    narrowed, ocr_available, on_foreground, open_link, open_path, ours_up_front, paste_into,
+    pointer, read_stuck, rebuilds_whole, screen_of, sequence, show_quietly, still_open,
+    system_is_light, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard,
+    towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -407,6 +407,12 @@ mod platform {
         true
     }
 
+    pub const BUBBLE_TAKES_KEYS: bool = false;
+
+    pub fn keys_with_another_of_ours(_handle: RawWindowHandle) -> bool {
+        false
+    }
+
     pub fn pointer() -> Option<super::Pointer> {
         let spot = cp_win_sys::pointer::spot()?;
         Some(super::Pointer {
@@ -747,8 +753,20 @@ mod platform {
         }
     }
 
-    pub fn show_quietly(_handle: RawWindowHandle, _shown: bool) -> bool {
-        false
+    pub fn show_quietly(handle: RawWindowHandle, shown: bool) -> bool {
+        let RawWindowHandle::AppKit(appkit) = handle else {
+            return false;
+        };
+        cp_mac_sys::floating::order_quietly(appkit.ns_view, shown)
+    }
+
+    pub const BUBBLE_TAKES_KEYS: bool = true;
+
+    pub fn keys_with_another_of_ours(handle: RawWindowHandle) -> bool {
+        let RawWindowHandle::AppKit(appkit) = handle else {
+            return false;
+        };
+        cp_mac_sys::floating::keys_with_another_of_ours(appkit.ns_view)
     }
 }
 

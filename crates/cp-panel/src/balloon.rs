@@ -123,6 +123,9 @@ impl Balloon {
             if let Some(handle) = crate::app::handle_of(bubble.window()) {
                 crate::here::clicks_activate(handle, false);
             }
+            if crate::here::BUBBLE_TAKES_KEYS && ui.window().is_visible() {
+                crate::app::forward(ui);
+            }
         }
         self.aim(ui, bubble);
         let quietly = crate::app::handle_of(bubble.window())

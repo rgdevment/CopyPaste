@@ -87,6 +87,36 @@ pub fn keyless(ns_view: NonNull<c_void>, keyless: bool) -> bool {
     !window.isKeyWindow()
 }
 
+pub fn order_quietly(ns_view: NonNull<c_void>, shown: bool) -> bool {
+    if MainThreadMarker::new().is_none() {
+        return false;
+    }
+    let view: &NSView = unsafe { ns_view.cast::<NSView>().as_ref() };
+    let Some(window) = view.window() else {
+        return false;
+    };
+    if shown {
+        window.orderFrontRegardless();
+    } else {
+        window.orderOut(None);
+    }
+    true
+}
+
+pub fn keys_with_another_of_ours(ns_view: NonNull<c_void>) -> bool {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return false;
+    };
+    let view: &NSView = unsafe { ns_view.cast::<NSView>().as_ref() };
+    let Some(window) = view.window() else {
+        return false;
+    };
+    let Some(key) = objc2_app_kit::NSApplication::sharedApplication(mtm).keyWindow() else {
+        return false;
+    };
+    !std::ptr::eq(&*key, &*window)
+}
+
 pub fn keys_without_activating(ns_view: NonNull<c_void>) -> bool {
     if MainThreadMarker::new().is_none() {
         return false;
