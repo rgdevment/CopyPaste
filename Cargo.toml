@@ -119,3 +119,4 @@ all = { level = "deny", priority = -1 }
 lto = true
 codegen-units = 1
 strip = true
+debug = "line-tables-only"

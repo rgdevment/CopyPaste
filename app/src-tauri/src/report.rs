@@ -413,13 +413,14 @@ const RELAYED_PANIC: &str = "panicked at ";
 const RELAYED_HINT: &str = "note: run with `RUST_BACKTRACE";
 const WHERE_LOGS_GO: &str = "anything worth noting is written to";
 pub const LEFT_OUT: &str = "(a panic message, left out)";
+const PANIC_SPAN_SECS: i64 = 1;
 pub const UNTIMED: &str = "  (a line without a time, left out)";
 
 pub fn scrub(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    let mut in_panic = false;
+    let mut in_panic: Option<i64> = None;
     for line in text.lines() {
-        let Some((_, what)) = parted(line) else {
+        let Some((when, what)) = parted(line) else {
             if !line.trim().is_empty() {
                 out.push_str(UNTIMED);
                 out.push('\n');
@@ -431,11 +432,15 @@ pub fn scrub(text: &str) -> String {
             if said.starts_with(WHERE_LOGS_GO) {
                 continue;
             }
+            let at = cp_core::stamp::secs_of(when).unwrap_or_default();
+            if in_panic.is_some_and(|began| at - began > PANIC_SPAN_SECS) {
+                in_panic = None;
+            }
             if said.contains(RELAYED_PANIC) {
-                in_panic = true;
+                in_panic = Some(at);
             } else if said.starts_with(RELAYED_HINT) {
-                in_panic = false;
-            } else if in_panic {
+                in_panic = None;
+            } else if in_panic.is_some() {
                 out.push_str(head);
                 out.push_str(PANEL_SAID);
                 out.push_str(LEFT_OUT);

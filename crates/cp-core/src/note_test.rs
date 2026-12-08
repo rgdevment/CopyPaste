@@ -291,16 +291,16 @@ fn only_the_first_frames_are_kept() {
 }
 
 #[test]
-fn a_paste_just_under_a_second_is_not_worth_a_line() {
-    assert_eq!(slow_paste(std::time::Duration::from_millis(999)), None);
+fn a_paste_that_needed_few_retries_is_not_worth_a_line() {
+    assert_eq!(slow_paste(std::time::Duration::from_millis(599)), None);
     assert_eq!(slow_paste(std::time::Duration::ZERO), None);
 }
 
 #[test]
-fn a_paste_from_a_second_on_says_how_long_it_took() {
+fn a_paste_that_needed_many_retries_says_how_long_it_took() {
     assert_eq!(
-        slow_paste(std::time::Duration::from_millis(1_000)).as_deref(),
-        Some("the paste took 1000 ms")
+        slow_paste(std::time::Duration::from_millis(600)).as_deref(),
+        Some("the paste took 600 ms")
     );
     assert_eq!(
         slow_paste(std::time::Duration::from_millis(2_345)).as_deref(),
@@ -316,16 +316,15 @@ fn only_the_libraries_we_trust_to_be_quiet_about_people_are_heard() {
         "wry::webview2",
         "tao",
         "winit::platform",
-        "wgpu_core",
-        "i_slint",
-        "slint::api",
+        "wgpu_core::device",
+        "wgpu_hal::dx12",
         "reqwest::connect",
         "tauri_plugin_dialog",
         "tauri_plugin_opener::x",
     ] {
-        let heard = heard_from(target);
-        assert_eq!(heard, target != "wgpu_core", "{target}");
+        assert!(heard_from(target), "{target}");
     }
+    assert!(!heard_from("i_slint_core"));
 }
 
 #[test]

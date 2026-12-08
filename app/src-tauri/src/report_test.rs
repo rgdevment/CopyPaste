@@ -691,3 +691,19 @@ fn an_old_move_line_with_files_left_behind_loses_its_folder() {
     assert!(!said.contains("MARKER"), "{said}");
     assert!(said.contains("5 files, 2 left behind"), "{said}");
 }
+
+#[test]
+fn a_relayed_panic_without_its_hint_stops_hiding_lines_once_its_moment_is_over() {
+    let log = [
+        at(
+            "10:00:00",
+            "the panel said: thread 'errands' (9) panicked at src/y.rs:3:4:",
+        ),
+        at("10:00:00", "the panel said: called unwrap on CANARY"),
+        at("10:05:00", "the panel said: a warning much later"),
+    ]
+    .join("\n");
+    let said = scrub(&log);
+    assert!(!said.contains("CANARY"), "{said}");
+    assert!(said.contains("a warning much later"), "{said}");
+}

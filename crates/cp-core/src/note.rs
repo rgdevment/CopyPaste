@@ -44,7 +44,12 @@ const FRAMES: usize = 48;
 
 pub const SLOW_PASTE: &str = "the paste took";
 
-pub const SLOW_AFTER: std::time::Duration = std::time::Duration::from_millis(1_000);
+pub const SLOW_AFTER: std::time::Duration = std::time::Duration::from_millis(600);
+
+const _: () = assert!(
+    SLOW_AFTER.as_millis()
+        < (crate::paste::RACE_RETRIES as u128 + 1) * crate::paste::SETTLE.as_millis()
+);
 
 pub fn slow_paste(took: std::time::Duration) -> Option<String> {
     (took >= SLOW_AFTER).then(|| format!("{SLOW_PASTE} {} ms", took.as_millis()))
@@ -63,10 +68,10 @@ pub const HEARD_FROM: [&str; 21] = [
     "winit",
     "softbuffer",
     "wgpu",
+    "wgpu_core",
+    "wgpu_hal",
     "naga",
     "gpu_allocator",
-    "i_slint",
-    "slint",
     "reqwest",
     "rustls",
     "hyper",
