@@ -77,7 +77,7 @@ Once installed, press `Ctrl+Alt+V` (Windows) or `⌃⌥V` (macOS) to open the pa
 - **Keyboard-first and native** — the search box has focus the moment the panel opens, pinned items stay forever, and the UI follows your system's light or dark theme automatically.
 
 <p align="center">
-  <img src="resources/screens/3.2/en-3-paste-as.png" width="92%" alt="Paste as in CoPanda: paste a token as a header or curl, a color as rgb(), JSON minified, or a link as Markdown without altering what was copied"/>
+  <img src="resources/screens/3.12/en-paste-as.gif" width="70%" alt="Paste as in CoPanda: a copied color pasted as rgb(), a one-line JSON pasted formatted, and a token pasted as its decoded contents, without altering what was copied"/>
 </p>
 
 ## Privacy & Architecture
