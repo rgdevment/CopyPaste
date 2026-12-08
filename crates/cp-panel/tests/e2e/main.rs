@@ -463,6 +463,8 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
         );
     };
     signal("show");
+    std::thread::sleep(Duration::from_secs(1));
+    signal("down");
     assert!(
         poll(Duration::from_secs(20), || sandbox
             .log_text()
