@@ -12,6 +12,12 @@ pub fn tell_its_moves() {
     TELLS.store(true, Ordering::Relaxed);
 }
 
+static KEYS_GRANTED: AtomicBool = AtomicBool::new(false);
+
+pub fn grant_keys() {
+    KEYS_GRANTED.store(true, Ordering::Relaxed);
+}
+
 fn told(what: &str) {
     if TELLS.load(Ordering::Relaxed) {
         crate::note::note(what);
@@ -105,7 +111,8 @@ impl Balloon {
     }
 
     fn held_back(&self, ui: &Panel) -> bool {
-        self.away.get() || left_behind(self.under.get(), ui.get_marked(), ui.get_hovered())
+        (self.away.get() && !KEYS_GRANTED.load(Ordering::Relaxed))
+            || left_behind(self.under.get(), ui.get_marked(), ui.get_hovered())
     }
 
     pub fn show(&self, ui: &Panel, id: i32, text: &str, chosen: Chosen, kept: crate::kept::Kept) {

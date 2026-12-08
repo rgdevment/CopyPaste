@@ -462,6 +462,7 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
             "the panel never took the {name} signal"
         );
     };
+    signal("keys");
     signal("show");
     std::thread::sleep(Duration::from_secs(1));
     signal("down");

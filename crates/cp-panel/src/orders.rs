@@ -131,6 +131,11 @@ pub fn watch_signals(ui: slint::Weak<Panel>, dir: std::path::PathBuf, shelf: cra
                     });
                 }
             }
+            let keys = dir.join("keys");
+            if keys.exists() {
+                let _ = std::fs::remove_file(&keys);
+                crate::balloon::grant_keys();
+            }
             for name in ["down", "scroll"] {
                 let flag = dir.join(name);
                 if flag.exists() {
