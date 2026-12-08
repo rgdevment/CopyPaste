@@ -14,6 +14,7 @@ mod panel;
 mod ready;
 mod report;
 mod reviving;
+mod runs;
 mod settings;
 mod shop;
 mod staged;
@@ -26,6 +27,7 @@ mod waking;
 mod welcome;
 
 pub fn run() {
+    runs::began();
     note::catch_panics();
     #[cfg(target_os = "macos")]
     if bundle::settle() {
@@ -65,6 +67,7 @@ pub fn run() {
             backup::bring_former,
             backup::drop_former,
             report::save_report,
+            note::note_fault,
             report::open_log,
             update::update_ready,
             update::install_route,
@@ -86,6 +89,8 @@ pub fn run() {
             #[cfg(windows)]
             home::settle();
             let fresh = settings::settle();
+            report::scrub_logs();
+            runs::start(&app.package_info().version.to_string());
             staged::apply_at_start(app.handle());
             let kept = settings::settings().ok();
             let language = tray::language_for(kept.as_ref().and_then(|one| one.locale.as_deref()));
@@ -115,6 +120,7 @@ pub fn run() {
             code: None, api, ..
         } => api.prevent_exit(),
         tauri::RunEvent::Exit => {
+            runs::ended();
             tray::forget();
             panel::quit(app);
         }
@@ -133,10 +139,11 @@ pub fn run() {
 
 struct Started;
 
-fn again(app: &tauri::AppHandle, argv: &[String], cwd: &str) {
+fn again(app: &tauri::AppHandle, argv: &[String], _cwd: &str) {
     if app.try_state::<Started>().is_none() {
         note::note(&format!(
-            "a second start came while this one was starting and was let go: {argv:?} from {cwd}"
+            "a second start came while this one was starting and was let go, with {} arguments",
+            argv.len().saturating_sub(1)
         ));
         return;
     }

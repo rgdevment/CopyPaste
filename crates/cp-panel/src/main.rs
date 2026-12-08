@@ -94,12 +94,14 @@ fn main() {
             std::process::exit(why.code);
         }
     };
-    note::note(&format!("starting over {}", options.db.display()));
+    note::note("starting over");
     opening::sweep_seen(&opening::where_previews_go(), std::time::SystemTime::now());
-    eprintln!(
-        "anything worth noting is written to {}",
-        note::where_to().display()
-    );
+    if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+        eprintln!(
+            "anything worth noting is written to {}",
+            note::where_to().display()
+        );
+    }
     if std::env::var_os("SLINT_BACKEND").is_none()
         && let Err(why) = stand_aside()
     {
@@ -199,13 +201,10 @@ struct Unstarted {
 
 fn history_in(found: Option<cp_core::elsewhere::Lives>) -> Result<PathBuf, Unstarted> {
     match found {
-        Some(cp_core::elsewhere::Lives::Unreachable(dir)) => Err(Unstarted {
+        Some(cp_core::elsewhere::Lives::Unreachable(_)) => Err(Unstarted {
             trouble: Trouble::Unreachable,
             code: cp_core::elsewhere::ENDS_WHILE_AWAY,
-            said: format!(
-                "the folder the history lives in, {}, cannot be reached",
-                dir.display()
-            ),
+            said: "the folder the history lives in cannot be reached".to_owned(),
         }),
         Some(cp_core::elsewhere::Lives::Usual(dir) | cp_core::elsewhere::Lives::Chosen(dir)) => {
             Ok(dir.join(cp_core::elsewhere::HISTORY))

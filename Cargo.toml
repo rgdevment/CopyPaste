@@ -21,13 +21,15 @@ cp-win-sys = { path = "crates/cp-win-sys" }
 cp-config = { path = "crates/cp-config" }
 
 thiserror = "2"
-tracing = "0.1"
+tracing = { version = "0.1", features = ["log"] }
+log = { version = "0.4", features = ["std"] }
 crossbeam-channel = "0.5"
 parking_lot = "0.12"
 rusqlite = { version = "0.43", features = ["bundled", "functions"] }
 blake3 = "1"
 age = { version = "0.13", default-features = false }
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
+backtrace = "0.3.77"
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 serde = { version = "1", features = ["derive"] }
@@ -117,3 +119,4 @@ all = { level = "deny", priority = -1 }
 lto = true
 codegen-units = 1
 strip = true
+debug = "line-tables-only"

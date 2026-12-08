@@ -149,3 +149,18 @@ A tag is never deleted or re-pointed: the signature over the manifest on the
 old tag cannot be revoked retroactively. Cut a new patch tag with the fix, and
 if the update manifest ends up carrying `Blocked`, that list on the new signed
 manifest is the authoritative signal.
+
+## Reading a panic from a report
+
+A panic in a report is one line: its thread, its place and its frames, each
+written as `+offset` from the start of the binary that panicked (`?` is a frame
+outside it). The binaries carry no line tables, so the frames are read against
+the release they came from:
+
+- **Windows:** download the `symbols-windows-<version>` artifact of that
+  release's run (kept 90 days), put `cp_gui.pdb` or `cp_panel.pdb` beside the
+  `.exe` of the same version, and give each frame as the image base
+  (`0x140000000`) plus the offset minus one:
+  `llvm-symbolizer --obj=cp-panel.exe 0x14001d02`.
+- **macOS:** the binaries keep their function names, so the shipped one is
+  enough: `atos -o CoPanda.app/Contents/MacOS/cp-panel -l 0x100000000 0x100001d02`.

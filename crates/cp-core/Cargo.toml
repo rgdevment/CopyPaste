@@ -8,6 +8,9 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+backtrace.workspace = true
+log.workspace = true
+tracing.workspace = true
 thiserror.workspace = true
 unicode-normalization.workspace = true
 serde_json.workspace = true

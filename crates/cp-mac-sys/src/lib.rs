@@ -9,6 +9,7 @@ pub mod files;
 pub mod floating;
 pub mod fonts;
 pub mod frontmost;
+pub mod image;
 pub mod keyboard;
 pub mod keystroke;
 pub mod login;

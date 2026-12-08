@@ -18,7 +18,7 @@
   "toolTaBear": "Choose which browser opens each link, at the moment you open it",
   "toolTaBearHere": "Installed · your links open through it",
   "troubleTitle": "If something goes wrong",
-  "troubleWhat": "The report puts CoPanda's log, its version and which Windows or macOS you use into one file, with your user name and home folder blanked out.",
+  "troubleWhat": "The report puts into one file CoPanda's log, its version, which Windows or macOS you use, your settings and how much the history holds, with your user name and home folder blanked out.",
   "troubleNeverSent": "It is never sent anywhere",
   "troubleYours": ". It is saved where you choose, and you attach it only if you want to.",
   "troubleReport": "Save a report…",

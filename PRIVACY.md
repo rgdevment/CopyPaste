@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** October 6, 2026
+**Last updated:** December 8, 2026
 
 ---
 
@@ -46,7 +46,7 @@ CoPanda monitors your system clipboard to maintain a local history. The followin
 | Text in pictures | The text the system read out of an image, so it can be searched | `history.db` |
 | Thumbnails | Previews of images, video and audio | `thumbs/` |
 | Settings | Your preferences | `config.toml` |
-| Logs | Application events and errors, never what you copied | `logs/` |
+| Logs | Application events and errors, never what you copied. They name the app in front when a copy was refused, and they keep when CoPanda last updated itself and last wrote a backup. Warnings and errors from the libraries that draw the windows, talk to the system and check for updates are written there too; the ones that read what you copied (pictures, SVG, audio, fonts) are never listened to | `logs/` |
 
 Everything lives in one folder: `%LOCALAPPDATA%\CopyPaste\` on Windows and
 `~/Library/Application Support/CopyPaste/` on macOS, unless you move it to a
@@ -67,7 +67,7 @@ To be absolutely clear:
 - ❌ **Does not use advertising or ad networks**
 - ❌ **Does not send your data to any cloud AI** — The text in your pictures is read on your machine, by the operating system itself (Windows OCR on Windows, Apple Vision on macOS)
 - ❌ **Does not sync across devices**
-- ❌ **Does not upload crash reports** — A crash is written to the local log beside the history, and sharing it is a file you attach yourself. **Save a report…** in About puts that log, the version and the system into one file, with your user name and home folder blanked out, wherever you choose
+- ❌ **Does not upload crash reports** — A crash is written to the local log beside the history, and sharing it is a file you attach yourself. **Save a report…** in About puts into one file, wherever you choose: the version and the system, your settings (whether you chose your own font, never its name), how much the history holds (items and megabytes, never what they are), when CoPanda last updated and last wrote a backup, how many crashes, restarts and failed pastes there were in the last day, and the log. Your user name and home folder are blanked out, a data folder of your own is written as `<data>`, and the message of a crash is kept only when it was written in CoPanda's code, never when it was put together from what the app was handling
 - ❌ **Does not phone home** — No background network calls except the update checker described below (all platforms)
 
 ---

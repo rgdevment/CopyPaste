@@ -40,7 +40,7 @@ with the crates that carry it.
 | `scheduler` | 0.28.0 | MIT |
 | `uc.micro` | 3.0.0 | MIT |
 
-## In the core (521 crates)
+## In the core (526 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -49,6 +49,7 @@ with the crates that carry it.
 | `accesskit_macos` | 0.27.2 | MIT OR Apache-2.0 |
 | `accesskit_windows` | 0.35.2 | MIT OR Apache-2.0 |
 | `accesskit_winit` | 0.34.2 | Apache-2.0 |
+| `addr2line` | 0.27.1 | Apache-2.0 OR MIT |
 | `adler2` | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | `aead` | 0.6.1 | MIT OR Apache-2.0 |
 | `age` | 0.13.0 | MIT OR Apache-2.0 |
@@ -63,6 +64,7 @@ with the crates that carry it.
 | `arrayref` | 0.3.9 | BSD-2-Clause |
 | `arrayvec` | 0.7.9 | MIT OR Apache-2.0 |
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT |
+| `backtrace` | 0.3.77 | MIT OR Apache-2.0 |
 | `base16ct` | 1.0.0 | Apache-2.0 OR MIT |
 | `base64` | 0.23.1 | MIT OR Apache-2.0 |
 | `base64ct` | 1.8.3 | Apache-2.0 OR MIT |
@@ -173,6 +175,7 @@ with the crates that carry it.
 | `getrandom` | 0.3.4 | MIT OR Apache-2.0 |
 | `getrandom` | 0.4.3 | MIT OR Apache-2.0 |
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
+| `gimli` | 0.34.0 | MIT OR Apache-2.0 |
 | `glob` | 0.3.4 | MIT OR Apache-2.0 |
 | `global-hotkey` | 0.8.0 | Apache-2.0 OR MIT |
 | `glow` | 0.18.0 | MIT OR Apache-2.0 OR Zlib |
@@ -307,6 +310,7 @@ with the crates that carry it.
 | `objc2-uniform-type-identifiers` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-vision` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-web-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| `object` | 0.40.0 | Apache-2.0 OR MIT |
 | `once_cell` | 1.21.4 | MIT OR Apache-2.0 |
 | `open` | 5.4.5 | MIT |
 | `option-ext` | 0.2.0 | MPL-2.0 |
@@ -367,6 +371,7 @@ with the crates that carry it.
 | `rusqlite` | 0.43.0 | MIT |
 | `rust-embed` | 8.14.0 | MIT |
 | `rust-embed-utils` | 8.14.0 | MIT |
+| `rustc-demangle` | 0.1.28 | MIT/Apache-2.0 |
 | `rustc-hash` | 1.1.0 | Apache-2.0/MIT |
 | `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |

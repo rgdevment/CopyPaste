@@ -778,13 +778,14 @@ fn a_tall_panel_holds_odd_cards_in_every_density_contrast_and_light() {
 }
 
 #[test]
-fn a_history_in_an_unreachable_folder_ends_with_the_away_code_and_names_the_folder() {
+fn a_history_in_an_unreachable_folder_ends_with_the_away_code_and_keeps_the_folder_out_of_the_log()
+{
     let dir = PathBuf::from("E:/Llavero/CoPanda");
     let failed = history_in(Some(cp_core::elsewhere::Lives::Unreachable(dir.clone())))
         .expect_err("an unreachable folder cannot hold the history");
     assert_eq!(failed.code, cp_core::elsewhere::ENDS_WHILE_AWAY);
     assert_eq!(failed.trouble, Trouble::Unreachable);
-    assert!(failed.said.contains(&dir.display().to_string()));
+    assert!(!failed.said.contains("Llavero"), "{}", failed.said);
 }
 
 #[test]

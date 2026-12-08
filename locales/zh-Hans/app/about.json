@@ -18,7 +18,7 @@
   "toolTaBear": "打开链接时，为每个链接选择合适的浏览器",
   "toolTaBearHere": "已安装 · 将通过它打开链接",
   "troubleTitle": "遇到问题时",
-  "troubleWhat": "诊断报告将 CoPanda 日志、应用版本以及 Windows 或 macOS 版本合并到一个文件中，并隐去用户名和主目录。",
+  "troubleWhat": "诊断报告将 CoPanda 日志、应用版本、Windows 或 macOS 版本、你的设置以及历史记录的大小合并到一个文件中，并隐去用户名和主目录。",
   "troubleNeverSent": "报告不会自动发送到任何地方",
   "troubleYours": "。它保存在你选择的位置，是否提交附件由你决定。",
   "troubleReport": "保存诊断报告…",

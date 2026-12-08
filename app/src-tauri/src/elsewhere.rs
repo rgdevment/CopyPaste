@@ -71,13 +71,12 @@ pub fn move_data(
         .ok_or_else(|| "the history is already being written to".to_owned())?;
     let said = moving(&app, to);
     match &said {
-        Ok(moved) if moved.adopted => crate::note::note(&format!(
-            "the data now lives in {}, which already held a history",
-            moved.path
-        )),
+        Ok(moved) if moved.adopted => {
+            crate::note::note("the data now lives in a folder that already held a history");
+        }
         Ok(moved) => crate::note::note(&format!(
-            "the data moved to {}: {} files, {} left behind",
-            moved.path, moved.files, moved.stayed
+            "the data moved: {} files, {} left behind",
+            moved.files, moved.stayed
         )),
         Err(why) => crate::note::note(&format!("the data did not move: {why}")),
     }
