@@ -190,3 +190,98 @@ fn appearing_asks_whether_the_marked_card_is_worth_a_bubble() {
     appear(&panel);
     assert_eq!(asked.get(), 1);
 }
+
+fn blurred() -> Blur {
+    Blur {
+        visible: true,
+        lingering: false,
+        hides: true,
+        focused_again: false,
+        keys_ours: false,
+    }
+}
+
+#[test]
+fn a_hidden_window_stays_when_it_loses_the_keys() {
+    let blur = Blur {
+        visible: false,
+        ..blurred()
+    };
+    assert_eq!(on_blur(blur), OnBlur::Stays);
+}
+
+#[test]
+fn a_lingering_panel_stays_when_it_loses_the_keys() {
+    let blur = Blur {
+        lingering: true,
+        ..blurred()
+    };
+    assert_eq!(on_blur(blur), OnBlur::Stays);
+}
+
+#[test]
+fn a_panel_that_does_not_hide_when_left_stays() {
+    let blur = Blur {
+        hides: false,
+        ..blurred()
+    };
+    assert_eq!(on_blur(blur), OnBlur::Stays);
+}
+
+#[test]
+fn a_panel_whose_focus_came_back_stays() {
+    let blur = Blur {
+        focused_again: true,
+        keys_ours: true,
+        ..blurred()
+    };
+    assert_eq!(on_blur(blur), OnBlur::Stays);
+}
+
+#[test]
+fn keys_that_went_to_another_window_of_ours_are_taken_back() {
+    let blur = Blur {
+        keys_ours: true,
+        ..blurred()
+    };
+    assert_eq!(on_blur(blur), OnBlur::TakesKeysBack);
+}
+
+#[test]
+fn keys_that_went_to_another_app_make_the_panel_leave() {
+    assert_eq!(on_blur(blurred()), OnBlur::Leaves);
+}
+
+#[test]
+fn the_panel_leaves_only_when_truly_left_for_another_app() {
+    for bits in 0..32u8 {
+        let on = |bit: u8| bits & (1 << bit) != 0;
+        let blur = Blur {
+            visible: on(0),
+            lingering: on(1),
+            hides: on(2),
+            focused_again: on(3),
+            keys_ours: on(4),
+        };
+        let leaves =
+            blur.visible && !blur.lingering && blur.hides && !blur.focused_again && !blur.keys_ours;
+        assert_eq!(on_blur(blur) == OnBlur::Leaves, leaves, "{blur:?}");
+    }
+}
+
+#[test]
+fn every_reason_to_hide_says_something_different() {
+    let all = [
+        Gone::Asked,
+        Gone::ForAnotherPaste,
+        Gone::FocusLeft,
+        Gone::FrontLeft,
+        Gone::Pasting,
+        Gone::Lingered,
+        Gone::SteppedAside,
+        Gone::NobodyToPaste,
+    ];
+    let said: std::collections::HashSet<_> = all.iter().map(|gone| gone.said()).collect();
+    assert_eq!(said.len(), all.len());
+    assert!(said.iter().all(|text| !text.trim().is_empty()));
+}

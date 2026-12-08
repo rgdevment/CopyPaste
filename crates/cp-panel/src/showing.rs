@@ -163,7 +163,67 @@ pub fn appear(ui: &Panel) {
     });
 }
 
-pub fn vanish(ui: &Panel) {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gone {
+    Asked,
+    ForAnotherPaste,
+    FocusLeft,
+    FrontLeft,
+    Pasting,
+    Lingered,
+    SteppedAside,
+    NobodyToPaste,
+}
+
+impl Gone {
+    pub fn said(self) -> &'static str {
+        match self {
+            Self::Asked => "it was asked to hide",
+            Self::ForAnotherPaste => "a plain or chosen paste was asked",
+            Self::FocusLeft => "the keys went to another app",
+            Self::FrontLeft => "another app came to the front",
+            Self::Pasting => "it pastes into the app ahead",
+            Self::Lingered => "it lingered after a paste",
+            Self::SteppedAside => "it stepped aside",
+            Self::NobodyToPaste => "no window was left to paste into",
+        }
+    }
+}
+
+pub fn hidden(ui: &Panel, why: Gone) {
+    if ui.window().is_visible() {
+        crate::note::note(&format!("the panel hid: {}", why.said()));
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Blur {
+    pub visible: bool,
+    pub lingering: bool,
+    pub hides: bool,
+    pub focused_again: bool,
+    pub keys_ours: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OnBlur {
+    Stays,
+    TakesKeysBack,
+    Leaves,
+}
+
+pub fn on_blur(blur: Blur) -> OnBlur {
+    if !blur.visible || blur.lingering || !blur.hides || blur.focused_again {
+        OnBlur::Stays
+    } else if blur.keys_ours {
+        OnBlur::TakesKeysBack
+    } else {
+        OnBlur::Leaves
+    }
+}
+
+pub fn vanish(ui: &Panel, why: Gone) {
+    hidden(ui, why);
     ui.set_sheet_open(false);
     ui.set_shown(0.0);
     let weak = ui.as_weak();
@@ -193,6 +253,7 @@ pub fn linger(ui: &Panel, timer: &slint::Timer) {
     let weak = ui.as_weak();
     timer.start(slint::TimerMode::SingleShot, lasts, move || {
         if let Some(ui) = weak.upgrade() {
+            hidden(&ui, Gone::Lingered);
             let _ = ui.hide();
             settle(&ui);
         }
@@ -225,6 +286,7 @@ pub fn leave_when_left(
     use i_slint_backend_winit::winit::event::WindowEvent;
     use i_slint_backend_winit::{EventResult, WinitWindowAccessor};
     let weak = panel.as_weak();
+    let hides = Rc::new(hides);
     panel.window().on_winit_window_event(move |_, event| {
         if let WindowEvent::Focused(focused) = event {
             focus(*focused);
@@ -246,21 +308,40 @@ pub fn leave_when_left(
                 }
             });
         }
-        if let WindowEvent::Focused(false) = event
-            && let Some(ui) = weak.upgrade()
-            && ui.window().is_visible()
-            && !ui.get_lingering()
-            && hides()
-        {
-            let later = ui.as_weak();
+        if let WindowEvent::Focused(false) = event {
+            let later = weak.clone();
+            let hides = hides.clone();
             slint::Timer::single_shot(Duration::ZERO, move || {
                 if let Some(ui) = later.upgrade() {
-                    vanish(&ui);
+                    left_behind(&ui, hides());
                 }
             });
         }
         EventResult::Propagate
     });
+}
+
+fn left_behind(ui: &Panel, hides: bool) {
+    use i_slint_backend_winit::WinitWindowAccessor;
+    let handle = crate::app::handle_of(ui.window());
+    let blur = Blur {
+        visible: ui.window().is_visible(),
+        lingering: ui.get_lingering(),
+        hides,
+        focused_again: ui
+            .window()
+            .with_winit_window(|window| window.has_focus())
+            .unwrap_or(false),
+        keys_ours: handle.is_some_and(crate::here::keys_with_another_of_ours),
+    };
+    match on_blur(blur) {
+        OnBlur::Stays => {}
+        OnBlur::TakesKeysBack => {
+            crate::note::note("the keys went to another window of ours, the panel takes them back");
+            crate::app::forward(ui);
+        }
+        OnBlur::Leaves => vanish(ui, Gone::FocusLeft),
+    }
 }
 
 pub fn watch_leaving(ui: &Panel, leaving: &Rc<slint::Timer>, hides: bool) {
@@ -289,7 +370,7 @@ pub fn watch_leaving(ui: &Panel, leaving: &Rc<slint::Timer>, hides: bool) {
         }
         if was_ours {
             timer.stop();
-            vanish(&ui);
+            vanish(&ui, Gone::FrontLeft);
         }
     });
 }

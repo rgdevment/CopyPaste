@@ -71,7 +71,7 @@ pub fn listen(
                         let before = aim.load(Ordering::Relaxed);
                         aim.store(aimed_at(in_front, before, showing), Ordering::Relaxed);
                         if showing {
-                            vanish(&panel);
+                            vanish(&panel, crate::showing::Gone::ForAnotherPaste);
                         }
                         if plain {
                             panel.invoke_plain_asked();
@@ -88,7 +88,9 @@ pub fn listen(
                 }
                 "hide" => {
                     ahead.store(0, Ordering::Relaxed);
-                    let _ = ui.upgrade_in_event_loop(|panel| vanish(&panel));
+                    let _ = ui.upgrade_in_event_loop(|panel| {
+                        vanish(&panel, crate::showing::Gone::Asked);
+                    });
                 }
                 "quit" => break,
                 _ => note("an order arrived that means nothing here"),
@@ -123,7 +125,7 @@ pub fn watch_signals(ui: slint::Weak<Panel>, dir: std::path::PathBuf, shelf: cra
                             appear(&ui);
                             ui.invoke_focus_search();
                         } else {
-                            vanish(&ui);
+                            vanish(&ui, crate::showing::Gone::Asked);
                         }
                     });
                 }
