@@ -44,12 +44,36 @@ pub struct Brought {
     from_elsewhere: bool,
 }
 
+fn told(why: &cp_store::Error) -> String {
+    match why {
+        cp_store::Error::Sealed => "sealed".to_owned(),
+        cp_store::Error::WrongPassword => "wrong-password".to_owned(),
+        cp_store::Error::Damaged => "damaged".to_owned(),
+        cp_store::Error::ShortPassword { .. } => "short-password".to_owned(),
+        cp_store::Error::TooMuchWork { .. } => "too-much-work".to_owned(),
+        other => other.to_string(),
+    }
+}
+
 #[tauri::command(async)]
-pub fn save_backup(path: String, at: i64) -> Result<Saved, String> {
+pub fn save_backup(path: String, at: i64, password: Option<String>) -> Result<Saved, String> {
+    let password = password.map(cp_store::backup::password);
     let store = crate::settings::open_history()?;
     let to = PathBuf::from(&path);
-    let made = cp_store::backup::write(&store, &to, at).map_err(|why| why.to_string())?;
-    crate::note::note(&format!("a copy written to {path}: {} items", made.items));
+    let made = match &password {
+        Some(password) => cp_store::backup::write_sealed(&store, &to, at, password),
+        None => cp_store::backup::write(&store, &to, at),
+    }
+    .map_err(|why| told(&why))?;
+    crate::note::note(&format!(
+        "a copy written to {path}: {} items{}",
+        made.items,
+        if password.is_some() {
+            ", locked with a password"
+        } else {
+            ""
+        }
+    ));
     Ok(Saved {
         path,
         items: made.items,
@@ -70,20 +94,33 @@ pub fn peek_backup(path: String) -> Result<Saved, String> {
 }
 
 #[tauri::command(async)]
+pub fn backup_sealed(path: String) -> Result<bool, String> {
+    cp_store::backup::is_sealed(&PathBuf::from(&path)).map_err(|why| told(&why))
+}
+
+#[tauri::command(async)]
 pub fn load_backup(
     app: tauri::AppHandle,
     alone: tauri::State<'_, Crossing>,
     path: String,
     at: i64,
+    password: Option<String>,
 ) -> Result<Brought, String> {
+    let password = password.map(cp_store::backup::password);
     let _busy = alone
         .inner()
         .claim()
         .ok_or_else(|| "the history is already being written to".to_owned())?;
     let from = PathBuf::from(&path);
-    cp_store::backup::read(&from).map_err(|why| why.to_string())?;
+    if cp_store::backup::is_sealed(&from).map_err(|why| told(&why))? {
+        if password.is_none() {
+            return Err(told(&cp_store::Error::Sealed));
+        }
+    } else {
+        cp_store::backup::read(&from).map_err(|why| told(&why))?;
+    }
     crate::panel::quit(&app);
-    let landed = bring(&from, at);
+    let landed = bring(&from, password.as_ref(), at);
     if let Err(why) = crate::panel::relight(&app) {
         crate::note::note(&format!(
             "the panel did not come back after the copy: {why}"
@@ -102,10 +139,16 @@ pub fn load_backup(
     })
 }
 
-fn bring(from: &std::path::Path, at: i64) -> Result<cp_store::Brought, String> {
+fn bring(
+    from: &std::path::Path,
+    password: Option<&cp_store::backup::SecretString>,
+    at: i64,
+) -> Result<cp_store::Brought, String> {
     let store = crate::settings::open_history()?;
-    cp_store::backup::bring(from, &store, at, &|what| crate::note::note(what))
-        .map_err(|why| why.to_string())
+    cp_store::backup::bring_with(from, password, &store, at, &|what| {
+        crate::note::note(what);
+    })
+    .map_err(|why| told(&why))
 }
 
 #[derive(serde::Serialize)]

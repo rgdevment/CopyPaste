@@ -155,6 +155,9 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (what === "spare") {
       return Promise.resolve(["Alt+Shift+V", "Ctrl+Alt+Shift+V"]);
     }
+    if (what === "backup_sealed") {
+      return Promise.resolve(false);
+    }
     if (what === "load_backup") {
       return Promise.resolve({ added: 2, already: 1 });
     }

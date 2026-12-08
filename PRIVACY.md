@@ -226,6 +226,16 @@ A backup is a single `.cpbackup` file: a SQLite database copied from your histor
 
 This is deliberate — a backup that dropped your history would not be a backup. But it means the file is as sensitive as the history itself. On macOS the file is made readable and writable by your user only. You choose where it is written; treat it accordingly, and think twice before putting it in cloud storage or attaching it to a bug report.
 
+### Protecting a Backup with a Password
+
+When you export, you can choose **Protect with a password**. The file is then encrypted with [age](https://age-encryption.org/v1): without the password nobody can read it, wherever it ends up. The details are in [SECURITY.md](SECURITY.md#-cryptographic-disclosure).
+
+- The password needs at least 12 characters and is asked twice
+- It is never saved, neither in the settings nor in the log
+- **If you forget it, the backup is lost:** nobody can recover it, CoPanda included
+- When you import a protected backup, CoPanda notices it from the file itself and only then asks for the password
+- A backup exported without a password works as before
+
 ### Importing
 
 Importing **adds** what the file holds to the history you already have. It never overwrites or deletes anything, and importing the same file twice does not duplicate anything.

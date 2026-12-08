@@ -671,6 +671,62 @@ select {
   color: var(--placeholder);
 }
 
+.lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+.lock input {
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.lock b {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.lock > span > span {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.secret {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  max-width: 340px;
+}
+
+.secret input {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  padding: 6px 10px;
+}
+
+.secret .aside,
+.secret .alarm {
+  margin: 0;
+}
+
+.secret-does {
+  display: flex;
+  gap: 8px;
+}
+
 .said {
   margin-top: 9px;
   padding: 9px 11px;

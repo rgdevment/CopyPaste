@@ -61,6 +61,7 @@ pub fn run() {
             backup::save_backup,
             backup::peek_backup,
             backup::load_backup,
+            backup::backup_sealed,
             backup::bring_former,
             backup::drop_former,
             report::save_report,

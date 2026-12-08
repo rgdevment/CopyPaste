@@ -50,6 +50,16 @@ pub enum Error {
     NotTheFormerOne,
     #[error("the backup is at format {found} and this version understands up to {supported}")]
     BackupFromTheFuture { found: u32, supported: u32 },
+    #[error("the backup is locked with a password")]
+    Sealed,
+    #[error("the password does not open this backup")]
+    WrongPassword,
+    #[error("the backup is damaged or was changed after it was made")]
+    Damaged,
+    #[error("a password needs at least {shortest} characters")]
+    ShortPassword { shortest: usize },
+    #[error("the backup asks for scrypt work {required} and this version stops at {most}")]
+    TooMuchWork { required: u8, most: u8 },
     #[error("the cursor is for one order ({cursor}) and the list for another ({order})")]
     WrongCursor {
         cursor: &'static str,

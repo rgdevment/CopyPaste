@@ -1,9 +1,17 @@
 use crate::{Blobs, Error, Result, Store};
+use age::secrecy::ExposeSecret;
+pub use age::secrecy::SecretString;
+use age::secrecy::zeroize::Zeroizing;
 use rusqlite::Connection;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const FORMAT: u32 = 1;
 pub const EXTENSION: &str = "cpbackup";
+pub const SEALED: &[u8] = b"age-encryption.org/v1\n";
+pub const SHORTEST_PASSWORD: usize = 12;
+const LEAST_WORK: u8 = 18;
+const MOST_WORK: u8 = 20;
+const PROBE_WORK: u8 = 14;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Made {
@@ -40,20 +48,12 @@ pub fn write(store: &Store, to: &Path, at: i64) -> Result<Made> {
         return Err(Error::OntoItself);
     }
     let landing = sidecar(to, ".part");
-    for path in [
-        landing.clone(),
-        sidecar(&landing, "-wal"),
-        sidecar(&landing, "-shm"),
-    ] {
+    for path in alongside(&landing) {
         remove(&path)?;
     }
     let made = written_at(store, &landing, at);
     if made.is_err() {
-        for path in [
-            landing.clone(),
-            sidecar(&landing, "-wal"),
-            sidecar(&landing, "-shm"),
-        ] {
+        for path in alongside(&landing) {
             let _ = remove(&path);
         }
         return made;
@@ -64,6 +64,216 @@ pub fn write(store: &Store, to: &Path, at: i64) -> Result<Made> {
         bytes: weighed(to),
         ..made
     })
+}
+
+pub fn write_sealed(store: &Store, to: &Path, at: i64, password: &SecretString) -> Result<Made> {
+    long_enough(password)?;
+    sealed_at(store, to, at, password, work_here())
+}
+
+pub fn password(said: String) -> SecretString {
+    let said = Zeroizing::new(said);
+    SecretString::from(said.as_str().to_owned())
+}
+
+fn long_enough(password: &SecretString) -> Result<()> {
+    if password.expose_secret().chars().count() < SHORTEST_PASSWORD {
+        return Err(Error::ShortPassword {
+            shortest: SHORTEST_PASSWORD,
+        });
+    }
+    Ok(())
+}
+
+fn sealed_at(store: &Store, to: &Path, at: i64, password: &SecretString, work: u8) -> Result<Made> {
+    if let Some(parent) = to.parent() {
+        std::fs::create_dir_all(parent).map_err(Error::Io)?;
+    }
+    if lives_at(store.raw()).is_some_and(|live| same_file(&live, to)) {
+        return Err(Error::OntoItself);
+    }
+    let crib = Crib::within(&beside_the_history(store))?;
+    let plain = crib.dir.join("history.db");
+    let made = written_at(store, &plain, at)?;
+    let landing = sidecar(to, ".part");
+    remove(&landing)?;
+    let sealed = sealed_into(&plain, &landing, password, work);
+    drop(crib);
+    if let Err(why) = sealed {
+        let _ = remove(&landing);
+        return Err(why);
+    }
+    if let Err(why) = std::fs::rename(&landing, to) {
+        let _ = remove(&landing);
+        return Err(Error::Io(why));
+    }
+    crate::store::restrict(to, 0o600)?;
+    Ok(Made {
+        bytes: weighed(to),
+        ..made
+    })
+}
+
+fn work_here() -> u8 {
+    let probe = SecretString::from("probe".to_owned());
+    let started = std::time::Instant::now();
+    let mut sink = std::io::sink();
+    let _ = sealed_stream(&mut std::io::empty(), &mut sink, &probe, PROBE_WORK);
+    let mut took = started.elapsed();
+    let mut work = PROBE_WORK;
+    while took < std::time::Duration::from_secs(1) && work < MOST_WORK {
+        work += 1;
+        took *= 2;
+    }
+    work.max(LEAST_WORK)
+}
+
+fn sealed_into(plain: &Path, to: &Path, password: &SecretString, work: u8) -> Result<()> {
+    let mut source = std::fs::File::open(plain).map_err(Error::Io)?;
+    let mut sink = private_file(to)?;
+    sealed_stream(&mut source, &mut sink, password, work)?;
+    sink.sync_all().map_err(Error::Io)?;
+    Ok(())
+}
+
+fn sealed_stream(
+    source: &mut dyn std::io::Read,
+    sink: &mut dyn std::io::Write,
+    password: &SecretString,
+    work: u8,
+) -> Result<()> {
+    let mut recipient = age::scrypt::Recipient::new(password.clone());
+    recipient.set_work_factor(work);
+    let encryptor =
+        age::Encryptor::with_recipients(std::iter::once(&recipient as &dyn age::Recipient))
+            .map_err(|why| Error::Io(std::io::Error::other(why.to_string())))?;
+    let mut writer = encryptor.wrap_output(sink).map_err(Error::Io)?;
+    std::io::copy(source, &mut writer).map_err(Error::Io)?;
+    writer.finish().map_err(Error::Io)?;
+    Ok(())
+}
+
+pub fn is_sealed(from: &Path) -> Result<bool> {
+    use std::io::Read;
+    let mut head = Vec::with_capacity(SEALED.len());
+    std::fs::File::open(from)
+        .map_err(Error::Io)?
+        .take(SEALED.len() as u64)
+        .read_to_end(&mut head)
+        .map_err(Error::Io)?;
+    Ok(head == SEALED)
+}
+
+fn unsealed_into(from: &Path, to: &Path, password: &SecretString) -> Result<()> {
+    let source = std::io::BufReader::new(std::fs::File::open(from).map_err(Error::Io)?);
+    let decryptor = age::Decryptor::new(source).map_err(refused)?;
+    let mut identity = age::scrypt::Identity::new(password.clone());
+    identity.set_max_work_factor(MOST_WORK);
+    let mut reader = decryptor
+        .decrypt(std::iter::once(&identity as &dyn age::Identity))
+        .map_err(refused)?;
+    let mut sink = private_file(to)?;
+    std::io::copy(&mut reader, &mut sink).map_err(|why| match why.kind() {
+        std::io::ErrorKind::InvalidData | std::io::ErrorKind::UnexpectedEof => Error::Damaged,
+        _ => Error::Io(why),
+    })?;
+    sink.sync_all().map_err(Error::Io)?;
+    Ok(())
+}
+
+fn refused(why: age::DecryptError) -> Error {
+    match why {
+        age::DecryptError::DecryptionFailed
+        | age::DecryptError::KeyDecryptionFailed
+        | age::DecryptError::NoMatchingKeys => Error::WrongPassword,
+        age::DecryptError::ExcessiveWork { required, .. } => Error::TooMuchWork {
+            required,
+            most: MOST_WORK,
+        },
+        age::DecryptError::Io(why) if why.kind() != std::io::ErrorKind::UnexpectedEof => {
+            Error::Io(why)
+        }
+        _ => Error::Damaged,
+    }
+}
+
+fn private_file(path: &Path) -> Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path).map_err(Error::Io)
+}
+
+fn beside_the_history(store: &Store) -> PathBuf {
+    lives_at(store.raw())
+        .and_then(|live| live.parent().map(Path::to_path_buf))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+struct Crib {
+    dir: PathBuf,
+}
+
+const CRIB: &str = "cp-backup-";
+
+impl Crib {
+    fn within(base: &Path) -> Result<Self> {
+        sweep_left_behind(base);
+        let dir = base.join(format!(
+            "{CRIB}{}-{}-{:x}",
+            std::process::id(),
+            TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |since| since.subsec_nanos())
+        ));
+        std::fs::create_dir_all(&dir).map_err(Error::Io)?;
+        let crib = Self { dir };
+        crate::store::restrict(&crib.dir, 0o700)?;
+        Ok(crib)
+    }
+}
+
+impl Drop for Crib {
+    fn drop(&mut self) {
+        for attempt in 0..5_u64 {
+            match std::fs::remove_dir_all(&self.dir) {
+                Ok(()) => return,
+                Err(why) if why.kind() == std::io::ErrorKind::NotFound => return,
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(40 * (attempt + 1))),
+            }
+        }
+    }
+}
+
+fn sweep_left_behind(base: &Path) {
+    if base == std::env::temp_dir() {
+        return;
+    }
+    let Ok(found) = std::fs::read_dir(base) else {
+        return;
+    };
+    let ours = format!("{CRIB}{}-", std::process::id());
+    for entry in found.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with(CRIB) && !name.starts_with(&ours) && entry.path().is_dir() {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+fn alongside(path: &Path) -> [PathBuf; 4] {
+    [
+        path.to_path_buf(),
+        sidecar(path, "-wal"),
+        sidecar(path, "-shm"),
+        sidecar(path, "-journal"),
+    ]
 }
 
 fn written_at(store: &Store, to: &Path, at: i64) -> Result<Made> {
@@ -151,7 +361,14 @@ pub const WHERE_IT_WAS_MADE: &str = "macos";
 pub const WHERE_IT_WAS_MADE: &str = "elsewhere";
 
 pub fn read(from: &Path) -> Result<Taken> {
-    let copy = Connection::open_with_flags(from, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    if is_sealed(from)? {
+        return Err(Error::Sealed);
+    }
+    taken_from(from, weighed(from))
+}
+
+fn taken_from(db: &Path, bytes: u64) -> Result<Taken> {
+    let copy = Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let format = u32::try_from(noted(&copy, "format")?.ok_or(Error::NotABackup)?)
         .map_err(|_| Error::NotABackup)?;
     if format > FORMAT {
@@ -165,20 +382,30 @@ pub fn read(from: &Path) -> Result<Taken> {
         schema: u32::try_from(noted(&copy, "schema")?.unwrap_or(0)).unwrap_or(0),
         items: noted(&copy, "items")?.unwrap_or(0),
         written_at: noted(&copy, "written_at")?.unwrap_or(0),
-        bytes: weighed(from),
+        bytes,
         platform: said(&copy, "platform")?,
     })
 }
 
 pub fn bring(from: &Path, into: &Store, at: i64, say: &dyn Fn(&str)) -> Result<Brought> {
-    let taken = read(from)?;
+    bring_with(from, None, into, at, say)
+}
+
+pub fn bring_with(
+    from: &Path,
+    password: Option<&SecretString>,
+    into: &Store,
+    at: i64,
+    say: &dyn Fn(&str),
+) -> Result<Brought> {
+    let opened = Opened::of(from, password, &beside_the_history(into))?;
+    let taken = &opened.taken;
     if taken.schema > crate::SCHEMA_VERSION {
         return Err(Error::FromTheFuture {
             found: taken.schema,
             supported: crate::SCHEMA_VERSION,
         });
     }
-    let opened = Opened::of(from)?;
     let source = Store::open(&opened.db)?;
     let mut brought = Brought {
         added: 0,
@@ -331,30 +558,31 @@ fn named(source: &Store, id: i64, at: i64) -> String {
 }
 
 struct Opened {
-    dir: std::path::PathBuf,
-    db: std::path::PathBuf,
+    db: PathBuf,
     blobs: i64,
+    taken: Taken,
+    crib: Crib,
 }
 
 impl Opened {
-    fn of(from: &Path) -> Result<Self> {
-        let dir = std::env::temp_dir().join(format!(
-            "cp-backup-{}-{}-{:x}",
-            std::process::id(),
-            TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |since| since.subsec_nanos())
-        ));
-        std::fs::create_dir_all(&dir).map_err(Error::Io)?;
-        crate::store::restrict(&dir, 0o700)?;
-        let mut opened = Self {
-            db: dir.join("history.db"),
-            blobs: 0,
-            dir,
+    fn of(from: &Path, password: Option<&SecretString>, base: &Path) -> Result<Self> {
+        let crib = Crib::within(base)?;
+        let db = crib.dir.join("history.db");
+        let taken = if is_sealed(from)? {
+            unsealed_into(from, &db, password.ok_or(Error::Sealed)?)?;
+            taken_from(&db, weighed(from))?
+        } else {
+            let taken = taken_from(from, weighed(from))?;
+            std::fs::copy(from, &db).map_err(Error::Io)?;
+            taken
         };
-        std::fs::copy(from, &opened.db).map_err(Error::Io)?;
-        let blobs = Blobs::at(&opened.dir.join("blobs"))?;
+        let mut opened = Self {
+            db,
+            blobs: 0,
+            taken,
+            crib,
+        };
+        let blobs = Blobs::at(&opened.crib.dir.join("blobs"))?;
         let coming = Connection::open(&opened.db)?;
         let mut kept = 0;
         {
@@ -375,12 +603,6 @@ impl Opened {
         drop(coming);
         opened.blobs = kept;
         Ok(opened)
-    }
-}
-
-impl Drop for Opened {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
 
