@@ -40,7 +40,7 @@ with the crates that carry it.
 | `scheduler` | 0.28.0 | MIT |
 | `uc.micro` | 3.0.0 | MIT |
 
-## In the core (445 crates)
+## In the core (521 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -50,21 +50,29 @@ with the crates that carry it.
 | `accesskit_windows` | 0.35.2 | MIT OR Apache-2.0 |
 | `accesskit_winit` | 0.34.2 | Apache-2.0 |
 | `adler2` | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
+| `aead` | 0.6.1 | MIT OR Apache-2.0 |
+| `age` | 0.13.0 | MIT OR Apache-2.0 |
+| `age-core` | 0.13.0 | MIT OR Apache-2.0 |
 | `aho-corasick` | 1.1.5 | Unlicense OR MIT |
 | `alloc-no-stdlib` | 3.0.0 | BSD-3-Clause |
 | `alloc-stdlib` | 0.3.0 | BSD-3-Clause |
 | `allocator-api2` | 0.2.22 | MIT OR Apache-2.0 |
 | `anyhow` | 1.0.105 | MIT OR Apache-2.0 |
 | `arboard` | 3.7.0 | MIT OR Apache-2.0 |
+| `arc-swap` | 1.9.5 | MIT OR Apache-2.0 |
 | `arrayref` | 0.3.9 | BSD-2-Clause |
 | `arrayvec` | 0.7.9 | MIT OR Apache-2.0 |
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT |
+| `base16ct` | 1.0.0 | Apache-2.0 OR MIT |
 | `base64` | 0.23.1 | MIT OR Apache-2.0 |
+| `base64ct` | 1.8.3 | Apache-2.0 OR MIT |
+| `bech32` | 0.12.0 | MIT |
 | `bit-set` | 0.10.0 | Apache-2.0 OR MIT |
 | `bit-vec` | 0.9.1 | Apache-2.0 OR MIT |
 | `bitflags` | 1.3.2 | MIT/Apache-2.0 |
 | `bitflags` | 2.13.2 | MIT OR Apache-2.0 |
 | `blake3` | 1.8.9 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
+| `block-buffer` | 0.12.1 | MIT OR Apache-2.0 |
 | `block2` | 0.5.1 | MIT |
 | `block2` | 0.6.2 | MIT |
 | `brotli` | 9.1.5 | BSD-3-Clause AND MIT |
@@ -75,14 +83,20 @@ with the crates that carry it.
 | `cfb` | 0.14.0 | MIT |
 | `cfg-if` | 1.0.5 | MIT OR Apache-2.0 |
 | `cgl` | 0.3.2 | MIT / Apache-2.0 |
+| `chacha20` | 0.10.2 | MIT OR Apache-2.0 |
+| `chacha20poly1305` | 0.11.0 | Apache-2.0 OR MIT |
 | `chrono` | 0.4.45 | MIT OR Apache-2.0 |
+| `cipher` | 0.5.2 | MIT OR Apache-2.0 |
 | `clipboard-win` | 5.5.0 | BSL-1.0 |
 | `clru` | 0.6.3 | MIT |
+| `cmov` | 0.5.4 | Apache-2.0 OR MIT |
 | `codespan-reporting` | 0.13.1 | Apache-2.0 |
 | `color_quant` | 1.1.0 | MIT |
 | `const-field-offset` | 0.2.1 | MIT OR Apache-2.0 |
+| `const-oid` | 0.10.3 | Apache-2.0 OR MIT |
 | `constant_time_eq` | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | `cookie` | 0.18.3 | MIT OR Apache-2.0 |
+| `cookie-factory` | 0.3.3 | MIT |
 | `core-foundation` | 0.10.1 | MIT OR Apache-2.0 |
 | `core-foundation` | 0.9.4 | MIT OR Apache-2.0 |
 | `core-foundation-sys` | 0.8.7 | MIT OR Apache-2.0 |
@@ -91,16 +105,23 @@ with the crates that carry it.
 | `core-graphics-types` | 0.1.3 | MIT OR Apache-2.0 |
 | `core-graphics-types` | 0.2.0 | MIT OR Apache-2.0 |
 | `core_detect` | 1.0.0 | MIT/Apache-2.0 |
+| `cpubits` | 0.1.1 | MIT OR Apache-2.0 |
 | `cpufeatures` | 0.3.1 | MIT OR Apache-2.0 |
 | `crc32fast` | 1.5.6 | MIT OR Apache-2.0 |
 | `critical-section` | 1.2.0 | MIT OR Apache-2.0 |
 | `crossbeam-channel` | 0.5.17 | MIT OR Apache-2.0 |
 | `crossbeam-utils` | 0.8.23 | MIT OR Apache-2.0 |
+| `crypto-bigint` | 0.7.12 | Apache-2.0 OR MIT |
+| `crypto-common` | 0.2.2 | MIT OR Apache-2.0 |
 | `ctor` | 1.0.14 | Apache-2.0 OR MIT |
+| `ctutils` | 0.4.9 | Apache-2.0 OR MIT |
 | `cursor-icon` | 1.2.0 | MIT OR Apache-2.0 OR Zlib |
+| `curve25519-dalek` | 5.1.0 | BSD-3-Clause |
 | `data-url` | 0.3.2 | MIT OR Apache-2.0 |
+| `der` | 0.8.3 | Apache-2.0 OR MIT |
 | `deranged` | 0.5.9 | MIT OR Apache-2.0 |
 | `derive_more` | 2.1.1 | MIT |
+| `digest` | 0.11.3 | MIT OR Apache-2.0 |
 | `dirs` | 7.0.0 | MIT OR Apache-2.0 |
 | `dirs-sys` | 0.5.0 | MIT OR Apache-2.0 |
 | `dispatch` | 0.2.0 | MIT |
@@ -108,6 +129,7 @@ with the crates that carry it.
 | `dpi` | 0.1.2 | Apache-2.0 AND MIT |
 | `dunce` | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | `either` | 1.19.0 | MIT OR Apache-2.0 |
+| `elliptic-curve` | 0.14.3 | Apache-2.0 OR MIT |
 | `embed_plist` | 1.2.2 | MIT OR Apache-2.0 |
 | `encoding_rs` | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
 | `equivalent` | 1.0.3 | Apache-2.0 OR MIT |
@@ -121,11 +143,16 @@ with the crates that carry it.
 | `fastrand` | 2.5.0 | Apache-2.0 OR MIT |
 | `fax` | 0.2.7 | MIT |
 | `fdeflate` | 0.3.7 | MIT OR Apache-2.0 |
+| `ff` | 0.14.0 | MIT/Apache-2.0 |
 | `field-offset` | 0.3.6 | MIT OR Apache-2.0 |
 | `filetime` | 0.2.30 | MIT/Apache-2.0 |
 | `fixed_decimal` | 0.7.3 | Unicode-3.0 |
 | `flate2` | 1.1.11 | MIT OR Apache-2.0 |
 | `float-cmp` | 0.9.0 | MIT |
+| `fluent` | 0.17.0 | Apache-2.0 OR MIT |
+| `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT |
+| `fluent-langneg` | 0.13.1 | Apache-2.0 OR MIT |
+| `fluent-syntax` | 0.12.0 | Apache-2.0 OR MIT |
 | `fnv` | 1.0.7 | Apache-2.0 / MIT |
 | `foldhash` | 0.2.0 | Zlib |
 | `font-types` | 0.12.7 | MIT OR Apache-2.0 |
@@ -134,8 +161,11 @@ with the crates that carry it.
 | `foreign-types` | 0.5.0 | MIT/Apache-2.0 |
 | `foreign-types-shared` | 0.3.1 | MIT/Apache-2.0 |
 | `form_urlencoded` | 1.2.3 | MIT OR Apache-2.0 |
+| `futures` | 0.3.34 | MIT OR Apache-2.0 |
 | `futures-channel` | 0.3.34 | MIT OR Apache-2.0 |
 | `futures-core` | 0.3.34 | MIT OR Apache-2.0 |
+| `futures-executor` | 0.3.34 | MIT OR Apache-2.0 |
+| `futures-io` | 0.3.34 | MIT OR Apache-2.0 |
 | `futures-sink` | 0.3.34 | MIT OR Apache-2.0 |
 | `futures-task` | 0.3.34 | MIT OR Apache-2.0 |
 | `futures-util` | 0.3.34 | MIT OR Apache-2.0 |
@@ -150,16 +180,21 @@ with the crates that carry it.
 | `glutin_egl_sys` | 0.7.1 | Apache-2.0 |
 | `glutin_wgl_sys` | 0.6.1 | Apache-2.0 |
 | `gpu-allocator` | 0.28.0 | MIT OR Apache-2.0 |
+| `group` | 0.14.0 | MIT/Apache-2.0 |
 | `half` | 2.7.1 | MIT OR Apache-2.0 |
 | `harfrust` | 0.12.0 | MIT |
 | `hashbrown` | 0.16.1 | MIT OR Apache-2.0 |
 | `hashbrown` | 0.17.2 | MIT OR Apache-2.0 |
 | `hashlink` | 0.12.2 | MIT OR Apache-2.0 |
+| `hkdf` | 0.13.0 | MIT OR Apache-2.0 |
+| `hmac` | 0.13.0 | MIT OR Apache-2.0 |
+| `hpke` | 0.15.2 | MIT/Apache-2.0 |
 | `htmlparser` | 0.2.1 | MIT OR Apache-2.0 |
 | `http` | 1.6.0 | MIT OR Apache-2.0 |
 | `http-body` | 1.1.0 | MIT |
 | `http-body-util` | 0.1.5 | MIT |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 |
+| `hybrid-array` | 0.4.15 | MIT OR Apache-2.0 |
 | `hyper` | 1.13.0 | MIT |
 | `hyper-rustls` | 0.27.10 | Apache-2.0 OR ISC OR MIT |
 | `hyper-util` | 0.1.21 | MIT |
@@ -168,6 +203,7 @@ with the crates that carry it.
 | `i-slint-common` | 1.19.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 |
 | `i-slint-core` | 1.19.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 |
 | `i-slint-renderer-skia` | 1.19.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 |
+| `i18n-embed` | 0.16.0 | MIT |
 | `iana-time-zone` | 0.1.65 | MIT OR Apache-2.0 |
 | `icu_collections` | 2.4.0 | Unicode-3.0 |
 | `icu_decimal` | 2.4.0 | Unicode-3.0 |
@@ -193,11 +229,17 @@ with the crates that carry it.
 | `imagesize` | 0.15.0 | MIT |
 | `indexmap` | 2.14.2 | Apache-2.0 OR MIT |
 | `infer` | 0.22.0 | MIT |
+| `inout` | 0.2.6 | MIT OR Apache-2.0 |
+| `intl-memoizer` | 0.5.3 | Apache-2.0 OR MIT |
+| `intl_pluralrules` | 7.0.2 | Apache-2.0/MIT |
+| `io_tee` | 0.1.1 | MIT OR Apache-2.0 |
 | `ipnet` | 2.12.3 | MIT OR Apache-2.0 |
 | `itertools` | 0.15.0 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
 | `json-patch` | 5.0.0 | MIT/Apache-2.0 |
 | `jsonptr` | 0.8.2 | MIT OR Apache-2.0 |
+| `keccak` | 0.2.2 | Apache-2.0 OR MIT |
+| `kem` | 0.3.0 | Apache-2.0 OR MIT |
 | `keyboard-types` | 0.7.0 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.8.3 | MIT OR Apache-2.0 |
 | `kurbo` | 0.13.1 | Apache-2.0 OR MIT |
@@ -222,11 +264,14 @@ with the crates that carry it.
 | `miniz_oxide` | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | `miniz_oxide` | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | `mio` | 1.2.5 | MIT |
+| `ml-kem` | 0.3.4 | Apache-2.0 OR MIT |
+| `module-lattice` | 0.2.4 | Apache-2.0 OR MIT |
 | `moxcms` | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
 | `muda` | 0.21.2 | Apache-2.0 OR MIT |
 | `muda` | 0.22.2 | Apache-2.0 OR MIT |
 | `naga` | 30.0.2 | MIT OR Apache-2.0 |
 | `naga-types` | 30.0.2 | MIT OR Apache-2.0 |
+| `nom` | 8.0.0 | MIT |
 | `num-complex` | 0.4.6 | MIT OR Apache-2.0 |
 | `num-conv` | 0.2.2 | MIT OR Apache-2.0 |
 | `num-traits` | 0.2.19 | MIT OR Apache-2.0 |
@@ -268,6 +313,9 @@ with the crates that carry it.
 | `ordered-float` | 5.5.1 | MIT |
 | `os_pipe` | 1.2.4 | MIT |
 | `osakit` | 0.3.1 | MIT OR Apache-2.0 |
+| `p256` | 0.14.0 | Apache-2.0 OR MIT |
+| `p384` | 0.14.0 | Apache-2.0 OR MIT |
+| `p521` | 0.14.0 | Apache-2.0 OR MIT |
 | `parking_lot` | 0.12.5 | MIT OR Apache-2.0 |
 | `parking_lot_core` | 0.9.12 | MIT OR Apache-2.0 |
 | `parlance` | 0.1.2 | Apache-2.0 OR MIT |
@@ -275,6 +323,7 @@ with the crates that carry it.
 | `parley_data` | 0.12.0 | Apache-2.0 OR MIT |
 | `parley_emoji` | 0.12.0 | MIT |
 | `parley_engine` | 0.12.0 | Apache-2.0 OR MIT |
+| `pbkdf2` | 0.13.0 | MIT OR Apache-2.0 |
 | `percent-encoding` | 2.3.2 | MIT OR Apache-2.0 |
 | `phf` | 0.14.0 | MIT |
 | `phf_shared` | 0.14.0 | MIT |
@@ -285,16 +334,21 @@ with the crates that carry it.
 | `pin-weak` | 1.1.0 | MIT |
 | `plist` | 1.10.5 | MIT |
 | `png` | 0.18.1 | MIT OR Apache-2.0 |
+| `poly1305` | 0.9.1 | Apache-2.0 OR MIT |
 | `polycool` | 0.4.0 | MIT OR Apache-2.0 |
 | `portable-atomic` | 1.15.0 | Apache-2.0 OR MIT |
 | `potential_utf` | 0.1.6 | Unicode-3.0 |
 | `powerfmt` | 0.2.1 | MIT OR Apache-2.0 |
 | `presser` | 0.3.1 | MIT OR Apache-2.0 |
+| `primefield` | 0.14.0 | Apache-2.0 OR MIT |
+| `primeorder` | 0.14.0 | Apache-2.0 OR MIT |
 | `profiling` | 1.0.18 | MIT OR Apache-2.0 |
 | `pulldown-cmark` | 0.13.6 | MIT |
 | `pxfm` | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | `quick-error` | 2.0.1 | MIT/Apache-2.0 |
 | `quick-xml` | 0.42.0 | MIT |
+| `rand` | 0.10.4 | MIT OR Apache-2.0 |
+| `rand_core` | 0.10.1 | MIT OR Apache-2.0 |
 | `range-alloc` | 0.1.5 | MIT OR Apache-2.0 |
 | `raw-window-handle` | 0.6.2 | MIT OR Apache-2.0 OR Zlib |
 | `raw-window-metal` | 1.1.0 | MIT OR Apache-2.0 |
@@ -311,17 +365,25 @@ with the crates that carry it.
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.2 | MIT OR Apache-2.0 |
 | `rusqlite` | 0.43.0 | MIT |
+| `rust-embed` | 8.14.0 | MIT |
+| `rust-embed-utils` | 8.14.0 | MIT |
 | `rustc-hash` | 1.1.0 | Apache-2.0/MIT |
+| `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
 | `rustls-webpki` | 0.103.17 | ISC |
+| `salsa20` | 0.11.0 | MIT OR Apache-2.0 |
 | `same-file` | 1.0.6 | Unlicense/MIT |
 | `scoped-tls-hkt` | 0.1.5 | MIT/Apache-2.0 |
 | `scopeguard` | 1.2.0 | MIT OR Apache-2.0 |
+| `scrypt` | 0.12.0 | MIT OR Apache-2.0 |
+| `sec1` | 0.8.1 | Apache-2.0 OR MIT |
+| `secrecy` | 0.10.3 | Apache-2.0 OR MIT |
 | `security-framework` | 3.7.0 | MIT OR Apache-2.0 |
 | `security-framework-sys` | 2.17.0 | MIT OR Apache-2.0 |
+| `self_cell` | 1.3.0 | Apache-2.0 OR GPL-2.0-only |
 | `semver` | 1.0.28 | MIT OR Apache-2.0 |
 | `serde` | 1.0.229 | MIT OR Apache-2.0 |
 | `serde-untagged` | 0.1.9 | MIT OR Apache-2.0 |
@@ -330,6 +392,9 @@ with the crates that carry it.
 | `serde_spanned` | 1.1.3 | MIT OR Apache-2.0 |
 | `serde_with` | 3.25.0 | MIT OR Apache-2.0 |
 | `serialize-to-javascript` | 0.1.2 | MIT OR Apache-2.0 |
+| `sha2` | 0.11.3 | MIT OR Apache-2.0 |
+| `sha3` | 0.12.0 | MIT OR Apache-2.0 |
+| `shake` | 0.1.0 | MIT OR Apache-2.0 |
 | `shared_child` | 1.1.2 | MIT |
 | `simd-adler32` | 0.3.10 | MIT |
 | `simdutf8` | 0.1.5 | MIT OR Apache-2.0 |
@@ -346,6 +411,7 @@ with the crates that carry it.
 | `socket2` | 0.6.5 | MIT OR Apache-2.0 |
 | `softbuffer` | 0.4.8 | MIT OR Apache-2.0 |
 | `spin_on` | 0.1.1 | Apache-2.0 OR MIT |
+| `sponge-cursor` | 0.1.0 | MIT OR Apache-2.0 |
 | `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 |
 | `static_assertions` | 1.1.0 | MIT OR Apache-2.0 |
 | `strict-num` | 0.1.1 | MIT |
@@ -383,6 +449,7 @@ with the crates that carry it.
 | `tauri-runtime-wry` | 2.13.0 | Apache-2.0 OR MIT |
 | `tauri-utils` | 2.11.0 | Apache-2.0 OR MIT |
 | `tempfile` | 3.27.0 | MIT OR Apache-2.0 |
+| `thiserror` | 1.0.69 | MIT OR Apache-2.0 |
 | `thiserror` | 2.0.21 | MIT OR Apache-2.0 |
 | `tiff` | 0.11.3 | MIT |
 | `time` | 0.3.55 | MIT OR Apache-2.0 |
@@ -406,7 +473,12 @@ with the crates that carry it.
 | `tracing-core` | 0.1.36 | MIT |
 | `tray-icon` | 0.27.0 | MIT OR Apache-2.0 |
 | `try-lock` | 0.2.5 | MIT |
+| `turboshake` | 0.7.1 | MIT OR Apache-2.0 |
+| `type-map` | 0.5.1 | MIT/Apache-2.0 |
 | `typeid` | 1.0.3 | MIT OR Apache-2.0 |
+| `typenum` | 1.20.1 | MIT OR Apache-2.0 |
+| `unic-langid` | 0.9.6 | MIT OR Apache-2.0 |
+| `unic-langid-impl` | 0.9.6 | MIT OR Apache-2.0 |
 | `unicase` | 2.10.0 | MIT OR Apache-2.0 |
 | `unicode-bidi` | 0.3.18 | MIT OR Apache-2.0 |
 | `unicode-ident` | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
@@ -416,6 +488,7 @@ with the crates that carry it.
 | `unicode-segmentation` | 1.13.3 | MIT OR Apache-2.0 |
 | `unicode-vo` | 0.1.0 | MIT/Apache-2.0 |
 | `unicode-width` | 0.2.3 | MIT OR Apache-2.0 |
+| `universal-hash` | 0.6.1 | MIT OR Apache-2.0 |
 | `untrusted` | 0.9.0 | ISC |
 | `url` | 2.5.9 | MIT OR Apache-2.0 |
 | `urlpattern` | 0.6.0 | MIT |
@@ -474,9 +547,12 @@ with the crates that carry it.
 | `winit` | 0.30.13 | Apache-2.0 |
 | `winnow` | 1.0.5 | MIT |
 | `winreg` | 0.56.0 | MIT |
+| `wnaf` | 0.14.1 | Apache-2.0 OR MIT |
 | `write-fonts` | 0.50.0 | MIT OR Apache-2.0 |
 | `writeable` | 0.6.4 | Unicode-3.0 |
 | `wry` | 0.58.2 | Apache-2.0 OR MIT |
+| `x-wing` | 0.1.1 | Apache-2.0 OR MIT |
+| `x25519-dalek` | 3.0.0 | BSD-3-Clause |
 | `xattr` | 1.7.0 | MIT OR Apache-2.0 |
 | `xmlwriter` | 0.1.0 | MIT |
 | `xxhash-rust` | 0.8.21 | BSL-1.0 |

@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { items, t } from "../locales";
 import { asProse, Band, Line, wentWrong } from "./Bits";
 
@@ -35,6 +35,22 @@ type Saved = { path: string; items: number; missing: number; bytes: number };
 type Brought = { added: number; already: number; refused: number; fromElsewhere: boolean };
 
 const EXTENSION = "cpbackup";
+const SHORTEST = 12;
+
+function refused(key: "failedOut" | "failedIn", why: unknown) {
+  switch (String(why)) {
+    case "wrong-password":
+      return t("inWrong");
+    case "damaged":
+      return t("inDamaged");
+    case "too-much-work":
+      return t("inTooMuchWork");
+    case "short-password":
+      return t("outShort", { least: SHORTEST });
+    default:
+      return wentWrong(key, why);
+  }
+}
 
 function weighed(bytes: number) {
   const mb = bytes / (1024 * 1024);
@@ -57,6 +73,126 @@ function named() {
   return `CoPanda-${day}.${EXTENSION}`;
 }
 
+function tooShort(password: string) {
+  return [...password].length < SHORTEST;
+}
+
+function Lock({
+  on,
+  first,
+  again,
+  asleep,
+  turn,
+  setFirst,
+  setAgain,
+}: {
+  on: boolean;
+  first: string;
+  again: string;
+  asleep: boolean;
+  turn: (on: boolean) => void;
+  setFirst: (said: string) => void;
+  setAgain: (said: string) => void;
+}) {
+  return (
+    <>
+      <label className="lock">
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={asleep}
+          onChange={(event) => turn(event.target.checked)}
+        />
+        <span>
+          <b>{t("outLock")}</b>
+          <span>{t("outLockWhy")}</span>
+        </span>
+      </label>
+      {on ? (
+        <div className="secret">
+          <input
+            type="password"
+            autoComplete="new-password"
+            aria-label={t("outPassword")}
+            placeholder={t("outPassword")}
+            value={first}
+            disabled={asleep}
+            onChange={(event) => setFirst(event.target.value)}
+          />
+          <input
+            type="password"
+            autoComplete="new-password"
+            aria-label={t("outPasswordAgain")}
+            placeholder={t("outPasswordAgain")}
+            value={again}
+            disabled={asleep}
+            onChange={(event) => setAgain(event.target.value)}
+          />
+          {first.length > 0 && tooShort(first) ? (
+            <p className="aside">{t("outShort", { least: SHORTEST })}</p>
+          ) : again.length > 0 && first !== again ? (
+            <p className="aside">{t("outApart")}</p>
+          ) : null}
+          <div className="alarm">{t("outForever")}</div>
+        </div>
+      ) : (
+        <div className="said">{t("outPlain")}</div>
+      )}
+    </>
+  );
+}
+
+function Unlock({
+  said,
+  busy,
+  asleep,
+  say,
+  open,
+  cancel,
+}: {
+  said: string;
+  busy: boolean;
+  asleep: boolean;
+  say: (said: string) => void;
+  open: () => void;
+  cancel: () => void;
+}) {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!asleep) {
+      field.current?.focus();
+    }
+  }, [asleep]);
+  return (
+    <form
+      className="secret"
+      onSubmit={(event) => {
+        event.preventDefault();
+        open();
+      }}
+    >
+      <input
+        type="password"
+        ref={field}
+        autoComplete="current-password"
+        aria-label={t("inPassword")}
+        placeholder={t("inPassword")}
+        value={said}
+        disabled={asleep}
+        onChange={(event) => say(event.target.value)}
+      />
+      <div className="secret-does">
+        <button type="submit" className="strong" disabled={asleep || said.length === 0}>
+          {busy ? t("busy") : t("inOpen")}
+        </button>
+        <button type="button" className="mild" disabled={asleep} onClick={cancel}>
+          {t("inCancel")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function Backup() {
   const [former, setFormer] = useState<Former | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -66,6 +202,13 @@ export default function Backup() {
   const [crossed, setCrossed] = useState<string | null>(null);
   const [crossing, setCrossing] = useState<Underway | null>(null);
   const [sure, setSure] = useState(false);
+  const [locking, setLocking] = useState(false);
+  const [first, setFirst] = useState("");
+  const [again, setAgain] = useState("");
+  const [locked, setLocked] = useState<string | null>(null);
+  const [key, setKey] = useState("");
+
+  const ready = !locking || (!tooShort(first) && first === again);
 
   useEffect(() => {
     invoke<Former | null>("former", { at: Date.now() })
@@ -92,6 +235,9 @@ export default function Backup() {
   }, []);
 
   const out = async () => {
+    if (!ready) {
+      return;
+    }
     setSaid(null);
     setBusy("out");
     const where = await save({
@@ -103,11 +249,62 @@ export default function Backup() {
       return;
     }
     try {
-      const kept = await invoke<Saved>("save_backup", { path: where, at: Date.now() });
+      const kept = await invoke<Saved>("save_backup", {
+        path: where,
+        at: Date.now(),
+        password: locking ? first : null,
+      });
       const lost = kept.missing > 0 ? ` · ${t("outMissing", { items: items(kept.missing) })}` : "";
-      setSaid(`${t("outDone", { items: items(kept.items) })}${lost}`);
+      setSaid(`${t(locking ? "outLockedDone" : "outDone", { items: items(kept.items) })}${lost}`);
+      setFirst("");
+      setAgain("");
+      setLocking(false);
     } catch (why) {
-      setSaid(wentWrong("failedOut", why));
+      setSaid(refused("failedOut", why));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const told = (brought: Brought) => {
+    const notes = [
+      brought.already > 0 ? t("inAlready", { items: items(brought.already) }) : null,
+      brought.refused > 0 ? t("inRefused", { items: items(brought.refused) }) : null,
+      brought.fromElsewhere ? t("inElsewhere") : null,
+    ].filter(Boolean);
+    const tail = notes.length > 0 ? ` · ${notes.join(" · ")}` : "";
+    setCame(
+      brought.added === 0 && notes.length === 0
+        ? t("inNothing")
+        : `${brought.added === 0 ? t("inNothing") : t("inDone", { items: items(brought.added) })}${tail}`,
+    );
+  };
+
+  const forget = () => {
+    setLocked(null);
+    setKey("");
+  };
+
+  const unlock = async () => {
+    if (locked === null || key.length === 0) {
+      return;
+    }
+    setCame(null);
+    setBusy("in");
+    try {
+      const brought = await invoke<Brought>("load_backup", {
+        path: locked,
+        at: Date.now(),
+        password: key,
+      });
+      forget();
+      told(brought);
+    } catch (why) {
+      setKey("");
+      setCame(refused("failedIn", why));
+      if (String(why) !== "wrong-password") {
+        setLocked(null);
+      }
     } finally {
       setBusy(null);
     }
@@ -115,6 +312,7 @@ export default function Backup() {
 
   const bring = async () => {
     setCame(null);
+    forget();
     setBusy("in");
     const chosen = await open({
       multiple: false,
@@ -125,20 +323,14 @@ export default function Backup() {
       return;
     }
     try {
-      const brought = await invoke<Brought>("load_backup", { path: chosen, at: Date.now() });
-      const notes = [
-        brought.already > 0 ? t("inAlready", { items: items(brought.already) }) : null,
-        brought.refused > 0 ? t("inRefused", { items: items(brought.refused) }) : null,
-        brought.fromElsewhere ? t("inElsewhere") : null,
-      ].filter(Boolean);
-      const tail = notes.length > 0 ? ` · ${notes.join(" · ")}` : "";
-      setCame(
-        brought.added === 0 && notes.length === 0
-          ? t("inNothing")
-          : `${brought.added === 0 ? t("inNothing") : t("inDone", { items: items(brought.added) })}${tail}`,
-      );
+      if (await invoke<boolean>("backup_sealed", { path: chosen })) {
+        setLocked(chosen);
+        setCame(t("inLocked"));
+        return;
+      }
+      told(await invoke<Brought>("load_backup", { path: chosen, at: Date.now() }));
     } catch (why) {
-      setCame(wentWrong("failedIn", why));
+      setCame(refused("failedIn", why));
     } finally {
       setBusy(null);
     }
@@ -204,16 +396,45 @@ export default function Backup() {
       <Line
         says={t("out")}
         why={said ?? t("outWhy")}
-        more={<div className="said">{t("outPlain")}</div>}
+        more={
+          <Lock
+            on={locking}
+            first={first}
+            again={again}
+            asleep={busy !== null}
+            turn={(on) => {
+              setLocking(on);
+              setFirst("");
+              setAgain("");
+            }}
+            setFirst={setFirst}
+            setAgain={setAgain}
+          />
+        }
       >
-        <button type="button" className="strong" disabled={busy !== null} onClick={out}>
+        <button type="button" className="strong" disabled={busy !== null || !ready} onClick={out}>
           {busy === "out" ? t("busy") : t("outDo")}
         </button>
       </Line>
 
-      <Line says={t("in")} why={came ?? t("inWhy")}>
+      <Line
+        says={t("in")}
+        why={came ?? t("inWhy")}
+        more={
+          locked !== null && (
+            <Unlock
+              said={key}
+              busy={busy === "in"}
+              asleep={busy !== null}
+              say={setKey}
+              open={unlock}
+              cancel={forget}
+            />
+          )
+        }
+      >
         <button type="button" className="mild" disabled={busy !== null} onClick={bring}>
-          {busy === "in" ? t("busy") : t("inDo")}
+          {busy === "in" && locked === null ? t("busy") : t("inDo")}
         </button>
       </Line>
 

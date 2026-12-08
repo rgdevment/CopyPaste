@@ -291,6 +291,128 @@ describe("the window", () => {
     expect(await screen.findByText("Guardado: 3 elementos")).toBeDefined();
   });
 
+  it("without the lock ticked, exporting sends no password and warns the file is plain", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+    expect(await screen.findByText(/El archivo lleva tu historial sin cifrar/)).toBeDefined();
+    expect(screen.queryByLabelText("Contraseña")).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Exportar…" }));
+    expect(invoke).toHaveBeenCalledWith(
+      "save_backup",
+      expect.objectContaining({ path: "/donde/quiera/CopyPaste.cpbackup", password: null }),
+    );
+    expect(await screen.findByText("Guardado: 3 elementos")).toBeDefined();
+  });
+
+  it("locking the export asks for the password twice and sends it once both match", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+    await userEvent.click(await screen.findByLabelText(/Proteger con contraseña/));
+    const first = (await screen.findByLabelText("Contraseña")) as HTMLInputElement;
+    const again = screen.getByLabelText("Repite la contraseña") as HTMLInputElement;
+    expect(screen.getByText(/Si olvidas la contraseña/)).toBeDefined();
+    expect(screen.queryByText(/El archivo lleva tu historial sin cifrar/)).toBeNull();
+    const button = screen.getByRole("button", { name: "Exportar…" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+
+    await userEvent.type(first, "short-one");
+    await userEvent.type(again, "short-one");
+    expect(screen.getByText("Usa al menos 12 caracteres")).toBeDefined();
+    expect(button.disabled).toBe(true);
+
+    await userEvent.clear(first);
+    await userEvent.clear(again);
+    await userEvent.type(first, "a long enough secret");
+    await userEvent.type(again, "a long enough secreX");
+    expect(screen.getByText("Las dos contraseñas no coinciden")).toBeDefined();
+    expect(button.disabled).toBe(true);
+
+    await userEvent.clear(again);
+    await userEvent.type(again, "a long enough secret");
+    expect(button.disabled).toBe(false);
+    await userEvent.click(button);
+    expect(invoke).toHaveBeenCalledWith(
+      "save_backup",
+      expect.objectContaining({ password: "a long enough secret" }),
+    );
+    expect(await screen.findByText("Guardado con contraseña: 3 elementos")).toBeDefined();
+    expect(screen.queryByLabelText("Contraseña")).toBeNull();
+    await userEvent.click(screen.getByLabelText(/Proteger con contraseña/));
+    expect((screen.getByLabelText("Contraseña") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Repite la contraseña") as HTMLInputElement).value).toBe("");
+  });
+
+  describe("importing a sealed backup", () => {
+    const sealed = async (rejection?: string) => {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const real = vi.mocked(invoke).getMockImplementation();
+      vi.mocked(invoke).mockImplementation(((what: string, args?: never) => {
+        if (what === "backup_sealed") {
+          return Promise.resolve(true);
+        }
+        if (what === "load_backup" && rejection) {
+          return Promise.reject(rejection);
+        }
+        return real?.(what, args);
+      }) as never);
+      render(<App />);
+      await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Elegir archivo…" }));
+      expect(await screen.findByText("Este archivo está protegido con contraseña")).toBeDefined();
+      return { invoke, real };
+    };
+
+    it("asks for the password and sends it with the chosen file", async () => {
+      const { invoke, real } = await sealed();
+      expect(invoke).not.toHaveBeenCalledWith("load_backup", expect.anything());
+      await userEvent.type(screen.getByLabelText("Contraseña del respaldo"), "hunter2hunter2");
+      await userEvent.click(screen.getByRole("button", { name: "Abrir" }));
+      expect(invoke).toHaveBeenCalledWith(
+        "load_backup",
+        expect.objectContaining({
+          path: "/donde/quiera/CopyPaste.cpbackup",
+          password: "hunter2hunter2",
+        }),
+      );
+      expect(
+        await screen.findByText("Llegaron 2 elementos · 1 elemento ya estaban y no se duplicaron"),
+      ).toBeDefined();
+      expect(screen.queryByLabelText("Contraseña del respaldo")).toBeNull();
+      vi.mocked(invoke).mockImplementation(real as never);
+    });
+
+    it("a wrong password is said and the form stays for another try", async () => {
+      const { invoke, real } = await sealed("wrong-password");
+      await userEvent.type(screen.getByLabelText("Contraseña del respaldo"), "nope-nope-nope");
+      await userEvent.click(screen.getByRole("button", { name: "Abrir" }));
+      expect(await screen.findByText("Esa contraseña no abre este respaldo")).toBeDefined();
+      const field = screen.getByLabelText("Contraseña del respaldo") as HTMLInputElement;
+      expect(field.value).toBe("");
+      vi.mocked(invoke).mockImplementation(real as never);
+    });
+
+    it("a damaged file is said and the form closes", async () => {
+      const { invoke, real } = await sealed("damaged");
+      await userEvent.type(screen.getByLabelText("Contraseña del respaldo"), "hunter2hunter2");
+      await userEvent.click(screen.getByRole("button", { name: "Abrir" }));
+      expect(
+        await screen.findByText("El archivo está dañado o se modificó después de crearlo"),
+      ).toBeDefined();
+      expect(screen.queryByLabelText("Contraseña del respaldo")).toBeNull();
+      vi.mocked(invoke).mockImplementation(real as never);
+    });
+
+    it("cancelling closes the form without trying anything", async () => {
+      const { invoke, real } = await sealed();
+      await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(screen.queryByLabelText("Contraseña del respaldo")).toBeNull();
+      expect(invoke).not.toHaveBeenCalledWith("load_backup", expect.anything());
+      vi.mocked(invoke).mockImplementation(real as never);
+    });
+  });
+
   it("importing brings what is missing and does not duplicate what was there", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     render(<App />);

@@ -389,12 +389,12 @@ fn what_was_opened_to_read_a_backup_is_swept_when_it_is_done() {
     drop(store);
 
     let dir = {
-        let opened = Opened::of(&backup).expect("opened");
+        let opened = Opened::of(&backup, None, there.path()).expect("opened");
         assert!(
             opened.db.exists(),
             "the copy gets materialised so it can be read"
         );
-        opened.dir.clone()
+        opened.crib.dir.clone()
     };
     assert!(!dir.exists(), "the opened copy stayed on disk");
 }
@@ -828,4 +828,451 @@ fn merging_never_removes_or_duplicates_what_the_target_already_has() {
     assert_eq!((brought.added, brought.already), (1, 1));
     assert_eq!(into.count().expect("counted"), 3);
     assert!(!brought.from_elsewhere);
+}
+
+const SOME_WORK: u8 = 10;
+
+fn secret(said: &str) -> SecretString {
+    password(said.to_owned())
+}
+
+fn kept_text(name: &str, what: &str) -> (tempfile::TempDir, Store) {
+    let (dir, store) = somewhere(name);
+    store
+        .insert_item("one", &text(what), what, 1_000)
+        .expect("stored");
+    (dir, store)
+}
+
+fn sealed_backup(dir: &tempfile::TempDir, store: &Store, said: &str) -> std::path::PathBuf {
+    let backup = dir.path().join("mine.cpbackup");
+    sealed_at(store, &backup, 2_000, &secret(said), SOME_WORK).expect("sealed");
+    backup
+}
+
+fn cribs_in(dir: &Path) -> Vec<String> {
+    std::fs::read_dir(dir)
+        .expect("listed")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(CRIB))
+        .collect()
+}
+
+fn leftovers_in(dir: &Path) -> Vec<String> {
+    std::fs::read_dir(dir)
+        .expect("listed")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(CRIB) || name.ends_with(".part"))
+        .collect()
+}
+
+fn changed(path: &Path, change: impl FnOnce(&mut Vec<u8>)) {
+    let mut bytes = std::fs::read(path).expect("read");
+    change(&mut bytes);
+    std::fs::write(path, bytes).expect("written");
+}
+
+#[test]
+fn a_sealed_backup_comes_back_whole_with_the_right_password() {
+    let (there, store) = somewhere("history.db");
+    store
+        .insert_item("one", &text("the first thing"), "the first thing", 1_000)
+        .expect("stored");
+    let heavy_id = store
+        .insert_item("two", &heavy(), "", 2_000)
+        .expect("stored");
+    store.set_pinned(heavy_id, true, 2_000).expect("pinned");
+    let backup = there.path().join("mine.cpbackup");
+    let made = sealed_at(
+        &store,
+        &backup,
+        3_000,
+        &secret("correct horse battery"),
+        SOME_WORK,
+    )
+    .expect("sealed");
+    assert_eq!(made.items, 2);
+    assert_eq!(made.blobs, 1);
+    assert_eq!(made.bytes, weighed(&backup));
+    drop(store);
+
+    let (here, landed) = somewhere("history.db");
+    let brought = bring_with(
+        &backup,
+        Some(&secret("correct horse battery")),
+        &landed,
+        4_000,
+        &quietly,
+    )
+    .expect("restored");
+    assert_eq!(brought.added, 2);
+    assert_eq!(brought.blobs, 1);
+    assert_eq!(landed.count().expect("counted"), 2);
+    let page = landed
+        .list(&crate::Filter::default(), 10, None)
+        .expect("listed");
+    let picture = page
+        .rows
+        .iter()
+        .find(|row| row.pinned)
+        .expect("the pinned image arrived");
+    let payload = landed
+        .payload_of(picture.id, SYNTHETIC_IMAGE)
+        .expect("read")
+        .expect("the blob is there");
+    assert_eq!(payload.len(), cp_core::item::INLINE_UP_TO + 64);
+    assert!(leftovers_in(here.path()).is_empty());
+}
+
+#[test]
+fn a_sealed_backup_shows_only_the_age_header_and_no_sqlite_inside() {
+    let (there, store) = kept_text("history.db", "a very private sentence");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    let bytes = std::fs::read(&backup).expect("read");
+    assert!(bytes.starts_with(SEALED));
+    assert!(is_sealed(&backup).expect("checked"));
+    let has = |needle: &[u8]| bytes.windows(needle.len()).any(|window| window == needle);
+    assert!(!has(b"SQLite format 3"), "the plain header leaked");
+    assert!(!has(b"a very private sentence"), "the text leaked");
+    assert!(!has(b"backup_note"), "the table names leaked");
+}
+
+#[test]
+fn a_plain_backup_is_not_taken_for_a_sealed_one() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = there.path().join("plain.cpbackup");
+    write(&store, &backup, 1_000).expect("exported");
+    assert!(!is_sealed(&backup).expect("checked"));
+}
+
+#[test]
+fn reading_a_sealed_backup_says_it_is_sealed() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    assert!(matches!(read(&backup), Err(Error::Sealed)));
+}
+
+#[test]
+fn restoring_a_sealed_backup_without_a_password_says_sealed_and_touches_nothing() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+
+    let (here, landed) = somewhere("history.db");
+    landed
+        .insert_item("mine", &text("already here"), "already here", 500)
+        .expect("stored");
+    let result = bring(&backup, &landed, 4_000, &quietly);
+    assert!(matches!(result, Err(Error::Sealed)));
+    let result = bring_with(&backup, None, &landed, 4_000, &quietly);
+    assert!(matches!(result, Err(Error::Sealed)));
+    assert_eq!(landed.count().expect("counted"), 1);
+    assert!(leftovers_in(here.path()).is_empty());
+}
+
+#[test]
+fn a_wrong_password_is_refused_and_touches_nothing() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+
+    let (here, landed) = somewhere("history.db");
+    let result = bring_with(
+        &backup,
+        Some(&secret("wrong horse battery")),
+        &landed,
+        4_000,
+        &quietly,
+    );
+    assert!(matches!(result, Err(Error::WrongPassword)));
+    assert_eq!(landed.count().expect("counted"), 0);
+    assert!(leftovers_in(here.path()).is_empty());
+}
+
+#[test]
+fn a_flipped_byte_in_the_payload_is_damage_and_touches_nothing() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+    changed(&backup, |bytes| {
+        let at = bytes.len() - 20;
+        bytes[at] ^= 0x01;
+    });
+
+    let (here, landed) = somewhere("history.db");
+    let result = bring_with(
+        &backup,
+        Some(&secret("correct horse battery")),
+        &landed,
+        4_000,
+        &quietly,
+    );
+    assert!(matches!(result, Err(Error::Damaged)), "{result:?}");
+    assert_eq!(landed.count().expect("counted"), 0);
+    assert!(leftovers_in(here.path()).is_empty());
+}
+
+#[test]
+fn a_sealed_backup_cut_short_is_damage_and_touches_nothing() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+    let len = std::fs::metadata(&backup).expect("metadata").len();
+    for keep in [len - 10, len / 2] {
+        let cut = there.path().join(format!("cut-{keep}.cpbackup"));
+        std::fs::copy(&backup, &cut).expect("copied");
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&cut)
+            .expect("opened")
+            .set_len(keep)
+            .expect("truncated");
+        let (here, landed) = somewhere("history.db");
+        let result = bring_with(
+            &cut,
+            Some(&secret("correct horse battery")),
+            &landed,
+            4_000,
+            &quietly,
+        );
+        assert!(matches!(result, Err(Error::Damaged)), "{keep}: {result:?}");
+        assert_eq!(landed.count().expect("counted"), 0);
+        assert!(leftovers_in(here.path()).is_empty());
+    }
+}
+
+#[test]
+fn a_flipped_byte_in_the_header_mac_is_damage_and_one_in_the_stanza_looks_like_a_wrong_password() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+    let bytes = std::fs::read(&backup).expect("read");
+    let mac_line = bytes
+        .windows(5)
+        .position(|window| window == b"\n--- ")
+        .expect("the mac line");
+    let stanza_body = bytes
+        .windows(7)
+        .position(|window| window == b"scrypt ")
+        .map(|at| at + 10)
+        .expect("the stanza");
+    for (name, at, expected) in [
+        ("mac", mac_line + 8, "Damaged"),
+        ("stanza", stanza_body, "WrongPassword"),
+    ] {
+        let tampered = there.path().join(format!("{name}.cpbackup"));
+        std::fs::write(&tampered, &bytes).expect("written");
+        changed(&tampered, |copy| {
+            copy[at] = if copy[at] == b'A' { b'B' } else { b'A' };
+        });
+        let (_here, landed) = somewhere("history.db");
+        let result = bring_with(
+            &tampered,
+            Some(&secret("correct horse battery")),
+            &landed,
+            4_000,
+            &quietly,
+        );
+        let seen = match &result {
+            Err(Error::Damaged) => "Damaged",
+            Err(Error::WrongPassword) => "WrongPassword",
+            _ => "something else",
+        };
+        assert_eq!(seen, expected, "{name}: {result:?}");
+        assert_eq!(landed.count().expect("counted"), 0);
+    }
+}
+
+#[test]
+fn a_password_of_eleven_characters_is_refused_and_leaves_no_file() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = there.path().join("mine.cpbackup");
+    for short in ["elevenchars", "ñññññññññññ", "日本語日本語日本語日本"] {
+        assert_eq!(short.chars().count(), 11);
+        let result = write_sealed(&store, &backup, 2_000, &secret(short));
+        assert!(
+            matches!(result, Err(Error::ShortPassword { shortest: 12 })),
+            "{short}: {result:?}"
+        );
+        assert!(!backup.exists());
+        assert!(!sidecar(&backup, ".part").exists());
+    }
+    assert!(leftovers_in(there.path()).is_empty());
+}
+
+#[test]
+fn twelve_characters_are_enough_however_many_bytes_they_take() {
+    assert!(long_enough(&secret("ñññññññññññ")).is_err());
+    assert!(long_enough(&secret("ññññññññññññ")).is_ok());
+    assert!(long_enough(&secret("日本語日本語日本語日本語")).is_ok());
+    assert!(long_enough(&secret("twelve chars")).is_ok());
+    assert!(long_enough(&secret("")).is_err());
+}
+
+#[test]
+fn no_plaintext_is_left_beside_the_history_after_a_sealed_export() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = there.path().join("out").join("mine.cpbackup");
+    sealed_at(
+        &store,
+        &backup,
+        2_000,
+        &secret("correct horse battery"),
+        SOME_WORK,
+    )
+    .expect("sealed");
+    assert!(cribs_in(there.path()).is_empty());
+    assert!(leftovers_in(there.path()).is_empty());
+    assert!(leftovers_in(backup.parent().expect("parent")).is_empty());
+}
+
+#[test]
+fn no_plaintext_is_left_after_a_sealed_restore_good_wrong_or_damaged() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+    let damaged = there.path().join("damaged.cpbackup");
+    std::fs::copy(&backup, &damaged).expect("copied");
+    changed(&damaged, |bytes| {
+        let at = bytes.len() - 20;
+        bytes[at] ^= 0x01;
+    });
+
+    let (here, landed) = somewhere("history.db");
+    let good = secret("correct horse battery");
+    assert!(
+        bring_with(
+            &backup,
+            Some(&secret("not the one at all")),
+            &landed,
+            1,
+            &quietly
+        )
+        .is_err()
+    );
+    assert!(leftovers_in(here.path()).is_empty());
+    assert!(bring_with(&damaged, Some(&good), &landed, 1, &quietly).is_err());
+    assert!(leftovers_in(here.path()).is_empty());
+    assert!(bring_with(&backup, None, &landed, 1, &quietly).is_err());
+    assert!(leftovers_in(here.path()).is_empty());
+    bring_with(&backup, Some(&good), &landed, 1, &quietly).expect("restored");
+    assert!(leftovers_in(here.path()).is_empty());
+}
+
+#[test]
+fn a_crib_left_by_another_process_is_swept_and_one_of_this_process_is_not() {
+    let (there, store) = kept_text("history.db", "something");
+    let stale = there
+        .path()
+        .join(format!("{CRIB}{}-x", std::process::id() + 1));
+    let ours = there.path().join(format!("{CRIB}{}-x", std::process::id()));
+    for dir in [&stale, &ours] {
+        std::fs::create_dir_all(dir).expect("made");
+        std::fs::write(dir.join("history.db"), b"left over").expect("written");
+    }
+    let backup = there.path().join("mine.cpbackup");
+    sealed_at(
+        &store,
+        &backup,
+        2_000,
+        &secret("correct horse battery"),
+        SOME_WORK,
+    )
+    .expect("sealed");
+    assert!(!stale.exists(), "the stale crib survived an export");
+    assert!(ours.exists(), "a crib of this very process was swept");
+
+    let stale = there
+        .path()
+        .join(format!("{CRIB}{}-y", std::process::id() + 7));
+    std::fs::create_dir_all(&stale).expect("made");
+    bring_with(
+        &backup,
+        Some(&secret("correct horse battery")),
+        &store,
+        3_000,
+        &quietly,
+    )
+    .expect("restored");
+    assert!(!stale.exists(), "the stale crib survived a restore");
+    assert!(ours.exists());
+}
+
+#[test]
+fn a_backup_asking_for_more_work_than_allowed_is_refused_before_it_is_tried() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+    changed(&backup, |bytes| {
+        let at = bytes
+            .windows(7)
+            .position(|window| window == b"scrypt ")
+            .expect("the stanza");
+        let end = at
+            + bytes[at..]
+                .iter()
+                .position(|byte| *byte == b'\n')
+                .expect("end");
+        assert_eq!(&bytes[end - 2..end], b"10");
+        bytes[end - 2..end].copy_from_slice(b"21");
+    });
+
+    let (here, landed) = somewhere("history.db");
+    let started = std::time::Instant::now();
+    let result = bring_with(
+        &backup,
+        Some(&secret("correct horse battery")),
+        &landed,
+        4_000,
+        &quietly,
+    );
+    assert!(
+        matches!(
+            result,
+            Err(Error::TooMuchWork {
+                required: 21,
+                most: 20
+            })
+        ),
+        "{result:?}"
+    );
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert_eq!(landed.count().expect("counted"), 0);
+    assert!(leftovers_in(here.path()).is_empty());
+}
+
+#[test]
+fn a_password_given_for_a_plain_backup_is_simply_not_needed() {
+    let (there, store) = kept_text("history.db", "something");
+    let backup = there.path().join("plain.cpbackup");
+    write(&store, &backup, 1_000).expect("exported");
+    drop(store);
+
+    let (here, landed) = somewhere("history.db");
+    let brought = bring_with(
+        &backup,
+        Some(&secret("an unneeded password")),
+        &landed,
+        4_000,
+        &quietly,
+    )
+    .expect("restored");
+    assert_eq!(brought.added, 1);
+    assert!(leftovers_in(here.path()).is_empty());
+}
+
+#[test]
+fn sealing_over_the_live_history_is_refused_like_a_plain_export() {
+    let (there, store) = kept_text("history.db", "something");
+    let result = sealed_at(
+        &store,
+        &there.path().join("history.db"),
+        1_000,
+        &secret("correct horse battery"),
+        SOME_WORK,
+    );
+    assert!(matches!(result, Err(Error::OntoItself)));
+    assert!(cribs_in(there.path()).is_empty());
 }

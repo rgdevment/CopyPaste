@@ -198,7 +198,9 @@ We're grateful to the security researchers who help make **CoPanda** safer:
 
 ## 🔐 Cryptographic Disclosure
 
-**CoPanda does not currently use cryptographic functions for data storage.**
+**CoPanda does not encrypt the history on your machine. It can encrypt a backup with a password.**
+
+### The history on your machine
 
 - Clipboard history is stored in **plaintext** in a local SQLite database
 - Database files are protected by **OS-level file system permissions** (Windows and macOS)
@@ -206,13 +208,22 @@ We're grateful to the security researchers who help make **CoPanda** safer:
 
 **Why?**
 
-- The database is local-only and protected by your OS user account
-- Encryption would add complexity and potential key management issues
-- Performance and startup time would be impacted
-- You control physical access to your machine
+- CoPanda runs as your user, so a key would have to live where your user can reach it (DPAPI on Windows, the Keychain on macOS). Anything running as you could read it, just as it can read the history today
+- Theft of the machine is what full-disk encryption covers: **BitLocker** on Windows, **FileVault** on macOS. Turn it on if it is not
+- Encryption would add key management and recovery problems without protecting against anything the two points above leave open
 
-**Future Consideration:**
-If there's community demand for at-rest encryption, we're open to discussing it. Open an issue if this is important to you.
+### Backups
+
+A backup is the one copy of the history that leaves the machine: a USB drive, cloud storage, an email. Full-disk encryption no longer covers it there, so when you export you can protect it with a password.
+
+- **Format:** [age](https://age-encryption.org/v1) with a passphrase. The file starts with `age-encryption.org/v1` and can be opened with the standard `age` tool, without CoPanda: `age -d -o history.db backup.cpbackup`
+- **Key:** derived from the password with **scrypt**. The work factor is measured on the machine that exports, the way `age` itself does it: the lowest that takes at least one second there, kept between 2^18 and 2^20 (256 MiB to 1 GiB of memory). A restore refuses anything above 2^20, below the `age` tool's own limit of 2^22
+- **Cipher:** the history is encrypted with **ChaCha20-Poly1305** in authenticated chunks. A wrong password, or a file changed after it was made, is refused with a clear message instead of being read
+- **Purely symmetric:** there is no RSA and no elliptic curve involved, so attacks on public-key cryptography, quantum ones included, do not apply. Each file is encrypted under its own random 128-bit key; Grover's algorithm gives at best a square-root speed-up that cannot be usefully split across machines, which is why 128-bit symmetric keys are not considered within reach of a quantum computer
+- **The password is the weak point:** CoPanda asks for at least 12 characters and asks for it twice. It is kept in memory only as long as the export or the restore runs, is wiped when it is dropped, and never reaches the log or the settings
+- **No recovery:** if you forget the password, the backup cannot be opened. Nobody can recover it, CoPanda included
+- **No plaintext copy outside the data folder:** while exporting, the unencrypted copy is written inside CoPanda's own data folder, next to the history it comes from, and deleted as soon as it has been encrypted, also when something fails. Restoring decrypts into a private folder in the same place and deletes it when done
+- A backup without a password is still valid, and is restored as before
 
 ---
 
