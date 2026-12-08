@@ -18,6 +18,55 @@ pub fn grant_keys() {
     KEYS_GRANTED.store(true, Ordering::Relaxed);
 }
 
+fn traced(what: &str) {
+    if !TELLS.load(Ordering::Relaxed) {
+        return;
+    }
+    const WANTED: [&str; 22] = [
+        "change_tracker",
+        "run_change_handlers",
+        "DisplayLinkTarget",
+        "display_link",
+        "update_timers_and_animations",
+        "activate_timers",
+        "window_event",
+        "user_event",
+        "new_events",
+        "about_to_wait",
+        "handle_redraw",
+        "handle_event",
+        "draw_contents",
+        "fn draw",
+        "process_mouse_input",
+        "process_key_input",
+        "ensure_tree_instantiated",
+        "update_animations",
+        "invoke_settled",
+        "balloon::",
+        "showing::",
+        "maybe_queue",
+    ];
+    let trace = std::backtrace::Backtrace::force_capture().to_string();
+    let chain: Vec<String> = trace
+        .lines()
+        .filter_map(|line| {
+            let (_, name) = line.trim_start().split_once(": ")?;
+            let name = name.trim();
+            WANTED.iter().any(|want| name.contains(want)).then(|| {
+                let name = name.rsplit_once("::h").map_or(name, |(head, _)| head);
+                name.rsplit("::")
+                    .take(2)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect::<Vec<_>>()
+                    .join("::")
+            })
+        })
+        .collect();
+    crate::note::note(&format!("the bubble {what} from {}", chain.join(" < ")));
+}
+
 fn told(what: &str) {
     if TELLS.load(Ordering::Relaxed) {
         crate::note::note(what);
@@ -166,6 +215,7 @@ impl Balloon {
         let Some(bubble) = self.window.get() else {
             return;
         };
+        traced("hides");
         bubble.set_shown(false);
         self.placed.set(None);
         let quietly = crate::app::handle_of(bubble.window())
@@ -238,6 +288,7 @@ impl Balloon {
         bubble.set_tail_left(spot.tail_left);
         #[allow(clippy::cast_possible_truncation)]
         bubble.set_tail_y((spot.tail_y / own) as f32);
+        traced("moves");
         bubble
             .window()
             .set_position(slint::PhysicalPosition::new(now.0, now.1));

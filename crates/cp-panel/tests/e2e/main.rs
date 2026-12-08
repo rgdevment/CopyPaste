@@ -475,9 +475,9 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
         "the bubble never showed:\n{}",
         sandbox.log_text()
     );
-    for turn in 0..12 {
-        signal(if turn % 3 == 0 { "down" } else { "scroll" });
-        std::thread::sleep(Duration::from_millis(120));
+    for turn in 0..48 {
+        signal(if turn % 6 == 0 { "down" } else { "scroll" });
+        std::thread::sleep(Duration::from_millis(30));
         assert!(
             panel.alive(),
             "the panel ended while the bubble was open:\n{}\n{}",
@@ -487,6 +487,8 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
     }
     std::thread::sleep(Duration::from_secs(2));
     calm(&mut panel, &sandbox);
+    let probe = sandbox.log_text();
+    assert!(probe.is_empty(), "the probe ran:\n{probe}");
     let log = sandbox.log_text();
     assert!(
         !log.contains("the panel hid"),
