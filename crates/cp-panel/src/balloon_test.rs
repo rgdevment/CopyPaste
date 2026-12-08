@@ -17,7 +17,9 @@ fn fonts() -> cp_config::look::Choices {
 }
 
 fn kept() -> crate::kept::Kept {
-    crate::kept::resolve(None, &fonts())
+    let mut kept = crate::kept::resolve(None, &fonts());
+    kept.look.bubble.on = true;
+    kept
 }
 
 fn long_text() -> String {

@@ -22,6 +22,14 @@ fn calm(panel: &mut Panel, sandbox: &Sandbox) {
     assert!(!log.contains("panic"), "the panel panicked:\n{log}");
 }
 
+fn turn_the_bubble_on(sandbox: &Sandbox) {
+    let config = cp_config::Config {
+        bubble: true,
+        ..cp_config::Config::default()
+    };
+    cp_config::write(&cp_config::at(&sandbox.data_dir()), &config).expect("a config");
+}
+
 #[test]
 #[ignore = "uses the system clipboard"]
 fn text_is_kept_newest_first() {
@@ -382,6 +390,7 @@ fn showing_and_hiding_the_panel_leaves_it_working() {
 fn the_panel_stays_open_while_the_full_text_bubble_shows() {
     let _clipboard = clip::borrow();
     let sandbox = Sandbox::new();
+    turn_the_bubble_on(&sandbox);
     let mut panel = sandbox.start();
     let long = (0..40)
         .map(|line| format!("a long line of text number {line}"))
@@ -432,6 +441,7 @@ fn the_panel_stays_open_while_the_full_text_bubble_shows() {
 fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
     let _clipboard = clip::borrow();
     let sandbox = Sandbox::new();
+    turn_the_bubble_on(&sandbox);
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("a clock")
