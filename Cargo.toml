@@ -120,3 +120,22 @@ lto = true
 codegen-units = 1
 strip = true
 debug = "line-tables-only"
+
+[patch.crates-io]
+const-field-offset = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+const-field-offset-macro = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-backend-linuxkms = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-backend-selector = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-backend-testing = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-backend-winit = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-common = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-compiler = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-core = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-core-macros = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-renderer-skia = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+i-slint-renderer-software = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+slint = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+slint-build = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+slint-macros = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+vtable = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
+vtable-macro = { git = "https://github.com/rgdevment/slint", rev = "87ed6e7f1d9cfd47a9d325963dd6792f93cf4357" }
