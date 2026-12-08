@@ -1,13 +1,13 @@
 name: Mutants sweep
 
-# one platform a night keeps every shard well inside its three hours, and Sunday counts the week
+# pull requests are not gated on mutants: the whole sweep runs twice a week and scores itself
 on:
   schedule:
-    - cron: "0 4 * * 0-3"
+    - cron: "0 4 * * 3,6"
   workflow_dispatch:
     inputs:
       slice:
-        description: "auto runs the slice of today's weekday; all runs every slice and scores it"
+        description: "auto and all run every slice and score it; the others run one slice, or score the week's"
         type: choice
         default: auto
         options:
@@ -42,16 +42,10 @@ jobs:
         run: |
           slice="$ASKED"
           if [ "$slice" = "auto" ]; then
-            case "$(date -u +%u)" in
-              1) slice=macos ;;
-              2) slice=windows ;;
-              3) slice=window ;;
-              7) slice=score ;;
-              *) echo "::error::no slice of the sweep belongs to weekday $(date -u +%u)"; exit 1 ;;
-            esac
+            slice=all
           fi
           echo "slice=$slice" >> "$GITHUB_OUTPUT"
-          echo "tonight: $slice"
+          echo "this run: $slice"
 
   core:
     name: the crates macOS can build / shard ${{ matrix.shard }} of 4

@@ -7,7 +7,6 @@ SPARED = {
     "cp-mac-sys": "an FFI wrapper: a mutated extern call does not compile, so every mutant is unviable",
     "cp-win-sys": "an FFI wrapper, the same",
 }
-GATE = pathlib.Path(".github/workflows/mutants.yml")
 SWEEP = pathlib.Path(".github/workflows/mutants-sweep.yml")
 TOLD = pathlib.Path(".cargo/mutants.toml")
 WHOLE = ("**", "*", "src", "src/**", "src/*", "src/*.rs", "src/**/*.rs", "")
@@ -46,7 +45,6 @@ def swallowed(every: set[str]) -> dict[str, str]:
 def main() -> int:
     every = of_the_workspace()
     swept = named_in(SWEEP)
-    gated = named_in(GATE)
     hidden = swallowed(every)
     status = 0
 
@@ -57,22 +55,15 @@ def main() -> int:
         )
         status = 1
     swept -= set(hidden)
-    gated -= set(hidden)
 
     for one in sorted(every - swept - set(SPARED)):
-        where = " It is in the branch gate, which only mutates the lines a branch changed." if one in gated else ""
         print(
-            f"::error file={SWEEP.as_posix()}::{one} is in no shard of the sweep and is not spared.{where} "
+            f"::error file={SWEEP.as_posix()}::{one} is in no shard of the sweep and is not spared. "
             f"Add it, or write in {pathlib.Path(__file__).name} why its mutants say nothing"
         )
         status = 1
 
-    for one in sorted(swept - gated - set(SPARED)):
-        print(
-            f"::warning file={GATE.as_posix()}::{one} is swept every week but no branch is checked against it"
-        )
-
-    for one in sorted(set(SPARED) & (swept | gated)):
+    for one in sorted(set(SPARED) & swept):
         print(
             f"::error file={pathlib.Path(__file__).name}::{one} is both spared and in a shard; "
             "take it out of SPARED"
@@ -83,12 +74,12 @@ def main() -> int:
         print(f"::error file={pathlib.Path(__file__).name}::{one} is spared and no longer exists")
         status = 1
 
-    for one in sorted((swept | gated) - every):
+    for one in sorted(swept - every):
         print(f"::error file={SWEEP.as_posix()}::{one} is in a shard and is not a crate here")
         status = 1
 
     if status == 0:
-        print(f"{len(swept)} crates swept, {len(gated)} gated on a branch, {len(SPARED)} spared")
+        print(f"{len(swept)} crates swept, {len(SPARED)} spared")
     return status
 
 
