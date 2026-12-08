@@ -4,6 +4,19 @@ use crate::placing::Area;
 use crate::{Bubble, Panel};
 use slint::ComponentHandle;
 use std::cell::{Cell, OnceCell};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static TELLS: AtomicBool = AtomicBool::new(false);
+
+pub fn tell_its_moves() {
+    TELLS.store(true, Ordering::Relaxed);
+}
+
+fn told(what: &str) {
+    if TELLS.load(Ordering::Relaxed) {
+        crate::note::note(what);
+    }
+}
 
 thread_local! {
     static QUIET: Cell<bool> = const { Cell::new(false) };
@@ -134,7 +147,9 @@ impl Balloon {
             let _ = bubble.show();
         }
         bubble.set_shown(true);
-        self.shown.set(Some(id));
+        if self.shown.replace(Some(id)).is_none() {
+            told("the bubble showed");
+        }
     }
 
     pub fn hide(&self) {
@@ -151,6 +166,7 @@ impl Balloon {
         if !quietly {
             let _ = bubble.hide();
         }
+        told("the bubble hid");
     }
 
     fn window(&self) -> Option<&Bubble> {

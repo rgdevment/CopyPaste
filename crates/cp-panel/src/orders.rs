@@ -107,6 +107,7 @@ pub fn listen(
 }
 
 pub fn watch_signals(ui: slint::Weak<Panel>, dir: std::path::PathBuf, shelf: crate::kept::Shelf) {
+    crate::balloon::tell_its_moves();
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(Duration::from_millis(40));
@@ -130,6 +131,33 @@ pub fn watch_signals(ui: slint::Weak<Panel>, dir: std::path::PathBuf, shelf: cra
                     });
                 }
             }
+            for name in ["down", "scroll"] {
+                let flag = dir.join(name);
+                if flag.exists() {
+                    let _ = std::fs::remove_file(&flag);
+                    let down = name == "down";
+                    let _ = ui.upgrade_in_event_loop(move |ui| nudged(&ui, down));
+                }
+            }
         }
     });
+}
+
+fn nudged(ui: &Panel, down: bool) {
+    use slint::platform::{Key, WindowEvent};
+    let window = ui.window();
+    if down {
+        let text: slint::SharedString = Key::DownArrow.into();
+        window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        window.dispatch_event(WindowEvent::KeyReleased { text });
+    } else {
+        let size = window.size().to_logical(window.scale_factor());
+        let position = slint::LogicalPosition::new(size.width / 2.0, size.height / 2.0);
+        window.dispatch_event(WindowEvent::PointerMoved { position });
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.0,
+            delta_y: -60.0,
+        });
+    }
 }
