@@ -131,6 +131,17 @@ pub fn watch_signals(ui: slint::Weak<Panel>, dir: std::path::PathBuf, shelf: cra
                     });
                 }
             }
+            let ticks = dir.join("ticks");
+            if ticks.exists() {
+                let _ = std::fs::remove_file(&ticks);
+                let _ = ui.upgrade_in_event_loop(|_| {
+                    if !here::ticks_outside_the_loop(Box::new(
+                        slint::platform::update_timers_and_animations,
+                    )) {
+                        note("nothing ticks outside the event loop here");
+                    }
+                });
+            }
             let keys = dir.join("keys");
             if keys.exists() {
                 let _ = std::fs::remove_file(&keys);

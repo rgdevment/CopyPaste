@@ -3,10 +3,8 @@ use crate::kept::Bubble as Chosen;
 use crate::placing::Area;
 use crate::{Bubble, Panel};
 use slint::ComponentHandle;
-use std::cell::{Cell, OnceCell, RefCell};
-use std::rc::Rc;
+use std::cell::{Cell, OnceCell};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 static TELLS: AtomicBool = AtomicBool::new(false);
 
@@ -18,6 +16,56 @@ static KEYS_GRANTED: AtomicBool = AtomicBool::new(false);
 
 pub fn grant_keys() {
     KEYS_GRANTED.store(true, Ordering::Relaxed);
+}
+
+fn traced(what: &str) {
+    if !TELLS.load(Ordering::Relaxed) {
+        return;
+    }
+    const WANTED: [&str; 23] = [
+        "runloop::fired",
+        "change_tracker",
+        "run_change_handlers",
+        "DisplayLinkTarget",
+        "display_link",
+        "update_timers_and_animations",
+        "activate_timers",
+        "window_event",
+        "user_event",
+        "new_events",
+        "about_to_wait",
+        "handle_redraw",
+        "handle_event",
+        "draw_contents",
+        "fn draw",
+        "process_mouse_input",
+        "process_key_input",
+        "ensure_tree_instantiated",
+        "update_animations",
+        "invoke_settled",
+        "balloon::",
+        "showing::",
+        "maybe_queue",
+    ];
+    let trace = std::backtrace::Backtrace::force_capture().to_string();
+    let chain: Vec<String> = trace
+        .lines()
+        .filter_map(|line| {
+            let (_, name) = line.trim_start().split_once(": ")?;
+            let name = name.trim();
+            WANTED.iter().any(|want| name.contains(want)).then(|| {
+                let name = name.rsplit_once("::h").map_or(name, |(head, _)| head);
+                name.rsplit("::")
+                    .take(2)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect::<Vec<_>>()
+                    .join("::")
+            })
+        })
+        .collect();
+    crate::note::note(&format!("the bubble {what} from {}", chain.join(" < ")));
 }
 
 fn told(what: &str) {
@@ -35,76 +83,35 @@ pub fn quiet_now() -> bool {
 }
 
 pub struct Balloon {
-    inner: Rc<Inner>,
-}
-
-pub struct Inner {
     window: OnceCell<Bubble>,
     shown: Cell<Option<i32>>,
-    drawn: Cell<bool>,
-    aims: Cell<bool>,
     under: Cell<Option<i32>>,
     away: Cell<bool>,
     placed: Cell<Option<(i32, i32, bool, i32)>>,
     resting: slint::Timer,
-    acting: slint::Timer,
-    panel: RefCell<Option<slint::Weak<Panel>>>,
 }
 
 impl Default for Balloon {
     fn default() -> Self {
         Self {
-            inner: Rc::new(Inner {
-                window: OnceCell::new(),
-                shown: Cell::new(None),
-                drawn: Cell::new(false),
-                aims: Cell::new(false),
-                under: Cell::new(None),
-                away: Cell::new(false),
-                placed: Cell::new(None),
-                resting: slint::Timer::default(),
-                acting: slint::Timer::default(),
-                panel: RefCell::new(None),
-            }),
+            window: OnceCell::new(),
+            shown: Cell::new(None),
+            under: Cell::new(None),
+            away: Cell::new(false),
+            placed: Cell::new(None),
+            resting: slint::Timer::default(),
         }
-    }
-}
-
-impl std::ops::Deref for Balloon {
-    type Target = Inner;
-
-    fn deref(&self) -> &Inner {
-        &self.inner
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Move {
-    Nothing,
-    Hide,
-    Aim,
-}
-
-pub fn due(shown: bool, drawn: bool, aims: bool) -> Move {
-    if !shown {
-        if drawn { Move::Hide } else { Move::Nothing }
-    } else if aims && drawn {
-        Move::Aim
-    } else {
-        Move::Nothing
     }
 }
 
 impl Balloon {
     pub fn settled(&self, ui: &Panel, up: impl FnOnce(&Panel) + 'static) {
         let stays = self.showing().is_some_and(|id| still_worth(ui, id)) && !self.held_back(ui);
-        if stays {
-            self.aims.set(true);
-        } else {
-            self.shown.set(None);
+        if !stays {
+            self.hide();
+        } else if let Some(bubble) = self.window.get() {
+            self.aim(ui, bubble);
         }
-        self.panel.replace(Some(ui.as_weak()));
-        self.arm();
         let later = ui.as_weak();
         let mut up = Some(up);
         self.resting.start(
@@ -121,12 +128,6 @@ impl Balloon {
     pub fn put_away(&self) {
         self.resting.stop();
         self.hide();
-    }
-
-    pub fn put_away_now(&self) {
-        self.put_away();
-        self.acting.stop();
-        self.inner.act();
     }
 
     pub fn showing(&self) -> Option<i32> {
@@ -164,40 +165,6 @@ impl Balloon {
             || left_behind(self.under.get(), ui.get_marked(), ui.get_hovered())
     }
 
-    pub fn hide(&self) {
-        self.shown.set(None);
-        self.arm();
-    }
-
-    fn arm(&self) {
-        let inner = Rc::downgrade(&self.inner);
-        self.acting
-            .start(slint::TimerMode::SingleShot, Duration::ZERO, move || {
-                if let Some(inner) = inner.upgrade() {
-                    inner.act();
-                }
-            });
-    }
-
-    pub fn make_early(&self, ui: &Panel) {
-        if crate::here::BUBBLE_MADE_EARLY
-            && let Some(bubble) = self.made(ui)
-            && !self.drawn.get()
-        {
-            self.order(ui, bubble, false);
-        }
-    }
-
-    pub fn ground(&self) {
-        if let Some(handle) = self
-            .window
-            .get()
-            .and_then(|bubble| crate::app::handle_of(bubble.window()))
-        {
-            crate::here::bubble_grounded(handle);
-        }
-    }
-
     pub fn show(&self, ui: &Panel, id: i32, text: &str, chosen: Chosen, kept: crate::kept::Kept) {
         let Some(bubble) = self.window() else {
             return;
@@ -212,85 +179,52 @@ impl Balloon {
         bubble.set_words_size(chosen.size.font());
         bubble.set_wide(chosen.size.width());
         let first = crate::app::handle_of(bubble.window()).is_none();
-        if self.made(ui).is_none() {
-            return;
-        }
-        if let Some(handle) = crate::app::handle_of(bubble.window()) {
-            crate::here::bubble_corner(handle, chosen.shape.radius());
+        if first {
+            bubble
+                .window()
+                .set_position(slint::PhysicalPosition::new(-32_000, -32_000));
+            QUIET.with(|quiet| quiet.set(true));
+            let opened = bubble.show();
+            QUIET.with(|quiet| quiet.set(false));
+            if let Err(why) = opened {
+                crate::note::note(&format!("the bubble could not be shown: {why}"));
+                return;
+            }
+            if let Some(handle) = crate::app::handle_of(bubble.window()) {
+                crate::here::clicks_activate(handle, false);
+            }
+            if crate::here::BUBBLE_TAKES_KEYS && ui.window().is_visible() {
+                crate::app::forward(ui);
+            }
         }
         self.aim(ui, bubble);
-        if !self.order(ui, bubble, true) && !first {
+        let quietly = crate::app::handle_of(bubble.window())
+            .is_some_and(|handle| crate::here::show_quietly(handle, true));
+        if !quietly && !first {
             let _ = bubble.show();
         }
         bubble.set_shown(true);
-        self.shown.set(Some(id));
-        self.aims.set(false);
-        if !self.drawn.replace(true) {
+        if self.shown.replace(Some(id)).is_none() {
             told("the bubble showed");
         }
     }
-}
 
-impl Inner {
-    fn act(&self) {
-        let move_now = due(
-            self.shown.get().is_some(),
-            self.drawn.get(),
-            self.aims.replace(false),
-        );
+    pub fn hide(&self) {
+        if self.shown.take().is_none() {
+            return;
+        }
         let Some(bubble) = self.window.get() else {
             return;
         };
-        match move_now {
-            Move::Nothing => {}
-            Move::Hide => {
-                self.drawn.set(false);
-                bubble.set_shown(false);
-                self.placed.set(None);
-                let quietly = crate::app::handle_of(bubble.window())
-                    .is_some_and(|handle| crate::here::bubble_ordered(handle, None, false));
-                if !quietly {
-                    let _ = bubble.hide();
-                }
-                told("the bubble hid");
-            }
-            Move::Aim => {
-                let panel = self.panel.borrow().as_ref().and_then(slint::Weak::upgrade);
-                if let Some(ui) = panel {
-                    self.aim(&ui, bubble);
-                }
-            }
+        traced("hides");
+        bubble.set_shown(false);
+        self.placed.set(None);
+        let quietly = crate::app::handle_of(bubble.window())
+            .is_some_and(|handle| crate::here::show_quietly(handle, false));
+        if !quietly {
+            let _ = bubble.hide();
         }
-    }
-
-    fn order(&self, ui: &Panel, bubble: &Bubble, shown: bool) -> bool {
-        crate::app::handle_of(bubble.window()).is_some_and(|handle| {
-            crate::here::bubble_ordered(handle, crate::app::handle_of(ui.window()), shown)
-        })
-    }
-
-    fn made(&self, ui: &Panel) -> Option<&Bubble> {
-        let bubble = self.window()?;
-        if crate::app::handle_of(bubble.window()).is_some() {
-            return Some(bubble);
-        }
-        bubble
-            .window()
-            .set_position(slint::PhysicalPosition::new(-32_000, -32_000));
-        QUIET.with(|quiet| quiet.set(true));
-        let opened = bubble.show();
-        QUIET.with(|quiet| quiet.set(false));
-        if let Err(why) = opened {
-            crate::note::note(&format!("the bubble could not be shown: {why}"));
-            return None;
-        }
-        if let Some(handle) = crate::app::handle_of(bubble.window()) {
-            crate::here::bubble_born(handle, bubble.get_corner());
-        }
-        if crate::here::BUBBLE_TAKES_KEYS && ui.window().is_visible() {
-            crate::app::forward(ui);
-        }
-        Some(bubble)
+        told("the bubble hid");
     }
 
     fn window(&self) -> Option<&Bubble> {
@@ -301,10 +235,7 @@ impl Inner {
         let made = Bubble::new();
         QUIET.with(|quiet| quiet.set(false));
         match made {
-            Ok(bubble) => {
-                bubble.set_whole(crate::here::BUBBLE_FILLS_WINDOW);
-                Some(self.window.get_or_init(|| bubble))
-            }
+            Ok(bubble) => Some(self.window.get_or_init(|| bubble)),
             Err(why) => {
                 crate::note::note(&format!("the bubble could not be drawn: {why}"));
                 None
@@ -358,6 +289,7 @@ impl Inner {
         bubble.set_tail_left(spot.tail_left);
         #[allow(clippy::cast_possible_truncation)]
         bubble.set_tail_y((spot.tail_y / own) as f32);
+        traced("moves");
         bubble
             .window()
             .set_position(slint::PhysicalPosition::new(now.0, now.1));
@@ -404,6 +336,7 @@ pub fn bubble_up(
     shut_lines: i32,
 ) {
     if !kept.look.bubble.on {
+        told("the bubble waits: off");
         return;
     }
     let Some(card) = usize::try_from(ui.get_marked())
@@ -413,16 +346,44 @@ pub fn bubble_up(
         return;
     };
     if !still_worth(ui, card.id) || balloon.held_back(ui) {
+        told(&format!(
+            "the bubble waits: visible {} shown {} lingering {} opened {} current {} marked {} expanded {} sheet {} naming {} layout {} way {} row {} anchor {} span {} scroll {} height {} away {} under {:?} hovered {}",
+            ui.window().is_visible(),
+            ui.get_shown(),
+            ui.get_lingering(),
+            ui.get_opened(),
+            ui.get_current(),
+            ui.get_marked(),
+            ui.get_expanded(),
+            ui.get_sheet_open(),
+            ui.get_naming(),
+            ui.get_layout(),
+            ui.get_way(),
+            ui.get_mark_row(),
+            ui.get_mark_anchor(),
+            ui.get_mark_span(),
+            ui.get_scroll_y(),
+            ui.get_viewport_height(),
+            balloon.away.get(),
+            balloon.under.get(),
+            ui.get_hovered()
+        ));
         return;
     }
     let Ok(Some(item)) = store.item(i64::from(card.id)) else {
+        told("the bubble waits: no item");
         return;
     };
     let content = crate::here::content_of(&item, None);
     let Some(text) = content.text.as_deref() else {
+        told("the bubble waits: no text");
         return;
     };
     if !worth(item.kind, text, shut_lines) {
+        told(&format!(
+            "the bubble waits: not worth {:?} {shut_lines}",
+            item.kind
+        ));
         return;
     }
     let chosen = kept.look.bubble;

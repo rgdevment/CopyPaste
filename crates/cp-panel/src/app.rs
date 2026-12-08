@@ -177,12 +177,6 @@ impl App {
         if serving {
             let state = self.state.borrow();
             let shelf = state.kept.clone();
-            let early = (Rc::downgrade(&state.balloon), panel.as_weak());
-            slint::Timer::single_shot(Duration::ZERO, move || {
-                if let (Some(balloon), Some(ui)) = (early.0.upgrade(), early.1.upgrade()) {
-                    balloon.make_early(&ui);
-                }
-            });
             let balloon = Rc::downgrade(&state.balloon);
             leave_when_left(
                 panel,
@@ -399,11 +393,7 @@ impl App {
         panel.on_plain_asked(move || plain.plain());
         let forms = quick.clone();
         panel.on_forms_asked(move || forms.choose());
-        let balloon = self.state.borrow().balloon.clone();
-        panel.on_quitting(move || {
-            quick.ground();
-            balloon.ground();
-        });
+        panel.on_quitting(move || quick.ground());
     }
 
     fn wire(&self, panel: &Panel) {
@@ -1330,7 +1320,7 @@ fn paste_card_as(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, key: &str, goi
 
 fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
     let balloon = state.borrow().balloon.clone();
-    balloon.put_away_now();
+    balloon.put_away();
     let ahead = state.borrow().ahead.swap(0, Ordering::Relaxed);
     let (weak, later, state, mine) = (ui.as_weak(), ui.as_weak(), state.clone(), state.clone());
     let hide = move || {
@@ -1384,7 +1374,7 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
 
 fn step_aside(ui: &Panel, state: &Rc<RefCell<State>>, leaving: Leaving) {
     let balloon = state.borrow().balloon.clone();
-    balloon.put_away_now();
+    balloon.put_away();
     let back = crate::aside::handed_back(&state.borrow().ahead, leaving, here::activated);
     crate::showing::hidden(ui, crate::showing::Gone::SteppedAside);
     let _ = ui.hide();
