@@ -1,5 +1,5 @@
 {
-  "globs": ["**/*.md", "!node_modules", "!target", "!app/node_modules", "!app/dist", "!mutants.out"],
+  "globs": ["**/*.md", "!node_modules", "!target", "!app/node_modules", "!app/dist", "!mutants.out", "!docs/help"],
   "config": {
     "extends": ".markdownlint.yaml"
   }
