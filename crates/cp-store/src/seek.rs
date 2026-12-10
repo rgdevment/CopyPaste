@@ -3,7 +3,7 @@ use crate::store::{Clauses, Filter};
 use cp_core::search::{Term, has_units, holds, segmented, terms_of};
 use cp_core::typo::{distance, tolerance};
 use rusqlite::functions::FunctionFlags;
-use rusqlite::{Connection, params_from_iter};
+use rusqlite::{Connection, Row, params, params_from_iter};
 
 pub(crate) const EVERYWHERE: &str = "items.search_text || ' ' || items.search_label || ' ' \
                                      || items.search_app || ' ' || items.search_ocr";
@@ -112,6 +112,21 @@ fn tolerant(term: &Term) -> usize {
     }
 }
 
+fn starts(term: &Term) -> Vec<char> {
+    let reach = tolerant(term);
+    if reach == 0 {
+        return Vec::new();
+    }
+    let mut firsts: Vec<char> = term.text.chars().take(reach + 1).collect();
+    firsts.sort_unstable();
+    firsts.dedup();
+    firsts
+}
+
+fn after(first: char) -> Option<char> {
+    (first as u32 + 1..=char::MAX as u32).find_map(char::from_u32)
+}
+
 fn guessed(db: &Connection, mut terms: Vec<Term>) -> Result<Option<Vec<Term>>> {
     let shortest = terms
         .iter()
@@ -119,21 +134,39 @@ fn guessed(db: &Connection, mut terms: Vec<Term>) -> Result<Option<Vec<Term>>> {
         .map(|term| term.text.chars().count() - tolerant(term))
         .min()
         .unwrap_or(0);
+    let firsts: Vec<Vec<char>> = terms.iter().map(starts).collect();
+    let mut wanted: Vec<char> = firsts.concat();
+    wanted.sort_unstable();
+    wanted.dedup();
     let mut near: Vec<Vec<(usize, i64, String)>> = vec![Vec::new(); terms.len()];
-    let mut stmt = db.prepare("SELECT term, doc FROM temp.items_vocab WHERE length(term) >= ?")?;
-    let rows = stmt.query_map([shortest as i64], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
-    })?;
-    for row in rows {
-        let (word, docs) = row?;
-        for (term, found) in terms.iter().zip(near.iter_mut()) {
-            if tolerant(term) == 0 {
-                continue;
-            }
-            if let Some(off) = distance(&term.text, &word, !term.whole)
-                && off > 0
-            {
-                found.push((off, -docs, word.clone()));
+    let mut bounded = db.prepare_cached(
+        "SELECT term, doc FROM temp.items_vocab
+         WHERE term >= ?1 AND term < ?2 AND length(term) >= ?3",
+    )?;
+    let mut open = db.prepare_cached(
+        "SELECT term, doc FROM temp.items_vocab WHERE term >= ?1 AND length(term) >= ?2",
+    )?;
+    for first in wanted {
+        let from = first.to_string();
+        let read = |row: &Row<'_>| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?));
+        let rows: Vec<(String, i64)> = match after(first) {
+            Some(next) => bounded
+                .query_map(params![from, next.to_string(), shortest as i64], read)?
+                .collect::<rusqlite::Result<_>>()?,
+            None => open
+                .query_map(params![from, shortest as i64], read)?
+                .collect::<rusqlite::Result<_>>()?,
+        };
+        for (word, docs) in rows {
+            for ((term, allowed), found) in terms.iter().zip(&firsts).zip(near.iter_mut()) {
+                if !allowed.contains(&first) {
+                    continue;
+                }
+                if let Some(off) = distance(&term.text, &word, !term.whole)
+                    && off > 0
+                {
+                    found.push((off, -docs, word.clone()));
+                }
             }
         }
     }

@@ -1597,6 +1597,54 @@ fn a_typo_while_still_typing_finds_the_word_it_starts() {
 }
 
 #[test]
+fn a_typo_swapping_the_first_two_letters_is_still_guessed() {
+    let store = notes(&[("the password expired", 1)]);
+    assert_eq!(
+        found(&store, &asked("apssword")),
+        vec!["the password expired"]
+    );
+}
+
+#[test]
+fn a_stray_letter_before_the_first_one_is_still_guessed() {
+    let store = notes(&[("the password expired", 1)]);
+    assert_eq!(
+        found(&store, &asked("xpassword")),
+        vec!["the password expired"]
+    );
+}
+
+#[test]
+fn a_typo_in_the_first_letter_is_deliberately_not_guessed() {
+    let store = notes(&[("the password expired", 1)]);
+    assert!(found(&store, &asked("bassword")).is_empty());
+    assert_eq!(
+        found(&store, &asked("passwrd")),
+        vec!["the password expired"]
+    );
+}
+
+#[test]
+fn a_typo_after_a_non_ascii_first_letter_is_guessed() {
+    let store = notes(&[
+        ("el ñandu comio", 1),
+        ("el rey llegó", 2),
+        ("привет мир", 3),
+    ]);
+    assert_eq!(found(&store, &asked("ñanud")), vec!["el ñandu comio"]);
+    assert_eq!(found(&store, &asked("пирвет")), vec!["привет мир"]);
+}
+
+#[test]
+fn every_typo_in_a_query_is_guessed_from_its_own_first_letters() {
+    let store = notes(&[("the password message", 1), ("a message only", 2)]);
+    assert_eq!(
+        found(&store, &asked("pasword mesage")),
+        vec!["the password message"]
+    );
+}
+
+#[test]
 fn paging_by_relevance_neither_repeats_nor_skips() {
     let rows: Vec<(String, i64)> = (0..25)
         .map(|at| (format!("sopa {}", "y más ".repeat(at % 7)), at as i64))
