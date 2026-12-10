@@ -559,7 +559,7 @@ limitations under the License.
 
 ## Text 6
 
-Carried by `adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `group` 0.14.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustc-hash` 2.1.4, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.157, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 1.0.69, `thiserror` 2.0.21, `typeid` 1.0.3, `unic-langid` 0.9.6, `unic-langid-impl` 0.9.6, `unicode-ident` 1.0.27, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `glow` 0.18.0, `group` 0.14.0, `itoa` 1.0.19, `lazy_static` 1.5.1, `once_cell` 1.21.4, `pin-project` 1.2.0, `pin-project-lite` 0.2.19, `portable-atomic` 1.15.0, `rustc-hash` 1.1.0, `rustc-hash` 2.1.4, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.230, `serde-untagged` 0.1.9, `serde_core` 1.0.230, `serde_json` 1.0.157, `smol_str` 0.2.2, `spin_on` 0.1.1, `thiserror` 1.0.69, `thiserror` 2.0.21, `typeid` 1.0.3, `unic-langid` 0.9.6, `unic-langid-impl` 0.9.6, `unicode-ident` 1.0.27, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -589,7 +589,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 7
 
-Carried by `aead` 0.6.1, `base16ct` 1.0.0, `base64ct` 1.8.3, `block-buffer` 0.12.1, `chacha20` 0.10.2, `chacha20poly1305` 0.11.0, `cipher` 0.5.2, `const-oid` 0.10.3, `cpubits` 0.1.1, `cpufeatures` 0.3.1, `crypto-bigint` 0.7.12, `crypto-common` 0.2.2, `der` 0.8.3, `digest` 0.11.3, `elliptic-curve` 0.14.3, `hkdf` 0.13.0, `hmac` 0.13.0, `hybrid-array` 0.4.15, `inout` 0.2.6, `keccak` 0.2.2, `ml-kem` 0.3.4, `module-lattice` 0.2.4, `p256` 0.14.0, `p384` 0.14.0, `p521` 0.14.0, `pbkdf2` 0.13.0, `poly1305` 0.9.1, `primefield` 0.14.0, `primeorder` 0.14.0, `salsa20` 0.11.0, `scrypt` 0.12.0, `sec1` 0.8.1, `sha2` 0.11.3, `sha3` 0.12.0, `shake` 0.1.0, `sponge-cursor` 0.1.0, `turboshake` 0.7.1, `universal-hash` 0.6.1, `wnaf` 0.14.1, `x-wing` 0.1.1.
+Carried by `aead` 0.6.1, `base16ct` 1.0.0, `base64ct` 1.8.3, `block-buffer` 0.12.1, `chacha20` 0.10.2, `chacha20poly1305` 0.11.0, `cipher` 0.5.2, `const-oid` 0.10.3, `cpubits` 0.1.1, `cpufeatures` 0.3.1, `crypto-bigint` 0.7.12, `crypto-common` 0.2.2, `der` 0.8.3, `digest` 0.11.3, `elliptic-curve` 0.14.3, `hkdf` 0.13.0, `hmac` 0.13.0, `hybrid-array` 0.4.15, `inout` 0.2.6, `keccak` 0.2.2, `ml-kem` 0.3.4, `module-lattice` 0.2.4, `p256` 0.14.0, `p384` 0.14.0, `p521` 0.14.1, `pbkdf2` 0.13.0, `poly1305` 0.9.1, `primefield` 0.14.0, `primeorder` 0.14.0, `salsa20` 0.11.0, `scrypt` 0.12.0, `sec1` 0.8.1, `sha2` 0.11.3, `sha3` 0.12.0, `shake` 0.1.0, `sponge-cursor` 0.1.0, `turboshake` 0.7.1, `universal-hash` 0.6.1, `wnaf` 0.14.1, `x-wing` 0.1.1.
 
 ```text
 Apache License
@@ -922,7 +922,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 13
 
-Carried by `allocator-api2` 0.2.22, `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `parley_engine` 0.12.0, `rustc-hash` 2.1.4, `semver` 1.0.28, `serde` 1.0.229, `serde-untagged` 0.1.9, `serde_core` 1.0.229, `serde_json` 1.0.157, `thiserror` 1.0.69, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27.
+Carried by `allocator-api2` 0.2.22, `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `parley_engine` 0.12.0, `rustc-hash` 2.1.4, `semver` 1.0.28, `serde` 1.0.230, `serde-untagged` 0.1.9, `serde_core` 1.0.230, `serde_json` 1.0.157, `thiserror` 1.0.69, `thiserror` 2.0.21, `typeid` 1.0.3, `unicode-ident` 1.0.27.
 
 ```text
 Apache License
@@ -5780,7 +5780,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 82
 
-Carried by `elliptic-curve` 0.14.3, `p256` 0.14.0, `p521` 0.14.0.
+Carried by `elliptic-curve` 0.14.3, `p256` 0.14.0, `p521` 0.14.1.
 
 ```text
 Copyright (c) 2020-2026 RustCrypto Developers
