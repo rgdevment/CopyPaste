@@ -1,7 +1,7 @@
 use crate::store::{Gone, PRIVATE, PRIVATE_WINDOW, Store, head_of};
 use crate::{Error, Result};
 use cp_core::item::Item;
-use cp_core::search::fold;
+use cp_core::search::searchable;
 use rusqlite::params;
 
 pub struct Narrowed<'a> {
@@ -28,7 +28,7 @@ impl Store {
             params![
                 id,
                 head_of(narrowed.preview),
-                fold(narrowed.preview),
+                searchable(narrowed.preview),
                 narrowed.item.fingerprint() as i64,
                 narrowed.files,
                 at

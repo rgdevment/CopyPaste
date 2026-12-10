@@ -205,3 +205,35 @@ fn narrowing_a_deleted_item_says_it_is_gone() {
     );
     assert!(matches!(said, Err(Error::NoSuchItem { .. })));
 }
+
+#[test]
+fn a_narrowed_file_group_is_searchable_by_a_character_in_the_names_left() {
+    let store = Store::in_memory().expect("schema");
+    let id = store
+        .insert_item(
+            "uuid-1",
+            &files("报告.txt\n数据.txt"),
+            "报告.txt\n数据.txt",
+            1,
+        )
+        .expect("stored");
+    store.set_files(id, 2).expect("counted");
+    let hits = |query: &str| {
+        store
+            .count_matching(&crate::Filter {
+                query: Some(query.into()),
+                ..Default::default()
+            })
+            .expect("counted")
+    };
+    assert_eq!(hits("据"), 1);
+
+    narrow(&store, id, &files("报告.txt"), "报告.txt", false);
+
+    assert_eq!(hits("告"), 1);
+    assert_eq!(
+        hits("据"),
+        0,
+        "what left the group is not searchable any more"
+    );
+}

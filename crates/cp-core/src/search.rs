@@ -39,6 +39,74 @@ fn fold_each(input: &str, mut push: impl FnMut(char, usize)) {
     }
 }
 
+pub fn searchable(input: &str) -> String {
+    segmented(&fold(input))
+}
+
+pub fn segmented(folded: &str) -> String {
+    let mut out = String::with_capacity(folded.len() + folded.len() / 2);
+    let mut unit = String::new();
+    let mut chars = folded.chars().peekable();
+    while let Some(c) = chars.next() {
+        if !starts_unit(c) {
+            out.push(c);
+            continue;
+        }
+        unit.clear();
+        unit.push(c);
+        while let Some(&next) = chars.peek() {
+            if !continues_unit(next) {
+                break;
+            }
+            unit.push(next);
+            chars.next();
+        }
+        if !out.is_empty() && !out.ends_with(char::is_whitespace) {
+            out.push(' ');
+        }
+        if is_hangul(c) {
+            out.extend(unit.nfd());
+        } else {
+            out.extend(unit.nfc());
+        }
+        if chars.peek().is_some_and(|next| !next.is_whitespace()) {
+            out.push(' ');
+        }
+    }
+    out
+}
+
+pub fn has_units(text: &str) -> bool {
+    text.chars().any(starts_unit)
+}
+
+fn starts_unit(c: char) -> bool {
+    matches!(c as u32,
+        0x1100..=0x115F
+        | 0x3005..=0x3007
+        | 0x303B
+        | 0x3041..=0x3096
+        | 0x309D..=0x309F
+        | 0x30A1..=0x30FA
+        | 0x30FC..=0x30FF
+        | 0x3131..=0x318E
+        | 0x31F0..=0x31FF
+        | 0x3400..=0x4DBF
+        | 0x4E00..=0x9FFF
+        | 0xA960..=0xA97F
+        | 0xAC00..=0xD7A3
+        | 0xF900..=0xFAFF
+        | 0x20000..=0x323AF)
+}
+
+fn is_hangul(c: char) -> bool {
+    matches!(c as u32, 0x1100..=0x115F | 0x3131..=0x318E | 0xA960..=0xA97F | 0xAC00..=0xD7A3)
+}
+
+fn continues_unit(c: char) -> bool {
+    matches!(c as u32, 0x1160..=0x11FF | 0x3099..=0x309A | 0xD7B0..=0xD7FF)
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Term {
     pub text: String,
@@ -173,7 +241,21 @@ fn ellipsis() -> Segment {
 fn tokens_of(chars: &[char]) -> Vec<(usize, usize)> {
     let mut tokens = Vec::new();
     let mut open: Option<usize> = None;
-    for (at, c) in chars.iter().enumerate() {
+    let mut at = 0;
+    while at < chars.len() {
+        let c = chars[at];
+        if starts_unit(c) {
+            if let Some(from) = open.take() {
+                tokens.push((from, at));
+            }
+            let from = at;
+            at += 1;
+            while at < chars.len() && continues_unit(chars[at]) {
+                at += 1;
+            }
+            tokens.push((from, at));
+            continue;
+        }
         match (c.is_alphanumeric(), open) {
             (true, None) => open = Some(at),
             (false, Some(from)) => {
@@ -182,6 +264,7 @@ fn tokens_of(chars: &[char]) -> Vec<(usize, usize)> {
             }
             _ => {}
         }
+        at += 1;
     }
     if let Some(from) = open {
         tokens.push((from, chars.len()));
@@ -231,14 +314,15 @@ fn alone_of(chars: &[char], word: &str) -> Vec<(usize, usize)> {
 }
 
 fn matches_of(chars: &[char], tokens: &[(usize, usize)], term: &str) -> Vec<(usize, usize)> {
-    let wanted: Vec<Vec<char>> = term
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|part| !part.is_empty())
-        .map(|part| part.chars().collect())
+    let term: Vec<char> = term.chars().collect();
+    let wanted: Vec<&[char]> = tokens_of(&term)
+        .into_iter()
+        .map(|(from, to)| &term[from..to])
         .collect();
     let Some((last, head)) = wanted.split_last() else {
         return Vec::new();
     };
+    let exact_last = starts_unit(last[0]) && !is_hangul(last[0]);
     let mut found = Vec::new();
     for window in tokens.windows(wanted.len()) {
         let whole = head
@@ -246,7 +330,12 @@ fn matches_of(chars: &[char], tokens: &[(usize, usize)], term: &str) -> Vec<(usi
             .zip(window)
             .all(|(part, (from, to))| chars[*from..*to] == part[..]);
         let (from, to) = window[wanted.len() - 1];
-        if whole && chars[from..to].starts_with(last) {
+        let ends = if exact_last {
+            chars[from..to] == last[..]
+        } else {
+            chars[from..to].starts_with(last)
+        };
+        if whole && ends {
             found.push((window[0].0, from + last.len()));
         }
     }

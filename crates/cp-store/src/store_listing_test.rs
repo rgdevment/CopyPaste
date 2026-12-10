@@ -1867,3 +1867,147 @@ fn words_that_start_the_words_of_a_clip_find_it_with_or_without_a_trailing_space
         1
     );
 }
+
+fn cjk_history(rows: &[&str]) -> Store {
+    let store = Store::in_memory().expect("schema");
+    for (at, text) in rows.iter().enumerate() {
+        store
+            .insert_item(
+                &format!("uuid-{at}"),
+                &text_item(text, Kind::Text),
+                text,
+                at as i64 + 1,
+            )
+            .expect("insert");
+    }
+    store
+}
+
+fn found_for(store: &Store, query: &str) -> Vec<String> {
+    all(store, &asked(query))
+        .into_iter()
+        .map(|one| one.preview)
+        .collect()
+}
+
+#[test]
+fn a_character_in_the_middle_of_a_chinese_phrase_is_found() {
+    let store = cjk_history(&["这是加粗文本，这是斜体文本", "另一段内容"]);
+    assert_eq!(found_for(&store, "粗"), vec!["这是加粗文本，这是斜体文本"]);
+    assert_eq!(
+        found_for(&store, "斜体"),
+        vec!["这是加粗文本，这是斜体文本"]
+    );
+    assert_eq!(store.count_matching(&asked("粗")).expect("counted"), 1);
+}
+
+#[test]
+fn units_that_are_not_next_to_each_other_do_not_make_a_phrase() {
+    let store = cjk_history(&["这是加粗文本，这是斜体文本"]);
+    assert!(found_for(&store, "粗体").is_empty());
+    assert_eq!(
+        found_for(&store, "加粗"),
+        vec!["这是加粗文本，这是斜体文本"]
+    );
+}
+
+#[test]
+fn a_voiced_kana_is_not_found_by_the_plain_one() {
+    let store = cjk_history(&["テスト", "デスト"]);
+    assert_eq!(found_for(&store, "テスト"), vec!["テスト"]);
+    assert_eq!(found_for(&store, "デスト"), vec!["デスト"]);
+    assert_eq!(found_for(&store, "テ"), vec!["テスト"]);
+}
+
+#[test]
+fn a_hangul_syllable_is_found_inside_a_word_and_not_inside_another() {
+    let store = cjk_history(&["회의는 길었다", "회사는 멀다"]);
+    assert_eq!(found_for(&store, "의"), vec!["회의는 길었다"]);
+    assert_eq!(found_for(&store, "회사"), vec!["회사는 멀다"]);
+}
+
+#[test]
+fn a_hangul_syllable_still_being_typed_finds_the_ones_it_grows_into() {
+    let store = cjk_history(&["한국어 자료", "학교 앞"]);
+    assert_eq!(found_for(&store, "하"), vec!["학교 앞", "한국어 자료"]);
+    assert_eq!(found_for(&store, "한"), vec!["한국어 자료"]);
+}
+
+#[test]
+fn every_term_of_a_cjk_query_has_to_match() {
+    let store = cjk_history(&["数据库 连接失败", "数据库 正常", "网络 失败"]);
+    assert_eq!(found_for(&store, "数据库 失败"), vec!["数据库 连接失败"]);
+}
+
+#[test]
+fn a_cjk_label_is_searchable_by_a_character_in_it() {
+    let store = cjk_history(&["nada que ver"]);
+    let id = all(&store, &Filter::default())[0].id;
+    store
+        .set_label(id, Some("重要的会议"), 9)
+        .expect("labelled");
+    let rows = all(&store, &asked("会议"));
+    assert_eq!(rows.len(), 1);
+    let snippet = rows[0].snippet.as_ref().expect("a snippet");
+    assert_eq!(snippet.found_in, FoundIn::Label);
+    assert_eq!(found_for(&store, "要"), vec!["nada que ver"]);
+    store.set_label(id, None, 10).expect("cleared");
+    assert!(found_for(&store, "要").is_empty());
+}
+
+#[test]
+fn cjk_read_inside_an_image_is_searchable_by_a_character_in_it() {
+    let store = Store::in_memory().expect("schema");
+    let image = Item {
+        kind: Some(Kind::Image),
+        formats: vec![Format {
+            id: "public.png".into(),
+            payload: Payload::Inline(vec![1]),
+        }],
+    };
+    let id = store
+        .insert_item("uuid-img", &image, "", 1)
+        .expect("insert");
+    store.set_ocr_text(id, "订单编号 データ", 2).expect("ocr");
+    for query in ["编号", "单", "デ", "データ"] {
+        let rows = all(&store, &asked(query));
+        assert_eq!(rows.len(), 1, "{query}");
+        let snippet = rows[0].snippet.as_ref().expect("a snippet");
+        assert_eq!(snippet.found_in, FoundIn::Ocr, "{query}");
+    }
+    assert!(found_for(&store, "テ").is_empty());
+}
+
+#[test]
+fn an_edited_text_is_searchable_by_a_character_in_its_new_words() {
+    let store = cjk_history(&["旧的内容"]);
+    let id = all(&store, &Filter::default())[0].id;
+    store.update_text(id, "新的加粗文本", 9).expect("edited");
+    assert_eq!(found_for(&store, "粗"), vec!["新的加粗文本"]);
+    assert!(found_for(&store, "旧").is_empty());
+}
+
+#[test]
+fn a_long_cjk_query_with_no_hits_finds_nothing_instead_of_guessing_characters() {
+    let store = cjk_history(&["这是加粗文本", "数据库连接", "회의는 길었다"]);
+    assert!(found_for(&store, "完全不存在的内容").is_empty());
+    assert!(found_for(&store, "不存在的内容 数据库").is_empty());
+    assert_eq!(
+        store
+            .count_matching(&asked("完全不存在的内容"))
+            .expect("counted"),
+        0
+    );
+}
+
+#[test]
+fn latin_beside_cjk_is_still_found_by_its_prefix_and_with_a_typo() {
+    let store = cjk_history(&["api接口 documentation", "kubernetes 集群"]);
+    assert_eq!(found_for(&store, "api"), vec!["api接口 documentation"]);
+    assert_eq!(found_for(&store, "接口"), vec!["api接口 documentation"]);
+    assert_eq!(
+        found_for(&store, "documentaton"),
+        vec!["api接口 documentation"]
+    );
+    assert_eq!(found_for(&store, "kuber"), vec!["kubernetes 集群"]);
+}
