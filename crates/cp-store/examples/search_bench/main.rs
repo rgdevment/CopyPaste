@@ -655,7 +655,7 @@ fn print_ranking(ctx: &Ctx, variants: &[Variant]) {
     println!("\n## Ranking: same matches, different order\n");
     println!("| variant | order | MRR | nDCG@10 | keystroke p95 ms |");
     println!("| :-- | :-- | --: | --: | --: |");
-    for at in [2usize, 9, 11, 12, 13] {
+    for at in [2usize, 3, 4, 9, 11, 12, 13] {
         let variant = &variants[at];
         for order in [Order::Recency, Order::Tiered, Order::Bm25] {
             if matches!(variant.engine, Engine::Dual(..)) && order == Order::Bm25 {
