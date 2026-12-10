@@ -141,6 +141,76 @@ pub fn once_written(
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Steady {
+    pub pause: std::time::Duration,
+    pub rounds: u8,
+}
+
+pub const STEADY: Steady = Steady {
+    pause: std::time::Duration::from_millis(25),
+    rounds: 4,
+};
+
+const _: () = assert!(STEADY.rounds >= 1);
+const _: () = assert!(STEADY.pause.as_millis() * STEADY.rounds as u128 <= 100);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Offer {
+    pub count: i64,
+    pub types: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Steadied {
+    Offer(Offer),
+    Refused(Refusal),
+    Moving,
+}
+
+pub fn steadied(
+    steady: Steady,
+    look: impl Fn() -> Offer,
+    refusal: impl Fn(&[String]) -> Option<Refusal>,
+    pause: impl Fn(std::time::Duration),
+) -> Steadied {
+    let mut seen = look();
+    for _ in 0..steady.rounds.max(1) {
+        if let Some(refused) = refusal(&seen.types) {
+            return Steadied::Refused(refused);
+        }
+        pause(steady.pause);
+        let now = look();
+        if now == seen {
+            return Steadied::Offer(now);
+        }
+        seen = now;
+    }
+    match refusal(&seen.types) {
+        Some(refused) => Steadied::Refused(refused),
+        None => Steadied::Moving,
+    }
+}
+
+pub fn confirmed(
+    captured: Captured,
+    offered: &Offer,
+    look: impl Fn() -> Offer,
+    refusal: impl Fn(&[String]) -> Option<Refusal>,
+) -> Captured {
+    if !matches!(captured, Captured::Kept(_) | Captured::Private(..)) {
+        return captured;
+    }
+    let now = look();
+    if let Some(refused) = refusal(&now.types) {
+        return Captured::Refused(refused);
+    }
+    if now.count != offered.count {
+        return Captured::Superseded;
+    }
+    captured
+}
+
 fn answered_late(
     pending: &Pending<Captured>,
     patience: std::time::Duration,

@@ -111,3 +111,19 @@ fn a_whole_copy_and_every_other_answer_are_finished() {
     assert!(!unfinished(&Captured::TooSlow, readable));
     assert!(!unfinished(&Captured::Busy, readable));
 }
+
+#[test]
+fn a_concealed_or_transient_marker_is_refused_and_plain_text_is_not() {
+    let concealed = vec![
+        "public.utf8-plain-text".to_string(),
+        "org.nspasteboard.ConcealedType".to_string(),
+    ];
+    let transient = vec![
+        "public.utf8-plain-text".to_string(),
+        "org.nspasteboard.TransientType".to_string(),
+    ];
+    let plain = vec!["public.utf8-plain-text".to_string()];
+    assert!(marked(&concealed).is_some());
+    assert!(marked(&transient).is_some());
+    assert!(marked(&plain).is_none());
+}
