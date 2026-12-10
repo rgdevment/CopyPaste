@@ -1,4 +1,7 @@
-use super::{EXCERPT_CHARS, Segment, Term, excerpt, fold, fold_mapped, holds, terms_of};
+use super::{
+    EXCERPT_CHARS, Segment, Term, excerpt, fold, fold_mapped, has_units, holds, searchable,
+    segmented, terms_of,
+};
 
 fn plain(text: &str) -> Segment {
     Segment {
@@ -403,5 +406,123 @@ fn a_guessed_spelling_is_marked_and_found_like_the_typed_one() {
     assert_eq!(
         found.segments,
         vec![plain("sera "), hit("cormanilo"), plain(".")]
+    );
+}
+
+#[test]
+fn segmenting_twice_gives_what_segmenting_once_gave() {
+    for text in [
+        "这是加粗文本",
+        "api接口 data",
+        "テ\u{3099}ータ",
+        "회의는 길었다",
+        "plain words",
+        "",
+    ] {
+        let once = segmented(&fold(text));
+        assert_eq!(segmented(&once), once, "{text}");
+    }
+}
+
+#[test]
+fn every_unit_gets_a_space_around_it_and_the_ends_get_none() {
+    assert_eq!(segmented("这是加粗"), "这 是 加 粗");
+    assert_eq!(segmented("粗"), "粗");
+    assert_eq!(segmented("粗体 x"), "粗 体 x");
+    assert_eq!(segmented("x 粗体"), "x 粗 体");
+}
+
+#[test]
+fn latin_stuck_to_cjk_is_split_from_it() {
+    assert_eq!(segmented("api接口"), "api 接 口");
+    assert_eq!(segmented("接口api"), "接 口 api");
+}
+
+#[test]
+fn a_voiced_mark_from_the_fold_is_recomposed_with_its_kana() {
+    let found = searchable("データ");
+    assert!(found.contains('デ'), "{found:?}");
+    assert!(!found.contains('テ'), "{found:?}");
+    assert!(!found.contains('\u{3099}'), "{found:?}");
+    assert_eq!(found, "デ ー タ");
+}
+
+#[test]
+fn a_decomposed_voiced_mark_stays_with_its_kana_in_one_unit() {
+    assert_eq!(segmented("テ\u{3099}ータ"), "デ ー タ");
+    assert_eq!(segmented("ハ\u{309A}"), "パ");
+}
+
+#[test]
+fn a_hangul_syllable_is_one_unit_kept_as_its_jamo() {
+    assert_eq!(
+        searchable("회의는"),
+        "\u{1112}\u{116C} \u{110B}\u{1174} \u{1102}\u{1173}\u{11AB}"
+    );
+    assert_eq!(segmented("휜"), "\u{1112}\u{1171}\u{11AB}");
+    assert_eq!(segmented(&searchable("회의는")), searchable("회의는"));
+}
+
+#[test]
+fn a_hangul_syllable_still_being_typed_marks_the_one_it_grows_into() {
+    let found = excerpt("한국어 자료", &terms_of("하"), 100).expect("matches");
+    let marked: Vec<&str> = found
+        .segments
+        .iter()
+        .filter(|one| one.matched)
+        .map(|one| one.text.as_str())
+        .collect();
+    assert_eq!(marked, vec!["한"]);
+}
+
+#[test]
+fn text_without_cjk_is_left_exactly_as_it_was() {
+    for text in ["hello world", r"ab-4417 c:\a\b", "  two  spaces ", "café"] {
+        assert_eq!(segmented(text), text);
+        assert!(!has_units(text));
+    }
+    assert!(has_units("api接口"));
+}
+
+#[test]
+fn a_unit_in_the_middle_of_a_phrase_is_marked_alone() {
+    let found = excerpt("这是加粗文本，这是斜体文本", &terms(&["粗"]), 100).expect("matches");
+    assert_eq!(
+        found.segments,
+        vec![plain("这是加"), hit("粗"), plain("文本，这是斜体文本")]
+    );
+}
+
+#[test]
+fn two_units_in_a_row_are_marked_as_one_fragment() {
+    let found = excerpt("这是加粗文本，这是斜体文本", &terms(&["斜体"]), 100).expect("matches");
+    assert_eq!(
+        found.segments,
+        vec![plain("这是加粗文本，这是"), hit("斜体"), plain("文本")]
+    );
+}
+
+#[test]
+fn a_hangul_syllable_is_marked_inside_the_word_that_holds_it() {
+    let found = excerpt("회의는 길었다", &terms_of("의"), 100).expect("matches");
+    assert_eq!(
+        found.segments,
+        vec![plain("회"), hit("의"), plain("는 길었다")]
+    );
+}
+
+#[test]
+fn a_kana_without_the_voiced_mark_does_not_mark_the_one_with_it() {
+    assert!(excerpt("デスト", &terms_of("テ"), 100).is_none());
+    let found = excerpt("テスト", &terms_of("テ"), 100).expect("matches");
+    assert_eq!(found.segments, vec![hit("テ"), plain("スト")]);
+}
+
+#[test]
+fn a_latin_word_before_cjk_is_still_marked_as_a_prefix() {
+    let found = excerpt("api接口 cafe", &terms(&["ap", "caf"]), 100).expect("matches");
+    assert_eq!(
+        found.segments,
+        vec![hit("ap"), plain("i接口 "), hit("caf"), plain("e")]
     );
 }

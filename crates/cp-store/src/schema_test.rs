@@ -640,6 +640,146 @@ fn a_history_from_before_file_counts_gains_the_column_empty() {
     let version: u32 = db
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .expect("version");
-    assert_eq!(version, 8);
+    assert_eq!(version, 9);
     assert_eq!(version, SCHEMA_VERSION);
+}
+
+fn a_history_as_version_eight_wrote_it() -> Connection {
+    let db = Connection::open_in_memory().expect("memory");
+    create(&db).expect("schema");
+    for (id, uuid, text) in [
+        (1, "cjk", "这是加粗文本"),
+        (2, "kana", "テ\u{3099}ータ"),
+        (3, "latin", "plain words only"),
+    ] {
+        db.execute(
+            "INSERT INTO items (id, uuid, preview_text, created_at, modified_at, content_hash,
+                                search_text, search_label, search_app, search_ocr, updated_at)
+             VALUES (?1, ?2, 'p', 10, 10, ?1, ?3, ?3, 'code', ?3, 777)",
+            rusqlite::params![id, uuid, text],
+        )
+        .expect("stored the old way");
+    }
+    db.execute_batch("PRAGMA user_version = 8;").expect("older");
+    db
+}
+
+fn indexed_for(db: &Connection, phrase: &str) -> i64 {
+    db.query_row(
+        "SELECT count(*) FROM items_fts WHERE items_fts MATCH ?1",
+        [phrase],
+        |row| row.get(0),
+    )
+    .expect("searched")
+}
+
+fn column_of(db: &Connection, uuid: &str, column: &str) -> String {
+    db.query_row(
+        &format!("SELECT {column} FROM items WHERE uuid = ?1"),
+        [uuid],
+        |row| row.get(0),
+    )
+    .expect("asked")
+}
+
+#[test]
+fn a_history_from_before_cjk_units_is_found_by_a_character_after_migrating() {
+    let db = a_history_as_version_eight_wrote_it();
+    assert_eq!(
+        indexed_for(&db, "\"粗\""),
+        0,
+        "the old index holds the whole phrase as one word"
+    );
+
+    migrate(&db).expect("migrated");
+
+    assert_eq!(indexed_for(&db, "\"粗\""), 1);
+    assert_eq!(indexed_for(&db, "\"加 粗\""), 1);
+    assert_eq!(indexed_for(&db, "\"デ\""), 1);
+    assert_eq!(indexed_for(&db, "\"テ\""), 0);
+    assert_eq!(column_of(&db, "cjk", "search_text"), "这 是 加 粗 文 本");
+    assert_eq!(column_of(&db, "cjk", "search_label"), "这 是 加 粗 文 本");
+    assert_eq!(column_of(&db, "cjk", "search_ocr"), "这 是 加 粗 文 本");
+    assert_eq!(column_of(&db, "kana", "search_text"), "デ ー タ");
+    let version: u32 = db
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .expect("version");
+    assert_eq!(version, 9);
+    assert_eq!(version, SCHEMA_VERSION);
+}
+
+#[test]
+fn migrating_the_units_twice_changes_nothing() {
+    let db = a_history_as_version_eight_wrote_it();
+    migrate(&db).expect("migrated");
+    let before = db.total_changes();
+    let text = column_of(&db, "cjk", "search_text");
+
+    assert!(!migrate(&db).expect("again"), "already at the version");
+    assert_eq!(db.total_changes(), before);
+    assert_eq!(column_of(&db, "cjk", "search_text"), text);
+
+    db.execute_batch("PRAGMA user_version = 8;").expect("older");
+    migrate(&db).expect("forced over the same rows");
+    assert_eq!(
+        db.total_changes(),
+        before,
+        "rows that are already segmented are not written again"
+    );
+    assert_eq!(indexed_for(&db, "\"粗\""), 1);
+}
+
+#[test]
+fn a_row_with_nothing_to_segment_is_not_rewritten_and_the_app_is_left_alone() {
+    let db = a_history_as_version_eight_wrote_it();
+    db.execute(
+        "UPDATE items SET search_app = '微信 code' WHERE uuid IN ('latin', 'cjk')",
+        [],
+    )
+    .expect("an app with cjk in its name");
+
+    migrate(&db).expect("migrated");
+
+    let (updated, text): (i64, String) = db
+        .query_row(
+            "SELECT updated_at, search_text FROM items WHERE uuid = 'latin'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("asked");
+    assert_eq!(updated, 777);
+    assert_eq!(text, "plain words only");
+    assert_eq!(column_of(&db, "latin", "search_app"), "微信 code");
+    assert_eq!(column_of(&db, "cjk", "search_app"), "微信 code");
+    assert_eq!(indexed_for(&db, "plain"), 1);
+}
+
+#[test]
+fn text_read_before_its_own_column_keeps_reading_without_the_units() {
+    let db = a_history_as_version_eight_wrote_it();
+    db.execute(
+        "UPDATE items SET ocr_text = NULL, search_ocr = '会議資料' WHERE uuid = 'cjk'",
+        [],
+    )
+    .expect("read before the column for the text as read");
+
+    migrate(&db).expect("migrated");
+
+    assert_eq!(column_of(&db, "cjk", "ocr_text"), "会議資料");
+    assert_eq!(column_of(&db, "cjk", "search_ocr"), "会 議 資 料");
+}
+
+#[test]
+fn after_the_units_migration_a_changed_text_is_reindexed_again() {
+    let db = a_history_as_version_eight_wrote_it();
+    migrate(&db).expect("migrated");
+
+    db.execute(
+        "UPDATE items SET search_text = '斜 体' WHERE uuid = 'latin'",
+        [],
+    )
+    .expect("rewritten");
+
+    assert_eq!(indexed_for(&db, "\"斜 体\""), 1);
+    assert_eq!(indexed_for(&db, "search_text : plain"), 0);
 }

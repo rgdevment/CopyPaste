@@ -2,7 +2,7 @@ use crate::seek::{EVERYWHERE, encode, fts_expression, rank_of, teach, terms_for}
 use crate::{Error, Result};
 use cp_core::item::{Item, Payload};
 use cp_core::kind::Kind;
-use cp_core::search::{EXCERPT_CHARS, Excerpt, Term, excerpt, fold, terms_of};
+use cp_core::search::{EXCERPT_CHARS, Excerpt, Term, excerpt, fold, searchable, terms_of};
 use rusqlite::types::ToSql;
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
@@ -402,11 +402,12 @@ impl Store {
         }
         let hash = Item::plain(text).fingerprint() as i64;
         let kind = cp_core::kind::classify_text(text).as_str();
+        let searched = searchable(text);
         self.db.execute(
             "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at, updated_at,
                                 content_hash, search_text)
              VALUES (?1, ?6, ?2, ?3, ?3, ?3, ?4, ?5)",
-            params![uuid, head_of(text), created_at, hash, fold(text), kind],
+            params![uuid, head_of(text), created_at, hash, searched, kind],
         )?;
         Ok(self.db.last_insert_rowid())
     }
@@ -449,7 +450,7 @@ impl Store {
         self.db.execute(
             "UPDATE items SET ocr_text = ?2, search_ocr = ?3, updated_at = ?4
              WHERE id = ?1 AND deleted_at IS NULL",
-            params![id, text, fold(text), at],
+            params![id, text, searchable(text), at],
         )?;
         Ok(())
     }
@@ -481,7 +482,7 @@ impl Store {
     pub fn set_label(&self, id: i64, label: Option<&str>, at: i64) -> Result<bool> {
         let rows = self.db.execute(
             "UPDATE items SET label = ?2, search_label = ?3, updated_at = ?4 WHERE id = ?1",
-            params![id, label, label.map(fold).unwrap_or_default(), at],
+            params![id, label, label.map(searchable).unwrap_or_default(), at],
         )?;
         Ok(rows > 0)
     }
@@ -676,7 +677,7 @@ impl Store {
                 head_of(preview),
                 created_at,
                 hash,
-                fold(preview)
+                searchable(preview)
             ],
         )?;
         let id = self.db.last_insert_rowid();
@@ -724,11 +725,11 @@ impl Store {
                 created_at,
                 modified,
                 hash,
-                fold(preview),
+                searchable(preview),
                 more.app,
                 more.app.map(fold).unwrap_or_default(),
                 more.label,
-                more.label.map(fold).unwrap_or_default(),
+                more.label.map(searchable).unwrap_or_default(),
                 more.color,
                 i64::from(more.pinned),
                 more.pastes.max(0),
@@ -822,7 +823,7 @@ impl Store {
                 id,
                 edited.kind.map(|kind| kind.as_str()),
                 head_of(text),
-                fold(text),
+                searchable(text),
                 edited.fingerprint() as i64,
                 at
             ],

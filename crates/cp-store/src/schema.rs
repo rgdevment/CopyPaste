@@ -1,6 +1,7 @@
+use cp_core::search::segmented;
 use rusqlite::{Connection, Result};
 
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 
 const FORMAT_INDEXES: &str = "
         CREATE INDEX IF NOT EXISTS formats_by_digest ON item_formats(digest)
@@ -46,8 +47,55 @@ pub fn migrate(db: &Connection) -> crate::Result<bool> {
         db.execute_batch(DIGEST_INSTEAD_OF_A_PATH)?;
     }
     db.execute_batch(FORMAT_INDEXES)?;
+    if found < 9 {
+        resegment(db)?;
+    }
     db.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;"))?;
     Ok(true)
+}
+
+fn resegment(db: &Connection) -> Result<()> {
+    db.execute_batch(
+        "UPDATE items SET ocr_text = search_ocr WHERE ocr_text IS NULL AND search_ocr <> '';",
+    )?;
+    let stale: Vec<i64> = {
+        let mut read = db.prepare("SELECT id, search_text, search_label, search_ocr FROM items")?;
+        let mut rows = read.query([])?;
+        let mut stale = Vec::new();
+        while let Some(row) = rows.next()? {
+            let columns = [row.get_ref(1)?, row.get_ref(2)?, row.get_ref(3)?];
+            if columns
+                .iter()
+                .any(|column| column.as_str().is_ok_and(|text| segmented(text) != text))
+            {
+                stale.push(row.get(0)?);
+            }
+        }
+        stale
+    };
+    if stale.is_empty() {
+        return Ok(());
+    }
+    db.execute_batch("DROP TRIGGER IF EXISTS items_au;")?;
+    let mut read =
+        db.prepare("SELECT search_text, search_label, search_ocr FROM items WHERE id = ?1")?;
+    let mut write = db.prepare(
+        "UPDATE items SET search_text = ?2, search_label = ?3, search_ocr = ?4 WHERE id = ?1",
+    )?;
+    for id in stale {
+        let (text, label, ocr): (String, String, String) =
+            read.query_row([id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+        write.execute(rusqlite::params![
+            id,
+            segmented(&text),
+            segmented(&label),
+            segmented(&ocr)
+        ])?;
+    }
+    db.execute_batch(&format!(
+        "{SEARCH_TRIGGER} INSERT INTO items_fts(items_fts) VALUES ('rebuild');"
+    ))?;
+    Ok(())
 }
 
 const SEARCH_TRIGGER: &str = "

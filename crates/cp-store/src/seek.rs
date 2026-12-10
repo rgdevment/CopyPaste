@@ -1,6 +1,6 @@
 use crate::Result;
 use crate::store::{Clauses, Filter};
-use cp_core::search::{Term, holds, terms_of};
+use cp_core::search::{Term, has_units, holds, segmented, terms_of};
 use cp_core::typo::{distance, tolerance};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{Connection, params_from_iter};
@@ -36,9 +36,10 @@ pub(crate) fn fts_expression(terms: &[Term]) -> Option<String> {
     let groups: Vec<String> = terms
         .iter()
         .map(|term| {
-            let mut ways = vec![quoted(&term.text)];
+            let indexed = segmented(&term.text);
+            let mut ways = vec![quoted(&indexed)];
             if !term.whole {
-                ways.push(quoted(&term.text) + "*");
+                ways.push(quoted(&indexed) + "*");
             }
             ways.extend(term.alike.iter().map(|word| quoted(word)));
             if ways.len() == 1 {
@@ -87,7 +88,7 @@ pub(crate) fn rank_of(terms: &[Term]) -> Option<String> {
 
 pub(crate) fn terms_for(db: &Connection, filter: &Filter) -> Result<Option<Vec<Term>>> {
     let typed = filter.query.as_deref().map(terms_of).unwrap_or_default();
-    if typed.iter().all(|term| tolerance(&term.text) == 0) {
+    if typed.iter().all(|term| tolerant(term) == 0) {
         return Ok(Some(typed));
     }
     let Some(clauses) = Clauses::of(filter, &typed, false, true) else {
@@ -103,11 +104,19 @@ pub(crate) fn terms_for(db: &Connection, filter: &Filter) -> Result<Option<Vec<T
     guessed(db, typed)
 }
 
+fn tolerant(term: &Term) -> usize {
+    if has_units(&term.text) {
+        0
+    } else {
+        tolerance(&term.text)
+    }
+}
+
 fn guessed(db: &Connection, mut terms: Vec<Term>) -> Result<Option<Vec<Term>>> {
     let shortest = terms
         .iter()
-        .filter(|term| tolerance(&term.text) > 0)
-        .map(|term| term.text.chars().count() - tolerance(&term.text))
+        .filter(|term| tolerant(term) > 0)
+        .map(|term| term.text.chars().count() - tolerant(term))
         .min()
         .unwrap_or(0);
     let mut near: Vec<Vec<(usize, i64, String)>> = vec![Vec::new(); terms.len()];
@@ -118,6 +127,9 @@ fn guessed(db: &Connection, mut terms: Vec<Term>) -> Result<Option<Vec<Term>>> {
     for row in rows {
         let (word, docs) = row?;
         for (term, found) in terms.iter().zip(near.iter_mut()) {
+            if tolerant(term) == 0 {
+                continue;
+            }
             if let Some(off) = distance(&term.text, &word, !term.whole)
                 && off > 0
             {
