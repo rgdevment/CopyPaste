@@ -20,6 +20,9 @@ age.workspace = true
 [dev-dependencies]
 image.workspace = true
 tempfile.workspace = true
+rust-stemmers.workspace = true
+nucleo-matcher.workspace = true
+jieba-rs.workspace = true
 
 [lints]
 workspace = true
