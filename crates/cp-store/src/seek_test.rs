@@ -1,4 +1,4 @@
-use super::{decode, encode, fts_expression};
+use super::{after, decode, encode, fts_expression, starts};
 use cp_core::search::{Term, terms_of};
 
 #[test]
@@ -41,4 +41,25 @@ fn a_quote_inside_a_word_is_escaped() {
         fts_expression(&terms_of("it's\"x ")).as_deref(),
         Some(r#"("it's""x" OR "it's""x"*)"#)
     );
+}
+
+#[test]
+fn the_next_character_skips_the_gap_of_surrogates() {
+    assert_eq!(after('a'), Some('b'));
+    assert_eq!(after('ñ'), Some('ò'));
+    assert_eq!(after('\u{D7FF}'), Some('\u{E000}'));
+    assert_eq!(after(char::MAX), None);
+}
+
+#[test]
+fn a_word_starts_with_the_distinct_letters_within_reach_of_a_typo() {
+    let first = |text: &str| starts(&terms_of(text)[0]);
+    assert_eq!(first("passwrd"), vec!['a', 'p']);
+    assert_eq!(first("aabbcc"), vec!['a']);
+    assert_eq!(first("password1"), vec!['a', 'p', 's']);
+    assert!(
+        first("pas").is_empty(),
+        "three letters are too few to guess"
+    );
+    assert!(first("这是加粗文本").is_empty());
 }
