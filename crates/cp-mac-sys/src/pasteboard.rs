@@ -157,6 +157,12 @@ impl Pasteboard {
         self.inner.setString_forType(&value, &name)
     }
 
+    pub fn add_string(&self, uti: &str, value: &str) -> bool {
+        let name = NSString::from_str(uti);
+        let text = NSString::from_str(value);
+        self.inner.setString_forType(&text, &name)
+    }
+
     pub fn write_types(&self, entries: &[(&str, &str)]) -> bool {
         self.inner.clearContents();
         entries.iter().all(|(uti, value)| {

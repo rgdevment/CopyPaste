@@ -1,7 +1,10 @@
 use crate::formats::CATALOG;
 pub use cp_core::capture::Captured;
-use cp_core::capture::{Finished, Unreadable, insisting_afresh, once_written};
-use cp_core::formats::{Family, Take};
+use cp_core::capture::{
+    Finished, Offer, STEADY, Steadied, Unreadable, confirmed, insisting_afresh, once_written,
+    steadied,
+};
+use cp_core::formats::{Family, Refusal, Take};
 use cp_core::item::{Format, Item, Payload};
 use cp_core::kind::{self, Kind};
 use cp_core::reading;
@@ -10,6 +13,7 @@ use cp_mac_sys::pasteboard::{self, Access, Pasteboard};
 pub const PATIENCE: std::time::Duration = std::time::Duration::from_millis(400);
 
 const _: () = assert!(PATIENCE.as_millis() < 60_000);
+const _: () = assert!(STEADY.pause.as_millis() * STEADY.rounds as u128 * 2 < PATIENCE.as_millis());
 
 pub fn capture_within(patience: std::time::Duration) -> Captured {
     reading::anything_within(patience, || capture(&Pasteboard::general_from_any_thread()))
@@ -66,8 +70,30 @@ pub fn unreadable_under(access: Option<Access>) -> Option<Unreadable> {
 }
 
 pub fn capture(pb: &Pasteboard) -> Captured {
-    let offered = pb.types();
-    let ids: Vec<&str> = offered.iter().map(String::as_str).collect();
+    let look = || offer(pb);
+    let offer = match steadied(STEADY, look, marked, std::thread::sleep) {
+        Steadied::Offer(offer) => offer,
+        Steadied::Refused(refusal) => return Captured::Refused(refusal),
+        Steadied::Moving => return Captured::Busy,
+    };
+    let read = read_offer(pb, &offer);
+    confirmed(read, &offer, look, marked)
+}
+
+fn offer(pb: &Pasteboard) -> Offer {
+    Offer {
+        count: pb.change_count(),
+        types: pb.types(),
+    }
+}
+
+pub fn marked(types: &[String]) -> Option<Refusal> {
+    let ids: Vec<&str> = types.iter().map(String::as_str).collect();
+    CATALOG.refusal(&ids)
+}
+
+fn read_offer(pb: &Pasteboard, offer: &Offer) -> Captured {
+    let ids: Vec<&str> = offer.types.iter().map(String::as_str).collect();
     if ids.is_empty() {
         return Captured::Nothing;
     }
@@ -76,7 +102,7 @@ pub fn capture(pb: &Pasteboard) -> Captured {
     }
 
     let family = CATALOG.classify(&ids);
-    let started = pb.change_count();
+    let started = offer.count;
     let mut formats: Vec<Format> = Vec::new();
 
     for id in &ids {

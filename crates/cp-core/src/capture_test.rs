@@ -385,3 +385,227 @@ fn a_clipboard_only_held_open_past_the_patience_ends_as_a_read_that_never_came_b
         "a busy answer slower than the patience is told as a hung read, so the stage must be logged"
     );
 }
+
+const CONCEALED: &str = "org.nspasteboard.ConcealedType";
+
+fn marker_refusal(types: &[String]) -> Option<Refusal> {
+    types
+        .iter()
+        .any(|t| t == CONCEALED)
+        .then_some(Refusal::Marked(CONCEALED))
+}
+
+fn offer(count: i64, types: &[&str]) -> Offer {
+    Offer {
+        count,
+        types: types.iter().map(|t| t.to_string()).collect(),
+    }
+}
+
+fn scripted(looks: Vec<Offer>) -> impl Fn() -> Offer {
+    let looks = std::cell::RefCell::new(std::collections::VecDeque::from(looks));
+    move || {
+        let mut left = looks.borrow_mut();
+        if left.len() > 1 {
+            left.pop_front().unwrap()
+        } else {
+            left.front().cloned().expect("at least one look scripted")
+        }
+    }
+}
+
+fn tiny(rounds: u8) -> Steady {
+    Steady {
+        pause: std::time::Duration::from_millis(1),
+        rounds,
+    }
+}
+
+#[test]
+fn a_normal_copy_waits_one_pause_and_is_offered() {
+    let pauses = std::cell::Cell::new(0);
+    let got = steadied(
+        tiny(4),
+        scripted(vec![offer(5, &["public.utf8-plain-text"])]),
+        marker_refusal,
+        |_| pauses.set(pauses.get() + 1),
+    );
+    assert_eq!(got, Steadied::Offer(offer(5, &["public.utf8-plain-text"])));
+    assert_eq!(pauses.get(), 1);
+}
+
+#[test]
+fn a_marker_that_arrives_during_the_pause_refuses_with_the_count_unchanged() {
+    let got = steadied(
+        tiny(4),
+        scripted(vec![
+            offer(5, &["public.utf8-plain-text"]),
+            offer(5, &["public.utf8-plain-text", CONCEALED]),
+        ]),
+        marker_refusal,
+        |_| {},
+    );
+    assert_eq!(got, Steadied::Refused(Refusal::Marked(CONCEALED)));
+}
+
+#[test]
+fn a_marker_that_arrives_during_the_pause_refuses_with_the_count_raised() {
+    let got = steadied(
+        tiny(4),
+        scripted(vec![
+            offer(5, &["public.utf8-plain-text"]),
+            offer(6, &["public.utf8-plain-text", CONCEALED]),
+        ]),
+        marker_refusal,
+        |_| {},
+    );
+    assert_eq!(got, Steadied::Refused(Refusal::Marked(CONCEALED)));
+}
+
+#[test]
+fn a_marker_present_from_the_first_look_refuses_without_pausing() {
+    let pauses = std::cell::Cell::new(0);
+    let got = steadied(
+        tiny(4),
+        scripted(vec![offer(5, &["public.utf8-plain-text", CONCEALED])]),
+        marker_refusal,
+        |_| pauses.set(pauses.get() + 1),
+    );
+    assert_eq!(got, Steadied::Refused(Refusal::Marked(CONCEALED)));
+    assert_eq!(pauses.get(), 0);
+}
+
+#[test]
+fn types_that_grow_without_a_marker_keep_waiting_for_the_steady_offer() {
+    let pauses = std::cell::Cell::new(0);
+    let got = steadied(
+        tiny(4),
+        scripted(vec![
+            offer(5, &["public.utf8-plain-text"]),
+            offer(5, &["public.utf8-plain-text", "public.html"]),
+        ]),
+        marker_refusal,
+        |_| pauses.set(pauses.get() + 1),
+    );
+    assert_eq!(
+        got,
+        Steadied::Offer(offer(5, &["public.utf8-plain-text", "public.html"]))
+    );
+    assert_eq!(pauses.get(), 2);
+}
+
+#[test]
+fn types_that_never_settle_are_moving_after_exactly_the_rounds() {
+    let pauses = std::cell::Cell::new(0);
+    let n = std::cell::Cell::new(0);
+    let got = steadied(
+        tiny(3),
+        || {
+            n.set(n.get() + 1);
+            offer(5, &[&format!("public.type-{}", n.get())])
+        },
+        marker_refusal,
+        |_| pauses.set(pauses.get() + 1),
+    );
+    assert_eq!(got, Steadied::Moving);
+    assert_eq!(pauses.get(), 3);
+}
+
+#[test]
+fn a_marker_on_the_last_look_of_a_moving_pasteboard_still_refuses() {
+    let n = std::cell::Cell::new(0);
+    let got = steadied(
+        tiny(2),
+        || {
+            n.set(n.get() + 1);
+            if n.get() == 3 {
+                offer(9, &["public.utf8-plain-text", CONCEALED])
+            } else {
+                offer(n.get(), &["public.utf8-plain-text"])
+            }
+        },
+        marker_refusal,
+        |_| {},
+    );
+    assert_eq!(got, Steadied::Refused(Refusal::Marked(CONCEALED)));
+}
+
+#[test]
+fn the_steady_wait_stays_within_a_tenth_of_a_second() {
+    let total = STEADY.pause * u32::from(STEADY.rounds);
+    assert!(total <= std::time::Duration::from_millis(100));
+}
+
+fn kept() -> Captured {
+    Captured::Kept(Item::plain("a copy"))
+}
+
+#[test]
+fn a_marker_that_arrives_while_the_data_is_read_refuses_what_was_read() {
+    let got = confirmed(
+        kept(),
+        &offer(5, &["public.utf8-plain-text"]),
+        || offer(5, &["public.utf8-plain-text", CONCEALED]),
+        marker_refusal,
+    );
+    assert_eq!(got, Captured::Refused(Refusal::Marked(CONCEALED)));
+}
+
+#[test]
+fn a_count_that_changed_while_the_data_was_read_is_superseded() {
+    let got = confirmed(
+        kept(),
+        &offer(5, &["public.utf8-plain-text"]),
+        || offer(6, &["public.utf8-plain-text"]),
+        marker_refusal,
+    );
+    assert_eq!(got, Captured::Superseded);
+}
+
+#[test]
+fn a_marker_wins_over_a_changed_count_after_the_read() {
+    let got = confirmed(
+        kept(),
+        &offer(5, &["public.utf8-plain-text"]),
+        || offer(6, &["public.utf8-plain-text", CONCEALED]),
+        marker_refusal,
+    );
+    assert_eq!(got, Captured::Refused(Refusal::Marked(CONCEALED)));
+}
+
+#[test]
+fn an_unchanged_pasteboard_keeps_what_was_read() {
+    let same = offer(5, &["public.utf8-plain-text"]);
+    assert_eq!(
+        confirmed(kept(), &same, || same.clone(), marker_refusal),
+        kept()
+    );
+    let private = Captured::Private(Item::plain("secret"), Some(30));
+    assert_eq!(
+        confirmed(private.clone(), &same, || same.clone(), marker_refusal),
+        private
+    );
+}
+
+#[test]
+fn what_is_not_a_capture_is_passed_through_without_looking_again() {
+    let looked = std::cell::Cell::new(0);
+    for passed in [
+        Captured::Nothing,
+        Captured::Busy,
+        Captured::TooSlow,
+        Captured::Refused(Refusal::Marked(CONCEALED)),
+    ] {
+        let got = confirmed(
+            passed.clone(),
+            &offer(5, &["public.utf8-plain-text"]),
+            || {
+                looked.set(looked.get() + 1);
+                offer(6, &[CONCEALED])
+            },
+            marker_refusal,
+        );
+        assert_eq!(got, passed);
+    }
+    assert_eq!(looked.get(), 0);
+}
