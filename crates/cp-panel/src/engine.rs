@@ -712,7 +712,7 @@ fn give_up(store: &Store, id: i64, job: &str, why: &str, at: i64) -> bool {
 fn kept(store: &Store, notice: &mut Notice) -> Option<(Kept, Option<Copied>)> {
     let before = here::sequence();
     let front = here::front_now();
-    let from = here::in_front();
+    let from = here::copied_from();
     let captured = privately_if_asked(here::capture_insisting(), keeps_private);
     let lost = captured == Captured::TooSlow;
     let taken = taken(captured, here::unreadable, notice);
@@ -821,6 +821,30 @@ fn leave_if_away() {
     }
 }
 
+fn restyle_if_its_styles_changed(store: &Store, id: i64, item: &Item, at: i64) {
+    if item.plain_text().is_none() {
+        return;
+    }
+    let styles = item.styles();
+    if styles.is_empty() {
+        return;
+    }
+    let kept = match store.item(id) {
+        Ok(Some(kept)) => kept,
+        Ok(None) => return,
+        Err(why) => {
+            note(&format!("the styles {id} had could not be read: {why}"));
+            return;
+        }
+    };
+    if kept.styles() == styles {
+        return;
+    }
+    if let Err(why) = store.restyle(id, item, at) {
+        note(&format!("{id} kept its old styles: {why}"));
+    }
+}
+
 fn keep(
     store: &Store,
     item: &Item,
@@ -854,6 +878,7 @@ fn keep(
                     "{id} stayed tied to the window it was first copied in: {why}"
                 ));
             }
+            restyle_if_its_styles_changed(store, id, item, at);
             if let Err(why) = store.reactivate(id, at) {
                 note(&format!("the repeat of {id} did not rise: {why}"));
                 leave_if_away();

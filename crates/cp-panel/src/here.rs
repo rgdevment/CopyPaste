@@ -9,8 +9,8 @@ pub use platform::{
     BUBBLE_FILLS_WINDOW, BUBBLE_MADE_EARLY, BUBBLE_TAKES_KEYS, Dragged, KEEPS_PRIVATE, LINGERS,
     Listening, THUMBNAILS_FILES, Watching, activated, ahead_now, bubble_born, bubble_corner,
     bubble_grounded, bubble_ordered, capture_insisting, capture_private, clicks_activate,
-    clock_hours, content_of, data_dir, double_click, drag_out, dress, files_in, forward, front,
-    front_now, ground, hand_back, holds_front, host, in_front, keep_awake, kept_at,
+    clock_hours, content_of, copied_from, data_dir, double_click, drag_out, dress, files_in,
+    forward, front, front_now, ground, hand_back, holds_front, host, in_front, keep_awake, kept_at,
     keys_with_another_of_ours, lives, marked_late_since, media_of, narrowed, ocr_available,
     on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
     rebuilds_whole, screen_of, sequence, still_open, system_is_light, tell_the_stuck_read, text_in,
@@ -198,6 +198,10 @@ mod platform {
 
     pub fn in_front() -> Option<String> {
         cp_win_sys::source::in_front()
+    }
+
+    pub fn copied_from() -> Option<String> {
+        cp_win_sys::source::copied_from()
     }
 
     pub fn open_path(path: &Path) -> bool {
@@ -573,6 +577,10 @@ mod platform {
 
     pub fn in_front() -> Option<String> {
         cp_mac_sys::frontmost::in_front()
+    }
+
+    pub fn copied_from() -> Option<String> {
+        in_front()
     }
 
     pub fn open_path(path: &Path) -> bool {

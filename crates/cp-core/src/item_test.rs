@@ -168,6 +168,7 @@ fn two_copies_of_the_same_word_paragraph_are_one_item() {
         "the rsids, the webarchive UUID and the RTFD timestamp are not content"
     );
     let mut other_words = second.clone();
+    other_words.formats[1].payload = Payload::Inline(b"bye".to_vec());
     other_words.formats[2].payload = Payload::Inline(b"<p class=MsoNormal>bye</p>".to_vec());
     assert_ne!(first.fingerprint(), other_words.fingerprint());
 }
@@ -195,6 +196,7 @@ fn a_page_kept_with_its_archive_is_the_same_page_kept_without_it() {
     let now = page(Payload::Announced { size: None });
     assert_eq!(before.fingerprint(), now.fingerprint());
     let mut other = now.clone();
+    other.formats[0].payload = Payload::Inline(b"bye".to_vec());
     other.formats[1].payload = Payload::Inline(b"<p>bye</p>".to_vec());
     assert_ne!(before.fingerprint(), other.fingerprint());
 }
@@ -406,14 +408,13 @@ fn plain_only(text: &str) -> Item {
 }
 
 #[test]
-fn the_plain_text_that_comes_out_of_a_rich_copy_has_an_identity_of_its_own() {
+fn the_plain_text_that_comes_out_of_a_rich_copy_is_the_same_item() {
     let styled = rich("hello", "<b>hello</b>", r"{\rtf1 hello}");
     let replayed = plain_only("hello");
-    assert_ne!(
+    assert_eq!(
         styled.fingerprint(),
         replayed.fingerprint(),
-        "the rich capture mixes its markup into the identity, so the plain text \
-         pasted out of it and copied again is a second item"
+        "the same text without its styles raises the card it came from"
     );
     assert_eq!(
         replayed.fingerprint(),
@@ -435,13 +436,13 @@ fn only_the_rendering_changing_leaves_the_identity_alone() {
 }
 
 #[test]
-fn the_markup_changing_is_a_different_item_even_with_the_same_plain_text() {
+fn the_markup_changing_is_the_same_item_while_the_plain_text_is_the_same() {
     let one = rich("hello", "<b>hello</b>", r"{\rtf1 hello}");
     let other = rich("hello", "<i>hello</i>", r"{\rtf1 hello}");
-    assert_ne!(
+    assert_eq!(
         one.fingerprint(),
         other.fingerprint(),
-        "bold and italic are not the same copy"
+        "bold and italic of the same text are one card, whose styles the newer copy replaces"
     );
 }
 
@@ -708,4 +709,218 @@ fn only_what_has_readable_bytes_is_worth_storing() {
         mixed.is_comparable(),
         "one readable format is enough to keep it"
     );
+}
+
+fn inline(id: &str, bytes: &[u8]) -> Format {
+    Format {
+        id: id.into(),
+        payload: Payload::Inline(bytes.to_vec()),
+    }
+}
+
+fn wide(text: &str, nuls: usize) -> Vec<u8> {
+    let mut bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    bytes.extend(std::iter::repeat_n(0u8, nuls * 2));
+    bytes
+}
+
+fn edge(text: &[u8]) -> Item {
+    Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats: vec![
+            inline(
+                "HTML Format",
+                b"Version:0.9\r\n<b>Informe trimestral final</b>",
+            ),
+            inline("CF_UNICODETEXT", text),
+            inline("Chromium internal source URL", b"https://example.com/a"),
+            inline("Chromium internal source RFH token", b"token-one"),
+        ],
+    }
+}
+
+#[test]
+fn explorer_adding_a_terminator_to_the_text_does_not_make_a_new_item() {
+    let before = edge(&wide("Informe trimestral final", 1));
+    let after = edge(&wide("Informe trimestral final", 2));
+    assert_eq!(
+        before.format("CF_UNICODETEXT").unwrap().payload.size(),
+        Some(50)
+    );
+    assert_eq!(
+        after.format("CF_UNICODETEXT").unwrap().payload.size(),
+        Some(52)
+    );
+    assert_eq!(before.fingerprint(), after.fingerprint());
+    assert_eq!(
+        before.fingerprint(),
+        edge(&wide("Informe trimestral final", 0)).fingerprint()
+    );
+}
+
+#[test]
+fn the_same_text_with_fewer_formats_is_the_same_item() {
+    let rich = edge(&wide("hola", 1));
+    let bare = Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats: vec![inline("CF_UNICODETEXT", &wide("hola", 1))],
+    };
+    assert_eq!(rich.fingerprint(), bare.fingerprint());
+}
+
+#[test]
+fn the_same_text_with_other_styles_is_the_same_item() {
+    let one = edge(&wide("hola", 1));
+    let mut other = edge(&wide("hola", 1));
+    other.formats[0] = inline("HTML Format", b"Version:0.9\r\n<i>hola</i>");
+    other
+        .formats
+        .push(inline("Rich Text Format", b"{\\rtf1 hola}"));
+    assert_ne!(one.styles(), other.styles());
+    assert_eq!(one.fingerprint(), other.fingerprint());
+}
+
+#[test]
+fn a_different_text_is_a_different_item_even_with_the_same_styles() {
+    let one = edge(&wide("hola", 1));
+    let other = edge(&wide("chao", 1));
+    assert_ne!(one.fingerprint(), other.fingerprint());
+}
+
+#[test]
+fn the_plain_text_format_in_use_is_part_of_the_identity() {
+    let wide_one = Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats: vec![inline("CF_UNICODETEXT", &wide("hola", 1))],
+    };
+    let narrow = Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats: vec![inline("CF_TEXT", b"hola\0")],
+    };
+    assert_ne!(wide_one.fingerprint(), narrow.fingerprint());
+}
+
+#[test]
+fn an_image_that_carries_text_keeps_the_identity_of_all_its_formats() {
+    let image = |png: &[u8], text: &str| Item {
+        kind: Some(crate::kind::Kind::Image),
+        formats: vec![
+            inline("public.png", png),
+            inline("public.utf8-plain-text", text.as_bytes()),
+        ],
+    };
+    assert!(image(&[1, 2], "alt").plain_text().is_none());
+    assert_ne!(
+        image(&[1, 2], "alt").fingerprint(),
+        image(&[1, 3], "alt").fingerprint(),
+        "two pictures with the same caption are two items"
+    );
+    assert_ne!(
+        image(&[1, 2], "alt").fingerprint(),
+        image(&[1, 2], "other").fingerprint()
+    );
+}
+
+#[test]
+fn files_with_a_text_keep_the_identity_of_all_their_formats() {
+    for kind in [
+        crate::kind::Kind::File,
+        crate::kind::Kind::Folder,
+        crate::kind::Kind::Audio,
+        crate::kind::Kind::Video,
+    ] {
+        let with = |list: &[u8]| Item {
+            kind: Some(kind),
+            formats: vec![
+                inline("CF_HDROP", list),
+                inline("CF_UNICODETEXT", &wide("a.txt", 1)),
+            ],
+        };
+        assert!(with(&[1]).plain_text().is_none(), "{kind:?}");
+        assert_ne!(
+            with(&[1]).fingerprint(),
+            with(&[2]).fingerprint(),
+            "{kind:?}"
+        );
+    }
+}
+
+#[test]
+fn an_empty_plain_text_does_not_name_the_item() {
+    let empty = Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats: vec![
+            inline("CF_UNICODETEXT", &[0, 0]),
+            inline("HTML Format", b"<b>a</b>"),
+        ],
+    };
+    assert!(empty.plain_text().is_none());
+    let other = Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats: vec![
+            inline("CF_UNICODETEXT", &[0, 0]),
+            inline("HTML Format", b"<b>b</b>"),
+        ],
+    };
+    assert_ne!(empty.fingerprint(), other.fingerprint());
+}
+
+#[test]
+fn the_plain_text_is_what_comes_before_its_terminator() {
+    let item = edge(&wide("hola", 2));
+    let (id, text) = item.plain_text().expect("has text");
+    assert_eq!(id, "CF_UNICODETEXT");
+    assert_eq!(text, wide("hola", 0).as_slice());
+}
+
+#[test]
+fn the_styles_leave_out_the_plain_text_and_the_provenance() {
+    let item = edge(&wide("hola", 1));
+    let ids: Vec<&str> = item.styles().iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, ["HTML Format"]);
+}
+
+#[test]
+fn the_styles_do_not_depend_on_the_order_of_the_formats() {
+    let mut one = edge(&wide("hola", 1));
+    one.formats
+        .push(inline("Rich Text Format", b"{\\rtf1 hola}"));
+    let mut other = one.clone();
+    other.formats.reverse();
+    assert_eq!(one.styles(), other.styles());
+    let ids: Vec<&str> = one.styles().iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, ["HTML Format", "Rich Text Format"]);
+}
+
+#[test]
+fn the_styles_skip_what_has_no_bytes_and_ignore_the_volatile_part_of_markup() {
+    let mut item = edge(&wide("hola", 1));
+    item.formats.push(Format {
+        id: "public.rtf".into(),
+        payload: Payload::Announced { size: Some(10) },
+    });
+    item.formats.push(Format {
+        id: "public.png".into(),
+        payload: Payload::TooBig { size: 99 },
+    });
+    let ids: Vec<&str> = item.styles().iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, ["HTML Format"]);
+    let docs = |guid: &str| {
+        let mut one = edge(&wide("hola", 1));
+        one.formats[0] = inline(
+            "HTML Format",
+            format!("<b id=\"docs-internal-guid-{guid}\">hola</b>").as_bytes(),
+        );
+        one
+    };
+    assert_eq!(docs("aaaa-1").styles(), docs("bbbb-2").styles());
+}
+
+#[test]
+fn a_text_with_no_styles_has_an_empty_style_list() {
+    let bare = Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats: vec![inline("CF_UNICODETEXT", &wide("hola", 1))],
+    };
+    assert!(bare.styles().is_empty());
 }

@@ -178,7 +178,24 @@ fn command_line_of(pid: u32) -> Option<String> {
 }
 
 pub fn in_front() -> Option<String> {
-    let window = crate::frontmost::foreground()?;
+    app_of(crate::frontmost::foreground()?)
+}
+
+pub fn holding_the_clipboard() -> Option<String> {
+    app_of(crate::clipboard::owner()?)
+}
+
+pub fn copied_from() -> Option<String> {
+    chosen(holding_the_clipboard(), in_front)
+}
+
+fn chosen(owner: Option<String>, front: impl FnOnce() -> Option<String>) -> Option<String> {
+    owner
+        .filter(|named| !is_console_host(&format!("{named}.exe")))
+        .or_else(front)
+}
+
+fn app_of(window: HWND) -> Option<String> {
     if crate::frontmost::process_of_is_ours(window) {
         return None;
     }

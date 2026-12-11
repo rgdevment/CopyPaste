@@ -1294,3 +1294,168 @@ fn the_loop_ends_after_a_watch_that_closes_the_rest() {
     assert_eq!(withdrawn, 1);
     drop(sender);
 }
+
+fn wide(text: &str, nuls: usize) -> Vec<u8> {
+    let mut bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    bytes.extend(std::iter::repeat_n(0u8, nuls * 2));
+    bytes
+}
+
+fn formatted(text: &[u8], html: Option<&str>) -> Item {
+    let mut formats = Vec::new();
+    if let Some(html) = html {
+        formats.push(Format {
+            id: "HTML Format".into(),
+            payload: Payload::Inline(html.as_bytes().to_vec()),
+        });
+    }
+    formats.push(Format {
+        id: "CF_UNICODETEXT".into(),
+        payload: Payload::Inline(text.to_vec()),
+    });
+    Item {
+        kind: Some(Kind::Text),
+        formats,
+    }
+}
+
+fn html_of(store: &Store, id: i64) -> Option<String> {
+    store
+        .payload_of(id, "HTML Format")
+        .expect("read")
+        .map(|bytes| String::from_utf8(bytes).expect("utf8"))
+}
+
+#[test]
+fn a_plain_copy_of_a_rich_card_raises_it_and_keeps_its_html() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &formatted(&text, Some("<b>Informe</b>")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    let again = keep(&store, &formatted(&text, None), 2_000, None, None).expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<b>Informe</b>"));
+}
+
+#[test]
+fn a_rich_copy_with_other_html_replaces_the_html_of_the_same_card() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &formatted(&text, Some("<b>Informe</b>")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &formatted(&text, Some("<i>Informe</i>")),
+        2_000,
+        None,
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<i>Informe</i>"));
+}
+
+#[test]
+fn a_rich_copy_of_a_plain_card_adds_the_html_to_it() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(&store, &formatted(&text, None), 1_000, None, None).expect("stored");
+    assert_eq!(html_of(&store, first), None);
+    let again = keep(
+        &store,
+        &formatted(&text, Some("<b>Informe</b>")),
+        2_000,
+        None,
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<b>Informe</b>"));
+}
+
+#[test]
+fn explorer_rewriting_the_text_with_an_extra_terminator_is_one_card_and_writes_nothing() {
+    let (_dir, store) = somewhere();
+    let html = "Version:0.9\r\n<b>Informe trimestral final</b>";
+    let chrome = |text: Vec<u8>| Item {
+        kind: Some(Kind::Text),
+        formats: vec![
+            Format {
+                id: "HTML Format".into(),
+                payload: Payload::Inline(html.as_bytes().to_vec()),
+            },
+            Format {
+                id: "CF_UNICODETEXT".into(),
+                payload: Payload::Inline(text),
+            },
+            Format {
+                id: "Chromium internal source URL".into(),
+                payload: Payload::Inline(b"https://example.com/".to_vec()),
+            },
+        ],
+    };
+    let first = keep(
+        &store,
+        &chrome(wide("Informe trimestral final", 1)),
+        1_000,
+        Some("msedge"),
+        None,
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &chrome(wide("Informe trimestral final", 2)),
+        2_000,
+        Some("explorer"),
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    let kept = store.item(first).expect("read").expect("there");
+    assert_eq!(
+        kept.format("CF_UNICODETEXT")
+            .map(|format| format.payload.size()),
+        Some(Some(50)),
+        "the stored text is the one first copied, nothing was rewritten"
+    );
+    assert!(kept.format("Chromium internal source URL").is_some());
+    assert_eq!(html_of(&store, first).as_deref(), Some(html));
+}
+
+#[test]
+fn another_text_with_the_same_html_is_another_card() {
+    let (_dir, store) = somewhere();
+    keep(
+        &store,
+        &formatted(&wide("uno", 1), Some("<b>x</b>")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    keep(
+        &store,
+        &formatted(&wide("dos", 1), Some("<b>x</b>")),
+        2_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    assert_eq!(store.count().expect("counted"), 2);
+}

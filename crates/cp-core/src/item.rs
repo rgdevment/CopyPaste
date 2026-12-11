@@ -77,6 +77,54 @@ impl Item {
     }
 
     pub fn fingerprint(&self) -> u64 {
+        match self.plain_text() {
+            Some((id, text)) => {
+                let mut mixed = Vec::with_capacity(id.len() + text.len() + 2);
+                mixed.extend_from_slice(id.as_bytes());
+                mixed.push(0);
+                mixed.extend_from_slice(text);
+                mixed.push(0);
+                crate::hash::content_hash(&mixed)
+            }
+            None => self.fingerprint_of_every_format(),
+        }
+    }
+
+    pub fn plain_text(&self) -> Option<(&str, &[u8])> {
+        if !crate::identity::named_by_its_text(self.kind) {
+            return None;
+        }
+        crate::identity::PLAIN_TEXT.iter().find_map(|id| {
+            let format = self.format(id)?;
+            let (Payload::Inline(bytes) | Payload::Blob(bytes)) = &format.payload else {
+                return None;
+            };
+            let text = crate::identity::until_terminator(id, bytes);
+            (!text.is_empty()).then_some((format.id.as_str(), text))
+        })
+    }
+
+    pub fn styles(&self) -> Vec<(&str, std::borrow::Cow<'_, [u8]>)> {
+        let mut styles: Vec<_> = self
+            .formats
+            .iter()
+            .filter(|format| {
+                !crate::identity::is_plain_text(&format.id)
+                    && !crate::identity::is_provenance(&format.id)
+            })
+            .filter_map(|format| match &format.payload {
+                Payload::Inline(bytes) | Payload::Blob(bytes) => Some((
+                    format.id.as_str(),
+                    crate::identity::stable(&format.id, bytes),
+                )),
+                _ => None,
+            })
+            .collect();
+        styles.sort_by(|a, b| a.0.cmp(b.0));
+        styles
+    }
+
+    fn fingerprint_of_every_format(&self) -> u64 {
         let mut with_bytes: Vec<(&str, &[u8])> = self
             .formats
             .iter()

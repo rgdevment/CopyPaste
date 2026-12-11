@@ -1,5 +1,5 @@
-use super::{PRIVATE, Store};
-use crate::Result;
+use super::{Gone, PRIVATE, Store};
+use crate::{Error, Result};
 use cp_core::item::Item;
 use rusqlite::{OptionalExtension, params};
 
@@ -49,6 +49,34 @@ impl Store {
                 },
             )
             .optional()?)
+    }
+
+    pub fn restyle(&self, id: i64, item: &Item, at: i64) -> Result<()> {
+        if self.blobs.is_none()
+            && let Some((format, size)) = item.oversized_format()
+        {
+            return Err(Error::NeedsBlobStore { format, size });
+        }
+        let rows = self.rows_of(item)?;
+        let previous = Gone {
+            thumbs: Vec::new(),
+            digests: self.blobs_of(id)?,
+        };
+        let transaction = self.db.unchecked_transaction()?;
+        let changed = self.db.execute(
+            "UPDATE items SET content_hash = ?2, updated_at = ?3
+             WHERE id = ?1 AND deleted_at IS NULL",
+            params![id, item.fingerprint() as i64, at],
+        )?;
+        if changed == 0 {
+            return Err(Error::NoSuchItem { id });
+        }
+        self.db
+            .execute("DELETE FROM item_formats WHERE item_id = ?1", [id])?;
+        self.write_rows(id, &rows)?;
+        transaction.commit()?;
+        self.forget(&previous)?;
+        Ok(())
     }
 
     pub fn knows_name(&self, uuid: &str) -> Result<bool> {
