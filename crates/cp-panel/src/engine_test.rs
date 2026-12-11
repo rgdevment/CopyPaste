@@ -1634,6 +1634,46 @@ fn what_a_copy_may_do_to_the_card_it_matches_depends_on_privacy() {
     assert_eq!(Restyle::for_copy(true, true), Restyle::IfItBringsNewStyles);
 }
 
+fn a_bitmap_header(width: i32, height: i32) -> Vec<u8> {
+    let mut bmp = Vec::new();
+    bmp.extend_from_slice(b"BM");
+    bmp.extend_from_slice(&58u32.to_le_bytes());
+    bmp.extend_from_slice(&0u32.to_le_bytes());
+    bmp.extend_from_slice(&54u32.to_le_bytes());
+    bmp.extend_from_slice(&40u32.to_le_bytes());
+    bmp.extend_from_slice(&width.to_le_bytes());
+    bmp.extend_from_slice(&height.to_le_bytes());
+    bmp.extend_from_slice(&1u16.to_le_bytes());
+    bmp.extend_from_slice(&24u16.to_le_bytes());
+    bmp.extend_from_slice(&[0u8; 24]);
+    bmp.extend_from_slice(&[0u8; 4]);
+    bmp
+}
+
+#[test]
+fn a_picture_too_large_to_unpack_is_not_read() {
+    let wide = a_bitmap_header(40_000, 40_000);
+    assert_eq!(
+        cp_core::thumbnail::size_of(&wide).map(|sides| (sides.width, sides.height)),
+        Some((40_000, 40_000)),
+        "the header alone says how large it is"
+    );
+    assert!(too_many_pixels(&wide));
+    assert!(!too_many_pixels(&a_bitmap_header(8_000, 8_000)));
+    assert!(
+        !too_many_pixels(b"not a picture"),
+        "what cannot be measured passes"
+    );
+
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("huge.bmp");
+    std::fs::write(&path, &wide).expect("written");
+    assert_eq!(image_file(&path), None);
+    let small = dir.path().join("small.bmp");
+    std::fs::write(&small, a_bitmap_header(1, 1)).expect("written");
+    assert!(image_file(&small).is_some());
+}
+
 #[test]
 fn a_file_is_read_only_when_it_is_a_small_real_one() {
     let dir = tempfile::tempdir().expect("a folder");

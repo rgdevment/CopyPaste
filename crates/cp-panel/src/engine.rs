@@ -702,7 +702,16 @@ fn image_file(path: &Path) -> Option<Vec<u8>> {
     if size == 0 || size > cp_core::item::BLOB_UP_TO as u64 {
         return None;
     }
-    std::fs::read(path).ok()
+    std::fs::read(path)
+        .ok()
+        .filter(|bytes| !too_many_pixels(bytes))
+}
+
+const READS_UP_TO_PIXELS: u64 = 64_000_000;
+
+fn too_many_pixels(bytes: &[u8]) -> bool {
+    cp_core::thumbnail::size_of(bytes)
+        .is_some_and(|sides| u64::from(sides.width) * u64::from(sides.height) > READS_UP_TO_PIXELS)
 }
 
 fn thumb_of(item: &Item, side: u32) -> Option<Vec<u8>> {
