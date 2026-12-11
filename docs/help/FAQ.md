@@ -23,7 +23,7 @@ English and Spanish. It follows your system's language, and you can change it in
 No. Everything stays on your computer. No cloud, no server, no sync.
 
 **Does it store my passwords?**
-It does not store what an app marks as secret, and most password managers mark it. But a password copied from an ordinary place, such as a text file, carries no marker and is stored like any other text. Details in [[Privacy]].
+It does not store what an app marks as secret, and most password managers mark it. On a Mac, if the mark arrives a moment late, the copy is taken back within about two seconds. But a password copied from an ordinary place, such as a text file, carries no marker and is stored like any other text. Details in [[Privacy]].
 
 **Does it use AI to analyse what I copy?**
 No, and it will not. The text in your screenshots is read by the operating system itself, on your computer.

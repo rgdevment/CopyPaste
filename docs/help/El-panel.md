@@ -14,6 +14,16 @@ La búsqueda:
 - busca en lo que copiaste, en el **nombre** que le diste a una tarjeta y en el **texto leído dentro de tus imágenes** (más en [[Tipos de contenido|Tipos-de-contenido]]);
 - muestra la miniatura de una imagen encontrada directamente en los resultados.
 
+Qué encuentra una palabra:
+
+- **El inicio de una palabra**, aunque esté a medias: `fact` encuentra «factura» y «facts».
+- **Otras formas de la palabra**, en español y en inglés: `facturar` encuentra «facturas» y «Facturación», `copying` encuentra «copied». Cada clip se lee en el idioma en que está escrito.
+- **Cuatro letras o más dentro de una palabra**: `paste` encuentra «Copypaste», `config` encuentra «reconfigure». Con tres letras o menos solo cuenta el inicio de cada palabra, para que una búsqueda corta no llene la lista.
+- **Una errata pequeña**, en una palabra de cuatro letras o más, si la primera letra está bien: `contrsena` encuentra «contraseña».
+- **Chino, japonés y coreano** en cualquier parte de una frase: un carácter o un trozo encuentra la frase que lo contiene, no solo desde su inicio.
+
+Los resultados salen de lo más parecido a lo menos: la palabra exacta, luego la que empieza igual, después otras formas y erratas, y al final un trozo dentro de una palabra. En cada nivel, lo más nuevo va primero. Se marca solo lo que se encontró: el trozo, no la palabra entera.
+
 Si no aparece nada, el panel te sugiere probar con menos letras.
 
 ## Filtrar por tipo
