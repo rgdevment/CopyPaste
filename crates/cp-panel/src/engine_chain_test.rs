@@ -5,6 +5,16 @@ use cp_win_sys::formats::{CF_DIB, id_of};
 use cp_win_sys::writing::Written;
 use image::{DynamicImage, GenericImageView, Rgba, RgbaImage};
 
+fn keep(
+    store: &Store,
+    item: &Item,
+    at: i64,
+    from: Option<&str>,
+    private: Option<(Option<&str>, cp_config::PrivateFor)>,
+) -> Option<i64> {
+    super::keep(store, item, at, from, private).map(|kept| kept.id)
+}
+
 static ON_THE_CLIPBOARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 const RED: [u8; 3] = [220, 40, 40];

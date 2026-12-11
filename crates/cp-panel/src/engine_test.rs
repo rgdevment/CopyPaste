@@ -4,6 +4,16 @@ use super::*;
 use cp_core::item::{Format, Payload, SYNTHETIC_IMAGE, SYNTHETIC_TEXT};
 use std::time::Duration;
 
+fn keep(
+    store: &Store,
+    item: &Item,
+    at: i64,
+    from: Option<&str>,
+    private: Option<(Option<&str>, cp_config::PrivateFor)>,
+) -> Option<i64> {
+    super::keep(store, item, at, from, private).map(|kept| kept.id)
+}
+
 fn text(what: &str) -> Item {
     Item {
         kind: Some(Kind::Text),
@@ -1147,4 +1157,140 @@ fn the_medium_side_is_the_one_every_thumbnail_was_drawn_at_before() {
         cp_config::ThumbQuality::Medium.side(),
         cp_core::thumbnail::MAX_SIDE
     );
+}
+
+#[test]
+fn a_first_copy_is_kept_as_new() {
+    let (_dir, store) = somewhere();
+    let kept = super::keep(&store, &text("first time here"), 1_000, None, None).expect("stored");
+    assert!(kept.new);
+}
+
+#[test]
+fn the_same_content_copied_again_is_the_same_item_and_not_new() {
+    let (_dir, store) = somewhere();
+    let first = super::keep(&store, &text("copied twice"), 1_000, None, None).expect("stored");
+    let again = super::keep(&store, &text("copied twice"), 2_000, None, None).expect("stored");
+    assert_eq!(again.id, first.id);
+    assert!(first.new);
+    assert!(!again.new);
+}
+
+type Said = std::cell::RefCell<Vec<(i64, bool)>>;
+
+fn tell(said: &Said, id: i64, copied: Option<Copied>) {
+    said.borrow_mut().push((id, copied.is_some()));
+}
+
+#[test]
+fn a_copy_marked_a_moment_late_is_deleted_and_told_once_as_gone() {
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &text("a password"), 1_000, None, None).expect("stored");
+    let said = Said::default();
+    let withdrawn = withdrawn_if_marked(
+        &store,
+        id,
+        Late::Marked(Refusal::Marked("org.nspasteboard.ConcealedType")),
+        2_000,
+        &|id, copied| tell(&said, id, copied),
+    );
+    assert!(withdrawn);
+    assert_eq!(store.item(id).expect("read"), None);
+    assert_eq!(*said.borrow(), vec![(id, false)]);
+}
+
+#[test]
+fn a_copy_that_was_only_moved_quiet_or_stopped_stays_and_nobody_is_told() {
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &text("a plain note"), 1_000, None, None).expect("stored");
+    let said = Said::default();
+    for late in [Late::Moved, Late::Quiet, Late::Stopped] {
+        let withdrawn = withdrawn_if_marked(&store, id, late, 2_000, &|id, copied| {
+            tell(&said, id, copied)
+        });
+        assert!(!withdrawn);
+    }
+    assert!(store.item(id).expect("read").is_some());
+    assert!(said.borrow().is_empty());
+}
+
+#[test]
+fn the_other_copies_stay_when_one_is_taken_back_out() {
+    let (_dir, store) = somewhere();
+    let safe = keep(&store, &text("a note to keep"), 1_000, None, None).expect("stored");
+    let secret = keep(&store, &text("a password"), 1_500, None, None).expect("stored");
+    withdrawn_if_marked(
+        &store,
+        secret,
+        Late::Marked(Refusal::Marked("org.nspasteboard.ConcealedType")),
+        2_000,
+        &|_, _| {},
+    );
+    assert!(store.item(safe).expect("read").is_some());
+    assert_eq!(store.item(secret).expect("read"), None);
+}
+
+fn watch(id: i64) -> Watch {
+    Watch { id, at: id * 10 }
+}
+
+#[test]
+fn only_the_newest_of_several_queued_watches_is_looked_at() {
+    let (sender, heard) = mpsc::channel();
+    for id in 1..=4 {
+        sender.send(watch(id)).expect("queued");
+    }
+    drop(sender);
+    let rest = Rest::new();
+    let seen = std::cell::RefCell::new(Vec::new());
+    let withdrawn = linger(&heard, &rest, |one| {
+        seen.borrow_mut().push(one);
+        false
+    });
+    assert_eq!(*seen.borrow(), vec![watch(4)]);
+    assert_eq!(withdrawn, 0);
+}
+
+#[test]
+fn the_withdrawals_are_counted_and_the_loop_ends_when_the_sender_is_dropped() {
+    let (sender, heard) = mpsc::channel();
+    let rest = Rest::new();
+    let feeder = std::thread::spawn(move || {
+        for id in 1..=3 {
+            sender.send(watch(id)).expect("queued");
+            std::thread::sleep(Duration::from_millis(60));
+        }
+    });
+    let withdrawn = linger(&heard, &rest, |one| one.id != 2);
+    feeder.join().expect("fed");
+    assert_eq!(withdrawn, 2);
+}
+
+#[test]
+fn the_loop_ends_at_once_when_the_rest_is_closed() {
+    let (sender, heard) = mpsc::channel();
+    let rest = Rest::new();
+    sender.send(watch(1)).expect("queued");
+    rest.close();
+    let called = std::cell::Cell::new(false);
+    let withdrawn = linger(&heard, &rest, |_| {
+        called.set(true);
+        true
+    });
+    assert_eq!(withdrawn, 0);
+    assert!(!called.get());
+    drop(sender);
+}
+
+#[test]
+fn the_loop_ends_after_a_watch_that_closes_the_rest() {
+    let (sender, heard) = mpsc::channel();
+    let rest = Rest::new();
+    sender.send(watch(1)).expect("queued");
+    let withdrawn = linger(&heard, &rest, |_| {
+        rest.close();
+        true
+    });
+    assert_eq!(withdrawn, 1);
+    drop(sender);
 }

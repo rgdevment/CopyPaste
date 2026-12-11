@@ -609,3 +609,234 @@ fn what_is_not_a_capture_is_passed_through_without_looking_again() {
     }
     assert_eq!(looked.get(), 0);
 }
+
+fn lingering_of(pause_ms: u64, span_ms: u64) -> Lingering {
+    Lingering {
+        pause: std::time::Duration::from_millis(pause_ms),
+        span: std::time::Duration::from_millis(span_ms),
+    }
+}
+
+struct Clock {
+    paused: std::cell::Cell<u32>,
+    looks: std::cell::Cell<u32>,
+}
+
+impl Clock {
+    fn new() -> Self {
+        Clock {
+            paused: std::cell::Cell::new(0),
+            looks: std::cell::Cell::new(0),
+        }
+    }
+
+    fn elapsed(&self, pause_ms: u64) -> std::time::Duration {
+        std::time::Duration::from_millis(pause_ms * u64::from(self.paused.get()))
+    }
+}
+
+fn late_with(
+    lingering: Lingering,
+    clock: &Clock,
+    kept_at: i64,
+    looks: Vec<Offer>,
+    refusal: impl Fn(&[String]) -> Option<Refusal>,
+    stop: impl Fn() -> bool,
+) -> Late {
+    let next = scripted(looks);
+    marked_late(
+        lingering,
+        kept_at,
+        || {
+            clock.looks.set(clock.looks.get() + 1);
+            next()
+        },
+        refusal,
+        |_| clock.paused.set(clock.paused.get() + 1),
+        || clock.elapsed(lingering.pause.as_millis() as u64),
+        stop,
+    )
+}
+
+#[test]
+fn a_marker_already_there_at_the_first_look_marks_the_copy_late_without_pausing() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![offer(5, &["public.utf8-plain-text", CONCEALED])],
+        marker_refusal,
+        || false,
+    );
+    assert_eq!(got, Late::Marked(Refusal::Marked(CONCEALED)));
+    assert_eq!(clock.paused.get(), 0);
+}
+
+#[test]
+fn a_marker_that_shows_up_on_a_later_look_with_the_same_count_marks_the_copy_late() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![
+            offer(5, &["public.utf8-plain-text"]),
+            offer(5, &["public.utf8-plain-text"]),
+            offer(5, &["public.utf8-plain-text", CONCEALED]),
+        ],
+        marker_refusal,
+        || false,
+    );
+    assert_eq!(got, Late::Marked(Refusal::Marked(CONCEALED)));
+    assert_eq!(clock.paused.get(), 2);
+}
+
+#[test]
+fn a_count_that_moves_before_any_marker_means_the_copy_was_replaced() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![
+            offer(5, &["public.utf8-plain-text"]),
+            offer(6, &["public.utf8-plain-text", CONCEALED]),
+        ],
+        marker_refusal,
+        || false,
+    );
+    assert_eq!(got, Late::Moved);
+}
+
+#[test]
+fn a_marker_seen_while_the_count_already_moved_never_marks_the_older_copy() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![offer(6, &["public.utf8-plain-text", CONCEALED])],
+        marker_refusal,
+        || false,
+    );
+    assert_eq!(got, Late::Moved);
+}
+
+#[test]
+fn a_marker_whose_recheck_finds_a_new_count_is_moved_and_never_deletes_the_older_copy() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![
+            offer(5, &["public.utf8-plain-text", CONCEALED]),
+            offer(6, &["public.utf8-plain-text"]),
+        ],
+        marker_refusal,
+        || false,
+    );
+    assert_eq!(got, Late::Moved);
+    assert_eq!(clock.looks.get(), 2);
+}
+
+#[test]
+fn a_copy_that_never_gets_a_marker_is_quiet_once_the_span_has_gone_by() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![offer(5, &["public.utf8-plain-text"])],
+        marker_refusal,
+        || false,
+    );
+    assert_eq!(got, Late::Quiet);
+    assert_eq!(clock.paused.get(), 10);
+    assert_eq!(clock.looks.get(), 11);
+}
+
+#[test]
+fn the_real_lingering_pauses_a_bounded_number_of_times_before_it_goes_quiet() {
+    let clock = Clock::new();
+    let got = late_with(
+        LINGERING,
+        &clock,
+        5,
+        vec![offer(5, &["public.utf8-plain-text"])],
+        marker_refusal,
+        || false,
+    );
+    assert_eq!(got, Late::Quiet);
+    let most = (LINGERING.span.as_millis() / LINGERING.pause.as_millis()) as u32;
+    assert_eq!(clock.paused.get(), most);
+}
+
+#[test]
+fn a_stop_before_the_first_look_ends_the_wait_without_looking() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![offer(5, &["public.utf8-plain-text", CONCEALED])],
+        marker_refusal,
+        || true,
+    );
+    assert_eq!(got, Late::Stopped);
+    assert_eq!(clock.looks.get(), 0);
+    assert_eq!(clock.paused.get(), 0);
+}
+
+#[test]
+fn a_stop_in_the_middle_of_the_wait_ends_it_at_the_next_round() {
+    let clock = Clock::new();
+    let rounds = std::cell::Cell::new(0);
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![offer(5, &["public.utf8-plain-text"])],
+        marker_refusal,
+        || {
+            rounds.set(rounds.get() + 1);
+            rounds.get() > 3
+        },
+    );
+    assert_eq!(got, Late::Stopped);
+    assert_eq!(clock.looks.get(), 3);
+}
+
+#[test]
+fn a_type_the_catalog_does_not_refuse_never_marks_the_copy_late() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![offer(5, &["public.utf8-plain-text", CONCEALED])],
+        |_| None,
+        || false,
+    );
+    assert_eq!(got, Late::Quiet);
+}
+
+#[test]
+fn the_refusal_the_catalog_gives_is_the_one_that_comes_back() {
+    let clock = Clock::new();
+    let got = late_with(
+        lingering_of(10, 100),
+        &clock,
+        5,
+        vec![offer(5, &["public.utf8-plain-text", "x.other"])],
+        |types| {
+            types
+                .iter()
+                .any(|t| t == "x.other")
+                .then_some(Refusal::Declined("x.other"))
+        },
+        || false,
+    );
+    assert_eq!(got, Late::Marked(Refusal::Declined("x.other")));
+}

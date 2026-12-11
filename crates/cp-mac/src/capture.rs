@@ -1,8 +1,8 @@
 use crate::formats::CATALOG;
 pub use cp_core::capture::Captured;
 use cp_core::capture::{
-    Finished, Offer, STEADY, Steadied, Unreadable, confirmed, insisting_afresh, once_written,
-    steadied,
+    Finished, LINGERING, Late, Offer, STEADY, Steadied, Unreadable, confirmed, insisting_afresh,
+    marked_late, once_written, steadied,
 };
 use cp_core::formats::{Family, Refusal, Take};
 use cp_core::item::{Format, Item, Payload};
@@ -11,6 +11,8 @@ use cp_core::reading;
 use cp_mac_sys::pasteboard::{self, Access, Pasteboard};
 
 pub const PATIENCE: std::time::Duration = std::time::Duration::from_millis(400);
+
+static KEPT_AT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
 
 const _: () = assert!(PATIENCE.as_millis() < 60_000);
 const _: () = assert!(STEADY.pause.as_millis() * STEADY.rounds as u128 * 2 < PATIENCE.as_millis());
@@ -77,7 +79,30 @@ pub fn capture(pb: &Pasteboard) -> Captured {
         Steadied::Moving => return Captured::Busy,
     };
     let read = read_offer(pb, &offer);
-    confirmed(read, &offer, look, marked)
+    let captured = confirmed(read, &offer, look, marked);
+    if matches!(captured, Captured::Kept(_) | Captured::Private(..)) {
+        KEPT_AT.store(offer.count, std::sync::atomic::Ordering::SeqCst);
+    }
+    captured
+}
+
+pub fn kept_at() -> Option<i64> {
+    let at = KEPT_AT.load(std::sync::atomic::Ordering::SeqCst);
+    (at != i64::MIN).then_some(at)
+}
+
+pub fn marked_late_since(kept_at: i64, stop: impl Fn() -> bool) -> Late {
+    let pb = Pasteboard::general_from_any_thread();
+    let began = std::time::Instant::now();
+    marked_late(
+        LINGERING,
+        kept_at,
+        || offer(&pb),
+        marked,
+        std::thread::sleep,
+        || began.elapsed(),
+        stop,
+    )
 }
 
 fn offer(pb: &Pasteboard) -> Offer {

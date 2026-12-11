@@ -207,48 +207,6 @@ fn what_goes_back_to_the_pasteboard(b: &mut Battery, pb: &Pasteboard) {
     );
 }
 
-fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
-    for (id, late_by) in [("B7", 0u64), ("B8", 10)] {
-        b.case(
-            id,
-            &format!("a marker written {late_by} ms after its text leaves the item out"),
-            || {
-                pb.write_text("secreto en dos pasos");
-                let before = pb.change_count();
-                let marking = std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_millis(late_by));
-                    let later = Pasteboard::general_from_any_thread();
-                    later.add_string("org.nspasteboard.ConcealedType", "");
-                    later.change_count()
-                });
-                let got = capture_within(PATIENCE);
-                let after = marking.join().map_err(|_| "the marking thread died")?;
-                println!(
-                    "            (the marker {} the counter: {before} then {after})",
-                    if after == before {
-                        "left alone"
-                    } else {
-                        "raised"
-                    }
-                );
-                match got {
-                    Captured::Refused(_) => Ok(()),
-                    Captured::Kept(_) => Err("the text was captured before its marker".into()),
-                    other => Err(format!("{other:?} arrived instead of a refusal")),
-                }
-            },
-        );
-    }
-
-    b.case("B6", "with no marker it is captured again", || {
-        pb.write_text("this one does");
-        capture(pb)
-            .kept()
-            .ok_or("an ordinary text has to be captured")?;
-        Ok(())
-    });
-}
-
 fn reading_insists_on_a_whole_copy(b: &mut Battery, pb: &Pasteboard) {
     b.case(
         "C6",
@@ -328,6 +286,12 @@ fn reading_insists_on_a_whole_copy(b: &mut Battery, pb: &Pasteboard) {
 }
 
 fn main() -> std::process::ExitCode {
+    let args: Vec<String> = std::env::args().collect();
+    if let [_, flag, late] = args.as_slice()
+        && flag == WRITES_THEN_MARKS
+    {
+        return writes_then_marks(late);
+    }
     let Some(mtm) = MainThreadMarker::new() else {
         eprintln!("this has to run on the main thread");
         return std::process::ExitCode::FAILURE;
