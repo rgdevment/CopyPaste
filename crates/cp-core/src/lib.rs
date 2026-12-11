@@ -12,6 +12,7 @@ pub mod kind;
 pub mod language;
 pub mod linkunbound;
 pub mod note;
+pub mod ocr_lines;
 pub mod paint;
 pub mod paste;
 pub mod paste_as;
