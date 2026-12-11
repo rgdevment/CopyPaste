@@ -319,7 +319,7 @@ with the crates that carry it.
 | `osakit` | 0.3.1 | MIT OR Apache-2.0 |
 | `p256` | 0.14.0 | Apache-2.0 OR MIT |
 | `p384` | 0.14.0 | Apache-2.0 OR MIT |
-| `p521` | 0.14.0 | Apache-2.0 OR MIT |
+| `p521` | 0.14.1 | Apache-2.0 OR MIT |
 | `parking_lot` | 0.12.5 | MIT OR Apache-2.0 |
 | `parking_lot_core` | 0.9.12 | MIT OR Apache-2.0 |
 | `parlance` | 0.1.2 | Apache-2.0 OR MIT |
@@ -390,9 +390,9 @@ with the crates that carry it.
 | `security-framework-sys` | 2.17.0 | MIT OR Apache-2.0 |
 | `self_cell` | 1.3.0 | Apache-2.0 OR GPL-2.0-only |
 | `semver` | 1.0.28 | MIT OR Apache-2.0 |
-| `serde` | 1.0.229 | MIT OR Apache-2.0 |
+| `serde` | 1.0.230 | MIT OR Apache-2.0 |
 | `serde-untagged` | 0.1.9 | MIT OR Apache-2.0 |
-| `serde_core` | 1.0.229 | MIT OR Apache-2.0 |
+| `serde_core` | 1.0.230 | MIT OR Apache-2.0 |
 | `serde_json` | 1.0.157 | MIT OR Apache-2.0 |
 | `serde_spanned` | 1.1.3 | MIT OR Apache-2.0 |
 | `serde_with` | 3.25.0 | MIT OR Apache-2.0 |
