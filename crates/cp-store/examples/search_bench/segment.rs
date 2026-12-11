@@ -173,3 +173,51 @@ impl Stems {
         seen.into_iter().collect::<Vec<_>>().join(" ")
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unsure {
+    Neither,
+    Both,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stemming {
+    Off,
+    Both,
+    Detect(Unsure),
+}
+
+pub fn told(text: &str) -> Option<bool> {
+    use cp_core::stem::{Language, languages_of};
+    match languages_of(text).as_slice() {
+        [Language::English] => Some(true),
+        [Language::Spanish] => Some(false),
+        _ => None,
+    }
+}
+
+impl Stems {
+    pub fn of_forms_in(&self, forms: &[&str], english: bool) -> Vec<String> {
+        let stemmer = if english { &self.en } else { &self.es };
+        let mut out = Vec::new();
+        for form in forms {
+            if form.chars().count() < 3 || has_cjk(form) || !form.chars().all(char::is_alphabetic) {
+                continue;
+            }
+            let stem = fold(&stemmer.stem(form));
+            if !out.contains(&stem) {
+                out.push(stem);
+            }
+        }
+        out
+    }
+
+    pub fn of_text_in(&self, text: &str, english: bool) -> String {
+        let lower = text.to_lowercase();
+        let mut seen = std::collections::BTreeSet::new();
+        for word in crate::corpus::words_of(&lower) {
+            seen.extend(self.of_forms_in(&[word, &fold(word)], english));
+        }
+        seen.into_iter().collect::<Vec<_>>().join(" ")
+    }
+}

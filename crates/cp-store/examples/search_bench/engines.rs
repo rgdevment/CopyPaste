@@ -1,5 +1,5 @@
 use crate::corpus::Corpus;
-use crate::segment::{Stems, bigrams, has_cjk, segmented, units};
+use crate::segment::{Stemming, Stems, Unsure, bigrams, has_cjk, segmented, told, units};
 use cp_core::search::{Term, fold, terms_of};
 use cp_core::typo::{distance, tolerance};
 use jieba_rs::Jieba;
@@ -21,7 +21,7 @@ pub enum Tok {
 pub struct Index {
     pub name: &'static str,
     pub tok: Tok,
-    pub stems: bool,
+    pub stems: Stemming,
     pub db: Connection,
     pub bytes: u64,
     pub build: Duration,
@@ -40,7 +40,7 @@ impl Index {
         dir: &Path,
         name: &'static str,
         tok: Tok,
-        stems: bool,
+        stems: Stemming,
         corpus: &Corpus,
         tools: &Tools,
     ) -> rusqlite::Result<Index> {
@@ -60,7 +60,8 @@ impl Index {
         };
         let columns = match (tok, stems) {
             (Tok::CjkBi, _) => "text, uni",
-            (_, true) => "text, stems",
+            (_, Stemming::Both) => "text, stems",
+            (_, Stemming::Detect(..)) => "text, en, es",
             _ => "text",
         };
         db.execute_batch(&format!(
@@ -80,8 +81,10 @@ impl Index {
         let started = Instant::now();
         {
             let tx = db.unchecked_transaction()?;
-            let two_columns = stems || tok == Tok::CjkBi;
-            let sql = if two_columns {
+            let two_columns = stems == Stemming::Both || tok == Tok::CjkBi;
+            let sql = if matches!(stems, Stemming::Detect(..)) {
+                format!("INSERT INTO fts (rowid, {columns}) VALUES (?1, ?2, ?3, ?4)")
+            } else if two_columns {
                 format!("INSERT INTO fts (rowid, {columns}) VALUES (?1, ?2, ?3)")
             } else {
                 format!("INSERT INTO fts (rowid, {columns}) VALUES (?1, ?2)")
@@ -98,7 +101,25 @@ impl Index {
                         (text, Some(single))
                     }
                 };
-                let second = second.or_else(|| stems.then(|| tools.stems.of_text(&doc.text)));
+                if let Stemming::Detect(unsure) = stems {
+                    let said = told(&doc.text);
+                    let (en, es) = match (said, unsure) {
+                        (Some(english), _) => (english, !english),
+                        (None, Unsure::Both) => (true, true),
+                        (None, Unsure::Neither) => (false, false),
+                    };
+                    let of = |english: bool, wanted: bool| {
+                        if wanted {
+                            tools.stems.of_text_in(&doc.text, english)
+                        } else {
+                            String::new()
+                        }
+                    };
+                    put.execute(params![id, text, of(true, en), of(false, es)])?;
+                    continue;
+                }
+                let second = second
+                    .or_else(|| (stems == Stemming::Both).then(|| tools.stems.of_text(&doc.text)));
                 match second {
                     Some(second) => put.execute(params![id, text, second])?,
                     None => put.execute(params![id, text])?,
@@ -207,7 +228,7 @@ fn is_latin_word(text: &str) -> bool {
 
 fn group(index: &Index, tools: &Tools, plan: Plan, term: &Term, raw: &str) -> String {
     let base = index.transform(tools, &term.text);
-    let column = if index.stems || index.tok == Tok::CjkBi {
+    let column = if index.stems != Stemming::Off || index.tok == Tok::CjkBi {
         "text : "
     } else {
         ""
@@ -222,7 +243,7 @@ fn group(index: &Index, tools: &Tools, plan: Plan, term: &Term, raw: &str) -> St
         ]
     };
     ways.extend(term.alike.iter().map(|w| format!("{column}{}", quoted(w))));
-    if plan.stems && index.stems && is_latin_word(&term.text) {
+    if plan.stems && index.stems != Stemming::Off && is_latin_word(&term.text) {
         let typed: Vec<String> = raw
             .to_lowercase()
             .split_whitespace()
@@ -231,6 +252,16 @@ fn group(index: &Index, tools: &Tools, plan: Plan, term: &Term, raw: &str) -> St
             .collect();
         let mut forms: Vec<&str> = typed.iter().map(String::as_str).collect();
         forms.push(&term.text);
+        if matches!(index.stems, Stemming::Detect(..)) {
+            for (english, column) in [(true, "en"), (false, "es")] {
+                let stems = tools.stems.of_forms_in(&forms, english);
+                if !stems.is_empty() {
+                    let any: Vec<String> = stems.iter().map(|s| quoted(s)).collect();
+                    ways.push(format!("{column} : ({})", any.join(" OR ")));
+                }
+            }
+            return format!("({})", ways.join(" OR "));
+        }
         let stems = tools.stems.of_forms(&forms);
         if !stems.is_empty() {
             let any: Vec<String> = stems.iter().map(|s| quoted(s)).collect();

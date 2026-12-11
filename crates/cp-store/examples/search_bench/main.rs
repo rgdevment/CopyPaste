@@ -10,7 +10,7 @@ use engines::{
     Found, Index, Plan, Tok, Tools, dual_search, fuzzy_search, trigram_search, words_search,
 };
 use queries::{Class, QUERIES};
-use segment::{Stems, has_cjk};
+use segment::{Stemming, Stems, Unsure, has_cjk};
 use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -379,14 +379,25 @@ fn main() {
         .query_row("SELECT sqlite_version()", [], |row| row.get(0))
         .expect("version");
 
-    let specs: [(&'static str, Tok, bool); 7] = [
-        ("u61", Tok::U61, false),
-        ("cjk-uni", Tok::CjkUni, false),
-        ("cjk-uni-stock", Tok::CjkUniStock, false),
-        ("cjk-uni-stem", Tok::CjkUni, true),
-        ("cjk-bi", Tok::CjkBi, false),
-        ("jieba", Tok::Jieba, false),
-        ("trigram", Tok::Trigram, false),
+    let off = Stemming::Off;
+    let specs: [(&'static str, Tok, Stemming); 9] = [
+        ("u61", Tok::U61, off),
+        ("cjk-uni", Tok::CjkUni, off),
+        ("cjk-uni-stock", Tok::CjkUniStock, off),
+        ("cjk-uni-stem", Tok::CjkUni, Stemming::Both),
+        (
+            "stem-told-neither",
+            Tok::CjkUni,
+            Stemming::Detect(Unsure::Neither),
+        ),
+        (
+            "stem-told-both",
+            Tok::CjkUni,
+            Stemming::Detect(Unsure::Both),
+        ),
+        ("cjk-bi", Tok::CjkBi, off),
+        ("jieba", Tok::Jieba, off),
+        ("trigram", Tok::Trigram, off),
     ];
     let mut indexes = Vec::new();
     for (name, tok, stems) in specs {
@@ -590,6 +601,14 @@ fn variants(indexes: &[Index]) -> Vec<Variant> {
         Variant {
             name: "I. CJK uni + Snowball en/es",
             engine: Engine::Words(at("cjk-uni-stem"), stem),
+        },
+        Variant {
+            name: "P. Snowball in the told language, unsure: neither",
+            engine: Engine::Words(at("stem-told-neither"), stem),
+        },
+        Variant {
+            name: "Q. Snowball in the told language, unsure: both",
+            engine: Engine::Words(at("stem-told-both"), stem),
         },
         Variant {
             name: "J. CJK uni + infix + Snowball",
