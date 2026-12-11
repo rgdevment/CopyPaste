@@ -14,6 +14,16 @@ Search:
 - looks through what you copied, the **name** you gave a card, and the **text read inside your images** (more in [[Content kinds|Content-Kinds]]);
 - shows the thumbnail of a matching image right in the results.
 
+What a word finds:
+
+- **The start of a word**, even half typed: `fact` finds "facts" and "factory".
+- **Other forms of the word**, in English and Spanish: `copying` finds "copied", `facturar` finds "facturas" and "Facturación". Each clip is read in the language it is written in.
+- **Four or more letters inside a word**: `paste` finds "Copypaste", `config` finds "reconfigure". With three letters or fewer, only the start of a word counts, so a short search does not fill the list.
+- **A small typo**, in a word of four letters or more, as long as its first letter is right: `pasword` finds "password".
+- **Chinese, Japanese and Korean** anywhere in a phrase: a single character or a fragment finds the phrase that holds it, not only from its start.
+
+Results come closest first: the exact word, then a word that starts the same, then other forms and typos, and last a fragment inside a word. Within each, the newest comes first. Only what was found is highlighted: the fragment, not the whole word.
+
 If nothing turns up, the panel suggests trying fewer letters.
 
 ## Filtering by kind

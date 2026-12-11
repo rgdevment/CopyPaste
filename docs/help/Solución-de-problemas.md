@@ -40,7 +40,7 @@ macOS no deja que CoPanda lea el portapapeles. Actívalo en **Ajustes del Sistem
 
 ## Copié una contraseña y no aparece
 
-Es a propósito: tu gestor de contraseñas la marcó como secreta y CoPanda no la lee. Ver [[Privacidad]].
+Es a propósito: tu gestor de contraseñas la marcó como secreta y CoPanda no la lee. En Mac puedes verla un instante y luego ver cómo se va: algunos gestores la marcan un momento después de copiarla, y CoPanda la saca. Ver [[Privacidad]].
 
 ## Una tarjeta dice «No encontrado»
 

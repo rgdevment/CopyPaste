@@ -23,7 +23,7 @@ Español e inglés. Toma el idioma de tu sistema y puedes cambiarlo en **Ajustes
 No. Todo se queda en tu equipo. No hay nube, ni servidor, ni sincronización.
 
 **¿Guarda mis contraseñas?**
-No guarda lo que una app marca como secreto, y la mayoría de los gestores de contraseñas lo marcan. Pero una contraseña copiada desde un lugar común, como un archivo de texto, no lleva marca y se guarda como cualquier texto. Detalles en [[Privacidad]].
+No guarda lo que una app marca como secreto, y la mayoría de los gestores de contraseñas lo marcan. En Mac, si la marca llega un momento tarde, lo copiado se saca en unos dos segundos. Pero una contraseña copiada desde un lugar común, como un archivo de texto, no lleva marca y se guarda como cualquier texto. Detalles en [[Privacidad]].
 
 **¿Usa IA para analizar lo que copio?**
 No, y no lo hará. El texto de tus capturas lo lee el propio sistema operativo, en tu equipo.

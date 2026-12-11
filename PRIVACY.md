@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 8, 2026
+**Last updated:** December 11, 2026
 
 ---
 
@@ -127,7 +127,7 @@ CoPanda includes built-in protections for sensitive content:
 
 ### Concealed Content Exclusion
 
-When an application marks what it copies as secret, CoPanda **skips it entirely** — the content is never hashed, never turned into an entry, never written to the database or to disk. This is how password managers keep their output out of clipboard history.
+When an application marks what it copies as secret, CoPanda **skips it entirely** — while the marker is there when CoPanda looks, the content is never hashed, never turned into an entry, never written to the database or to disk. This is how password managers keep their output out of clipboard history. On macOS, a marker that arrives a moment after its text is the one exception: that copy is kept briefly and then taken back, as described below.
 
 ### How It Works
 
@@ -140,11 +140,14 @@ Each platform has a standard marker that the copying application sets, and CoPan
 
 The check asks only whether the marker is present, never for the secret's contents, so its bytes are never requested in the first place.
 
+On macOS some password managers write the text first and add the marker a moment later, in a separate step, without the pasteboard counting it as a new copy. CoPanda waits for the pasteboard to hold still before reading, and checks for the marker again after reading. If the marker still arrives after the copy was kept, CoPanda keeps watching that copy for about two seconds and takes it back out the moment the marker shows up: the entry is deleted the same way as when you delete a card, and its text is cleared from the search index. During those two seconds the card can show in the panel. Only an entry that this copy added is taken back; a copy that matched an entry already in the history only moved that entry to the top, and the entry is not removed.
+
 ### What This Does Not Cover
 
 The limits matter more than the promise, so plainly:
 
 - **The marker is set by the other application, not by CoPanda.** Whether a given password manager sets it depends on that application, its version and its own settings. Most major ones do. We do not publish a list of "supported" managers, because that would be a compatibility claim we cannot keep honest across every release of every one of them.
+- **On macOS, a marker that arrives more than about two seconds after its text is not seen**, and that copy stays in the history like any other.
 - **Content that merely looks sensitive is not detected.** A password you type into a text file and copy carries no marker, so it is stored like any other text.
 - If you rely on this, verify it once with your own password manager: copy a credential and check that no entry appears in CoPanda. Ten seconds, and it tells you more than any list we could publish.
 

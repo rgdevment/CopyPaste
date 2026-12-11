@@ -35,9 +35,12 @@ When an app marks what it copies as secret, CoPanda **does not even read it**: i
 | Windows | `ExcludeClipboardContentFromMonitorProcessing`, or `CanIncludeInClipboardHistory` set to 0 |
 | macOS | `org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType` |
 
+On a Mac, some password managers add the marker a moment after the text. If it arrives after CoPanda kept the copy, CoPanda takes it back out within about two seconds, so you may see the card for an instant before it leaves.
+
 **The limits, plainly:**
 
 - The marker is set by **the other app**, not by CoPanda. Most password managers set it, but it depends on each one, its version and its settings.
+- On a Mac, a marker that arrives more than about two seconds after the text is not seen, and that copy stays.
 - Content that only *looks* sensitive is not detected: a password typed into a text file and copied from there is stored like any other text.
 - **Test it once with your password manager**: copy a password and check that it does not show up in the panel. Ten seconds, and it tells you more than any list.
 

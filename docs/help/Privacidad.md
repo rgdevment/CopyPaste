@@ -35,9 +35,12 @@ Cuando una app marca lo que copia como secreto, CoPanda **ni siquiera lo lee**: 
 | Windows | `ExcludeClipboardContentFromMonitorProcessing`, o `CanIncludeInClipboardHistory` en 0 |
 | macOS | `org.nspasteboard.ConcealedType` y `org.nspasteboard.TransientType` |
 
+En Mac, algunos gestores de contraseñas ponen la marca un instante después del texto. Si llega cuando CoPanda ya guardó lo copiado, CoPanda lo saca en unos dos segundos, así que puedes ver la tarjeta un momento antes de que se vaya.
+
 **Los límites, sin rodeos:**
 
 - La marca la pone **la otra app**, no CoPanda. La mayoría de los gestores de contraseñas la ponen, pero depende de cada uno, de su versión y de sus ajustes.
+- En Mac, una marca que llega más de unos dos segundos después del texto no se ve, y eso que copiaste se queda.
 - Lo que solo *parece* sensible no se detecta: una contraseña escrita en un archivo de texto y copiada desde ahí se guarda como cualquier texto.
 - **Pruébalo una vez con tu gestor**: copia una contraseña y revisa que no aparezca en el panel. Diez segundos, y te dice más que cualquier lista.
 

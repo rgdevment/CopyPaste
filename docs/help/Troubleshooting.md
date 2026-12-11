@@ -40,7 +40,7 @@ macOS does not let CoPanda read the clipboard. Allow it in **System Settings ›
 
 ## I copied a password and it does not show up
 
-That is on purpose: your password manager marked it as secret and CoPanda does not read it. See [[Privacy]].
+That is on purpose: your password manager marked it as secret and CoPanda does not read it. On a Mac you may see it for an instant and then watch it leave: some managers mark it a moment after copying, and CoPanda takes it back. See [[Privacy]].
 
 ## A card says «Not found»
 
