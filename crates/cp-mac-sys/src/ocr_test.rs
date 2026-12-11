@@ -132,3 +132,15 @@ fn vision_reads_latin_and_chinese_on_the_same_image() {
     );
     assert!(text.contains("剪贴板"), "faltó el texto chino: {text}");
 }
+
+#[test]
+fn the_patience_for_a_reading_is_between_one_and_thirty_seconds() {
+    assert!(
+        PATIENCE >= std::time::Duration::from_secs(1),
+        "demasiado corta"
+    );
+    assert!(
+        PATIENCE <= std::time::Duration::from_secs(30),
+        "demasiado larga"
+    );
+}
