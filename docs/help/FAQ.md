@@ -40,7 +40,7 @@ On Windows, in `%LOCALAPPDATA%\CopyPaste\`; on macOS, in `~/Library/Application 
 No. `Ctrl+V` still pastes the last thing you copied, as always. CoPanda opens with its own shortcut, `Ctrl+Alt+V` (`⌃⌥V` on a Mac).
 
 **Can it replace the Windows clipboard history (Win+V)?**
-Yes. Win+V keeps the last 25 items and forgets the unpinned ones when Windows restarts. CoPanda keeps what you copy for as long as you choose, finds it in milliseconds and lets you pin, name and paste in another form. Since it uses its own shortcut, Win+V stays where it is.
+Yes. Win+V keeps the last 25 items and forgets the unpinned ones when Windows restarts. CoPanda keeps what you copy for as long as you choose, finds it in milliseconds and lets you pin, name and paste in another form. It uses its own shortcut and leaves Win+V to Windows. If you want Win+V to open CoPanda, you can free it in Windows yourself: [[Keyboard shortcuts|Keyboard-Shortcuts#opening-the-panel-with-winv]] explains how and how to undo it.
 
 **How do I paste text only, without formatting?**
 Open the panel and press **Shift+Enter** (`⇧⏎` on a Mac). **Alt+Enter** (`⌥⏎`) offers the other forms: Markdown, formatted JSON, a colour in another notation, and so on. See [[Paste as…|Paste-As]].

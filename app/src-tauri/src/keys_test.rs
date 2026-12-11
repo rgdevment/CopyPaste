@@ -152,3 +152,17 @@ fn only_the_shortcut_that_opens_no_window_keeps_the_menu_closed_by_hand() {
     );
     assert!(!Role::Forms.masks_the_menu());
 }
+
+#[test]
+fn cmd_and_super_are_the_windows_key_the_system_registers_with_mod_win() {
+    use tauri_plugin_global_shortcut::{Code, Modifiers};
+    for said in ["Cmd+V", "Super+V"] {
+        let one: Shortcut = said.parse().expect("a real combination");
+        assert_eq!(one.mods, Modifiers::SUPER, "«{said}» is the Windows key");
+        assert_eq!(one.key, Code::KeyV, "«{said}» is on V");
+    }
+    assert_eq!(
+        "Cmd+V".parse::<Shortcut>().unwrap(),
+        "Super+V".parse::<Shortcut>().unwrap()
+    );
+}

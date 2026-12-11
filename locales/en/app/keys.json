@@ -18,6 +18,7 @@
   "keysTwice": "Another CoPanda shortcut already uses that combination. Pick another",
   "keysSystem": "That combination copies, cuts or pastes in every app. Pick another",
   "keysTakenPaste": "Another program already uses that combination, so this shortcut does not answer. Pick another when you can change it",
+  "keysTakenWindows": "Windows keeps that combination for itself, so CoPanda cannot use it. To use it, free it in Windows first: the help page on keyboard shortcuts explains how",
   "keysTable": "What the panel answers to",
   "keysTableWhy": "These keys work while the panel is open"
 }

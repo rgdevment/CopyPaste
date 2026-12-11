@@ -40,7 +40,7 @@ En Windows, en `%LOCALAPPDATA%\CopyPaste\`; en macOS, en `~/Library/Application 
 No. `Ctrl+V` sigue pegando lo último que copiaste, como siempre. CoPanda se abre con su propio atajo, `Ctrl+Alt+V` (`⌃⌥V` en Mac).
 
 **¿Puede reemplazar el historial de Windows (Win+V)?**
-Sí. Win+V guarda los últimos 25 elementos y olvida los no anclados cuando reinicias Windows. CoPanda guarda lo que copias el tiempo que tú elijas, lo encuentra en milisegundos y te deja anclar, nombrar y pegar en otra forma. Como usa su propio atajo, Win+V sigue donde está.
+Sí. Win+V guarda los últimos 25 elementos y olvida los no anclados cuando reinicias Windows. CoPanda guarda lo que copias el tiempo que tú elijas, lo encuentra en milisegundos y te deja anclar, nombrar y pegar en otra forma. Usa su propio atajo y deja Win+V a Windows. Si quieres que Win+V abra CoPanda, puedes liberarlo tú en Windows: [[Atajos de teclado|Atajos-de-teclado#abrir-el-panel-con-winv]] explica cómo y cómo deshacerlo.
 
 **¿Cómo pego solo el texto, sin formato?**
 Abre el panel y presiona **Shift+Enter** (`⇧⏎` en Mac). **Alt+Enter** (`⌥⏎`) te ofrece las demás formas: Markdown, JSON formateado, un color en otra notación, etc. Ver [[Pegar como…|Pegar-como]].

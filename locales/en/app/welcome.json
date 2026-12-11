@@ -21,6 +21,7 @@
   "welcomeKeysTaken": "That shortcut is taken",
   "welcomeKeysTakenWhy": "Another app uses {{keys}} on this computer. Pick one of these, which are free, and we will try it.",
   "welcomeKeysTakenAlone": "Another app uses {{keys}} on this computer. Pick another one in Settings › Keyboard shortcuts.",
+  "welcomeKeysTakenWindows": "Windows keeps {{keys}} for itself. To use it with CoPanda, free it in Windows first: the help page on keyboard shortcuts explains how.",
   "welcomeKeysOwn": "You can also set your own in Settings › Keyboard shortcuts.",
   "welcomeWhereOver": "2 · Where to find it",
   "welcomeWhereTitle": "Next to the clock",

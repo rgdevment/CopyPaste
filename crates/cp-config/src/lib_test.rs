@@ -720,7 +720,7 @@ fn copying_cutting_and_pasting_stay_with_every_app() {
     let asked = Config {
         shortcut: "Ctrl+V".into(),
         plain_shortcut: "shift+insert".into(),
-        forms_shortcut: "Cmd+C".into(),
+        forms_shortcut: "Ctrl+X".into(),
         ..Config::default()
     }
     .sane();
@@ -730,6 +730,27 @@ fn copying_cutting_and_pasting_stay_with_every_app() {
     for one in [SHORTCUT, PLAIN_SHORTCUT, FORMS_SHORTCUT] {
         assert!(!the_systems(one), "{one}");
     }
+}
+
+#[test]
+fn the_command_key_pastes_on_a_mac_and_is_the_windows_key_elsewhere() {
+    let asked = Config {
+        shortcut: "Cmd+V".into(),
+        plain_shortcut: "Super+C".into(),
+        forms_shortcut: "Cmd+X".into(),
+        ..Config::default()
+    }
+    .sane();
+    if cfg!(target_os = "macos") {
+        assert_eq!(asked.shortcut, SHORTCUT);
+        assert_eq!(asked.plain_shortcut, "");
+        assert_eq!(asked.forms_shortcut, "");
+    } else {
+        assert_eq!(asked.shortcut, "Cmd+V");
+        assert_eq!(asked.plain_shortcut, "Super+C");
+        assert_eq!(asked.forms_shortcut, "Cmd+X");
+    }
+    assert_eq!(the_systems("Cmd+V"), cfg!(target_os = "macos"));
 }
 
 #[test]

@@ -24,6 +24,7 @@ const BUBBLE_BY_DEFAULT: bool = !cfg!(target_os = "macos");
 #[cfg(target_os = "macos")]
 const FORMER_SHORTCUT: &str = "Cmd+Alt+V";
 
+#[cfg(target_os = "macos")]
 pub const THE_SYSTEMS: &[&str] = &[
     "Ctrl+C",
     "Ctrl+X",
@@ -34,6 +35,15 @@ pub const THE_SYSTEMS: &[&str] = &[
     "Cmd+C",
     "Cmd+X",
     "Cmd+V",
+];
+#[cfg(not(target_os = "macos"))]
+pub const THE_SYSTEMS: &[&str] = &[
+    "Ctrl+C",
+    "Ctrl+X",
+    "Ctrl+V",
+    "Ctrl+Insert",
+    "Shift+Insert",
+    "Shift+Delete",
 ];
 
 pub const KEEPS_DAYS: u16 = 30;

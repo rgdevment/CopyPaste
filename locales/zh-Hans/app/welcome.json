@@ -21,6 +21,7 @@
   "welcomeKeysTaken": "此快捷键已被占用",
   "welcomeKeysTakenWhy": "此电脑上的其他应用正在使用 {{keys}}。请选择以下可用组合键，我们会再次尝试。",
   "welcomeKeysTakenAlone": "此电脑上的其他应用正在使用 {{keys}}，请在“设置 › 键盘快捷键”中选择其他组合键。",
+  "welcomeKeysTakenWindows": "Windows 自己保留了 {{keys}}。若要在 CoPanda 中使用，请先在 Windows 中将其释放，帮助中的键盘快捷键页面有说明。",
   "welcomeKeysOwn": "也可以在“设置 › 键盘快捷键”中自定义。",
   "welcomeWhereOver": "2 · 在哪里找到它",
   "welcomeWhereTitle": "在时钟旁边",
