@@ -640,7 +640,6 @@ fn a_history_from_before_file_counts_gains_the_column_empty() {
     let version: u32 = db
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .expect("version");
-    assert_eq!(version, 9);
     assert_eq!(version, SCHEMA_VERSION);
 }
 
@@ -704,7 +703,6 @@ fn a_history_from_before_cjk_units_is_found_by_a_character_after_migrating() {
     let version: u32 = db
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .expect("version");
-    assert_eq!(version, 9);
     assert_eq!(version, SCHEMA_VERSION);
 }
 
@@ -782,4 +780,279 @@ fn after_the_units_migration_a_changed_text_is_reindexed_again() {
 
     assert_eq!(indexed_for(&db, "\"斜 体\""), 1);
     assert_eq!(indexed_for(&db, "search_text : plain"), 0);
+}
+
+const VERSION_NINE_ITEMS: &str = "
+    CREATE TABLE items (
+        id                 INTEGER PRIMARY KEY,
+        uuid               TEXT    NOT NULL UNIQUE,
+        kind               TEXT,
+        preview_text       TEXT    NOT NULL DEFAULT '',
+        app_source         TEXT,
+        group_key          TEXT    NOT NULL DEFAULT '',
+        label              TEXT,
+        card_color         INTEGER NOT NULL DEFAULT 0,
+        thumb_path         TEXT,
+        created_at         INTEGER NOT NULL,
+        modified_at        INTEGER NOT NULL,
+        last_used_at       INTEGER,
+        source_modified_at INTEGER,
+        broken_since       INTEGER,
+        paste_count        INTEGER NOT NULL DEFAULT 0,
+        pinned             INTEGER NOT NULL DEFAULT 0,
+        content_hash       INTEGER NOT NULL,
+        search_text        TEXT    NOT NULL DEFAULT '',
+        search_label       TEXT    NOT NULL DEFAULT '',
+        search_app         TEXT    NOT NULL DEFAULT '',
+        search_ocr         TEXT    NOT NULL DEFAULT '',
+        ocr_text           TEXT,
+        updated_at         INTEGER NOT NULL,
+        came_at            INTEGER,
+        file_count         INTEGER,
+        deleted_at         INTEGER
+    );
+
+    CREATE VIRTUAL TABLE items_fts USING fts5(
+        search_text,
+        search_label,
+        search_app,
+        search_ocr,
+        content = 'items',
+        content_rowid = 'id',
+        tokenize = 'unicode61 remove_diacritics 2'
+    );
+
+    INSERT INTO items_fts(items_fts, rank) VALUES ('secure-delete', 1);
+
+    CREATE TRIGGER items_ai AFTER INSERT ON items BEGIN
+        INSERT INTO items_fts(rowid, search_text, search_label, search_app, search_ocr)
+            VALUES (new.id, new.search_text, new.search_label, new.search_app, new.search_ocr);
+    END;
+    CREATE TRIGGER items_ad AFTER DELETE ON items BEGIN
+        INSERT INTO items_fts(items_fts, rowid, search_text, search_label, search_app, search_ocr)
+            VALUES ('delete', old.id, old.search_text, old.search_label, old.search_app, old.search_ocr);
+    END;
+    CREATE TRIGGER items_au
+    AFTER UPDATE OF search_text, search_label, search_app, search_ocr ON items BEGIN
+        INSERT INTO items_fts(items_fts, rowid, search_text, search_label, search_app, search_ocr)
+            VALUES ('delete', old.id, old.search_text, old.search_label, old.search_app, old.search_ocr);
+        INSERT INTO items_fts(rowid, search_text, search_label, search_app, search_ocr)
+            VALUES (new.id, new.search_text, new.search_label, new.search_app, new.search_ocr);
+    END;
+";
+
+fn a_history_as_version_nine_wrote_it(db: &Connection) {
+    db.execute_batch(VERSION_NINE_ITEMS).expect("the old shape");
+    let rows = [
+        (
+            1,
+            "en",
+            "The invoices were copied yesterday and the reports are ready.",
+            None,
+        ),
+        (
+            2,
+            "es",
+            "Te enviaré el informe mañana con las facturas.",
+            None,
+        ),
+        (3, "cjk", "这是加粗文本，这是斜体文本", None),
+        (4, "tagged", "meeting at noon", Some("Los niños juegan")),
+    ];
+    for (id, uuid, text, label) in rows {
+        db.execute(
+            "INSERT INTO items (id, uuid, preview_text, label, created_at, modified_at,
+                                content_hash, search_text, search_label, updated_at)
+             VALUES (?1, ?2, ?3, ?4, 10, 10, ?1, ?5, ?6, 10)",
+            rusqlite::params![
+                id,
+                uuid,
+                text,
+                label,
+                cp_core::search::searchable(text),
+                label.map(cp_core::search::searchable).unwrap_or_default()
+            ],
+        )
+        .expect("stored the old way");
+    }
+    db.execute_batch("PRAGMA user_version = 9;").expect("older");
+}
+
+fn stems_of_row(db: &Connection, uuid: &str) -> (String, String) {
+    db.query_row(
+        "SELECT search_stems_en, search_stems_es FROM items WHERE uuid = ?1",
+        [uuid],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )
+    .expect("asked")
+}
+
+fn fts_columns(db: &Connection) -> Vec<String> {
+    let mut read = db
+        .prepare("SELECT name FROM pragma_table_info('items_fts')")
+        .expect("prepared");
+    read.query_map([], |row| row.get(0))
+        .expect("queried")
+        .collect::<std::result::Result<_, _>>()
+        .expect("read")
+}
+
+#[test]
+fn a_history_from_version_nine_gets_the_stems_columns_and_each_row_its_stems() {
+    let db = Connection::open_in_memory().expect("memory");
+    a_history_as_version_nine_wrote_it(&db);
+    assert_eq!(fts_columns(&db).len(), 4);
+
+    create(&db).expect("schema");
+    assert!(migrate(&db).expect("migrated"));
+
+    let version: u32 = db
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .expect("version");
+    assert_eq!(version, SCHEMA_VERSION);
+    assert_eq!(
+        fts_columns(&db),
+        [
+            "search_text",
+            "search_label",
+            "search_app",
+            "search_ocr",
+            "search_stems_en",
+            "search_stems_es"
+        ]
+    );
+    let (english, spanish) = stems_of_row(&db, "en");
+    assert!(english.split(' ').any(|stem| stem == "invoic"));
+    assert_eq!(spanish, "");
+    let (english, spanish) = stems_of_row(&db, "es");
+    assert_eq!(english, "");
+    assert!(spanish.split(' ').any(|stem| stem == "envi"));
+    assert_eq!(stems_of_row(&db, "cjk"), (String::new(), String::new()));
+    let (english, spanish) = stems_of_row(&db, "tagged");
+    assert!(english.split(' ').any(|stem| stem == "meet"));
+    assert!(spanish.split(' ').any(|stem| stem == "nin"));
+    assert_eq!(indexed_for(&db, "search_stems_en : invoic"), 1);
+    assert_eq!(indexed_for(&db, "search_stems_es : envi"), 1);
+    assert_eq!(indexed_for(&db, "search_stems_es : invoic"), 0);
+    assert_eq!(
+        indexed_for(&db, "\"粗\""),
+        1,
+        "the units were already there at nine"
+    );
+}
+
+#[test]
+fn the_rebuilt_index_keeps_the_words_and_reindexes_edits_and_deletes() {
+    let db = Connection::open_in_memory().expect("memory");
+    a_history_as_version_nine_wrote_it(&db);
+    create(&db).expect("schema");
+    migrate(&db).expect("migrated");
+
+    assert_eq!(indexed_for(&db, "search_text : informe"), 1);
+    db.execute(
+        "UPDATE items SET search_stems_en = 'zebra' WHERE uuid = 'en'",
+        [],
+    )
+    .expect("restemmed");
+    assert_eq!(indexed_for(&db, "search_stems_en : zebra"), 1);
+    assert_eq!(indexed_for(&db, "search_stems_en : invoic"), 0);
+    db.execute(
+        "UPDATE items SET search_text = 'otro texto' WHERE uuid = 'es'",
+        [],
+    )
+    .expect("edited");
+    assert_eq!(indexed_for(&db, "search_text : informe"), 0);
+    db.execute("DELETE FROM items WHERE uuid = 'es'", [])
+        .expect("deleted");
+    assert_eq!(indexed_for(&db, "search_stems_es : envi"), 0);
+    db.execute(
+        "INSERT INTO items (uuid, preview_text, created_at, modified_at, content_hash,
+                            search_text, search_stems_es, updated_at)
+         VALUES ('new', 'x', 10, 10, 99, 'nuevo', 'nuev', 10)",
+        [],
+    )
+    .expect("inserted");
+    assert_eq!(indexed_for(&db, "search_stems_es : nuev"), 1);
+    let check: std::result::Result<(), _> =
+        db.execute_batch("INSERT INTO items_fts(items_fts, rank) VALUES ('integrity-check', 1)");
+    check.expect("the index agrees with its content");
+}
+
+#[test]
+fn migrating_the_stems_twice_changes_nothing() {
+    let db = Connection::open_in_memory().expect("memory");
+    a_history_as_version_nine_wrote_it(&db);
+    create(&db).expect("schema");
+    migrate(&db).expect("migrated");
+    let before = db.total_changes();
+    let stems = stems_of_row(&db, "es");
+
+    assert!(!migrate(&db).expect("again"), "already at the version");
+    assert_eq!(db.total_changes(), before);
+
+    db.execute_batch("PRAGMA user_version = 9;").expect("older");
+    migrate(&db).expect("forced over the same rows");
+    assert_eq!(
+        db.total_changes(),
+        before,
+        "no row is written when every row already holds its stems"
+    );
+    assert_eq!(stems_of_row(&db, "es"), stems);
+    assert_eq!(indexed_for(&db, "search_stems_es : envi"), 1);
+}
+
+#[test]
+fn an_old_history_opened_by_the_store_is_found_by_another_form_of_the_word() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("history.db");
+    {
+        let db = Connection::open(&path).expect("file");
+        a_history_as_version_nine_wrote_it(&db);
+    }
+
+    let store = crate::Store::open(&path).expect("opened and migrated");
+
+    let ask = |query: &str| -> Vec<String> {
+        let filter = crate::Filter {
+            query: Some(query.into()),
+            ..Default::default()
+        };
+        store
+            .list(&filter, 10, None)
+            .expect("listed")
+            .rows
+            .into_iter()
+            .map(|one| one.preview)
+            .collect()
+    };
+    assert_eq!(
+        ask("copying"),
+        ["The invoices were copied yesterday and the reports are ready."]
+    );
+    assert_eq!(
+        ask("enviamos"),
+        ["Te enviaré el informe mañana con las facturas."]
+    );
+    assert_eq!(ask("niña"), ["meeting at noon"]);
+    assert_eq!(ask("粗"), ["这是加粗文本，这是斜体文本"]);
+    let id = store
+        .list(&crate::Filter::default(), 10, None)
+        .expect("listed")
+        .rows
+        .into_iter()
+        .find(|one| one.preview == "meeting at noon")
+        .expect("there")
+        .id;
+    store
+        .set_label(id, Some("Las facturas"), 50)
+        .expect("labelled");
+    assert_eq!(ask("facturar").len(), 2);
+    store.update_text(id, "nothing here", 60).expect("edited");
+    assert_eq!(ask("facturar").len(), 2, "the label keeps its own stems");
+    store.set_label(id, None, 65).expect("unlabelled");
+    assert_eq!(ask("facturar").len(), 1);
+    store.mark_deleted(id, 70).expect("deleted");
+    assert!(ask("nothing").is_empty());
+    drop(store);
+    assert!(!migrate(&Connection::open(&path).expect("again")).expect("migrated again"));
 }

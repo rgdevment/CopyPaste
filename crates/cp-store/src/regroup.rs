@@ -1,4 +1,4 @@
-use crate::store::{Gone, PRIVATE, PRIVATE_WINDOW, Store, head_of};
+use crate::store::{Gone, PRIVATE, PRIVATE_WINDOW, Store, head_of, stems_for};
 use crate::{Error, Result};
 use cp_core::item::Item;
 use cp_core::search::searchable;
@@ -19,11 +19,19 @@ impl Store {
         } else {
             None
         };
+        let had = self.originals(id)?;
+        let stems = stems_for(
+            narrowed.preview,
+            had.as_ref().and_then(|had| had.label.as_deref()),
+            had.as_ref()
+                .filter(|_| !narrowed.first_gone)
+                .and_then(|had| had.ocr.as_deref()),
+        );
         let transaction = self.raw().unchecked_transaction()?;
         let changed = self.raw().execute(
             "UPDATE items
              SET preview_text = ?2, search_text = ?3, content_hash = ?4, file_count = ?5,
-                 updated_at = ?6
+                 updated_at = ?6, search_stems_en = ?7, search_stems_es = ?8
              WHERE id = ?1 AND deleted_at IS NULL",
             params![
                 id,
@@ -31,7 +39,9 @@ impl Store {
                 searchable(narrowed.preview),
                 narrowed.item.fingerprint() as i64,
                 narrowed.files,
-                at
+                at,
+                stems.english,
+                stems.spanish
             ],
         )?;
         if changed == 0 {

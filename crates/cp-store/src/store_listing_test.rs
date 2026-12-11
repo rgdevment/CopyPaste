@@ -1512,11 +1512,11 @@ fn the_newest_text_comes_first_even_when_an_older_one_matches_better() {
 }
 
 #[test]
-fn a_word_spelled_out_and_a_word_that_only_starts_the_same_go_by_date() {
+fn a_word_spelled_out_goes_before_a_word_that_only_starts_the_same_even_when_older() {
     let store = notes(&[("reunión del lunes", 1), ("reuniones del lunes", 2)]);
     assert_eq!(
         found(&store, &asked("reunion")),
-        vec!["reuniones del lunes", "reunión del lunes"]
+        vec!["reunión del lunes", "reuniones del lunes"]
     );
 }
 
@@ -2058,4 +2058,229 @@ fn latin_beside_cjk_is_still_found_by_its_prefix_and_with_a_typo() {
         vec!["api接口 documentation"]
     );
     assert_eq!(found_for(&store, "kuber"), vec!["kubernetes 集群"]);
+}
+
+fn stems_in_store(store: &Store, id: i64) -> (String, String) {
+    store
+        .raw()
+        .query_row(
+            "SELECT search_stems_en, search_stems_es FROM items WHERE id = ?1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("asked")
+}
+
+fn walked(store: &Store, filter: &Filter) -> Vec<String> {
+    let mut seen = Vec::new();
+    let mut after = None;
+    loop {
+        let page = store.list(filter, 1, after).expect("listed");
+        seen.extend(page.rows.into_iter().map(|one| one.preview));
+        after = page.next;
+        if after.is_none() {
+            return seen;
+        }
+        assert!(seen.len() < 50, "the cursor never ends");
+    }
+}
+
+fn tiers_of_copy() -> Store {
+    notes(&[
+        ("copy the file", 1),
+        ("copyright notice here", 2),
+        ("please copy this", 3),
+        ("copyrights and the license", 4),
+        ("the copies are ready", 5),
+        ("we copied it", 6),
+    ])
+}
+
+#[test]
+fn the_exact_word_goes_before_the_word_that_starts_the_same_and_before_the_stem() {
+    let store = tiers_of_copy();
+    assert_eq!(
+        found(&store, &asked("copy")),
+        vec![
+            "please copy this",
+            "copy the file",
+            "copyrights and the license",
+            "copyright notice here",
+            "we copied it",
+            "the copies are ready",
+        ],
+        "newest first inside each of the three tiers"
+    );
+}
+
+#[test]
+fn a_page_of_one_walks_every_row_once_in_the_order_of_the_tiers() {
+    let store = tiers_of_copy();
+    let all_at_once = found(&store, &asked("copy"));
+    assert_eq!(walked(&store, &asked("copy")), all_at_once);
+    assert_eq!(all_at_once.len(), 6);
+}
+
+#[test]
+fn a_page_of_one_walks_a_prefix_before_a_stem_even_when_the_stem_is_newer() {
+    let store = notes(&[("copying files", 1), ("copied files", 2), ("copy files", 3)]);
+    assert_eq!(
+        walked(&store, &asked("copy")),
+        ["copy files", "copying files", "copied files"]
+    );
+}
+
+#[test]
+fn an_english_text_is_not_found_by_a_spanish_word_that_shares_nothing_with_it() {
+    let store = notes(&[
+        ("I have nine apples and the pears are good", 1),
+        ("el niño juega en el patio", 2),
+    ]);
+    assert_eq!(
+        found(&store, &asked("niños")),
+        vec!["el niño juega en el patio"]
+    );
+}
+
+#[test]
+fn a_short_text_with_no_clear_language_is_found_by_the_stems_of_both() {
+    let store = notes(&[("nine apples", 1), ("el niño juega", 2)]);
+    assert_eq!(
+        found(&store, &asked("niños")),
+        vec!["el niño juega", "nine apples"],
+        "two words with no telltale are stemmed both ways, so the English one answers too"
+    );
+}
+
+#[test]
+fn the_exact_word_goes_before_a_stem_across_languages() {
+    let store = notes(&[
+        ("Nine lives", 1),
+        ("niño", 2),
+        ("el niño juega en el patio", 0),
+    ]);
+    let order = found(&store, &asked("nino"));
+    assert_eq!(order[0], "niño");
+    assert!(order.contains(&"Nine lives".to_owned()));
+}
+
+#[test]
+fn a_lone_word_is_found_by_another_form_of_it() {
+    let store = notes(&[("copied", 1)]);
+    assert_eq!(found(&store, &asked("copying")), vec!["copied"]);
+    assert_eq!(found(&store, &asked("copies")), vec!["copied"]);
+    assert!(found(&store, &asked("copper")).is_empty());
+}
+
+#[test]
+fn a_label_gives_the_item_the_stems_of_its_words() {
+    let store = notes(&[("meeting at noon", 1)]);
+    let id = all(&store, &Filter::default())[0].id;
+    assert!(found(&store, &asked("facturas")).is_empty());
+    store
+        .set_label(id, Some("Pagar las facturas"), 5)
+        .expect("labelled");
+    assert!(stems_in_store(&store, id).1.contains("factur"));
+    assert_eq!(found(&store, &asked("facturar")), vec!["meeting at noon"]);
+    store.set_label(id, None, 6).expect("unlabelled");
+    assert!(!stems_in_store(&store, id).1.contains("factur"));
+    assert!(found(&store, &asked("facturar")).is_empty());
+}
+
+#[test]
+fn a_recognised_text_gives_the_item_the_stems_of_its_words() {
+    let store = notes(&[("screenshot", 1)]);
+    let id = all(&store, &Filter::default())[0].id;
+    store
+        .set_ocr_text(
+            id,
+            "The invoices were paid yesterday and the receipts are here",
+            5,
+        )
+        .expect("read");
+    assert!(stems_in_store(&store, id).0.contains("invoic"));
+    assert_eq!(found(&store, &asked("invoice")), vec!["screenshot"]);
+    store.set_ocr_text(id, "", 6).expect("read again");
+    assert!(!stems_in_store(&store, id).0.contains("invoic"));
+    assert!(found(&store, &asked("invoice")).is_empty());
+}
+
+#[test]
+fn an_edited_text_swaps_its_stems_and_keeps_those_of_its_label() {
+    let store = notes(&[("the invoices were paid", 1)]);
+    let id = all(&store, &Filter::default())[0].id;
+    store.set_label(id, Some("Reuniones"), 2).expect("labelled");
+    assert!(stems_in_store(&store, id).0.contains("invoic"));
+    store
+        .update_text(id, "the reports were sent", 3)
+        .expect("edited");
+    let (english, spanish) = stems_in_store(&store, id);
+    assert!(english.contains("report"));
+    assert!(!english.contains("invoic"));
+    assert!(spanish.contains("reunion") || english.contains("reunion"));
+    assert!(found(&store, &asked("invoicing")).is_empty());
+    assert_eq!(found(&store, &asked("reporting")).len(), 1);
+}
+
+#[test]
+fn an_erased_item_loses_its_stems_and_is_no_longer_found() {
+    let store = notes(&[("we copied it", 1)]);
+    let id = all(&store, &Filter::default())[0].id;
+    assert!(!stems_in_store(&store, id).0.is_empty());
+    store.mark_deleted(id, 9).expect("erased");
+    assert_eq!(stems_in_store(&store, id), (String::new(), String::new()));
+    assert!(found(&store, &asked("copying")).is_empty());
+}
+
+#[test]
+fn a_typo_never_guesses_a_token_that_only_exists_as_a_stem() {
+    let store = notes(&[("dying", 1)]);
+    let id = all(&store, &Filter::default())[0].id;
+    assert_eq!(stems_in_store(&store, id).0, "die");
+    let vocab: i64 = store
+        .raw()
+        .query_row(
+            "SELECT count(*) FROM temp.items_words WHERE term = 'die' AND col = 'search_stems_en'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("asked");
+    assert_eq!(vocab, 1, "the stem is in the index");
+    assert!(found(&store, &asked("diee")).is_empty());
+    assert_eq!(found(&store, &asked("dyng")), vec!["dying"]);
+}
+
+#[test]
+fn the_word_found_by_its_stem_is_marked_in_the_snippet() {
+    let store = notes(&[("I copied it yesterday", 1)]);
+    let rows = all(&store, &asked("copying"));
+    let snippet = rows[0].snippet.as_ref().expect("a snippet");
+    assert_eq!(snippet.found_in, FoundIn::Text);
+    let marked: Vec<&str> = snippet
+        .excerpt
+        .segments
+        .iter()
+        .filter(|one| one.matched)
+        .map(|one| one.text.as_str())
+        .collect();
+    assert_eq!(marked, ["copied"]);
+}
+
+#[test]
+fn a_stem_found_in_a_label_is_marked_in_the_label() {
+    let store = notes(&[("meeting at noon", 1)]);
+    let id = all(&store, &Filter::default())[0].id;
+    store
+        .set_label(id, Some("Pagar las facturas"), 2)
+        .expect("labelled");
+    let rows = all(&store, &asked("facturar"));
+    let snippet = rows[0].snippet.as_ref().expect("a snippet");
+    assert_eq!(snippet.found_in, FoundIn::Label);
+    assert!(
+        snippet
+            .excerpt
+            .segments
+            .iter()
+            .any(|one| one.matched && one.text == "facturas")
+    );
 }

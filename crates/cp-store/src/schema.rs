@@ -1,7 +1,8 @@
 use cp_core::search::segmented;
+use cp_core::stem::stems_of;
 use rusqlite::{Connection, Result};
 
-pub const SCHEMA_VERSION: u32 = 9;
+pub const SCHEMA_VERSION: u32 = 10;
 
 const FORMAT_INDEXES: &str = "
         CREATE INDEX IF NOT EXISTS formats_by_digest ON item_formats(digest)
@@ -28,6 +29,17 @@ pub fn migrate(db: &Connection) -> crate::Result<bool> {
     }
     db.execute_batch("BEGIN IMMEDIATE;")?;
     added_columns(db)?;
+    let rebuilt = index_lacks_stems(db)?;
+    if rebuilt {
+        db.execute_batch(&format!(
+            "DROP TRIGGER IF EXISTS items_ai;
+             DROP TRIGGER IF EXISTS items_ad;
+             DROP TRIGGER IF EXISTS items_au;
+             DROP TABLE IF EXISTS items_fts;
+             {SEARCH_INDEX}
+             {SEARCH_TRIGGER}"
+        ))?;
+    }
     if ordering_indexes_are_stale(db)? {
         db.execute_batch(
             "DROP INDEX IF EXISTS items_by_recency;
@@ -49,6 +61,9 @@ pub fn migrate(db: &Connection) -> crate::Result<bool> {
     db.execute_batch(FORMAT_INDEXES)?;
     if found < 9 {
         resegment(db)?;
+    }
+    if found < 10 || rebuilt {
+        restem(db, rebuilt)?;
     }
     db.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;"))?;
     Ok(true)
@@ -98,13 +113,97 @@ fn resegment(db: &Connection) -> Result<()> {
     Ok(())
 }
 
+fn index_lacks_stems(db: &Connection) -> Result<bool> {
+    let said: Option<String> = db
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'items_fts'",
+            [],
+            |row| row.get(0),
+        )
+        .ok();
+    Ok(said.is_some_and(|one| !one.contains("search_stems_es")))
+}
+
+fn restem(db: &Connection, rebuilt: bool) -> Result<()> {
+    let stale: Vec<(i64, String, String)> = {
+        let mut read = db.prepare(
+            "SELECT id, preview_text, label, NULLIF(COALESCE(ocr_text, search_ocr), ''),
+                    search_stems_en, search_stems_es
+             FROM items WHERE deleted_at IS NULL",
+        )?;
+        let mut rows = read.query([])?;
+        let mut stale = Vec::new();
+        while let Some(row) = rows.next()? {
+            let preview: String = row.get(1)?;
+            let label: Option<String> = row.get(2)?;
+            let ocr: Option<String> = row.get(3)?;
+            let mut texts = vec![crate::store::head_of(&preview)];
+            texts.extend(label.as_deref());
+            texts.extend(ocr.as_deref());
+            let stems = stems_of(&texts);
+            let had: (String, String) = (row.get(4)?, row.get(5)?);
+            if had != (stems.english.clone(), stems.spanish.clone()) {
+                stale.push((row.get(0)?, stems.english, stems.spanish));
+            }
+        }
+        stale
+    };
+    if stale.is_empty() && !rebuilt {
+        return Ok(());
+    }
+    db.execute_batch("DROP TRIGGER IF EXISTS items_au;")?;
+    let mut write =
+        db.prepare("UPDATE items SET search_stems_en = ?2, search_stems_es = ?3 WHERE id = ?1")?;
+    for (id, english, spanish) in stale {
+        write.execute(rusqlite::params![id, english, spanish])?;
+    }
+    db.execute_batch(&format!(
+        "{SEARCH_TRIGGER} INSERT INTO items_fts(items_fts) VALUES ('rebuild');"
+    ))?;
+    Ok(())
+}
+
 const SEARCH_TRIGGER: &str = "
         CREATE TRIGGER items_au
-        AFTER UPDATE OF search_text, search_label, search_app, search_ocr ON items BEGIN
-            INSERT INTO items_fts(items_fts, rowid, search_text, search_label, search_app, search_ocr)
-                VALUES ('delete', old.id, old.search_text, old.search_label, old.search_app, old.search_ocr);
-            INSERT INTO items_fts(rowid, search_text, search_label, search_app, search_ocr)
-                VALUES (new.id, new.search_text, new.search_label, new.search_app, new.search_ocr);
+        AFTER UPDATE OF search_text, search_label, search_app, search_ocr,
+                        search_stems_en, search_stems_es ON items BEGIN
+            INSERT INTO items_fts(items_fts, rowid, search_text, search_label, search_app,
+                                  search_ocr, search_stems_en, search_stems_es)
+                VALUES ('delete', old.id, old.search_text, old.search_label, old.search_app,
+                        old.search_ocr, old.search_stems_en, old.search_stems_es);
+            INSERT INTO items_fts(rowid, search_text, search_label, search_app, search_ocr,
+                                  search_stems_en, search_stems_es)
+                VALUES (new.id, new.search_text, new.search_label, new.search_app,
+                        new.search_ocr, new.search_stems_en, new.search_stems_es);
+        END;
+";
+
+const SEARCH_INDEX: &str = "
+        CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(
+            search_text,
+            search_label,
+            search_app,
+            search_ocr,
+            search_stems_en,
+            search_stems_es,
+            content = 'items',
+            content_rowid = 'id',
+            tokenize = 'unicode61 remove_diacritics 2'
+        );
+
+        INSERT INTO items_fts(items_fts, rank) VALUES ('secure-delete', 1);
+
+        CREATE TRIGGER IF NOT EXISTS items_ai AFTER INSERT ON items BEGIN
+            INSERT INTO items_fts(rowid, search_text, search_label, search_app, search_ocr,
+                                  search_stems_en, search_stems_es)
+                VALUES (new.id, new.search_text, new.search_label, new.search_app,
+                        new.search_ocr, new.search_stems_en, new.search_stems_es);
+        END;
+        CREATE TRIGGER IF NOT EXISTS items_ad AFTER DELETE ON items BEGIN
+            INSERT INTO items_fts(items_fts, rowid, search_text, search_label, search_app,
+                                  search_ocr, search_stems_en, search_stems_es)
+                VALUES ('delete', old.id, old.search_text, old.search_label, old.search_app,
+                        old.search_ocr, old.search_stems_en, old.search_stems_es);
         END;
 ";
 
@@ -182,6 +281,13 @@ fn added_columns(db: &Connection) -> Result<()> {
     if column_is_missing(db, "file_count")? {
         db.execute_batch("ALTER TABLE items ADD COLUMN file_count INTEGER;")?;
     }
+    for stems in ["search_stems_en", "search_stems_es"] {
+        if column_is_missing(db, stems)? {
+            db.execute_batch(&format!(
+                "ALTER TABLE items ADD COLUMN {stems} TEXT NOT NULL DEFAULT '';"
+            ))?;
+        }
+    }
     Ok(())
 }
 
@@ -223,6 +329,9 @@ pub fn create(db: &Connection) -> Result<()> {
     configure(db)?;
     db.execute_batch(TABLES)?;
     added_columns(db)?;
+    if !index_exists(db)? {
+        db.execute_batch(SEARCH_INDEX)?;
+    }
     db.execute_batch(ORDERING_INDEXES)?;
     if search_trigger_is_broad(db)? {
         db.execute_batch(&format!(
@@ -234,6 +343,15 @@ pub fn create(db: &Connection) -> Result<()> {
         db.execute_batch(SEARCH_TRIGGER)?;
     }
     Ok(())
+}
+
+fn index_exists(db: &Connection) -> Result<bool> {
+    let found: i64 = db.query_row(
+        "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'items_fts'",
+        [],
+        |row| row.get(0),
+    )?;
+    Ok(found > 0)
 }
 
 fn trigger_exists(db: &Connection) -> Result<bool> {
@@ -268,6 +386,8 @@ const TABLES: &str = r#"
             search_label       TEXT    NOT NULL DEFAULT '',
             search_app         TEXT    NOT NULL DEFAULT '',
             search_ocr         TEXT    NOT NULL DEFAULT '',
+            search_stems_en    TEXT    NOT NULL DEFAULT '',
+            search_stems_es    TEXT    NOT NULL DEFAULT '',
             ocr_text           TEXT,
             updated_at         INTEGER NOT NULL,
             came_at            INTEGER,
@@ -330,26 +450,6 @@ const TABLES: &str = r#"
 
         CREATE INDEX IF NOT EXISTS work_ready ON pending_work(job, not_before);
 
-        CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(
-            search_text,
-            search_label,
-            search_app,
-            search_ocr,
-            content = 'items',
-            content_rowid = 'id',
-            tokenize = 'unicode61 remove_diacritics 2'
-        );
-
-        INSERT INTO items_fts(items_fts, rank) VALUES ('secure-delete', 1);
-
-        CREATE TRIGGER IF NOT EXISTS items_ai AFTER INSERT ON items BEGIN
-            INSERT INTO items_fts(rowid, search_text, search_label, search_app, search_ocr)
-                VALUES (new.id, new.search_text, new.search_label, new.search_app, new.search_ocr);
-        END;
-        CREATE TRIGGER IF NOT EXISTS items_ad AFTER DELETE ON items BEGIN
-            INSERT INTO items_fts(items_fts, rowid, search_text, search_label, search_app, search_ocr)
-                VALUES ('delete', old.id, old.search_text, old.search_label, old.search_app, old.search_ocr);
-        END;
         "#;
 
 #[cfg(test)]

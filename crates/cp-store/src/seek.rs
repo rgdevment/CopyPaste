@@ -1,6 +1,7 @@
 use crate::Result;
 use crate::store::{Clauses, Filter};
 use cp_core::search::{Term, has_units, holds, segmented, terms_of};
+use cp_core::stem::Language;
 use cp_core::typo::{distance, tolerance};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{Connection, Row, params, params_from_iter};
@@ -25,23 +26,66 @@ pub(crate) fn teach(db: &Connection) -> Result<()> {
         },
     )?;
     db.execute_batch(
-        "CREATE VIRTUAL TABLE IF NOT EXISTS temp.items_vocab
-             USING fts5vocab(main, items_fts, row);",
+        "CREATE VIRTUAL TABLE IF NOT EXISTS temp.items_words
+             USING fts5vocab(main, items_fts, col);",
     )?;
     Ok(())
 }
 
-pub(crate) fn fts_expression(terms: &[Term]) -> Option<String> {
-    let quoted = |word: &str| format!("\"{}\"", word.replace('"', "\"\""));
+const WORDS: &str = "{search_text search_label search_app search_ocr}";
+const WORD_COLUMNS: &str = "('search_text', 'search_label', 'search_app', 'search_ocr')";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reach {
+    Exact,
+    Prefix,
+    Everything,
+}
+
+fn quoted(word: &str) -> String {
+    format!("\"{}\"", word.replace('"', "\"\""))
+}
+
+fn stems_column(language: Language) -> &'static str {
+    match language {
+        Language::English => "search_stems_en",
+        Language::Spanish => "search_stems_es",
+    }
+}
+
+fn expression(terms: &[Term], reach: Reach, columns: bool) -> Option<String> {
     let groups: Vec<String> = terms
         .iter()
         .map(|term| {
             let indexed = segmented(&term.text);
-            let mut ways = vec![quoted(&indexed)];
-            if !term.whole {
-                ways.push(quoted(&indexed) + "*");
+            let mut words = vec![quoted(&indexed)];
+            if !term.whole && reach != Reach::Exact {
+                words.push(quoted(&indexed) + "*");
             }
-            ways.extend(term.alike.iter().map(|word| quoted(word)));
+            if reach == Reach::Everything {
+                words.extend(term.alike.iter().map(|word| quoted(word)));
+            }
+            let words = if words.len() == 1 {
+                words.remove(0)
+            } else {
+                format!("({})", words.join(" OR "))
+            };
+            if !columns {
+                return words;
+            }
+            let mut ways = vec![format!("{WORDS} : {words}")];
+            if reach == Reach::Everything && !term.whole {
+                for language in Language::ALL {
+                    let stems: Vec<String> = term.stems_in(language).map(quoted).collect();
+                    if !stems.is_empty() {
+                        ways.push(format!(
+                            "{} : ({})",
+                            stems_column(language),
+                            stems.join(" OR ")
+                        ));
+                    }
+                }
+            }
             if ways.len() == 1 {
                 ways.remove(0)
             } else {
@@ -50,6 +94,14 @@ pub(crate) fn fts_expression(terms: &[Term]) -> Option<String> {
         })
         .collect();
     (!groups.is_empty()).then(|| groups.join(" AND "))
+}
+
+pub(crate) fn fts_expression(terms: &[Term]) -> Option<String> {
+    expression(terms, Reach::Everything, true)
+}
+
+pub(crate) fn label_expression(terms: &[Term]) -> Option<String> {
+    expression(terms, Reach::Everything, false)
 }
 
 pub(crate) fn encode(terms: &[Term]) -> String {
@@ -77,13 +129,45 @@ fn decode(text: &str) -> Vec<Term> {
                 text,
                 whole,
                 alike: words.map(str::to_owned).collect(),
+                stems: Vec::new(),
             })
         })
         .collect()
 }
 
-pub(crate) fn rank_of(terms: &[Term]) -> Option<String> {
-    (!terms.is_empty()).then(|| WORDLESS.into())
+pub(crate) struct Rank {
+    pub(crate) sql: String,
+    pub(crate) bound: Vec<String>,
+}
+
+const TIERS: i64 = 3;
+
+pub(crate) fn rank_of(terms: &[Term]) -> Option<Rank> {
+    let exact = expression(terms, Reach::Exact, true)?;
+    let within = |tier: i64| {
+        format!(
+            "WHEN items.id IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?) THEN {tier}"
+        )
+    };
+    let wider = terms
+        .iter()
+        .any(|term| !term.alike.is_empty() || !term.stems.is_empty());
+    let mut bound = vec![exact];
+    let mut tiers = vec![within(0)];
+    let last = if wider {
+        bound.push(expression(terms, Reach::Prefix, true)?);
+        tiers.push(within(1));
+        2
+    } else {
+        1
+    };
+    Some(Rank {
+        sql: format!(
+            "({WORDLESS}) * {TIERS} + CASE {} ELSE {last} END",
+            tiers.join(" ")
+        ),
+        bound,
+    })
 }
 
 pub(crate) fn terms_for(db: &Connection, filter: &Filter) -> Result<Option<Vec<Term>>> {
@@ -139,13 +223,16 @@ fn guessed(db: &Connection, mut terms: Vec<Term>) -> Result<Option<Vec<Term>>> {
     wanted.sort_unstable();
     wanted.dedup();
     let mut near: Vec<Vec<(usize, i64, String)>> = vec![Vec::new(); terms.len()];
-    let mut bounded = db.prepare_cached(
-        "SELECT term, doc FROM temp.items_vocab
-         WHERE term >= ?1 AND term < ?2 AND length(term) >= ?3",
-    )?;
-    let mut open = db.prepare_cached(
-        "SELECT term, doc FROM temp.items_vocab WHERE term >= ?1 AND length(term) >= ?2",
-    )?;
+    let mut bounded = db.prepare_cached(&format!(
+        "SELECT term, SUM(doc) FROM temp.items_words
+         WHERE term >= ?1 AND term < ?2 AND length(term) >= ?3 AND col IN {WORD_COLUMNS}
+         GROUP BY term"
+    ))?;
+    let mut open = db.prepare_cached(&format!(
+        "SELECT term, SUM(doc) FROM temp.items_words
+             WHERE term >= ?1 AND length(term) >= ?2 AND col IN {WORD_COLUMNS}
+             GROUP BY term"
+    ))?;
     for first in wanted {
         let from = first.to_string();
         let read = |row: &Row<'_>| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?));

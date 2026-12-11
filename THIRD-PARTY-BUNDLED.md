@@ -40,7 +40,7 @@ with the crates that carry it.
 | `scheduler` | 0.28.0 | MIT |
 | `uc.micro` | 3.0.0 | MIT |
 
-## In the core (526 crates)
+## In the core (527 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -371,6 +371,7 @@ with the crates that carry it.
 | `rusqlite` | 0.43.0 | MIT |
 | `rust-embed` | 8.14.0 | MIT |
 | `rust-embed-utils` | 8.14.0 | MIT |
+| `rust-stemmers` | 1.2.0 | MIT/BSD-3-Clause |
 | `rustc-demangle` | 0.1.28 | MIT/Apache-2.0 |
 | `rustc-hash` | 1.1.0 | Apache-2.0/MIT |
 | `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |

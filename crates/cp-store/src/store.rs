@@ -1,8 +1,11 @@
-use crate::seek::{EVERYWHERE, encode, fts_expression, rank_of, teach, terms_for};
+use crate::seek::{
+    EVERYWHERE, encode, fts_expression, label_expression, rank_of, teach, terms_for,
+};
 use crate::{Error, Result};
 use cp_core::item::{Item, Payload};
 use cp_core::kind::Kind;
-use cp_core::search::{EXCERPT_CHARS, Excerpt, Term, excerpt, fold, searchable, terms_of};
+use cp_core::search::{Excerpt, Term, fold, searchable, terms_of};
+use cp_core::stem::{Language, Stems};
 use rusqlite::types::ToSql;
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
@@ -200,7 +203,7 @@ impl Clauses {
                     ..term
                 })
                 .collect();
-            index.push(format!("search_label : ({})", fts_expression(&typed)?));
+            index.push(format!("search_label : ({})", label_expression(&typed)?));
         }
         if !index.is_empty() {
             clauses.joins_index = true;
@@ -403,11 +406,21 @@ impl Store {
         let hash = Item::plain(text).fingerprint() as i64;
         let kind = cp_core::kind::classify_text(text).as_str();
         let searched = searchable(text);
+        let stems = stems_for(text, None, None);
         self.db.execute(
             "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at, updated_at,
-                                content_hash, search_text)
-             VALUES (?1, ?6, ?2, ?3, ?3, ?3, ?4, ?5)",
-            params![uuid, head_of(text), created_at, hash, searched, kind],
+                                content_hash, search_text, search_stems_en, search_stems_es)
+             VALUES (?1, ?6, ?2, ?3, ?3, ?3, ?4, ?5, ?7, ?8)",
+            params![
+                uuid,
+                head_of(text),
+                created_at,
+                hash,
+                searched,
+                kind,
+                stems.english,
+                stems.spanish
+            ],
         )?;
         Ok(self.db.last_insert_rowid())
     }
@@ -447,10 +460,15 @@ impl Store {
     }
 
     pub fn set_ocr_text(&self, id: i64, text: &str, at: i64) -> Result<()> {
+        let Some(had) = self.originals(id)? else {
+            return Ok(());
+        };
+        let stems = stems_for(&had.preview, had.label.as_deref(), Some(text));
         self.db.execute(
-            "UPDATE items SET ocr_text = ?2, search_ocr = ?3, updated_at = ?4
+            "UPDATE items SET ocr_text = ?2, search_ocr = ?3, updated_at = ?4,
+                              search_stems_en = ?5, search_stems_es = ?6
              WHERE id = ?1 AND deleted_at IS NULL",
-            params![id, text, searchable(text), at],
+            params![id, text, searchable(text), at, stems.english, stems.spanish],
         )?;
         Ok(())
     }
@@ -480,9 +498,22 @@ impl Store {
     }
 
     pub fn set_label(&self, id: i64, label: Option<&str>, at: i64) -> Result<bool> {
+        let stems = match self.originals(id)? {
+            Some(had) => stems_for(&had.preview, label, had.ocr.as_deref()),
+            None => Stems::default(),
+        };
         let rows = self.db.execute(
-            "UPDATE items SET label = ?2, search_label = ?3, updated_at = ?4 WHERE id = ?1",
-            params![id, label, label.map(searchable).unwrap_or_default(), at],
+            "UPDATE items SET label = ?2, search_label = ?3, updated_at = ?4,
+                              search_stems_en = ?5, search_stems_es = ?6
+             WHERE id = ?1",
+            params![
+                id,
+                label,
+                label.map(searchable).unwrap_or_default(),
+                at,
+                stems.english,
+                stems.spanish
+            ],
         )?;
         Ok(rows > 0)
     }
@@ -525,6 +556,7 @@ impl Store {
              SET deleted_at = ?2, updated_at = ?2,
                  preview_text = '', search_text = '', search_label = '',
                  search_app = '', search_ocr = '', ocr_text = NULL, label = NULL,
+                 search_stems_en = '', search_stems_es = '',
                  app_source = NULL, thumb_path = NULL, content_hash = 0
              WHERE id = ?1",
             params![id, at],
@@ -666,18 +698,21 @@ impl Store {
         let hash = item.fingerprint() as i64;
         let kind = item.kind.map(|k| k.as_str());
         let rows = self.rows_of(item)?;
+        let stems = stems_for(preview, None, None);
         let transaction = self.db.unchecked_transaction()?;
         self.db.execute(
             "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at, updated_at,
-                                content_hash, search_text)
-             VALUES (?1, ?2, ?3, ?4, ?4, ?4, ?5, ?6)",
+                                content_hash, search_text, search_stems_en, search_stems_es)
+             VALUES (?1, ?2, ?3, ?4, ?4, ?4, ?5, ?6, ?7, ?8)",
             params![
                 uuid,
                 kind,
                 head_of(preview),
                 created_at,
                 hash,
-                searchable(preview)
+                searchable(preview),
+                stems.english,
+                stems.spanish
             ],
         )?;
         let id = self.db.last_insert_rowid();
@@ -710,14 +745,16 @@ impl Store {
         let rows = self.rows_of(item)?;
         let modified = more.modified_at.unwrap_or(created_at).max(created_at);
         let touched = more.touched_at.unwrap_or(modified);
+        let stems = stems_for(preview, more.label, None);
         let point = Point::open(&self.db, "carry")?;
         self.db.execute(
             "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at, updated_at,
                                 content_hash, search_text, app_source, search_app,
                                 label, search_label, card_color, pinned, paste_count,
-                                broken_since, last_used_at, came_at)
+                                broken_since, last_used_at, came_at, search_stems_en,
+                                search_stems_es)
              VALUES (?1, ?2, ?3, ?4, ?5, ?16, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?17,
-                     ?18)",
+                     ?18, ?19, ?20)",
             params![
                 uuid,
                 kind,
@@ -736,7 +773,9 @@ impl Store {
                 more.broken,
                 touched,
                 more.used_at,
-                more.came_at
+                more.came_at,
+                stems.english,
+                stems.spanish
             ],
         )?;
         let id = self.db.last_insert_rowid();
@@ -812,12 +851,14 @@ impl Store {
             return Err(Error::NeedsBlobStore { format, size });
         }
         let rows = self.rows_of(&edited)?;
+        let label = self.originals(id)?.and_then(|had| had.label);
+        let stems = stems_for(text, label.as_deref(), None);
         let transaction = self.db.unchecked_transaction()?;
         let changed = self.db.execute(
             "UPDATE items
              SET kind = ?2, preview_text = ?3, search_text = ?4, search_ocr = '',
                  ocr_text = NULL, content_hash = ?5, thumb_path = NULL, broken_since = NULL,
-                 updated_at = ?6
+                 updated_at = ?6, search_stems_en = ?7, search_stems_es = ?8
              WHERE id = ?1 AND deleted_at IS NULL",
             params![
                 id,
@@ -825,7 +866,9 @@ impl Store {
                 head_of(text),
                 searchable(text),
                 edited.fingerprint() as i64,
-                at
+                at,
+                stems.english,
+                stems.spanish
             ],
         )?;
         if changed == 0 {
@@ -1014,6 +1057,14 @@ impl Store {
         };
         let key = filter.order.key();
         let rank = rank_of(&terms);
+        if let Some(rank) = &rank {
+            let ahead: Vec<Box<dyn ToSql>> = rank
+                .bound
+                .iter()
+                .map(|expression| Box::new(expression.clone()) as Box<dyn ToSql>)
+                .collect();
+            clauses.bound.splice(0..0, ahead);
+        }
         let grouped = filter.order == Order::ByGroup && rank.is_none();
         let resumed = after.is_some();
         if let Some(cursor) = after {
@@ -1041,7 +1092,7 @@ impl Store {
             clauses.bound.push(Box::new(cursor.id));
         }
         let sql = match &rank {
-            Some(rank) => ranked_sql(&clauses, key, rank, resumed),
+            Some(rank) => ranked_sql(&clauses, key, &rank.sql, resumed),
             None if grouped => grouped_sql(&clauses, resumed),
             None => page_sql(&clauses, key),
         };
@@ -1072,7 +1123,15 @@ impl Store {
                 files: row.get(13)?,
                 snippet: None,
             };
-            listed.snippet = snippet_of(&listed, &whole, &ocr, &terms);
+            let mut languages = Vec::new();
+            if row.get::<_, bool>(19)? {
+                languages.push(Language::English);
+            }
+            if row.get::<_, bool>(20)? {
+                languages.push(Language::Spanish);
+            }
+            let told: Vec<Term> = terms.iter().map(|term| term.only_in(&languages)).collect();
+            listed.snippet = snippet_of(&listed, &whole, &ocr, &told);
             let key = match filter.order {
                 Order::ByGroup => row.get::<_, String>(15)?,
                 Order::Recent | Order::MostPasted | Order::LastUsed => {
@@ -1202,16 +1261,6 @@ impl Store {
     pub const PAGE: usize = 100;
 }
 
-pub const PREVIEW_UP_TO: usize = 64 * 1024;
-
-pub(crate) fn head_of(text: &str) -> &str {
-    let mut end = text.len().min(PREVIEW_UP_TO);
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    &text[..end]
-}
-
 pub(crate) struct FormatRow {
     id: String,
     size: Option<i64>,
@@ -1276,71 +1325,6 @@ pub struct Usage {
 }
 
 pub const PREVIEW_CHARS: usize = 2_000;
-
-fn bound_key(order: Order, key: &str) -> Box<dyn ToSql> {
-    match order {
-        Order::ByGroup => Box::new(key.to_owned()),
-        Order::Recent | Order::MostPasted | Order::LastUsed => {
-            Box::new(key.parse::<i64>().unwrap_or(i64::MIN))
-        }
-    }
-}
-
-fn page_columns() -> String {
-    format!(
-        "items.id, items.modified_at, items.created_at, items.kind,
-         SUBSTR(items.preview_text, 1, {PREVIEW_CHARS}), items.app_source, items.label,
-         items.card_color, items.thumb_path, items.paste_count, items.last_used_at,
-         items.broken_since, items.pinned, items.file_count"
-    )
-}
-
-fn page_sql(clauses: &Clauses, key: &str) -> String {
-    format!(
-        "SELECT {}, '', page.key, '', items.group_key, 0
-         FROM (SELECT items.id AS id, {key} AS key {}
-               ORDER BY {key} DESC, items.id DESC LIMIT ?) AS page
-         JOIN items ON items.id = page.id
-         ORDER BY page.key DESC, page.id DESC",
-        page_columns(),
-        clauses.source()
-    )
-}
-
-fn ranked_sql(clauses: &Clauses, key: &str, rank: &str, resumed: bool) -> String {
-    let past = if resumed {
-        "WHERE rank > ? OR (rank = ? AND (key < ? OR (key = ? AND id < ?)))"
-    } else {
-        ""
-    };
-    format!(
-        "WITH found AS MATERIALIZED (SELECT items.id AS id, {key} AS key, {rank} AS rank {})
-         SELECT {}, COALESCE(items.ocr_text, items.search_ocr), page.key,
-                items.preview_text, items.group_key, page.rank
-         FROM (SELECT id, key, rank FROM found {past}
-               ORDER BY rank, key DESC, id DESC LIMIT ?) AS page
-         JOIN items ON items.id = page.id
-         ORDER BY page.rank, page.key DESC, page.id DESC",
-        clauses.source(),
-        page_columns()
-    )
-}
-
-fn snippet_of(listed: &Listed, whole: &str, ocr: &str, terms: &[Term]) -> Option<Snippet> {
-    if terms.is_empty() {
-        return None;
-    }
-    let sources = [
-        (FoundIn::Text, Some(whole)),
-        (FoundIn::Label, listed.label.as_deref()),
-        (FoundIn::App, listed.app.as_deref()),
-        (FoundIn::Ocr, Some(ocr)),
-    ];
-    sources.into_iter().find_map(|(found_in, text)| {
-        let excerpt = excerpt(text?, terms, EXCERPT_CHARS)?;
-        Some(Snippet { found_in, excerpt })
-    })
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Restricted {
@@ -1472,6 +1456,17 @@ pub use rehash::REHASH;
 
 #[path = "store_grouped.rs"]
 mod grouped;
+
+#[path = "store_paged.rs"]
+mod paged;
+
+use paged::{bound_key, page_columns, page_sql, ranked_sql, snippet_of};
+
+#[path = "store_stemmed.rs"]
+mod stemmed;
+
+pub use stemmed::PREVIEW_UP_TO;
+pub(crate) use stemmed::{head_of, stems_for};
 
 use grouped::{grouped_bound, grouped_sql};
 
