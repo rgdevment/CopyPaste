@@ -42,9 +42,10 @@ pub fn well(trouble: Trouble) {
 
 pub const ERRANDS: &str = "errands";
 pub const COUNTER: &str = "counter";
+pub const LINGERING: &str = "lingering";
 
 pub fn spared(thread: Option<&str>) -> bool {
-    thread.is_some_and(|name| [ERRANDS, COUNTER].contains(&name))
+    thread.is_some_and(|name| [ERRANDS, COUNTER, LINGERING].contains(&name))
 }
 
 pub fn catch_panics() {

@@ -48,6 +48,7 @@ fn what_the_log_holds_is_only_readable_by_whoever_copied_it() {
 fn only_the_helpers_may_fall_without_taking_the_panel_down() {
     assert!(spared(Some(ERRANDS)));
     assert!(spared(Some(COUNTER)));
+    assert!(spared(Some(LINGERING)));
     assert!(
         !spared(Some("main")),
         "the window cannot go on without its loop"

@@ -1,7 +1,7 @@
 use crate::dressing::Copied;
 use crate::here;
 use crate::note::note;
-use cp_core::capture::{Captured, Unreadable};
+use cp_core::capture::{Captured, Late, Unreadable};
 use cp_core::formats::Refusal;
 use cp_core::item::Item;
 use cp_core::kind::Kind;
@@ -11,28 +11,52 @@ use cp_store::Store;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::mpsc;
 
 pub struct Engine {
     watching: here::Watching,
     rest: Arc<Rest>,
     errands: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+    lingering: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+}
+
+type Told = Arc<dyn Fn(i64, Option<Copied>) + Send + Sync>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Kept {
+    pub id: i64,
+    pub new: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Watch {
+    id: i64,
+    at: i64,
 }
 
 impl Engine {
     pub fn start(
         db: &Path,
-        fresh: impl Fn(i64, Option<Copied>) + Send + 'static,
+        fresh: impl Fn(i64, Option<Copied>) + Send + Sync + 'static,
         changed: impl Fn(i64) + Send + 'static,
     ) -> Result<Self, cp_store::Error> {
         let store = Store::open(db)?;
         forget_private(&store);
         let rest = Arc::new(Rest::new());
         let waking = rest.clone();
+        let fresh: Told = Arc::new(fresh);
+        let (watches, lingering) = match here::LINGERS {
+            true => lingering(db, rest.clone(), fresh.clone()),
+            false => (None, None),
+        };
         let mut notice = Notice::default();
         let watching = here::watch_start(move || {
-            if let Some((id, copied)) = kept(&store, &mut notice) {
+            if let Some((kept, copied)) = kept(&store, &mut notice) {
                 waking.wake();
-                fresh(id, copied);
+                fresh(kept.id, copied);
+                if let (true, Some(watches), Some(at)) = (kept.new, &watches, here::kept_at()) {
+                    let _ = watches.send(Watch { id: kept.id, at });
+                }
             }
         });
         let errands = errands(db, rest.clone(), Box::new(changed));
@@ -40,6 +64,7 @@ impl Engine {
             watching,
             rest,
             errands: std::sync::Mutex::new(errands),
+            lingering: std::sync::Mutex::new(lingering),
         })
     }
 
@@ -56,6 +81,16 @@ impl Engine {
             && !cp_core::closing::join_soon(thread)
         {
             note("the errands thread would not stop and was left behind");
+        }
+        drop(held);
+        let Ok(mut held) = self.lingering.lock() else {
+            note("the thread that waits for late markers could not be reached to stop it");
+            return;
+        };
+        if let Some(thread) = held.take()
+            && !cp_core::closing::join_soon(thread)
+        {
+            note("the thread that waits for late markers would not stop and was left behind");
         }
     }
 
@@ -159,6 +194,92 @@ fn serve(
         }
     }
     rounds
+}
+
+const WAITS_FOR_A_WATCH: std::time::Duration = std::time::Duration::from_millis(250);
+
+fn lingering(
+    db: &Path,
+    rest: Arc<Rest>,
+    told: Told,
+) -> (
+    Option<mpsc::Sender<Watch>>,
+    Option<std::thread::JoinHandle<()>>,
+) {
+    let store = match Store::open(db) {
+        Ok(store) => store,
+        Err(why) => {
+            note(&format!(
+                "nobody takes back a copy marked a moment late: {why}"
+            ));
+            return (None, None);
+        }
+    };
+    let (watches, heard) = mpsc::channel();
+    let spawned = std::thread::Builder::new()
+        .name(crate::note::LINGERING.to_owned())
+        .spawn(move || {
+            linger(&heard, &rest, |watch| {
+                let late = here::marked_late_since(watch.at, || rest.closed());
+                withdrawn_if_marked(&store, watch.id, late, crate::app::now_ms(), &*told)
+            });
+        });
+    match spawned {
+        Ok(thread) => (Some(watches), Some(thread)),
+        Err(why) => {
+            note(&format!(
+                "nobody takes back a copy marked a moment late: {why}"
+            ));
+            (None, None)
+        }
+    }
+}
+
+fn linger(
+    heard: &mpsc::Receiver<Watch>,
+    rest: &Rest,
+    mut watch: impl FnMut(Watch) -> bool,
+) -> usize {
+    let mut withdrawn = 0;
+    while !rest.closed() {
+        let mut newest = match heard.recv_timeout(WAITS_FOR_A_WATCH) {
+            Ok(one) => one,
+            Err(mpsc::RecvTimeoutError::Timeout) => continue,
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        };
+        while let Ok(newer) = heard.try_recv() {
+            newest = newer;
+        }
+        if watch(newest) {
+            withdrawn += 1;
+        }
+    }
+    withdrawn
+}
+
+fn withdrawn_if_marked(
+    store: &Store,
+    id: i64,
+    late: Late,
+    at: i64,
+    told: &dyn Fn(i64, Option<Copied>),
+) -> bool {
+    let Late::Marked(refusal) = late else {
+        return false;
+    };
+    if let Err(why) = store.mark_deleted(id, at) {
+        note(&format!(
+            "{id} was marked as not to be kept a moment after it was stored, and could not be taken back out: {why}"
+        ));
+        leave_if_away();
+        return false;
+    }
+    note(&format!(
+        "{id} was taken back out: a moment after it was stored, the app it came from marked it with {}",
+        refusal.marker()
+    ));
+    told(id, None);
+    true
 }
 
 const CATCH_UP: usize = 500;
@@ -588,7 +709,7 @@ fn give_up(store: &Store, id: i64, job: &str, why: &str, at: i64) -> bool {
     }
 }
 
-fn kept(store: &Store, notice: &mut Notice) -> Option<(i64, Option<Copied>)> {
+fn kept(store: &Store, notice: &mut Notice) -> Option<(Kept, Option<Copied>)> {
     let before = here::sequence();
     let front = here::front_now();
     let from = here::in_front();
@@ -601,14 +722,15 @@ fn kept(store: &Store, notice: &mut Notice) -> Option<(i64, Option<Copied>)> {
     let (item, private) = taken?;
     let window = private.and_then(|owner| here::tie(front, owner));
     let private = private.map(|_| (window.as_deref(), crate::private::span_now()));
-    let id = keep(store, &item, crate::app::now_ms(), from.as_deref(), private)?;
+    let kept = keep(store, &item, crate::app::now_ms(), from.as_deref(), private)?;
+    let id = kept.id;
     let copied = Copied::of(before, here::sequence(), id, &item);
     if copied.is_none() && item.kind == Some(Kind::Image) && before.is_some() {
         note(&format!(
             "{id} changed while it was read, so a terminal gets no path for it"
         ));
     }
-    Some((id, copied))
+    Some((kept, copied))
 }
 
 fn privately_if_asked(captured: Captured, keeps: fn() -> bool) -> Captured {
@@ -705,7 +827,7 @@ fn keep(
     at: i64,
     from: Option<&str>,
     private: Option<(Option<&str>, cp_config::PrivateFor)>,
-) -> Option<i64> {
+) -> Option<Kept> {
     if !item.is_comparable() {
         note("a copy with nothing readable in it was not stored, there was nothing to paste back");
         return None;
@@ -737,7 +859,7 @@ fn keep(
                 leave_if_away();
             }
             count_files(store, id, item);
-            return Some(id);
+            return Some(Kept { id, new: false });
         }
         Ok(None) => {}
         Err(why) => note(&format!(
@@ -776,7 +898,7 @@ fn keep(
             note(&format!("{id} was left without {job} queued: {why}"));
         }
     }
-    Some(id)
+    Some(Kept { id, new: true })
 }
 
 fn count_files(store: &Store, id: i64, item: &Item) {

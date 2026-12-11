@@ -211,6 +211,59 @@ pub fn confirmed(
     captured
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Lingering {
+    pub pause: std::time::Duration,
+    pub span: std::time::Duration,
+}
+
+pub const LINGERING: Lingering = Lingering {
+    pause: std::time::Duration::from_millis(25),
+    span: std::time::Duration::from_secs(2),
+};
+
+const _: () = assert!(LINGERING.pause.as_millis() >= 10);
+const _: () = assert!(LINGERING.span.as_millis() >= 10 * LINGERING.pause.as_millis());
+const _: () = assert!(LINGERING.span.as_millis() <= 5_000);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Late {
+    Marked(Refusal),
+    Moved,
+    Quiet,
+    Stopped,
+}
+
+pub fn marked_late(
+    lingering: Lingering,
+    kept_at: i64,
+    look: impl Fn() -> Offer,
+    refusal: impl Fn(&[String]) -> Option<Refusal>,
+    pause: impl Fn(std::time::Duration),
+    elapsed: impl Fn() -> std::time::Duration,
+    stop: impl Fn() -> bool,
+) -> Late {
+    loop {
+        if stop() {
+            return Late::Stopped;
+        }
+        let now = look();
+        if now.count != kept_at {
+            return Late::Moved;
+        }
+        if let Some(refused) = refusal(&now.types) {
+            return match look().count == kept_at {
+                true => Late::Marked(refused),
+                false => Late::Moved,
+            };
+        }
+        if elapsed() >= lingering.span {
+            return Late::Quiet;
+        }
+        pause(lingering.pause);
+    }
+}
+
 fn answered_late(
     pending: &Pending<Captured>,
     patience: std::time::Duration,
