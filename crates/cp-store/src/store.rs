@@ -374,14 +374,35 @@ impl Store {
             .filter(|text| !text.is_empty()))
     }
 
-    pub fn pending_ocr(&self, limit: usize) -> Result<Vec<i64>> {
-        let mut stmt = self.db.prepare(
-            "SELECT id FROM items
-             WHERE kind = 'image' AND search_ocr = '' AND deleted_at IS NULL
-             ORDER BY modified_at DESC
-             LIMIT ?1",
-        )?;
-        let rows = stmt.query_map([limit as i64], |row| row.get(0))?;
+    pub fn pending_ocr(&self, round: &str, file_lists: &[&str], limit: usize) -> Result<Vec<i64>> {
+        let marks = vec!["?"; file_lists.len().max(1)].join(", ");
+        let sql = format!(
+            "SELECT i.id FROM items i
+             WHERE i.kind = 'image' AND i.search_ocr = '' AND i.deleted_at IS NULL
+               AND COALESCE(
+                     (SELECT m.value FROM item_meta m WHERE m.item_id = i.id AND m.key = ?),
+                     ''
+                   ) <> ?
+               AND NOT EXISTS (
+                     SELECT 1 FROM item_formats f
+                     WHERE f.item_id = i.id AND f.format IN ({marks})
+                   )
+             ORDER BY i.modified_at DESC
+             LIMIT ?"
+        );
+        let mut bound: Vec<Box<dyn ToSql>> = vec![
+            Box::new(crate::enrich::OCR_ROUND.to_owned()),
+            Box::new(round.to_owned()),
+        ];
+        if file_lists.is_empty() {
+            bound.push(Box::new(Option::<String>::None));
+        }
+        for one in file_lists {
+            bound.push(Box::new((*one).to_owned()));
+        }
+        bound.push(Box::new(i64::try_from(limit).unwrap_or(i64::MAX)));
+        let mut stmt = self.db.prepare(&sql)?;
+        let rows = stmt.query_map(params_from_iter(bound.iter()), |row| row.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 

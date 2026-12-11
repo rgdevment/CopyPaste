@@ -285,6 +285,9 @@ fn withdrawn_if_marked(
 const CATCH_UP: usize = 500;
 
 fn catch_up(store: &Store) {
+    if here::ocr_available() {
+        unread_again(store);
+    }
     for (kinds, key, job) in [
         (&["image"][..], crate::media::WIDTH, "thumb"),
         (&["video", "audio"][..], crate::media::DURATION, "media"),
@@ -300,6 +303,22 @@ fn catch_up(store: &Store) {
             }
             Err(why) => note(&format!("what is unmeasured could not be looked at: {why}")),
         }
+    }
+}
+
+fn unread_again(store: &Store) {
+    match store.pending_ocr(OCR_ROUND, here::FILE_LISTS, CATCH_UP) {
+        Ok(waiting) => {
+            for id in waiting {
+                if let Err(why) = store.enqueue(id, "ocr") {
+                    note(&format!("{id} was left without ocr queued: {why}"));
+                    break;
+                }
+            }
+        }
+        Err(why) => note(&format!(
+            "what was never read could not be looked at: {why}"
+        )),
     }
 }
 
@@ -636,13 +655,63 @@ fn read_out(store: &Store, id: i64, at: i64) -> bool {
             );
         }
     };
-    let found = here::content_of(&item, None).image.and_then(here::text_in);
+    let Ok(image) = image_to_read(&item) else {
+        return give_up(store, id, "ocr", "its file did not answer in time", at);
+    };
+    let found = image.and_then(|image| here::text_in(&image));
     if let Some(text) = found
         && let Err(why) = store.set_ocr_text(id, &text, at)
     {
         note(&format!("{id} was read and nobody wrote it down: {why}"));
+        return done(store, id, "ocr");
+    }
+    if let Err(why) = store.set_meta(id, cp_store::OCR_ROUND, OCR_ROUND) {
+        note(&format!("{id} was read and may be read again: {why}"));
     }
     done(store, id, "ocr")
+}
+
+struct Unanswered;
+
+const OCR_ROUND: &str = "1";
+const READS_A_FILE_FOR: std::time::Duration = std::time::Duration::from_secs(5);
+
+fn image_to_read(item: &Item) -> Result<Option<std::borrow::Cow<'_, [u8]>>, Unanswered> {
+    let content = here::content_of(item, None);
+    if let Some(image) = content.image {
+        return Ok(Some(std::borrow::Cow::Borrowed(image)));
+    }
+    if item.kind != Some(Kind::Image) {
+        return Ok(None);
+    }
+    let Some(path) = content.paths.into_iter().next() else {
+        return Ok(None);
+    };
+    let reading = cp_core::reading::begin(move || image_file(Path::new(&path)));
+    match reading.waited(READS_A_FILE_FOR) {
+        cp_core::reading::Waited::Answered(bytes) => Ok(bytes.map(std::borrow::Cow::Owned)),
+        cp_core::reading::Waited::StillRunning | cp_core::reading::Waited::Gone => Err(Unanswered),
+    }
+}
+
+fn image_file(path: &Path) -> Option<Vec<u8>> {
+    let size = std::fs::metadata(path)
+        .ok()
+        .filter(std::fs::Metadata::is_file)?
+        .len();
+    if size == 0 || size > cp_core::item::BLOB_UP_TO as u64 {
+        return None;
+    }
+    std::fs::read(path)
+        .ok()
+        .filter(|bytes| !too_many_pixels(bytes))
+}
+
+const READS_UP_TO_PIXELS: u64 = 64_000_000;
+
+fn too_many_pixels(bytes: &[u8]) -> bool {
+    cp_core::thumbnail::size_of(bytes)
+        .is_some_and(|sides| u64::from(sides.width) * u64::from(sides.height) > READS_UP_TO_PIXELS)
 }
 
 fn thumb_of(item: &Item, side: u32) -> Option<Vec<u8>> {

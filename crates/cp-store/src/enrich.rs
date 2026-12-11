@@ -8,6 +8,7 @@ pub type MetaByItem = std::collections::HashMap<i64, std::collections::HashMap<S
 
 pub const THUMB_SIDE: &str = "thumb-side";
 pub const RETHUMB: &str = "rethumb";
+pub const OCR_ROUND: &str = "ocr-round";
 
 impl Store {
     pub fn set_group(&self, id: i64, key: &str) -> Result<()> {

@@ -804,7 +804,7 @@ fn an_image_becomes_findable_by_what_is_written_inside_it() {
         search(&store, "order").is_empty(),
         "it has not been through OCR yet"
     );
-    assert_eq!(store.pending_ocr(10).expect("pending"), vec![id]);
+    assert_eq!(store.pending_ocr("1", &[], 10).expect("pending"), vec![id]);
 
     store
         .set_ocr_text(id, "Order AB-4417 delivery 12 March", 2)
@@ -817,8 +817,123 @@ fn an_image_becomes_findable_by_what_is_written_inside_it() {
     );
     assert_eq!(search(&store, "AB-4417").len(), 1);
     assert!(
-        store.pending_ocr(10).expect("pending").is_empty(),
+        store.pending_ocr("1", &[], 10).expect("pending").is_empty(),
         "it is no longer pending"
+    );
+}
+
+fn an_image_item() -> Item {
+    Item {
+        kind: Some(cp_core::kind::Kind::Image),
+        formats: vec![Format {
+            id: "public.png".into(),
+            payload: Payload::Inline(vec![137, 80, 78, 71]),
+        }],
+    }
+}
+
+#[test]
+fn an_image_stamped_with_a_round_is_not_read_again_in_that_round_only() {
+    let store = Store::in_memory().expect("schema");
+    let id = store
+        .insert_item("uuid-a", &an_image_item(), "", 1)
+        .expect("insert");
+    assert_eq!(store.pending_ocr("1", &[], 10).expect("pending"), vec![id]);
+
+    store.set_meta(id, crate::OCR_ROUND, "1").expect("stamped");
+    assert!(
+        store.pending_ocr("1", &[], 10).expect("pending").is_empty(),
+        "it was already read in this round"
+    );
+    assert_eq!(
+        store.pending_ocr("2", &[], 10).expect("pending"),
+        vec![id],
+        "a new round reads it again"
+    );
+}
+
+#[test]
+fn pending_ocr_leaves_out_what_is_read_deleted_or_not_an_image() {
+    let store = Store::in_memory().expect("schema");
+    let read = store
+        .insert_item("uuid-read", &an_image_item(), "", 1)
+        .expect("insert");
+    store.set_ocr_text(read, "some words", 2).expect("ocr");
+    let gone = store
+        .insert_item("uuid-gone", &an_image_item(), "", 3)
+        .expect("insert");
+    store.mark_deleted(gone, 4).expect("deleted");
+    store
+        .insert_text("uuid-text", "just text", 5)
+        .expect("text");
+    let waiting = store
+        .insert_item("uuid-waiting", &an_image_item(), "", 6)
+        .expect("insert");
+
+    assert_eq!(
+        store.pending_ocr("1", &[], 10).expect("pending"),
+        vec![waiting]
+    );
+}
+
+#[test]
+fn pending_ocr_goes_newest_first_and_stops_at_the_limit() {
+    let store = Store::in_memory().expect("schema");
+    let ids: Vec<i64> = (0..3)
+        .map(|at| {
+            store
+                .insert_item(&format!("uuid-{at}"), &an_image_item(), "", at + 1)
+                .expect("insert")
+        })
+        .collect();
+
+    assert_eq!(
+        store.pending_ocr("1", &[], 10).expect("pending"),
+        vec![ids[2], ids[1], ids[0]]
+    );
+    assert_eq!(
+        store.pending_ocr("1", &[], 2).expect("pending"),
+        vec![ids[2], ids[1]]
+    );
+}
+
+#[test]
+fn a_stamp_of_another_round_or_a_blank_one_does_not_hide_an_image() {
+    let store = Store::in_memory().expect("schema");
+    let id = store
+        .insert_item("uuid-a", &an_image_item(), "", 1)
+        .expect("insert");
+    store.set_meta(id, crate::OCR_ROUND, "0").expect("stamped");
+    assert_eq!(store.pending_ocr("1", &[], 10).expect("pending"), vec![id]);
+    store.set_meta(id, "other-key", "1").expect("other");
+    assert_eq!(store.pending_ocr("1", &[], 10).expect("pending"), vec![id]);
+}
+
+#[test]
+fn an_image_that_is_only_a_file_is_left_to_the_copy_that_brings_it() {
+    let store = Store::in_memory().expect("schema");
+    let pixels = store
+        .insert_item("uuid-pixels", &an_image_item(), "", 1)
+        .expect("insert");
+    let file = Item {
+        kind: Some(cp_core::kind::Kind::Image),
+        formats: vec![Format {
+            id: "CF_HDROP".into(),
+            payload: Payload::Inline(vec![1, 2, 3, 4]),
+        }],
+    };
+    let file = store
+        .insert_item("uuid-file", &file, "", 2)
+        .expect("insert");
+
+    assert_eq!(
+        store.pending_ocr("1", &["CF_HDROP"], 10).expect("pending"),
+        vec![pixels],
+        "a picture that lives on disk is not read again at launch"
+    );
+    assert_eq!(
+        store.pending_ocr("1", &[], 10).expect("pending"),
+        vec![file, pixels]
     );
 }
 
