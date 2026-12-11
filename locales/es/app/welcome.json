@@ -21,7 +21,7 @@
   "welcomeKeysTaken": "Ese atajo ya está en uso",
   "welcomeKeysTakenWhy": "Otra app usa {{keys}} en este equipo. Elige uno de estos, que están libres, y lo probamos.",
   "welcomeKeysTakenAlone": "Otra app usa {{keys}} en este equipo. Elige otro en Ajustes › Atajos de teclado.",
-  "welcomeKeysTakenWindows": "Windows se reserva {{keys}}. Para usarla con CoPanda, libérala antes en Windows: la página de ayuda sobre atajos de teclado explica cómo.",
+  "welcomeKeysTakenWindows": "Windows se reserva {{keys}}. Para usarlo con CoPanda, libéralo antes en Windows: la página de ayuda sobre atajos de teclado explica cómo.",
   "welcomeKeysOwn": "También puedes definir el tuyo en Ajustes › Atajos de teclado.",
   "welcomeWhereOver": "2 · Dónde encontrarlo",
   "welcomeWhereTitle": "Junto al reloj",

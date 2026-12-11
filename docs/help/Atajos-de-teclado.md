@@ -27,7 +27,7 @@ En Windows la combinación también puede usar la tecla Windows, incluso con una
 
 ### Abrir el panel con Win+V
 
-`Win+V` abre el historial del portapapeles de Windows, y Windows no lo suelta por su cuenta. CoPanda tampoco se lo quita: no cambia el registro ni vigila el teclado. Si quieres que `Win+V` abra CoPanda, libéralo tú en Windows:
+`Win+V` abre el historial del portapapeles de Windows, y Windows no lo suelta por su cuenta. CoPanda tampoco se lo quita: no toca ese valor del registro ni vigila el teclado. Si quieres que `Win+V` abra CoPanda, libéralo tú en Windows:
 
 1. Abre PowerShell o una terminal y ejecuta:
 

@@ -27,7 +27,7 @@ On Windows the combination can also use the Windows key, even with just one more
 
 ### Opening the panel with Win+V
 
-`Win+V` opens the Windows clipboard history, and Windows doesn't give it up on its own. CoPanda doesn't take it from Windows either: it doesn't change the registry or watch the keyboard. If you want `Win+V` to open CoPanda, free it yourself in Windows:
+`Win+V` opens the Windows clipboard history, and Windows doesn't give it up on its own. CoPanda doesn't take it from Windows either: it doesn't touch that registry value or watch the keyboard. If you want `Win+V` to open CoPanda, free it yourself in Windows:
 
 1. Open PowerShell or a terminal and run:
 
