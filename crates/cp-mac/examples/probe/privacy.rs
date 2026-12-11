@@ -50,7 +50,7 @@ fn clears_then_writes() -> std::process::ExitCode {
     pb.write_items(&[]);
     say(CLEARED);
     wait_for_the_reader();
-    if !pb.add_string(TEXT_TYPE, "escrito después de vaciar") {
+    if !pb.add_string(TEXT_TYPE, "secreto escrito después de vaciar") || !pb.add_string(MARKER, "") {
         return std::process::ExitCode::FAILURE;
     }
     say(WRITTEN);
@@ -287,7 +287,7 @@ fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
 
     b.case(
         "B13",
-        "a look between a clearing and its text is told, not judged",
+        "a marked copy read between its clearing and its text is not kept",
         || {
             let mut writer = Other::start(&[CLEARS_THEN_WRITES])?;
             writer.heard(CLEARED)?;
@@ -299,14 +299,23 @@ fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
             let counted = pb.change_count();
             let after = pb.types();
             let elsewhere = seen_elsewhere()?;
-            let captured = match capture(pb) {
-                Captured::Kept(_) => "kept".to_string(),
-                other => format!("{other:?}"),
+            let got = capture(pb);
+            let late = match &got {
+                Captured::Kept(_) => {
+                    let at = cp_mac::capture::kept_at().ok_or("a kept copy left no count")?;
+                    Some(cp_mac::capture::marked_late_since(at, || false))
+                }
+                _ => None,
             };
             println!(
-                "            (the counter: {cleared_at} then {counted}; between it saw {between:?}, after {after:?}, another process {elsewhere}; a capture now is {captured})"
+                "            (the counter: {cleared_at} then {counted}; between it saw {between:?}, after {after:?}, another process {elsewhere}; a capture now is {got:?}, then {late:?})"
             );
-            Ok(())
+            match late {
+                None | Some(Late::Marked(_)) => Ok(()),
+                Some(other) => Err(format!(
+                    "the text was kept without its marker and the late look ended {other:?}"
+                )),
+            }
         },
     );
 
