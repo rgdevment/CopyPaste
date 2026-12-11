@@ -1071,5 +1071,96 @@
         "said": "從面板的垃圾桶清除某個時段時，現在會先請你確認，與設定中一樣；完整文字泡泡會立即隱藏，移動面板時不再拖在後面。在 Windows 上，系統匣圖示在 Store 更新後保持原位，Store 版的工作列顯示簡潔的 CP 標誌，微信截圖會進入歷史紀錄，今後僅以 JPEG 格式複製的圖片也會有縮圖、預覽和 OCR。"
       }
     ]
+  },
+  {
+    "version": "3.13.0",
+    "es": [
+      {
+        "title": "Una palabra en todas sus formas",
+        "said": "En español y en inglés, la búsqueda ahora encuentra otras formas de una palabra: «facturar» trae «facturas» y «Facturación», y «copying» trae «copied». Cada clip se lee en el idioma en que está escrito."
+      },
+      {
+        "title": "Un trozo de palabra también vale",
+        "said": "Cuatro letras o más ahora encuentran una palabra aunque estén en medio: «paste» trae «Copypaste» y «config», «reconfigure». Tres letras siguen buscando solo desde el inicio de cada palabra, para no llenar la lista."
+      },
+      {
+        "title": "Chino, japonés y coreano en medio de una frase",
+        "said": "Un carácter o un trozo de una frase en chino, japonés o coreano ahora se encuentra en cualquier parte de ella, no solo al principio."
+      },
+      {
+        "title": "Lo más parecido primero, y marcado justo",
+        "said": "Los resultados ahora van por niveles: la palabra exacta, luego la que empieza igual, después otras formas o una errata, y al final un trozo dentro de una palabra; en cada nivel, del más nuevo al más viejo. Se marca solo lo que se encontró, el trozo y no la palabra entera."
+      },
+      {
+        "title": "Contraseñas que se marcan tarde, fuera",
+        "said": "En macOS, algunos gestores de contraseñas marcan lo copiado como secreto un instante después de copiarlo. CoPanda ahora espera esa marca y, si llega en los dos segundos siguientes, saca el clip del historial."
+      }
+    ],
+    "en": [
+      {
+        "title": "A word in all its forms",
+        "said": "In English and Spanish, search now finds other forms of a word: \"copying\" brings \"copied\", and \"facturar\" brings \"facturas\" and \"Facturación\". Each clip is read in the language it is written in."
+      },
+      {
+        "title": "Part of a word counts too",
+        "said": "Four or more letters now find a word even from its middle: \"paste\" brings \"Copypaste\" and \"config\", \"reconfigure\". Three letters still match only from the start of a word, so the list does not fill up."
+      },
+      {
+        "title": "Chinese, Japanese and Korean mid-phrase",
+        "said": "A character or a fragment of a Chinese, Japanese or Korean phrase is now found anywhere in it, not only at the start."
+      },
+      {
+        "title": "Closest first, marked exactly",
+        "said": "Results now come in tiers: the exact word, then a word that starts the same, then other forms or a typo, and last a fragment inside a word; newest first within each. Only what was found is marked, the fragment and not the whole word."
+      },
+      {
+        "title": "Passwords marked late stay out",
+        "said": "On macOS, some password managers mark what they copy as secret a moment after copying it. CoPanda now watches for that mark and, if it arrives within the next two seconds, takes the clip back out of the history."
+      }
+    ],
+    "zh": [
+      {
+        "title": "同一个词的不同形式",
+        "said": "搜索英文和西班牙文时，现在也能找到同一个词的其他形式：“copying”可以找到“copied”，“facturar”可以找到“facturas”和“Facturación”。每个剪贴项都按其书写语言识别。"
+      },
+      {
+        "title": "词的一部分也能找到",
+        "said": "现在输入四个或更多字母，即使位于词的中间也能找到：“paste”可以找到“Copypaste”，“config”可以找到“reconfigure”。三个字母仍只从词首开始匹配，以免列表过长。"
+      },
+      {
+        "title": "在中日韩短语中间查找",
+        "said": "中文、日文或韩文短语中的单个字符或片段，现在在短语的任何位置都能找到，而不只是开头。"
+      },
+      {
+        "title": "最接近的排在前面，精确标记",
+        "said": "结果现在分层排列：完全相同的词，然后是开头相同的词，接着是其他词形或拼写错误，最后是词中间的片段；每一层内按从新到旧排列。只标记找到的部分，即片段本身，而不是整个词。"
+      },
+      {
+        "title": "稍后才标记的密码不会保留",
+        "said": "在 macOS 上，有些密码管理器会在复制后稍等片刻才将内容标记为机密。CoPanda 现在会留意这个标记，如果它在之后两秒内出现，就会将该剪贴项从历史记录中移除。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "同一個詞的不同形式",
+        "said": "搜尋英文和西班牙文時，現在也能找到同一個詞的其他形式：「copying」可以找到「copied」，「facturar」可以找到「facturas」和「Facturación」。每個剪貼項目都依其書寫語言辨識。"
+      },
+      {
+        "title": "詞的一部分也能找到",
+        "said": "現在輸入四個或更多字母，即使位於詞的中間也能找到：「paste」可以找到「Copypaste」，「config」可以找到「reconfigure」。三個字母仍只從詞首開始比對，以免列表過長。"
+      },
+      {
+        "title": "在中日韓短語中間尋找",
+        "said": "中文、日文或韓文短語中的單一字元或片段，現在在短語的任何位置都能找到，而不只是開頭。"
+      },
+      {
+        "title": "最接近的排在前面，精確標記",
+        "said": "結果現在分層排列：完全相同的詞，然後是開頭相同的詞，接著是其他詞形或拼寫錯誤，最後是詞中間的片段；每一層內依從新到舊排列。只標記找到的部分，也就是片段本身，而不是整個詞。"
+      },
+      {
+        "title": "稍後才標記的密碼不會保留",
+        "said": "在 macOS 上，有些密碼管理器會在複製後稍等片刻才將內容標記為機密。CoPanda 現在會留意這個標記，如果它在之後兩秒內出現，就會將該剪貼項目從歷史紀錄中移除。"
+      }
+    ]
   }
 ]
