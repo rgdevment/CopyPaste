@@ -47,7 +47,10 @@ fn queued(store: &Store) -> Vec<i64> {
 fn forget_the_pass(store: &Store) {
     store
         .raw()
-        .execute("DELETE FROM store_passes", [])
+        .execute(
+            "DELETE FROM store_passes WHERE name = ?1",
+            [PROVENANCE_PASS],
+        )
         .expect("cleared");
 }
 
@@ -213,4 +216,152 @@ fn an_item_holding_only_html_is_queued_and_plain_text_is_not() {
 
     let reopened = Store::open(&path).expect("opened");
     assert_eq!(queued(&reopened), vec![queued_html]);
+}
+
+fn forget_the_plain_text_pass(store: &Store) {
+    store
+        .raw()
+        .execute(
+            "DELETE FROM store_passes WHERE name = ?1",
+            [PLAIN_TEXT_PASS],
+        )
+        .expect("cleared");
+}
+
+fn worked_off(store: &Store) {
+    store
+        .raw()
+        .execute("DELETE FROM pending_work", [])
+        .expect("cleared");
+}
+
+fn picture() -> Item {
+    Item {
+        kind: Some(Kind::Image),
+        formats: vec![inline("public.png", &[1, 2, 3])],
+    }
+}
+
+#[test]
+fn the_plain_text_pass_queues_every_live_item_holding_a_plain_text_format() {
+    let (_dir, path, store) = somewhere();
+    let with_marks = store
+        .insert_item("a", &chrome("one"), "one", 1_000)
+        .expect("stored");
+    let bare = store
+        .insert_item("b", &plain("two"), "two", 1_000)
+        .expect("stored");
+    let narrow = store
+        .insert_item(
+            "c",
+            &Item {
+                kind: Some(Kind::Text),
+                formats: vec![inline("CF_TEXT", b"three")],
+            },
+            "three",
+            1_000,
+        )
+        .expect("stored");
+    let synthetic = store
+        .insert_item("d", &Item::plain("four"), "four", 1_000)
+        .expect("stored");
+    store
+        .insert_item("e", &picture(), "", 1_000)
+        .expect("stored");
+    let erased = store
+        .insert_item("f", &plain("five"), "five", 1_000)
+        .expect("stored");
+    store.mark_deleted(erased, 2_000).expect("erased");
+    worked_off(&store);
+    forget_the_plain_text_pass(&store);
+    drop(store);
+
+    let reopened = Store::open(&path).expect("opened");
+    assert_eq!(queued(&reopened), vec![with_marks, bare, narrow, synthetic]);
+}
+
+#[test]
+fn the_plain_text_pass_runs_once_per_database() {
+    let (_dir, path, store) = somewhere();
+    let id = store
+        .insert_item("a", &plain("one"), "one", 1_000)
+        .expect("stored");
+    worked_off(&store);
+    forget_the_plain_text_pass(&store);
+    drop(store);
+
+    let first = Store::open(&path).expect("opened");
+    assert_eq!(queued(&first), vec![id]);
+    worked_off(&first);
+    drop(first);
+
+    let second = Store::open(&path).expect("opened");
+    assert!(queued(&second).is_empty());
+}
+
+#[test]
+fn the_two_passes_are_remembered_apart() {
+    let (_dir, path, store) = somewhere();
+    let id = store
+        .insert_item("a", &chrome("one"), "one", 1_000)
+        .expect("stored");
+    worked_off(&store);
+    forget_the_pass(&store);
+    drop(store);
+
+    let reopened = Store::open(&path).expect("opened");
+    assert_eq!(queued(&reopened), vec![id]);
+    let passes: i64 = reopened
+        .raw()
+        .query_row("SELECT COUNT(*) FROM store_passes", [], |row| row.get(0))
+        .expect("read");
+    assert_eq!(passes, 2);
+    worked_off(&reopened);
+    drop(reopened);
+
+    let again = Store::open(&path).expect("opened");
+    assert!(
+        queued(&again).is_empty(),
+        "the plain text pass was not forgotten"
+    );
+}
+
+#[test]
+fn a_database_that_only_knew_the_first_pass_runs_the_plain_text_one() {
+    let (_dir, path, store) = somewhere();
+    let id = store
+        .insert_item("a", &plain("one"), "one", 1_000)
+        .expect("stored");
+    worked_off(&store);
+    forget_the_plain_text_pass(&store);
+    let known: i64 = store
+        .raw()
+        .query_row(
+            "SELECT COUNT(*) FROM store_passes WHERE name = ?1",
+            [PROVENANCE_PASS],
+            |row| row.get(0),
+        )
+        .expect("read");
+    assert_eq!(known, 1);
+    drop(store);
+
+    let upgraded = Store::open(&path).expect("opened");
+    assert_eq!(queued(&upgraded), vec![id]);
+}
+
+#[test]
+fn rehashing_after_the_plain_text_pass_makes_a_marked_copy_match_a_bare_one() {
+    let (_dir, _path, store) = somewhere();
+    let id = store
+        .insert_item("a", &chrome("one"), "one", 1_000)
+        .expect("stored");
+    store
+        .raw()
+        .execute("UPDATE items SET content_hash = 7 WHERE id = ?1", [id])
+        .expect("stale");
+    assert!(store.rehash(id).expect("rehashed"));
+    assert_eq!(
+        store.find_by_hash(&plain("one")).expect("searched"),
+        Some(id)
+    );
 }

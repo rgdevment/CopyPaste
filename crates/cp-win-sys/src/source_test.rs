@@ -161,3 +161,42 @@ fn the_parent_is_read_from_the_process_list() {
 fn this_very_process_has_a_parent() {
     assert!(parent_of(std::process::id()).is_some());
 }
+
+fn named(name: &str) -> Option<String> {
+    Some(name.to_owned())
+}
+
+#[test]
+fn the_app_that_holds_the_clipboard_is_the_one_copied_from() {
+    let chosen = chosen(named("msedge"), || panic!("the front is not asked"));
+    assert_eq!(chosen.as_deref(), Some("msedge"));
+}
+
+#[test]
+fn without_an_owner_the_app_in_front_is_the_one() {
+    assert_eq!(
+        chosen(None, || named("explorer")).as_deref(),
+        Some("explorer")
+    );
+    assert_eq!(chosen(None, || None), None);
+}
+
+#[test]
+fn a_console_host_owning_the_clipboard_gives_way_to_the_app_in_front() {
+    for host in ["conhost", "OpenConsole", "CONHOST", "openconsole"] {
+        assert_eq!(
+            chosen(named(host), || named("WindowsTerminal")).as_deref(),
+            Some("WindowsTerminal"),
+            "{host}"
+        );
+    }
+    assert_eq!(chosen(named("conhost"), || None), None);
+}
+
+#[test]
+fn an_app_that_merely_resembles_a_console_host_is_still_the_owner() {
+    assert_eq!(
+        chosen(named("conhost2"), || named("explorer")).as_deref(),
+        Some("conhost2")
+    );
+}

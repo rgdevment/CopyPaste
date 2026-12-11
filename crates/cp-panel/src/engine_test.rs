@@ -1294,3 +1294,342 @@ fn the_loop_ends_after_a_watch_that_closes_the_rest() {
     assert_eq!(withdrawn, 1);
     drop(sender);
 }
+
+fn wide(text: &str, nuls: usize) -> Vec<u8> {
+    let mut bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    bytes.extend(std::iter::repeat_n(0u8, nuls * 2));
+    bytes
+}
+
+fn formatted(text: &[u8], html: Option<&str>) -> Item {
+    let mut formats = Vec::new();
+    if let Some(html) = html {
+        formats.push(Format {
+            id: "HTML Format".into(),
+            payload: Payload::Inline(html.as_bytes().to_vec()),
+        });
+    }
+    formats.push(Format {
+        id: "CF_UNICODETEXT".into(),
+        payload: Payload::Inline(text.to_vec()),
+    });
+    Item {
+        kind: Some(Kind::Text),
+        formats,
+    }
+}
+
+fn html_of(store: &Store, id: i64) -> Option<String> {
+    store
+        .payload_of(id, "HTML Format")
+        .expect("read")
+        .map(|bytes| String::from_utf8(bytes).expect("utf8"))
+}
+
+#[test]
+fn a_plain_copy_of_a_rich_card_raises_it_and_keeps_its_html() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &formatted(&text, Some("<b>Informe</b>")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    let again = keep(&store, &formatted(&text, None), 2_000, None, None).expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<b>Informe</b>"));
+}
+
+#[test]
+fn a_rich_copy_with_other_html_replaces_the_html_of_the_same_card() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &formatted(&text, Some("<b>Informe</b>")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &formatted(&text, Some("<i>Informe</i>")),
+        2_000,
+        None,
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<i>Informe</i>"));
+}
+
+#[test]
+fn a_rich_copy_of_a_plain_card_adds_the_html_to_it() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(&store, &formatted(&text, None), 1_000, None, None).expect("stored");
+    assert_eq!(html_of(&store, first), None);
+    let again = keep(
+        &store,
+        &formatted(&text, Some("<b>Informe</b>")),
+        2_000,
+        None,
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<b>Informe</b>"));
+}
+
+#[test]
+fn explorer_rewriting_the_text_with_an_extra_terminator_is_one_card_and_writes_nothing() {
+    let (_dir, store) = somewhere();
+    let html = "Version:0.9\r\n<b>Informe trimestral final</b>";
+    let chrome = |text: Vec<u8>| Item {
+        kind: Some(Kind::Text),
+        formats: vec![
+            Format {
+                id: "HTML Format".into(),
+                payload: Payload::Inline(html.as_bytes().to_vec()),
+            },
+            Format {
+                id: "CF_UNICODETEXT".into(),
+                payload: Payload::Inline(text),
+            },
+            Format {
+                id: "Chromium internal source URL".into(),
+                payload: Payload::Inline(b"https://example.com/".to_vec()),
+            },
+        ],
+    };
+    let first = keep(
+        &store,
+        &chrome(wide("Informe trimestral final", 1)),
+        1_000,
+        Some("msedge"),
+        None,
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &chrome(wide("Informe trimestral final", 2)),
+        2_000,
+        Some("explorer"),
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    let kept = store.item(first).expect("read").expect("there");
+    assert_eq!(
+        kept.format("CF_UNICODETEXT")
+            .map(|format| format.payload.size()),
+        Some(Some(50)),
+        "the stored text is the one first copied, nothing was rewritten"
+    );
+    assert!(kept.format("Chromium internal source URL").is_some());
+    assert_eq!(html_of(&store, first).as_deref(), Some(html));
+}
+
+#[test]
+fn another_text_with_the_same_html_is_another_card() {
+    let (_dir, store) = somewhere();
+    keep(
+        &store,
+        &formatted(&wide("uno", 1), Some("<b>x</b>")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    keep(
+        &store,
+        &formatted(&wide("dos", 1), Some("<b>x</b>")),
+        2_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    assert_eq!(store.count().expect("counted"), 2);
+}
+
+fn rich_with_rtf(text: &[u8], html: Option<&str>, rtf: Option<&str>) -> Item {
+    let mut item = formatted(text, html);
+    if let Some(rtf) = rtf {
+        item.formats.push(Format {
+            id: "Rich Text Format".into(),
+            payload: Payload::Inline(rtf.as_bytes().to_vec()),
+        });
+    }
+    item
+}
+
+fn rtf_of(store: &Store, id: i64) -> Option<String> {
+    store
+        .payload_of(id, "Rich Text Format")
+        .expect("read")
+        .map(|bytes| String::from_utf8(bytes).expect("utf8"))
+}
+
+fn updated_formats(store: &Store, id: i64) -> Vec<(String, Option<i64>)> {
+    let mut formats: Vec<_> = store
+        .item(id)
+        .expect("read")
+        .expect("there")
+        .formats
+        .into_iter()
+        .map(|format| (format.id, format.payload.size().map(|size| size as i64)))
+        .collect();
+    formats.sort();
+    formats
+}
+
+#[test]
+fn the_same_html_without_its_rtf_keeps_the_rtf_and_rewrites_nothing() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &rich_with_rtf(&text, Some("<b>x</b>"), Some("{\\rtf1 x}")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    let before = updated_formats(&store, first);
+    let again = keep(
+        &store,
+        &rich_with_rtf(&text, Some("<b>x</b>"), None),
+        2_000,
+        None,
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(rtf_of(&store, first).as_deref(), Some("{\\rtf1 x}"));
+    assert_eq!(updated_formats(&store, first), before);
+}
+
+#[test]
+fn an_rtf_that_differs_only_in_its_rsid_rewrites_nothing() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &rich_with_rtf(&text, Some("<b>x</b>"), Some("{\\rtf1 \\rsid1 x}")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    keep(
+        &store,
+        &rich_with_rtf(&text, Some("<b>x</b>"), Some("{\\rtf1 \\rsid22 x}")),
+        2_000,
+        None,
+        None,
+    )
+    .expect("recognised");
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(rtf_of(&store, first).as_deref(), Some("{\\rtf1 \\rsid1 x}"));
+}
+
+#[test]
+fn a_private_copy_with_other_html_leaves_the_regular_card_as_it_was() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &formatted(&text, Some("<b>open</b>")),
+        1_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    let again = keep(
+        &store,
+        &formatted(&text, Some("<i>secret</i>")),
+        2_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<b>open</b>"));
+    assert!(!store.is_private(first).expect("read"));
+}
+
+#[test]
+fn an_open_plain_copy_over_a_private_card_leaves_it_regular_with_the_open_formats() {
+    let (_dir, store) = somewhere();
+    let text = wide("Informe", 1);
+    let first = keep(
+        &store,
+        &formatted(&text, Some("<i>secret</i>")),
+        1_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    assert!(store.is_private(first).expect("read"));
+    let again = keep(&store, &formatted(&text, None), 2_000, None, None).expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(store.count().expect("counted"), 1);
+    assert!(!store.is_private(first).expect("read"));
+    assert_eq!(html_of(&store, first), None);
+    assert_eq!(
+        updated_formats(&store, first)
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect::<Vec<_>>(),
+        ["CF_UNICODETEXT"]
+    );
+}
+
+#[test]
+fn a_repeated_image_is_not_restyled() {
+    let (_dir, store) = somewhere();
+    let picture = |extra: &[u8]| Item {
+        kind: Some(Kind::Image),
+        formats: vec![
+            Format {
+                id: "public.png".into(),
+                payload: Payload::Inline(vec![1, 2, 3]),
+            },
+            Format {
+                id: "public.utf8-plain-text".into(),
+                payload: Payload::Inline(b"caption".to_vec()),
+            },
+            Format {
+                id: "HTML Format".into(),
+                payload: Payload::Inline(extra.to_vec()),
+            },
+        ],
+    };
+    let first = keep(&store, &picture(b"<img>"), 1_000, None, None).expect("stored");
+    let before = updated_formats(&store, first);
+    let again = keep(&store, &picture(b"<img>"), 2_000, None, None).expect("recognised");
+    assert_eq!(first, again);
+    assert_eq!(updated_formats(&store, first), before);
+    assert_eq!(html_of(&store, first).as_deref(), Some("<img>"));
+}
+
+#[test]
+fn what_a_copy_may_do_to_the_card_it_matches_depends_on_privacy() {
+    assert_eq!(Restyle::for_copy(false, true), Restyle::Never);
+    assert_eq!(Restyle::for_copy(true, false), Restyle::Whole);
+    assert_eq!(
+        Restyle::for_copy(false, false),
+        Restyle::IfItBringsNewStyles
+    );
+    assert_eq!(Restyle::for_copy(true, true), Restyle::IfItBringsNewStyles);
+}
