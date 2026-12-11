@@ -6,7 +6,7 @@ use objc2_vision::{
     VNImageRequestHandler, VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel,
 };
 
-pub const PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
+pub const PATIENCE: std::time::Duration = std::time::Duration::from_secs(8);
 static READING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 const LEVEL: VNRequestTextRecognitionLevel = VNRequestTextRecognitionLevel::Accurate;
