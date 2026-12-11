@@ -22,11 +22,12 @@ pub enum Class {
     Email,
     Prefix,
     Multi,
+    Short,
     Probe,
 }
 
 impl Class {
-    pub const ALL: [Class; 15] = [
+    pub const ALL: [Class; 16] = [
         Class::Cjk1,
         Class::Cjk2,
         Class::CjkStart,
@@ -41,6 +42,7 @@ impl Class {
         Class::Email,
         Class::Prefix,
         Class::Multi,
+        Class::Short,
         Class::Probe,
     ];
 
@@ -60,6 +62,7 @@ impl Class {
             Class::Email => "e-mail",
             Class::Prefix => "prefix while typing",
             Class::Multi => "several words",
+            Class::Short => "short or mixed text",
             Class::Probe => "precision probe",
         }
     }
@@ -93,6 +96,55 @@ use Class::*;
 use Rel::*;
 
 pub const QUERIES: &[Query] = &[
+    q(
+        Short,
+        "nine",
+        Word(&["nine"]),
+        &["nine", "Nine apples, please."],
+        &["niño", "Los niños juegan en el patio."],
+    ),
+    q(
+        Short,
+        "niños",
+        Word(&["nino", "ninos", "nina", "ninas"]),
+        &["niños", "el niño"],
+        &["nine", "Nine lives."],
+    ),
+    q(
+        Short,
+        "copies",
+        Word(&["copy", "copies", "copied", "copying"]),
+        &["copied", "copy that"],
+        &["copiloto"],
+    ),
+    q(
+        Short,
+        "facturas",
+        Word(&["factura", "facturas", "facturar", "facturado"]),
+        &["factura", "facturar hoy"],
+        &["fractura"],
+    ),
+    q(
+        Short,
+        "deployed",
+        Word(&["deploy", "deploys", "deployed", "deploying"]),
+        &["el deploy de staging falló", "deploying a prod mañana"],
+        &["desplegado"],
+    ),
+    q(
+        Short,
+        "commits",
+        Word(&["commit", "commits", "committed"]),
+        &["el commit rompió los tests", "revisa los commits porfa"],
+        &["comité"],
+    ),
+    q(
+        Short,
+        "reuniones",
+        Word(&["reunion", "reuniones"]),
+        &["meeting: reunión con ventas", "reunión"],
+        &["reunir"],
+    ),
     q(
         Cjk1,
         "粗",

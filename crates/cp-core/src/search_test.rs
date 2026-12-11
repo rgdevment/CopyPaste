@@ -2,6 +2,7 @@ use super::{
     EXCERPT_CHARS, Segment, Term, excerpt, fold, fold_mapped, has_units, holds, searchable,
     segmented, terms_of,
 };
+use crate::stem::Language;
 
 fn plain(text: &str) -> Segment {
     Segment {
@@ -400,6 +401,7 @@ fn a_guessed_spelling_is_marked_and_found_like_the_typed_one() {
         text: "cormanillo".into(),
         whole: true,
         alike: vec!["cormanilo".into()],
+        stems: Vec::new(),
     }];
     assert!(holds("si es desde Porter sera cormanilo", &guessed));
     let found = excerpt("sera cormanilo.", &guessed, 100).expect("a hit");
@@ -525,4 +527,81 @@ fn a_latin_word_before_cjk_is_still_marked_as_a_prefix() {
         found.segments,
         vec![hit("ap"), plain("i接口 "), hit("caf"), plain("e")]
     );
+}
+
+fn marked(text: &str, query: &str) -> Vec<String> {
+    excerpt(text, &terms_of(query), 100)
+        .expect("a hit")
+        .segments
+        .into_iter()
+        .filter(|one| one.matched)
+        .map(|one| one.text)
+        .collect()
+}
+
+#[test]
+fn a_query_word_carries_its_stems_in_both_languages_keeping_the_accents() {
+    let terms = terms_of("enviaré");
+    let spanish: Vec<&str> = terms[0].stems_in(Language::Spanish).collect();
+    assert_eq!(spanish, ["envi", "enviar"]);
+    assert_eq!(terms[0].text, "enviare");
+    assert!(terms[0].stems_in(Language::English).next().is_some());
+}
+
+#[test]
+fn a_query_word_too_short_or_not_made_of_letters_carries_no_stems() {
+    for query in ["ab", "abc1", "粗", "1234", "it's"] {
+        assert!(terms_of(query)[0].stems.is_empty(), "{query}");
+    }
+}
+
+#[test]
+fn a_token_that_splits_into_several_words_carries_no_stems() {
+    let terms = terms_of("copying,pasting");
+    assert!(terms.iter().all(|term| term.stems.is_empty()));
+}
+
+#[test]
+fn only_in_keeps_the_stems_of_the_languages_given() {
+    let term = &terms_of("copying")[0];
+    let english = term.only_in(&[Language::English]);
+    assert!(english.stems_in(Language::Spanish).next().is_none());
+    assert_eq!(english.text, term.text);
+    assert!(term.only_in(&[]).stems.is_empty());
+}
+
+#[test]
+fn a_word_with_the_same_stem_as_the_query_is_marked() {
+    assert_eq!(marked("I copied it yesterday", "copying"), ["copied"]);
+}
+
+#[test]
+fn spanish_words_with_the_stem_of_the_query_are_marked_with_their_accents() {
+    assert_eq!(
+        marked("te envío el archivo, luego nos enviamos más", "enviaré"),
+        ["envío", "enviamos"]
+    );
+}
+
+#[test]
+fn a_decomposed_word_is_marked_whole_by_its_stem() {
+    let text = "los nin\u{303}os juegan";
+    assert_eq!(marked(text, "niñas"), ["nin\u{303}os"]);
+}
+
+#[test]
+fn a_word_matching_only_by_stem_is_not_marked_once_that_language_is_dropped() {
+    let term = terms_of("copying").remove(0);
+    let english_only = term.only_in(&[Language::English]);
+    assert!(excerpt("I copied it", &[english_only], 100).is_some());
+    let spanish_only = term.only_in(&[Language::Spanish]);
+    assert!(excerpt("I copied it", &[spanish_only], 100).is_none());
+    assert!(excerpt("I copied it", &[term.only_in(&[])], 100).is_none());
+}
+
+#[test]
+fn a_whole_word_marks_no_stem_neighbours() {
+    let mut term = terms_of("copying").remove(0);
+    term.whole = true;
+    assert!(excerpt("I copied it", &[term], 100).is_none());
 }

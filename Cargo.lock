@@ -1342,6 +1342,7 @@ dependencies = [
  "image",
  "log",
  "proptest",
+ "rust-stemmers",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",

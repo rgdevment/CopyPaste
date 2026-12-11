@@ -20,6 +20,7 @@ pub mod resting;
 pub mod search;
 pub mod settling;
 pub mod stamp;
+pub mod stem;
 pub mod thumbnail;
 pub mod token;
 pub mod trouble;

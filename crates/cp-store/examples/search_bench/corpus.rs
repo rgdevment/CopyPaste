@@ -418,6 +418,8 @@ fn wrap(rng: &mut Rng, bg: &Background<'_>, planted: &str) -> String {
         }
     } else if planted.contains('/') || planted.contains('\\') || planted.contains('@') {
         (Lang::Misc, " ")
+    } else if looks_spanish(planted) {
+        (Lang::Es, " ")
     } else {
         (Lang::En, " ")
     };
@@ -427,6 +429,17 @@ fn wrap(rng: &mut Rng, bg: &Background<'_>, planted: &str) -> String {
         2 => [planted.to_owned(), bg.text(rng, &lang)].join(joiner),
         _ => [bg.text(rng, &lang), planted.to_owned(), bg.text(rng, &lang)].join(joiner),
     }
+}
+
+fn looks_spanish(text: &str) -> bool {
+    const MARKS: &[&str] = &[
+        "el", "la", "los", "las", "de", "del", "que", "ya", "hay", "te", "un", "una", "estoy",
+        "esta",
+    ];
+    text.chars().any(|c| "áéíóúñ¿¡ÁÉÍÓÚÑ".contains(c))
+        || fold(text)
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|word| MARKS.contains(&word))
 }
 
 pub const COPIES: usize = 3;
@@ -441,7 +454,11 @@ pub fn build(items: usize, seed: u64, cjk_heavy: bool) -> Corpus {
     for query in QUERIES {
         for text in query.needles.iter().chain(query.decoys.iter()) {
             for _ in 0..COPIES {
-                planted.push(wrap(&mut rng, &bg, text));
+                planted.push(if query.class == crate::queries::Class::Short {
+                    (*text).to_owned()
+                } else {
+                    wrap(&mut rng, &bg, text)
+                });
             }
         }
     }

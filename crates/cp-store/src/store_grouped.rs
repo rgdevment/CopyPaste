@@ -20,7 +20,7 @@ pub(super) fn grouped_sql(clauses: &Clauses, resumed: bool) -> String {
         ""
     };
     format!(
-        "SELECT {}, '', page.key, '', items.group_key, 0
+        "SELECT {}, '', page.key, '', items.group_key, 0, 0, 0
          FROM (SELECT id, {GROUPED_KEY} AS key, grouped, newest, name, touched
                FROM (SELECT items.id AS id, {GROUPED_COLUMNS} {})
                {past} ORDER BY grouped DESC, newest DESC, name DESC, touched DESC, id DESC

@@ -1,3 +1,4 @@
+use crate::stem::{Language, stemmable, stems_in};
 use unicode_normalization::UnicodeNormalization;
 
 pub fn fold(input: &str) -> String {
@@ -112,16 +113,66 @@ pub struct Term {
     pub text: String,
     pub whole: bool,
     pub alike: Vec<String>,
+    pub stems: Vec<(Language, String)>,
+}
+
+impl Term {
+    pub fn stems_in(&self, language: Language) -> impl Iterator<Item = &str> {
+        self.stems
+            .iter()
+            .filter(move |(their, _)| *their == language)
+            .map(|(_, stem)| stem.as_str())
+    }
+
+    pub fn only_in(&self, languages: &[Language]) -> Term {
+        Term {
+            stems: self
+                .stems
+                .iter()
+                .filter(|(language, _)| languages.contains(language))
+                .cloned()
+                .collect(),
+            ..self.clone()
+        }
+    }
 }
 
 pub fn terms_of(query: &str) -> Vec<Term> {
-    fold(query)
+    query
         .split_whitespace()
-        .filter(|word| word.chars().any(char::is_alphanumeric))
-        .map(|word| Term {
-            text: word.to_owned(),
-            whole: false,
-            alike: Vec::new(),
+        .flat_map(|raw| {
+            let folded = fold(raw);
+            let words: Vec<String> = folded
+                .split_whitespace()
+                .filter(|word| word.chars().any(char::is_alphanumeric))
+                .map(str::to_owned)
+                .collect();
+            let alone = words.len() == 1;
+            words.into_iter().map(move |text| Term {
+                stems: if alone {
+                    stems_of_word(raw)
+                } else {
+                    Vec::new()
+                },
+                text,
+                whole: false,
+                alike: Vec::new(),
+            })
+        })
+        .collect()
+}
+
+fn stems_of_word(raw: &str) -> Vec<(Language, String)> {
+    let word = raw.trim_matches(|c: char| !c.is_alphanumeric());
+    if !stemmable(word) {
+        return Vec::new();
+    }
+    Language::ALL
+        .into_iter()
+        .flat_map(|language| {
+            stems_in(language, word)
+                .into_iter()
+                .map(move |stem| (language, stem))
         })
         .collect()
 }
@@ -158,7 +209,11 @@ pub fn excerpt(text: &str, terms: &[Term], width: usize) -> Option<Excerpt> {
     let tokens = tokens_of(&folded.chars);
     let mut hits: Vec<(usize, usize)> = terms
         .iter()
-        .flat_map(|term| spots_of(&folded.chars, &tokens, term))
+        .flat_map(|term| {
+            let mut spots = spots_of(&folded.chars, &tokens, term);
+            spots.extend(stem_spots(text, &folded, &tokens, term));
+            spots
+        })
         .map(|(from, to)| {
             let last = folded.origin[to - 1];
             (
@@ -283,6 +338,47 @@ fn spots_of(chars: &[char], tokens: &[(usize, usize)], term: &Term) -> Vec<(usiz
             }
         })
         .collect()
+}
+
+fn stem_spots(
+    text: &str,
+    folded: &Folded,
+    tokens: &[(usize, usize)],
+    term: &Term,
+) -> Vec<(usize, usize)> {
+    if term.whole || term.stems.is_empty() {
+        return Vec::new();
+    }
+    let opens = |token: &[char]| {
+        term.stems.iter().any(|(_, stem)| {
+            let mut stem = stem.chars();
+            stem.next() == Some(token[0]) && stem.next() == Some(token[1])
+        })
+    };
+    let mut found = Vec::new();
+    for &(from, to) in tokens {
+        let token = &folded.chars[from..to];
+        if token.len() < 3 || !opens(token) {
+            continue;
+        }
+        let start = folded.origin[from];
+        let last = folded.origin[to - 1];
+        let word = &text[start..after_marks(text, last + char_at(text, last).len_utf8())];
+        if !stemmable(word) {
+            continue;
+        }
+        let hit = Language::ALL.into_iter().any(|language| {
+            let wanted: Vec<&str> = term.stems_in(language).collect();
+            !wanted.is_empty()
+                && stems_in(language, word)
+                    .iter()
+                    .any(|mine| wanted.contains(&mine.as_str()))
+        });
+        if hit {
+            found.push((from, to));
+        }
+    }
+    found
 }
 
 fn alone_of(chars: &[char], word: &str) -> Vec<(usize, usize)> {

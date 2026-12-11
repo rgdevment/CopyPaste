@@ -2,9 +2,9 @@
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 
-The licence texts of the 526 crates named in
+The licence texts of the 527 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/CopyPaste/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
-the crates that carry it: 310 texts. A text is read in full from the
+the crates that carry it: 311 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
 LICENSES folder. A crate that publishes none gets the licence its manifest
 declares, Apache-2.0 first where it is offered, with the holders its manifest
@@ -14003,6 +14003,34 @@ SOFTWARE.
 
 ## Text 227
 
+Carried by `rust-stemmers` 1.2.0.
+
+```text
+MIT License
+
+Copyright (c) 2017 Jakob Demler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Text 228
+
 Carried by `rustix` 1.1.6.
 
 ```text
@@ -14226,7 +14254,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 ```
 
-## Text 228
+## Text 229
 
 Carried by `rustls-pki-types` 1.16.0.
 
@@ -14434,7 +14462,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 229
+## Text 230
 
 Carried by `rustls-pki-types` 1.16.0.
 
@@ -14466,7 +14494,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 230
+## Text 231
 
 Carried by `rustls-platform-verifier` 0.7.1.
 
@@ -14494,7 +14522,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 231
+## Text 232
 
 Carried by `rustls-webpki` 0.103.17.
 
@@ -14520,7 +14548,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ```
 
-## Text 232
+## Text 233
 
 Carried by `salsa20` 0.11.0.
 
@@ -14553,7 +14581,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 233
+## Text 234
 
 Carried by `same-file` 1.0.6, `winapi-util` 0.1.11.
 
@@ -14581,7 +14609,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 234
+## Text 235
 
 Carried by `scoped-tls-hkt` 0.1.5.
 
@@ -14613,7 +14641,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 235
+## Text 236
 
 Carried by `scopeguard` 1.2.0.
 
@@ -14645,7 +14673,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 236
+## Text 237
 
 Carried by `secrecy` 0.10.3.
 
@@ -14673,7 +14701,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 237
+## Text 238
 
 Carried by `security-framework` 3.7.0, `security-framework-sys` 2.17.0.
 
@@ -14700,7 +14728,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 238
+## Text 239
 
 Carried by `self_cell` 1.3.0.
 
@@ -15046,7 +15074,7 @@ library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
 ```
 
-## Text 239
+## Text 240
 
 Carried by `serde_spanned` 1.1.3, `toml` 1.2.3+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
@@ -15254,7 +15282,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 240
+## Text 241
 
 Carried by `serde_spanned` 1.1.3, `toml` 1.2.3+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
@@ -15280,7 +15308,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 241
+## Text 242
 
 Carried by `serialize-to-javascript` 0.1.2.
 
@@ -15308,7 +15336,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 242
+## Text 243
 
 Carried by `sha2` 0.11.3.
 
@@ -15343,7 +15371,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 243
+## Text 244
 
 Carried by `sha3` 0.12.0.
 
@@ -15379,7 +15407,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 244
+## Text 245
 
 Carried by `shake` 0.1.0, `sponge-cursor` 0.1.0, `turboshake` 0.7.1.
 
@@ -15411,7 +15439,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 245
+## Text 246
 
 Carried by `simd-adler32` 0.3.10.
 
@@ -15439,7 +15467,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 246
+## Text 247
 
 Carried by `siphasher` 1.0.4.
 
@@ -15453,7 +15481,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ```
 
-## Text 247
+## Text 248
 
 Written out for `skia-bindings` 0.157.0, from the licence the manifest declares: the crate ships no licence file.
 
@@ -15481,7 +15509,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 248
+## Text 249
 
 Written out for `skia-safe` 0.157.0, from the licence the manifest declares: the crate ships no licence file.
 
@@ -15509,7 +15537,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 249
+## Text 250
 
 Carried by `slab` 0.4.12.
 
@@ -15541,7 +15569,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 250
+## Text 251
 
 Carried by `slotmap` 1.1.1.
 
@@ -15567,7 +15595,7 @@ the following restrictions:
  3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 251
+## Text 252
 
 Carried by `smallvec` 1.16.6.
 
@@ -15599,7 +15627,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 252
+## Text 253
 
 Carried by `softbuffer` 0.4.8.
 
@@ -15625,7 +15653,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 253
+## Text 254
 
 Carried by `stable_deref_trait` 1.2.1.
 
@@ -15657,7 +15685,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 254
+## Text 255
 
 Carried by `static_assertions` 1.1.0.
 
@@ -15685,7 +15713,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 255
+## Text 256
 
 Carried by `strict-num` 0.1.1.
 
@@ -15711,7 +15739,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 256
+## Text 257
 
 Carried by `strum` 0.28.0.
 
@@ -15739,7 +15767,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 257
+## Text 258
 
 Carried by `subtle` 2.6.1.
 
@@ -15775,7 +15803,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 258
+## Text 259
 
 Carried by `svgtypes` 0.16.2.
 
@@ -15801,7 +15829,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 259
+## Text 260
 
 Carried by `symphonia` 0.6.1, `symphonia-bundle-flac` 0.6.1, `symphonia-bundle-mp3` 0.6.1, `symphonia-codec-aac` 0.6.1, `symphonia-codec-pcm` 0.6.1, `symphonia-codec-vorbis` 0.6.1, `symphonia-common` 0.6.1, `symphonia-core` 0.6.1, `symphonia-format-isomp4` 0.6.1, `symphonia-format-ogg` 0.6.1, `symphonia-format-riff` 0.6.1, `symphonia-metadata` 0.6.1.
 
@@ -16181,7 +16209,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-## Text 260
+## Text 261
 
 Carried by `sys-locale` 0.3.2.
 
@@ -16209,7 +16237,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 261
+## Text 262
 
 Carried by `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0.
 
@@ -16241,7 +16269,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 262
+## Text 263
 
 Written out for `taffy` 0.15.1, from the licence the manifest declares: the crate ships no licence file.
 
@@ -16269,7 +16297,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 263
+## Text 264
 
 Carried by `tar` 0.4.46.
 
@@ -16301,7 +16329,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 264
+## Text 265
 
 Carried by `tauri` 2.13.0, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-fs` 2.8.0, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-shell` 2.6.0, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.13.0, `tauri-runtime-wry` 2.13.0, `tauri-utils` 2.11.0.
 
@@ -16329,7 +16357,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 265
+## Text 266
 
 Carried by `tauri-plugin-single-instance` 2.5.5.
 
@@ -16357,7 +16385,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 266
+## Text 267
 
 Carried by `tempfile` 3.27.0, `xattr` 1.7.0.
 
@@ -16389,7 +16417,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 267
+## Text 268
 
 Carried by `tiff` 0.11.3.
 
@@ -16417,7 +16445,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 268
+## Text 269
 
 Carried by `time` 0.3.55, `time-core` 0.1.9.
 
@@ -16443,7 +16471,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 269
+## Text 270
 
 Carried by `tiny-skia` 0.12.0, `tiny-skia-path` 0.12.0.
 
@@ -16480,7 +16508,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 270
+## Text 271
 
 Carried by `tokio` 1.54.1, `tokio-util` 0.7.20.
 
@@ -16508,7 +16536,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 271
+## Text 272
 
 Carried by `tokio-rustls` 0.26.6.
 
@@ -16716,7 +16744,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 272
+## Text 273
 
 Carried by `tokio-rustls` 0.26.6.
 
@@ -16748,7 +16776,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 273
+## Text 274
 
 Carried by `tower` 0.5.3, `tower-layer` 0.3.3, `tower-service` 0.3.3.
 
@@ -16780,7 +16808,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 274
+## Text 275
 
 Carried by `tower-http` 0.6.11.
 
@@ -16812,7 +16840,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 275
+## Text 276
 
 Carried by `tracing` 0.1.44, `tracing-core` 0.1.36.
 
@@ -16844,7 +16872,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 276
+## Text 277
 
 Carried by `try-lock` 0.2.5.
 
@@ -16871,7 +16899,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 277
+## Text 278
 
 Carried by `type-map` 0.5.1.
 
@@ -17283,7 +17311,7 @@ limitations under the License.
    limitations under the License.
 ```
 
-## Text 278
+## Text 279
 
 Carried by `type-map` 0.5.1.
 
@@ -17369,7 +17397,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 279
+## Text 280
 
 Carried by `typenum` 1.20.1.
 
@@ -17377,7 +17405,7 @@ Carried by `typenum` 1.20.1.
 MIT OR Apache-2.0
 ```
 
-## Text 280
+## Text 281
 
 Carried by `typenum` 1.20.1.
 
@@ -17585,7 +17613,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 281
+## Text 282
 
 Carried by `typenum` 1.20.1.
 
@@ -17613,7 +17641,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 282
+## Text 283
 
 Carried by `unicode-ident` 1.0.27, `unicode-normalization` 0.1.26.
 
@@ -17659,7 +17687,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
-## Text 283
+## Text 284
 
 Carried by `unicode-script` 0.5.9.
 
@@ -17867,7 +17895,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 284
+## Text 285
 
 Carried by `unicode-script` 0.5.9.
 
@@ -17901,7 +17929,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 285
+## Text 286
 
 Carried by `universal-hash` 0.6.1.
 
@@ -17933,7 +17961,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 286
+## Text 287
 
 Carried by `untrusted` 0.9.0.
 
@@ -17953,7 +17981,7 @@ Carried by `untrusted` 0.9.0.
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 287
+## Text 288
 
 Carried by `urlpattern` 0.6.0.
 
@@ -17981,7 +18009,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 288
+## Text 289
 
 Carried by `uuid` 1.29.3.
 
@@ -18014,7 +18042,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 289
+## Text 290
 
 Carried by `want` 0.3.2.
 
@@ -18040,7 +18068,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 290
+## Text 291
 
 Carried by `web-time` 1.1.0.
 
@@ -18248,7 +18276,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 291
+## Text 292
 
 Carried by `web-time` 1.1.0.
 
@@ -18276,7 +18304,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 292
+## Text 293
 
 Carried by `webbrowser` 1.2.8.
 
@@ -18473,7 +18501,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 293
+## Text 294
 
 Carried by `webbrowser` 1.2.8.
 
@@ -18507,7 +18535,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 294
+## Text 295
 
 Written out for `webview2-com` 0.39.1, from the licence the manifest declares: the crate ships no licence file.
 
@@ -18535,7 +18563,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 295
+## Text 296
 
 Written out for `webview2-com-sys` 0.39.1, from the licence the manifest declares: the crate ships no licence file.
 
@@ -18563,7 +18591,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 296
+## Text 297
 
 Carried by `weezl` 0.1.12.
 
@@ -18591,7 +18619,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 297
+## Text 298
 
 Carried by `window-vibrancy` 0.8.1.
 
@@ -18619,7 +18647,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 298
+## Text 299
 
 Carried by `windows` 0.101.0, `windows` 0.62.2, `windows-collections` 0.101.0, `windows-collections` 0.3.2, `windows-core` 0.101.0, `windows-core` 0.62.2, `windows-future` 0.101.0, `windows-future` 0.3.2, `windows-link` 0.101.0, `windows-link` 0.2.1, `windows-numerics` 0.101.0, `windows-numerics` 0.3.1, `windows-reference` 0.101.0, `windows-registry` 0.6.1, `windows-result` 0.101.0, `windows-result` 0.4.1, `windows-strings` 0.101.0, `windows-strings` 0.5.1, `windows-sys` 0.101.0, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.101.0, `windows-threading` 0.2.1, `windows-time` 0.101.0, `windows-version` 0.1.7, `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1.
 
@@ -18827,7 +18855,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 299
+## Text 300
 
 Carried by `windows` 0.101.0, `windows` 0.62.2, `windows-collections` 0.101.0, `windows-collections` 0.3.2, `windows-core` 0.101.0, `windows-core` 0.62.2, `windows-future` 0.101.0, `windows-future` 0.3.2, `windows-link` 0.101.0, `windows-link` 0.2.1, `windows-numerics` 0.101.0, `windows-numerics` 0.3.1, `windows-reference` 0.101.0, `windows-registry` 0.6.1, `windows-result` 0.101.0, `windows-result` 0.4.1, `windows-strings` 0.101.0, `windows-strings` 0.5.1, `windows-sys` 0.101.0, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.101.0, `windows-threading` 0.2.1, `windows-time` 0.101.0, `windows-version` 0.1.7, `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1.
 
@@ -18855,7 +18883,7 @@ MIT License
     SOFTWARE
 ```
 
-## Text 300
+## Text 301
 
 Carried by `winnow` 1.0.5.
 
@@ -18880,7 +18908,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 301
+## Text 302
 
 Carried by `winreg` 0.56.0.
 
@@ -18906,7 +18934,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 302
+## Text 303
 
 Carried by `wnaf` 0.14.1.
 
@@ -18939,7 +18967,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 303
+## Text 304
 
 Carried by `wry` 0.58.2.
 
@@ -18967,7 +18995,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 304
+## Text 305
 
 Carried by `x25519-dalek` 3.0.0.
 
@@ -19003,7 +19031,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 305
+## Text 306
 
 Carried by `xmlwriter` 0.1.0.
 
@@ -19031,7 +19059,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 306
+## Text 307
 
 Carried by `zerocopy` 0.8.66.
 
@@ -19239,7 +19267,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 307
+## Text 308
 
 Carried by `zerocopy` 0.8.66.
 
@@ -19270,7 +19298,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 308
+## Text 309
 
 Carried by `zerocopy` 0.8.66.
 
@@ -19302,7 +19330,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 309
+## Text 310
 
 Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
@@ -19330,7 +19358,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 310
+## Text 311
 
 Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
