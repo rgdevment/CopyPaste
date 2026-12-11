@@ -50,7 +50,8 @@ fn clears_then_writes() -> std::process::ExitCode {
     pb.write_items(&[]);
     say(CLEARED);
     wait_for_the_reader();
-    if !pb.add_string(TEXT_TYPE, "secreto escrito después de vaciar") || !pb.add_string(MARKER, "") {
+    if !pb.add_string(TEXT_TYPE, "secreto escrito después de vaciar") || !pb.add_string(MARKER, "")
+    {
         return std::process::ExitCode::FAILURE;
     }
     say(WRITTEN);
@@ -58,7 +59,10 @@ fn clears_then_writes() -> std::process::ExitCode {
 }
 
 fn reads_types() -> std::process::ExitCode {
-    say(&format!("{:?}", Pasteboard::general_from_any_thread().types()));
+    say(&format!(
+        "{:?}",
+        Pasteboard::general_from_any_thread().types()
+    ));
     std::process::ExitCode::SUCCESS
 }
 
@@ -105,7 +109,9 @@ impl Other {
         use std::sync::mpsc::RecvTimeoutError;
         match self.said.recv_timeout(HEARING) {
             Ok(line) => Ok(line),
-            Err(RecvTimeoutError::Disconnected) => Err("the other process ended without a word".into()),
+            Err(RecvTimeoutError::Disconnected) => {
+                Err("the other process ended without a word".into())
+            }
             Err(RecvTimeoutError::Timeout) => Err(format!(
                 "the other process said nothing in {} s",
                 HEARING.as_secs()
