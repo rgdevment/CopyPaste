@@ -69,7 +69,7 @@ The logs (`logs/cp-gui.log` and `logs/cp-panel.log`) hold application events and
 
 ## Windows clipboard history (Win+V)
 
-CoPanda works separately from the Windows clipboard history. Your CoPanda settings do not change Windows', and vice versa.
+CoPanda works separately from the Windows clipboard history. Your CoPanda settings do not change Windows', and vice versa. CoPanda never writes to the registry to take Win+V: if you free it yourself to use it with CoPanda, only the shortcut changes, and the Windows history stays as it was.
 
 ## Deleting everything
 

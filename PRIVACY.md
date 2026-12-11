@@ -203,7 +203,7 @@ On macOS the setting does not exist. Chrome's Incognito windows there put no mar
 
 ### Windows Clipboard History
 
-CoPanda operates independently from Windows' built-in clipboard history (`Win+V`). Your CoPanda settings do not affect Windows clipboard behavior, and vice versa.
+CoPanda operates independently from Windows' built-in clipboard history (`Win+V`). Your CoPanda settings do not affect Windows clipboard behavior, and vice versa. CoPanda never writes to the registry to take `Win+V`: if you free that shortcut yourself to open CoPanda with it, only the shortcut changes, and the Windows clipboard history keeps its own setting.
 
 ---
 
