@@ -1633,3 +1633,103 @@ fn what_a_copy_may_do_to_the_card_it_matches_depends_on_privacy() {
     );
     assert_eq!(Restyle::for_copy(true, true), Restyle::IfItBringsNewStyles);
 }
+
+#[test]
+fn a_file_is_read_only_when_it_is_a_small_real_one() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let small = dir.path().join("small.png");
+    std::fs::write(&small, [1u8, 2, 3]).expect("written");
+    let empty = dir.path().join("empty.png");
+    std::fs::write(&empty, []).expect("written");
+
+    assert_eq!(image_file(&small), Some(vec![1, 2, 3]));
+    assert_eq!(image_file(&empty), None, "nothing inside");
+    assert_eq!(image_file(dir.path()), None, "a folder is not a picture");
+    assert_eq!(image_file(&dir.path().join("missing.png")), None);
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn a_picture_file(kind: Kind, path: &std::path::Path) -> Item {
+    Item {
+        kind: Some(kind),
+        ..files(&[path.to_str().expect("utf8 path")])
+    }
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[test]
+fn an_image_file_is_read_from_disk_and_other_files_are_not() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("shot.png");
+    std::fs::write(&path, [9u8, 8, 7]).expect("written");
+
+    let image = a_picture_file(Kind::Image, &path);
+    assert_eq!(
+        image_to_read(&image).ok().flatten().as_deref(),
+        Some(&[9u8, 8, 7][..])
+    );
+    assert!(
+        image_to_read(&a_picture_file(Kind::File, &path)).is_ok_and(|read| read.is_none()),
+        "a file that is not an image is not read"
+    );
+    let missing = a_picture_file(Kind::Image, &dir.path().join("gone.png"));
+    assert!(image_to_read(&missing).is_ok_and(|read| read.is_none()));
+}
+
+#[test]
+fn the_pixels_on_the_clipboard_come_before_any_file() {
+    let item = image();
+    assert_eq!(
+        image_to_read(&item).ok().flatten().as_deref(),
+        Some(&[0x89, b'P', b'N', b'G'][..])
+    );
+    assert!(image_to_read(&text("words")).is_ok_and(|read| read.is_none()));
+}
+
+#[test]
+fn an_image_that_was_read_is_stamped_and_leaves_the_queue() {
+    if !here::ocr_available() {
+        return;
+    }
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
+    assert_eq!(store.meta(id, cp_store::OCR_ROUND).expect("meta"), None);
+
+    assert!(read_out(&store, id, 1_000));
+
+    assert_eq!(
+        store
+            .meta(id, cp_store::OCR_ROUND)
+            .expect("meta")
+            .as_deref(),
+        Some(OCR_ROUND)
+    );
+    assert!(waiting(&store, "ocr").is_empty());
+}
+
+#[test]
+fn an_image_never_read_is_queued_once_at_launch_and_not_again_after() {
+    if !here::ocr_available() {
+        return;
+    }
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
+    assert!(
+        store
+            .take_pending("ocr", crate::app::now_ms() + LATER * 1_000, 10)
+            .expect("the queue")
+            .contains(&id)
+    );
+    store.work_done(id, "ocr").expect("taken off");
+    assert!(waiting(&store, "ocr").is_empty());
+
+    unread_again(&store);
+    assert_eq!(waiting(&store, "ocr"), vec![id], "it was never read");
+
+    assert!(read_out(&store, id, 2_000));
+    catch_up(&store);
+    assert!(
+        waiting(&store, "ocr").is_empty(),
+        "what was read in this round is left alone"
+    );
+}

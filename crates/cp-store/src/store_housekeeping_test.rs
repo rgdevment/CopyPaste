@@ -476,7 +476,7 @@ fn editing_an_image_into_text_takes_its_bytes_off_the_disk() {
     );
     assert!(store.all_meta(id).expect("meta").is_empty());
     assert_eq!(search(&store, "read").len(), 1, "now it is content");
-    assert!(store.pending_ocr(10).expect("ocr").is_empty());
+    assert!(store.pending_ocr("1", &[], 10).expect("ocr").is_empty());
 }
 
 #[test]
