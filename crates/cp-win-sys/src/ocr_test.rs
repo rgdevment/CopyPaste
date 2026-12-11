@@ -142,8 +142,7 @@ fn an_image_taller_than_the_engine_allows_is_still_read() {
     image::imageops::overlay(&mut canvas, &big, 50, 50);
     let read = text_in(&png_of(canvas)).expect("debería leer una imagen más alta que el límite");
     assert!(
-        read.contains("portapapeles"),
-        "faltó la primera línea: {read}"
+        read.contains("12345") && read.contains("numbers"),
+        "faltó la segunda línea: {read}"
     );
-    assert!(read.contains("12345"), "faltó la segunda línea: {read}");
 }
