@@ -4,6 +4,7 @@ use cp_core::search::{Term, fold, terms_of};
 use cp_core::typo::{distance, tolerance};
 use jieba_rs::Jieba;
 use rusqlite::{Connection, params, params_from_iter};
+use std::cell::OnceCell;
 use std::collections::HashSet;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -25,6 +26,20 @@ pub struct Index {
     pub db: Connection,
     pub bytes: u64,
     pub build: Duration,
+    pub memory: OnceCell<Vocabulary>,
+}
+
+pub struct Vocabulary {
+    pub text: String,
+    pub starts: Vec<usize>,
+    pub docs: Vec<i64>,
+    pub load: Duration,
+}
+
+impl Vocabulary {
+    pub fn bytes(&self) -> usize {
+        self.text.len() + self.starts.len() * 8 + self.docs.len() * 8
+    }
 }
 
 pub struct Tools {
@@ -142,6 +157,7 @@ impl Index {
             db,
             bytes: bytes as u64,
             build,
+            memory: OnceCell::new(),
         })
     }
 
@@ -160,6 +176,71 @@ impl Index {
         )?;
         let rows = stmt.query_map(params![term, INFIX_LIMIT], |row| row.get(0))?;
         rows.collect()
+    }
+
+    pub fn vocabulary(&self) -> &Vocabulary {
+        self.memory.get_or_init(|| {
+            let started = Instant::now();
+            let mut stmt = self
+                .db
+                .prepare("SELECT term, doc FROM temp.vocab WHERE length(term) >= 5")
+                .expect("vocab");
+            let mut text = String::new();
+            let mut starts = Vec::new();
+            let mut docs = Vec::new();
+            let rows = stmt
+                .query_map([], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                })
+                .expect("rows");
+            for row in rows {
+                let (term, doc) = row.expect("row");
+                if !is_latin_word(&term) {
+                    continue;
+                }
+                starts.push(text.len());
+                text.push_str(&term);
+                text.push('\n');
+                docs.push(doc);
+            }
+            Vocabulary {
+                text,
+                starts,
+                docs,
+                load: started.elapsed(),
+            }
+        })
+    }
+
+    pub fn infix_in_memory(&self, term: &str, cap: usize) -> Vec<String> {
+        let vocabulary = self.vocabulary();
+        let finder = memchr::memmem::Finder::new(term.as_bytes());
+        let mut found: Vec<(i64, usize)> = Vec::new();
+        let mut last = usize::MAX;
+        for at in finder.find_iter(vocabulary.text.as_bytes()) {
+            let n = vocabulary.starts.partition_point(|&s| s <= at) - 1;
+            if vocabulary.starts[n] == at || n == last {
+                continue;
+            }
+            last = n;
+            found.push((-vocabulary.docs[n], n));
+        }
+        found.sort_unstable();
+        found
+            .into_iter()
+            .take(cap)
+            .map(|(_, n)| {
+                let from = vocabulary.starts[n];
+                let to = vocabulary.text[from..]
+                    .find('\n')
+                    .map_or(vocabulary.text.len(), |e| from + e);
+                vocabulary.text[from..to].to_owned()
+            })
+            .collect()
+    }
+
+    pub fn infix_count(&self, term: &str) -> usize {
+        self.infix_in_memory(term, usize::MAX).len()
     }
 
     fn guesses(&self, terms: &[Term]) -> rusqlite::Result<Vec<Vec<String>>> {
@@ -213,6 +294,7 @@ fn quoted(word: &str) -> String {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Plan {
     pub infix: usize,
+    pub memory: bool,
     pub stems: bool,
     pub typo: bool,
 }
@@ -287,7 +369,11 @@ pub fn words_search(
     if plan.infix > 0 {
         for term in &mut terms {
             if is_latin_word(&term.text) && term.text.chars().count() >= plan.infix {
-                term.alike = index.infix(&term.text)?;
+                term.alike = if plan.memory {
+                    index.infix_in_memory(&term.text, INFIX_LIMIT as usize)
+                } else {
+                    index.infix(&term.text)?
+                };
             }
         }
     }
@@ -385,11 +471,9 @@ pub fn dual_search(
     grams: &Index,
     tools: &Tools,
     query: &str,
+    shortest: usize,
+    plan: Plan,
 ) -> rusqlite::Result<Found> {
-    let plan = Plan {
-        typo: true,
-        ..Plan::default()
-    };
     let mut terms = terms_of(query);
     let mut found: Option<HashSet<usize>> = None;
     for term in &terms {
@@ -398,7 +482,7 @@ pub fn dual_search(
             .into_iter()
             .map(|(id, _)| id)
             .collect();
-        if !has_cjk(&term.text) && term.text.chars().count() >= 3 {
+        if !has_cjk(&term.text) && term.text.chars().count() >= shortest {
             set.extend(trigram_sets(grams, term)?.into_iter().map(|(id, _)| id));
         }
         found = Some(match found {

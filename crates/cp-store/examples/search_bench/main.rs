@@ -39,7 +39,7 @@ enum Engine {
     Store,
     Words(usize, Plan),
     Trigram(usize),
-    Dual(usize, usize),
+    Dual(usize, usize, usize, Plan),
     Fuzzy,
 }
 
@@ -144,11 +144,13 @@ fn search(ctx: &Ctx, variant: &Variant, query: &str, order: Order, limit: usize)
             words_search(&ctx.indexes[*at], &ctx.tools, *plan, &text).expect("searched")
         }
         Engine::Trigram(at) => trigram_search(&ctx.indexes[*at], &text).expect("searched"),
-        Engine::Dual(words, grams) => dual_search(
+        Engine::Dual(words, grams, shortest, plan) => dual_search(
             &ctx.indexes[*words],
             &ctx.indexes[*grams],
             &ctx.tools,
             &text,
+            *shortest,
+            *plan,
         )
         .expect("searched"),
         Engine::Fuzzy => fuzzy_search(&ctx.corpus, &text),
@@ -482,6 +484,26 @@ fn main() {
         );
     }
 
+    for index in &ctx.indexes {
+        if index.name == "cjk-uni-stem" {
+            let vocabulary = index.vocabulary();
+            println!(
+                "\nIn-memory Latin vocabulary (terms of 5+ chars) of {}: {} terms, {:.2} MB, loaded in {:.1} ms",
+                index.name,
+                vocabulary.starts.len(),
+                vocabulary.bytes() as f64 / 1_048_576.0,
+                vocabulary.load.as_secs_f64() * 1000.0
+            );
+            for query in QUERIES.iter().filter(|q| q.class == Class::MidWord) {
+                println!(
+                    "- `{}`: {} vocabulary terms hold it mid-word",
+                    query.text,
+                    index.infix_count(query.text)
+                );
+            }
+        }
+    }
+
     let mut overall: Vec<(String, Tally, Timing)> = Vec::new();
     let mut classes: Vec<(String, BTreeMap<Class, Tally>)> = Vec::new();
     let mut per_query: Vec<(String, Vec<Tally>)> = Vec::new();
@@ -522,6 +544,7 @@ fn main() {
     print_classes(&classes);
     print_ranking(&ctx, &variants);
     print_per_query(&ctx, &per_query);
+    print_inside(&ctx);
 
     eprintln!("finished");
 }
@@ -551,11 +574,13 @@ fn variants(indexes: &[Index]) -> Vec<Variant> {
         infix: 4,
         stems: true,
         typo: true,
+        ..Plan::default()
     };
     let every = Plan {
         infix: 3,
         stems: true,
         typo: true,
+        ..Plan::default()
     };
     vec![
         Variant {
@@ -620,7 +645,21 @@ fn variants(indexes: &[Index]) -> Vec<Variant> {
         },
         Variant {
             name: "L. dual CJK uni + trigram",
-            engine: Engine::Dual(at("cjk-uni"), at("trigram")),
+            engine: Engine::Dual(at("cjk-uni"), at("trigram"), 3, typo),
+        },
+        Variant {
+            name: "R. CJK uni + in-memory infix≥4 + Snowball",
+            engine: Engine::Words(
+                at("cjk-uni-stem"),
+                Plan {
+                    memory: true,
+                    ..infix4
+                },
+            ),
+        },
+        Variant {
+            name: "S. dual CJK uni + Snowball + trigram≥4",
+            engine: Engine::Dual(at("cjk-uni-stem"), at("trigram"), 4, stem),
         },
         Variant {
             name: "M. fuzzy nucleo (full scan)",
@@ -674,7 +713,7 @@ fn print_ranking(ctx: &Ctx, variants: &[Variant]) {
     println!("\n## Ranking: same matches, different order\n");
     println!("| variant | order | MRR | nDCG@10 | keystroke p95 ms |");
     println!("| :-- | :-- | --: | --: | --: |");
-    for at in [2usize, 3, 4, 9, 11, 12, 13] {
+    for at in [3usize, 14, 15, 16, 17] {
         let variant = &variants[at];
         for order in [Order::Recency, Order::Tiered, Order::Bm25] {
             if matches!(variant.engine, Engine::Dual(..)) && order == Order::Bm25 {
@@ -719,5 +758,98 @@ fn print_per_query(ctx: &Ctx, per_query: &[(String, Vec<Tally>)]) {
             row.push_str(&format!(" {:.2}/{} |", t.recall(), t.fp));
         }
         println!("{row}");
+    }
+}
+
+fn print_inside(ctx: &Ctx) {
+    let timed = |query: &str| {
+        let filter = parse(query, &ctx.clock);
+        let started = Instant::now();
+        let page = ctx.store.list(&filter, PAGE, None).expect("listed");
+        (started.elapsed().as_secs_f64() * 1000.0, page.rows.len())
+    };
+    let count = |query: &str| {
+        ctx.store
+            .count_matching(&parse(query, &ctx.clock))
+            .expect("counted")
+    };
+    println!(
+        "
+## Fragment inside a word, real Store
+"
+    );
+    println!("| query | matches | stale vocabulary ms | warm ms |");
+    println!("| :-- | --: | --: | --: |");
+    for (n, query) in ["config", "paste", "tion", "ment", "ation", "board"]
+        .iter()
+        .enumerate()
+    {
+        let mut stale = Vec::new();
+        let mut warm = Vec::new();
+        for round in 0..5 {
+            ctx.store
+                .insert_text(
+                    &format!("inside-{n}-{round}"),
+                    "a fresh copy arrives",
+                    BASE_TIME - 1_000 - (n * 10 + round) as i64,
+                )
+                .expect("inserted");
+            stale.push(timed(query).0);
+            warm.push(timed(query).0);
+        }
+        stale.sort_by(f64::total_cmp);
+        warm.sort_by(f64::total_cmp);
+        println!(
+            "| `{query}` | {} | {:.1} | {:.2} |",
+            count(query),
+            stale[2],
+            warm[2]
+        );
+    }
+    println!(
+        "
+## A fragment inside many distinct words, real Store
+"
+    );
+    println!(
+        "Each step adds items that hold a new word with `qtion` inside, so the fragment fans out to that many words. Times per keystroke, median of 5, warm vocabulary.
+"
+    );
+    println!("| distinct words | matches | list ms | count ms | facets ms | all three ms |");
+    println!("| :-- | --: | --: | --: | --: | --: |");
+    let mut planted = 0usize;
+    for wanted in [128usize, 256, 257, 1_000, 3_000, 10_000] {
+        while planted < wanted {
+            ctx.store
+                .insert_text(
+                    &format!("wide-{planted}"),
+                    &format!("note x{planted}qtionz{planted} kept"),
+                    BASE_TIME - 100_000 - planted as i64,
+                )
+                .expect("inserted");
+            planted += 1;
+        }
+        let filter = parse("qtion", &ctx.clock);
+        let _ = ctx.store.list(&filter, PAGE, None).expect("warmed");
+        let mut runs: Vec<[f64; 3]> = (0..5)
+            .map(|_| {
+                let started = Instant::now();
+                ctx.store.list(&filter, PAGE, None).expect("listed");
+                let listed = started.elapsed().as_secs_f64() * 1000.0;
+                let started = Instant::now();
+                ctx.store.count_matching(&filter).expect("counted");
+                let counted = started.elapsed().as_secs_f64() * 1000.0;
+                let started = Instant::now();
+                ctx.store.facets(&filter).expect("faceted");
+                [listed, counted, started.elapsed().as_secs_f64() * 1000.0]
+            })
+            .collect();
+        runs.sort_by(|a, b| a.iter().sum::<f64>().total_cmp(&b.iter().sum::<f64>()));
+        let [listed, counted, faceted] = runs[2];
+        println!(
+            "| {wanted} | {} | {listed:.1} | {counted:.1} | {faceted:.1} | {:.1} |",
+            ctx.store.count_matching(&filter).expect("counted"),
+            listed + counted + faceted
+        );
     }
 }

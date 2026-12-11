@@ -14,6 +14,7 @@ serde.workspace = true
 serde_json.workspace = true
 xxhash-rust.workspace = true
 blake3.workspace = true
+memchr.workspace = true
 thiserror.workspace = true
 age.workspace = true
 

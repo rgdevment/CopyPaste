@@ -2284,3 +2284,173 @@ fn a_stem_found_in_a_label_is_marked_in_the_label() {
             .any(|one| one.matched && one.text == "facturas")
     );
 }
+
+fn marked_in(snippet: &Snippet) -> Vec<&str> {
+    snippet
+        .excerpt
+        .segments
+        .iter()
+        .filter(|one| one.matched)
+        .map(|one| one.text.as_str())
+        .collect()
+}
+
+#[test]
+fn a_fragment_inside_a_word_ranks_after_the_exact_word_and_after_a_prefix_match() {
+    let store = notes(&[("copypaste it", 30), ("pasted note", 20), ("paste it", 10)]);
+    assert_eq!(
+        found(&store, &asked("paste")),
+        vec!["paste it", "pasted note", "copypaste it"]
+    );
+}
+
+#[test]
+fn the_snippet_marks_only_the_fragment_inside_the_word() {
+    let store = notes(&[("use copypaste today", 1)]);
+    let rows = all(&store, &asked("paste"));
+    assert_eq!(rows.len(), 1);
+    let snippet = rows[0].snippet.as_ref().expect("a snippet");
+    assert_eq!(marked_in(snippet), vec!["paste"]);
+    assert_eq!(snippet.excerpt.plain(), "use copypaste today");
+}
+
+#[test]
+fn three_letters_do_not_find_the_middle_of_a_word() {
+    let store = notes(&[("copypaste", 1)]);
+    assert!(found(&store, &asked("pas")).is_empty());
+    assert_eq!(found(&store, &asked("copy")), vec!["copypaste"]);
+}
+
+#[test]
+fn a_whole_word_and_a_fragment_inside_another_must_both_hold() {
+    let store = notes(&[
+        ("copy it with copypaste", 1),
+        ("copy only", 2),
+        ("only copypaste", 3),
+        ("paste only", 4),
+    ]);
+    assert_eq!(
+        found(&store, &asked("copy paste")),
+        vec!["only copypaste", "copy it with copypaste"]
+    );
+}
+
+#[test]
+fn paging_across_the_inside_tier_returns_every_item_once() {
+    let mut rows: Vec<(String, i64)> = Vec::new();
+    for n in 0..4 {
+        rows.push((format!("paste {n}"), n * 3));
+        rows.push((format!("pasted {n}"), n * 3 + 1));
+        rows.push((format!("copypaste {n}"), n * 3 + 2));
+    }
+    let refs: Vec<(&str, i64)> = rows.iter().map(|(text, at)| (text.as_str(), *at)).collect();
+    let store = notes(&refs);
+    let filter = asked("paste");
+    let listed: Vec<i64> = all(&store, &filter).iter().map(|one| one.id).collect();
+    assert_eq!(listed.len(), 12);
+    for page in [1, 3, 5, 12] {
+        assert_eq!(walk(&store, &filter, page), listed, "page of {page}");
+    }
+    assert_eq!(store.count_matching(&filter).expect("counted"), 12);
+}
+
+fn wide_history() -> Store {
+    let store = Store::in_memory().expect("schema");
+    let rows = [
+        ("copying the file", Kind::Text, 10, "Safari"),
+        ("we copied it", Kind::Text, 20, "Slack"),
+        ("copyingly done", Kind::Text, 30, "Slack"),
+        ("recopying now", Kind::Text, 40, "Slack"),
+        ("xcopying later", Kind::Code, 50, "Code"),
+        ("mycopying", Kind::Text, 60, "Safari"),
+        ("zcopying again", Kind::Text, 70, "Slack"),
+        ("a footnote about recopying", Kind::Text, 80, "Slack"),
+        ("recopying copypaste", Kind::Text, 90, "Safari"),
+        ("nothing related here", Kind::Text, 100, "Slack"),
+        ("copying copying", Kind::Text, 110, "Code"),
+    ];
+    for (n, (text, kind, at, app)) in rows.into_iter().enumerate() {
+        let id = store
+            .insert_item(&format!("uuid-{n}"), &text_item(text, kind), text, at)
+            .expect("insert");
+        store.set_source(id, app, at).expect("sourced");
+    }
+    store
+}
+
+fn same_in_both_modes(filter: &Filter, wide_with: usize) {
+    let store = wide_history();
+    store.set_inside_most(256);
+    let rows = all(&store, filter);
+    let ids: Vec<i64> = rows.iter().map(|one| one.id).collect();
+    let count = store.count_matching(filter).expect("counted");
+    let facets = store.facets(filter).expect("facets");
+    let walks: Vec<Vec<i64>> = [1, 2, 5].iter().map(|n| walk(&store, filter, *n)).collect();
+    assert!(!ids.is_empty());
+    assert_eq!(count as usize, ids.len());
+    store.set_inside_most(wide_with);
+    assert_eq!(all(&store, filter), rows);
+    assert_eq!(store.count_matching(filter).expect("counted"), count);
+    assert_eq!(store.facets(filter).expect("facets"), facets);
+    for (size, walked) in [1, 2, 5].iter().zip(&walks) {
+        assert_eq!(&walk(&store, filter, *size), walked, "page of {size}");
+        assert_eq!(walked, &ids, "page of {size}");
+    }
+}
+
+#[test]
+fn a_fragment_held_by_too_many_words_ranks_pages_counts_and_shows_the_same_as_the_word_list() {
+    same_in_both_modes(&asked("copying"), 3);
+}
+
+#[test]
+fn only_one_wide_term_of_two_changes_nothing() {
+    same_in_both_modes(&asked("copying note"), 3);
+}
+
+#[test]
+fn every_term_wide_changes_nothing() {
+    same_in_both_modes(&asked("copying paste"), 0);
+}
+
+#[test]
+fn a_wide_term_with_an_app_filter_changes_nothing() {
+    let filter = Filter {
+        query: Some("copying".into()),
+        apps: vec!["slack".into()],
+        ..Default::default()
+    };
+    same_in_both_modes(&filter, 3);
+}
+
+#[test]
+fn a_wide_term_with_a_kind_filter_changes_nothing() {
+    let filter = Filter {
+        query: Some("copying".into()),
+        kinds: vec![Kind::Code],
+        ..Default::default()
+    };
+    same_in_both_modes(&filter, 3);
+}
+
+#[test]
+fn a_wide_term_still_ranks_the_exact_word_then_the_prefix_then_the_stem_then_inside() {
+    let store = wide_history();
+    store.set_inside_most(3);
+    let listed = found(&store, &asked("copying"));
+    assert_eq!(listed[0], "copying copying");
+    assert_eq!(listed[1], "copying the file");
+    assert_eq!(listed[2], "copyingly done");
+    assert_eq!(listed[3], "we copied it");
+    assert_eq!(listed.len(), 10);
+}
+
+#[test]
+fn a_wide_fragment_still_lets_a_misspelled_word_beside_it_be_guessed() {
+    let store = notes(&[("copypaste configuration", 2), ("copypaste only", 1)]);
+    store.set_inside_most(0);
+    assert_eq!(
+        found(&store, &asked("paste configuratoin")),
+        vec!["copypaste configuration"]
+    );
+}

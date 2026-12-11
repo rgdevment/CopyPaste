@@ -1,6 +1,6 @@
 use super::{
-    EXCERPT_CHARS, Segment, Term, excerpt, fold, fold_mapped, has_units, holds, searchable,
-    segmented, terms_of,
+    EXCERPT_CHARS, Segment, Term, excerpt, fold, fold_mapped, has_units, holds, holds_inside,
+    indexed_words, reaches_inside, searchable, segmented, terms_of,
 };
 use crate::stem::Language;
 
@@ -132,10 +132,19 @@ fn a_prefix_marks_only_what_was_typed() {
 }
 
 #[test]
-fn a_word_that_only_appears_inside_another_is_not_a_match() {
+fn three_letters_inside_another_word_are_not_a_match() {
     assert!(
-        excerpt("encafetado", &terms(&["cafe"]), 100).is_none(),
-        "the index would not find it either: terms match by word prefix"
+        excerpt("encafetado", &terms(&["caf"]), 100).is_none(),
+        "the index would not find it either: a fragment needs four letters"
+    );
+}
+
+#[test]
+fn four_letters_inside_another_word_mark_only_the_fragment() {
+    let found = excerpt("encafetado", &terms(&["cafe"]), 100).expect("matches");
+    assert_eq!(
+        found.segments,
+        vec![plain("en"), hit("cafe"), plain("tado")]
     );
 }
 
@@ -401,7 +410,7 @@ fn a_guessed_spelling_is_marked_and_found_like_the_typed_one() {
         text: "cormanillo".into(),
         whole: true,
         alike: vec!["cormanilo".into()],
-        stems: Vec::new(),
+        ..Term::default()
     }];
     assert!(holds("si es desde Porter sera cormanilo", &guessed));
     let found = excerpt("sera cormanilo.", &guessed, 100).expect("a hit");
@@ -604,4 +613,68 @@ fn a_whole_word_marks_no_stem_neighbours() {
     let mut term = terms_of("copying").remove(0);
     term.whole = true;
     assert!(excerpt("I copied it", &[term], 100).is_none());
+}
+
+#[test]
+fn several_occurrences_inside_one_word_are_all_marked() {
+    assert_eq!(
+        marked("xpastezpasteypaste", "paste"),
+        ["paste", "paste", "paste"]
+    );
+}
+
+#[test]
+fn an_overlapping_repeat_inside_a_word_is_marked_once_without_overlap() {
+    assert_eq!(marked("baaaaa", "aaaa"), ["aaaa"]);
+}
+
+#[test]
+fn a_fragment_at_the_start_of_a_word_is_still_a_prefix_match() {
+    assert_eq!(marked("pasted note", "past"), ["pasted"]);
+    assert!(holds("pasted note", &terms_of("past")));
+}
+
+#[test]
+fn a_whole_term_never_matches_inside_a_word() {
+    assert!(excerpt("copypaste", &[whole("paste")], 100).is_none());
+    assert!(!holds("copypaste", &[whole("paste")]));
+}
+
+#[test]
+fn a_chinese_fragment_does_not_reach_inside_and_a_mixed_word_holds_none() {
+    assert!(!reaches_inside(&terms_of("世界文字")[0]));
+    assert!(!holds_inside("copy粘贴paste"));
+    assert!(holds_inside("copypaste"));
+    assert!(holds_inside("paste"));
+    assert!(!holds_inside("past"));
+}
+
+#[test]
+fn only_four_or_more_plain_characters_reach_inside() {
+    assert!(reaches_inside(&terms_of("paste")[0]));
+    assert!(reaches_inside(&terms_of("past")[0]));
+    assert!(!reaches_inside(&terms_of("pas")[0]));
+    assert!(!reaches_inside(&whole("paste")));
+}
+
+#[test]
+fn indexed_words_split_on_punctuation_like_the_index_does() {
+    let words: Vec<&str> = indexed_words("it's co-py,paste_x 42").collect();
+    assert_eq!(words, ["it", "s", "co", "py", "paste", "x", "42"]);
+}
+
+#[test]
+fn indexed_words_split_at_combining_marks_and_keep_private_use_inside_a_word() {
+    let words: Vec<&str> = indexed_words("nin\u{303}os a\u{E000}b ...").collect();
+    assert_eq!(words, ["nin", "os", "a\u{E000}b"]);
+}
+
+#[test]
+fn a_word_with_a_combining_mark_neither_reaches_nor_holds_inside() {
+    assert!(!holds_inside("nin\u{303}osabc"));
+    let marked = Term {
+        text: "nin\u{303}os".into(),
+        ..Term::default()
+    };
+    assert!(!reaches_inside(&marked));
 }

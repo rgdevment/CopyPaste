@@ -3,6 +3,7 @@ pub mod blobs;
 pub mod carry;
 pub mod enrich;
 pub mod homing;
+mod inside;
 pub mod legacy;
 pub mod query;
 pub mod recover;
