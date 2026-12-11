@@ -287,10 +287,8 @@ fn reading_insists_on_a_whole_copy(b: &mut Battery, pb: &Pasteboard) {
 
 fn main() -> std::process::ExitCode {
     let args: Vec<String> = std::env::args().collect();
-    if let [_, flag, late] = args.as_slice()
-        && flag == WRITES_THEN_MARKS
-    {
-        return writes_then_marks(late);
+    if let Some(code) = as_another_process(&args) {
+        return code;
     }
     let Some(mtm) = MainThreadMarker::new() else {
         eprintln!("this has to run on the main thread");

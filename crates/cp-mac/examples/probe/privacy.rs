@@ -1,42 +1,163 @@
 use cp_core::capture::Late;
 
 const MARKER: &str = "org.nspasteboard.ConcealedType";
+const TEXT_TYPE: &str = "public.utf8-plain-text";
 const WRITES_THEN_MARKS: &str = "--writes-then-marks";
+const CLEARS_THEN_WRITES: &str = "--clears-then-writes";
+const READS_TYPES: &str = "--reads-types";
+const CLEARED: &str = "cleared";
+const WRITTEN: &str = "written";
+
+fn as_another_process(args: &[String]) -> Option<std::process::ExitCode> {
+    match args {
+        [_, flag, late] if flag == WRITES_THEN_MARKS => Some(writes_then_marks(late)),
+        [_, flag] if flag == CLEARS_THEN_WRITES => Some(clears_then_writes()),
+        [_, flag] if flag == READS_TYPES => Some(reads_types()),
+        _ => None,
+    }
+}
+
+fn say(word: &str) {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{word}");
+    let _ = out.flush();
+}
+
+fn wait_for_the_reader() {
+    let mut line = String::new();
+    let _ = std::io::stdin().read_line(&mut line);
+}
 
 fn writes_then_marks(late: &str) -> std::process::ExitCode {
     let pb = Pasteboard::general_from_any_thread();
-    pb.write_text("secreto en dos pasos");
+    if !pb.write_text("secreto en dos pasos") {
+        return std::process::ExitCode::FAILURE;
+    }
+    say(WRITTEN);
     match late.parse::<u64>() {
         Ok(ms) => std::thread::sleep(Duration::from_millis(ms)),
-        Err(_) => {
-            let mut line = String::new();
-            let _ = std::io::stdin().read_line(&mut line);
-        }
+        Err(_) => wait_for_the_reader(),
     }
-    pb.add_string(MARKER, "");
+    if !pb.add_string(MARKER, "") {
+        return std::process::ExitCode::FAILURE;
+    }
     std::process::ExitCode::SUCCESS
 }
 
-fn another_writer(late: &str) -> Result<std::process::Child, String> {
-    let me =
-        std::env::current_exe().map_err(|why| format!("the probe cannot find itself: {why}"))?;
-    std::process::Command::new(me)
-        .args([WRITES_THEN_MARKS, late])
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .map_err(|why| format!("the other writer did not start: {why}"))
+fn clears_then_writes() -> std::process::ExitCode {
+    let pb = Pasteboard::general_from_any_thread();
+    pb.write_items(&[]);
+    say(CLEARED);
+    wait_for_the_reader();
+    if !pb.add_string(TEXT_TYPE, "escrito después de vaciar") {
+        return std::process::ExitCode::FAILURE;
+    }
+    say(WRITTEN);
+    std::process::ExitCode::SUCCESS
 }
 
-fn rises_from(pb: &Pasteboard, before: i64) -> Result<i64, String> {
-    let began = Instant::now();
-    while began.elapsed() < Duration::from_secs(5) {
-        let now = pb.change_count();
-        if now != before {
-            return Ok(now);
-        }
-        std::thread::sleep(Duration::from_millis(1));
+fn reads_types() -> std::process::ExitCode {
+    say(&format!("{:?}", Pasteboard::general_from_any_thread().types()));
+    std::process::ExitCode::SUCCESS
+}
+
+const HEARING: Duration = Duration::from_secs(5);
+
+struct Other {
+    child: std::process::Child,
+    said: std::sync::mpsc::Receiver<String>,
+    done: bool,
+}
+
+impl Other {
+    fn start(args: &[&str]) -> Result<Self, String> {
+        let me = std::env::current_exe()
+            .map_err(|why| format!("the probe cannot find itself: {why}"))?;
+        let mut child = std::process::Command::new(me)
+            .args(args)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|why| format!("the other process did not start: {why}"))?;
+        let Some(out) = child.stdout.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("the other process has no output to listen to".into());
+        };
+        let (tell, said) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            use std::io::BufRead;
+            for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                if tell.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok(Self {
+            child,
+            said,
+            done: false,
+        })
     }
-    Err("the other writer never wrote".into())
+
+    fn line(&self) -> Result<String, String> {
+        use std::sync::mpsc::RecvTimeoutError;
+        match self.said.recv_timeout(HEARING) {
+            Ok(line) => Ok(line),
+            Err(RecvTimeoutError::Disconnected) => Err("the other process ended without a word".into()),
+            Err(RecvTimeoutError::Timeout) => Err(format!(
+                "the other process said nothing in {} s",
+                HEARING.as_secs()
+            )),
+        }
+    }
+
+    fn heard(&self, word: &str) -> Result<(), String> {
+        match self.line()? {
+            said if said == word => Ok(()),
+            said => Err(format!("the other process said {said:?} instead of {word}")),
+        }
+    }
+
+    fn go_on(&mut self) -> Result<(), String> {
+        use std::io::Write;
+        let asked = self
+            .child
+            .stdin
+            .as_mut()
+            .ok_or("the other process cannot be told to go on")?;
+        writeln!(asked).map_err(|why| format!("the other process was not told to go on: {why}"))
+    }
+
+    fn finished(mut self) -> Result<(), String> {
+        self.done = true;
+        drop(self.child.stdin.take());
+        let status = self
+            .child
+            .wait()
+            .map_err(|why| format!("the other process was lost: {why}"))?;
+        match status.success() {
+            true => Ok(()),
+            false => Err(format!("the other process failed to write: {status}")),
+        }
+    }
+}
+
+impl Drop for Other {
+    fn drop(&mut self) {
+        if !self.done {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+}
+
+fn seen_elsewhere() -> Result<String, String> {
+    let reader = Other::start(&[READS_TYPES])?;
+    let line = reader.line()?;
+    reader.finished()?;
+    Ok(line)
 }
 
 fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
@@ -45,27 +166,32 @@ fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
         "a marker another process adds without raising the counter is seen",
         || {
             let before = pb.change_count();
-            let mut writer = another_writer("wait")?;
-            let written = rises_from(pb, before)?;
+            let mut writer = Other::start(&[WRITES_THEN_MARKS, "wait"])?;
+            writer.heard(WRITTEN)?;
+            let written = pb.change_count();
+            if written == before {
+                return Err("the text was written and the counter did not rise".into());
+            }
             let first = pb.types();
+            if !first.iter().any(|one| one == TEXT_TYPE) {
+                return Err(format!(
+                    "the text was written and this process sees {first:?}, another one {}",
+                    seen_elsewhere()?
+                ));
+            }
             if first.iter().any(|one| one == MARKER) {
                 return Err("the marker was there before it was written".into());
             }
-            if let Some(mut asked) = writer.stdin.take() {
-                use std::io::Write;
-                let _ = writeln!(asked);
-            }
-            writer
-                .wait()
-                .map_err(|why| format!("the other writer was lost: {why}"))?;
+            writer.go_on()?;
+            writer.finished()?;
             let counted = pb.change_count();
             let same = pb.types();
-            let fresh = Pasteboard::general_from_any_thread().types();
+            let elsewhere = seen_elsewhere()?;
             println!(
-                "            (the counter: {written} then {counted}; this pasteboard sees {same:?}, a fresh one {fresh:?})"
+                "            (the counter: {written} then {counted}; this pasteboard sees {same:?}, another process {elsewhere})"
             );
             if !same.iter().any(|one| one == MARKER) {
-                return Err("the types this process had read are stale: the marker never shows".into());
+                return Err("the text is seen and its marker never shows: the types this process read are stale".into());
             }
             Ok(())
         },
@@ -77,8 +203,12 @@ fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
             &format!("a marker written {late_by} ms after its text leaves the item out"),
             || {
                 let before = pb.change_count();
-                let mut writer = another_writer(&late_by.to_string())?;
-                let written = rises_from(pb, before)?;
+                let writer = Other::start(&[WRITES_THEN_MARKS, &late_by.to_string()])?;
+                writer.heard(WRITTEN)?;
+                let written = pb.change_count();
+                if written == before {
+                    return Err("the text was written and the counter did not rise".into());
+                }
                 let began = Instant::now();
                 let got = capture_within(PATIENCE);
                 let took = began.elapsed();
@@ -92,9 +222,7 @@ fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
                     }
                     _ => None,
                 };
-                writer
-                    .wait()
-                    .map_err(|why| format!("the other writer was lost: {why}"))?;
+                writer.finished()?;
                 println!(
                     "            (the counter: {written} then {}; the capture took {} ms and was {}, then {late:?})",
                     pb.change_count(),
@@ -154,6 +282,31 @@ fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
                     "a marker on the newer copy ended {other:?} for the older one"
                 )),
             }
+        },
+    );
+
+    b.case(
+        "B13",
+        "a look between a clearing and its text is told, not judged",
+        || {
+            let mut writer = Other::start(&[CLEARS_THEN_WRITES])?;
+            writer.heard(CLEARED)?;
+            let cleared_at = pb.change_count();
+            let between = pb.types();
+            writer.go_on()?;
+            writer.heard(WRITTEN)?;
+            writer.finished()?;
+            let counted = pb.change_count();
+            let after = pb.types();
+            let elsewhere = seen_elsewhere()?;
+            let captured = match capture(pb) {
+                Captured::Kept(_) => "kept".to_string(),
+                other => format!("{other:?}"),
+            };
+            println!(
+                "            (the counter: {cleared_at} then {counted}; between it saw {between:?}, after {after:?}, another process {elsewhere}; a capture now is {captured})"
+            );
+            Ok(())
         },
     );
 
