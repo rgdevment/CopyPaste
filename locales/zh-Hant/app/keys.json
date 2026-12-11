@@ -18,6 +18,7 @@
   "keysTwice": "該組合鍵已用於 CoPanda 的另一項快速鍵，請更換",
   "keysSystem": "該組合鍵用於各應用程式的複製、剪下或貼上，請更換",
   "keysTakenPaste": "該組合鍵已被其他程式佔用，因此此快速鍵無回應。請更換組合鍵",
+  "keysTakenWindows": "Windows 自己保留了該組合鍵，因此 CoPanda 無法使用。若要使用，請先在 Windows 中將其釋放，說明中的鍵盤快速鍵頁面有說明",
   "keysTable": "面板快速鍵一覽",
   "keysTableWhy": "以下快速鍵在面板打開時生效"
 }

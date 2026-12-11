@@ -18,6 +18,7 @@
   "keysTwice": "Esa combinación ya la usa otro atajo de CoPanda. Elige otra",
   "keysSystem": "Esa combinación es la de copiar, cortar o pegar de todas las apps. Elige otra",
   "keysTakenPaste": "Otro programa ya usa esa combinación, así que este atajo no responde. Elige otra cuando puedas cambiarla",
+  "keysTakenWindows": "Windows se reserva esa combinación, así que CoPanda no puede usarla. Para usarla, libérala antes en Windows: la página de ayuda sobre atajos de teclado explica cómo",
   "keysTable": "Lo que responde el panel",
   "keysTableWhy": "Estas teclas funcionan mientras el panel está abierto"
 }

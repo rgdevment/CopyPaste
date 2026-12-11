@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { asKeys, combination, type Kept, onMac, type Role, sameKeys, useKeys } from "../core";
+import {
+  asKeys,
+  combination,
+  copiesOrPastes,
+  holdsWindowsKey,
+  type Kept,
+  onMac,
+  type Role,
+  sameKeys,
+  useKeys,
+} from "../core";
 import { panelKeys, t } from "../locales";
 import { Band, Line } from "./Bits";
 
@@ -8,18 +18,6 @@ const FIELD: Record<Role, "shortcut" | "plain-shortcut" | "forms-shortcut"> = {
   plain: "plain-shortcut",
   forms: "forms-shortcut",
 };
-
-const SYSTEM = [
-  "Ctrl+C",
-  "Ctrl+X",
-  "Ctrl+V",
-  "Ctrl+Insert",
-  "Shift+Insert",
-  "Shift+Delete",
-  "Cmd+C",
-  "Cmd+X",
-  "Cmd+V",
-];
 
 export default function Keys({
   kept,
@@ -78,6 +76,13 @@ export default function Keys({
   );
 }
 
+function takenBy(role: Role, windowsKey: boolean) {
+  if (windowsKey) {
+    return "keysTakenWindows";
+  }
+  return role === "panel" ? "keysTaken" : "keysTakenPaste";
+}
+
 function refusalOf(system: boolean, repeated: boolean): "keysSystem" | "keysTwice" | null {
   if (system) {
     return "keysSystem";
@@ -109,7 +114,7 @@ function Shortcut({
   const take = (one: string) => {
     const others = (Object.keys(FIELD) as Role[]).filter((other) => other !== role);
     const repeated = others.some((other) => sameKeys(one, kept[FIELD[other]] ?? ""));
-    const system = SYSTEM.some((reserved) => sameKeys(one, reserved));
+    const system = copiesOrPastes(one, mac);
     const why = refusalOf(system, repeated);
     setRefused(why);
     if (why === null) {
@@ -121,7 +126,7 @@ function Shortcut({
     : refused
       ? t(refused)
       : taken
-        ? t(role === "panel" ? "keysTaken" : "keysTakenPaste")
+        ? t(takenBy(role, holdsWindowsKey(said, mac)))
         : why;
 
   return (

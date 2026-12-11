@@ -278,6 +278,8 @@ export function onMac() {
 
 const MAC_KEYS: Record<string, string> = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Cmd: "⌘" };
 
+const WINDOWS_KEYS: Record<string, string> = { Cmd: "Win" };
+
 // Apple lists them Control, Option, Shift, Command, whatever order the combination was stored in
 const MAC_ORDER = Object.values(MAC_KEYS);
 
@@ -286,7 +288,7 @@ export function caps(shortcut: string, mac: boolean): string[] {
     .split("+")
     .map((one) => one.trim())
     .filter((one) => one.length > 0)
-    .map((one) => (mac ? (MAC_KEYS[one] ?? one) : one));
+    .map((one) => (mac ? (MAC_KEYS[one] ?? one) : (WINDOWS_KEYS[one] ?? one)));
   if (!mac) {
     return keys;
   }
@@ -365,6 +367,18 @@ export function sameKeys(one: string, other: string, mac = onMac()): boolean {
   const mine = keysOf(one, mac);
   const theirs = keysOf(other, mac);
   return mine.length > 0 && mine.join("+") === theirs.join("+");
+}
+
+const SYSTEM = ["Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+Insert", "Shift+Insert", "Shift+Delete"];
+
+const MAC_SYSTEM = ["Cmd+C", "Cmd+X", "Cmd+V"];
+
+export function copiesOrPastes(one: string, mac: boolean): boolean {
+  return [...SYSTEM, ...(mac ? MAC_SYSTEM : [])].some((reserved) => sameKeys(one, reserved, mac));
+}
+
+export function holdsWindowsKey(shortcut: string, mac = onMac()): boolean {
+  return !mac && keysOf(shortcut, mac).includes("cmd");
 }
 
 export function combination(press: {
