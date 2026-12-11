@@ -821,27 +821,45 @@ fn leave_if_away() {
     }
 }
 
-fn restyle_if_its_styles_changed(store: &Store, id: i64, item: &Item, at: i64) {
-    if item.plain_text().is_none() {
-        return;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Restyle {
+    Never,
+    IfItBringsNewStyles,
+    Whole,
+}
+
+impl Restyle {
+    fn for_copy(found_private: bool, copied_privately: bool) -> Self {
+        match (found_private, copied_privately) {
+            (false, true) => Restyle::Never,
+            (true, false) => Restyle::Whole,
+            _ => Restyle::IfItBringsNewStyles,
+        }
     }
-    let styles = item.styles();
-    if styles.is_empty() {
-        return;
+}
+
+fn restyled(store: &Store, id: i64, item: &Item, at: i64, restyle: Restyle) {
+    let wanted = match restyle {
+        Restyle::Never => false,
+        Restyle::Whole => true,
+        Restyle::IfItBringsNewStyles => brings_new_styles(store, id, item),
+    };
+    if wanted && let Err(why) = store.restyle(id, item, at) {
+        note(&format!("{id} kept its old styles: {why}"));
     }
-    let kept = match store.item(id) {
-        Ok(Some(kept)) => kept,
-        Ok(None) => return,
+}
+
+fn brings_new_styles(store: &Store, id: i64, item: &Item) -> bool {
+    if item.plain_text().is_none() || item.styles().is_empty() {
+        return false;
+    }
+    match store.item(id) {
+        Ok(Some(kept)) => item.brings_styles_beyond(&kept),
+        Ok(None) => false,
         Err(why) => {
             note(&format!("the styles {id} had could not be read: {why}"));
-            return;
+            false
         }
-    };
-    if kept.styles() == styles {
-        return;
-    }
-    if let Err(why) = store.restyle(id, item, at) {
-        note(&format!("{id} kept its old styles: {why}"));
     }
 }
 
@@ -878,7 +896,8 @@ fn keep(
                     "{id} stayed tied to the window it was first copied in: {why}"
                 ));
             }
-            restyle_if_its_styles_changed(store, id, item, at);
+            let restyle = Restyle::for_copy(found.private, private.is_some());
+            restyled(store, id, item, at, restyle);
             if let Err(why) = store.reactivate(id, at) {
                 note(&format!("the repeat of {id} did not rise: {why}"));
                 leave_if_away();

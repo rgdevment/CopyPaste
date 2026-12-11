@@ -124,6 +124,13 @@ impl Item {
         styles
     }
 
+    pub fn brings_styles_beyond(&self, kept: &Item) -> bool {
+        let had = kept.styles();
+        self.styles()
+            .into_iter()
+            .any(|style| crate::identity::bears_identity(style.0) && !had.contains(&style))
+    }
+
     fn fingerprint_of_every_format(&self) -> u64 {
         let mut with_bytes: Vec<(&str, &[u8])> = self
             .formats

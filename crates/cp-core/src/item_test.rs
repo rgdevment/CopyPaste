@@ -924,3 +924,69 @@ fn a_text_with_no_styles_has_an_empty_style_list() {
     };
     assert!(bare.styles().is_empty());
 }
+
+fn with_styles(html: Option<&str>, rtf: Option<&str>) -> Item {
+    let mut formats = vec![inline("CF_UNICODETEXT", &wide("hola", 1))];
+    if let Some(html) = html {
+        formats.push(inline("HTML Format", html.as_bytes()));
+    }
+    if let Some(rtf) = rtf {
+        formats.push(inline("public.rtf", rtf.as_bytes()));
+    }
+    Item {
+        kind: Some(crate::kind::Kind::Text),
+        formats,
+    }
+}
+
+#[test]
+fn the_same_html_without_its_rtf_brings_nothing_new() {
+    let kept = with_styles(Some("<b>hola</b>"), Some("{\\rtf1 hola}"));
+    let copy = with_styles(Some("<b>hola</b>"), None);
+    assert!(!copy.brings_styles_beyond(&kept));
+}
+
+#[test]
+fn an_rtf_that_differs_only_in_its_rsid_brings_nothing_new() {
+    let kept = with_styles(Some("<b>hola</b>"), Some("{\\rtf1 \\rsid111 hola}"));
+    let copy = with_styles(Some("<b>hola</b>"), Some("{\\rtf1 \\rsid222 hola}"));
+    assert!(!copy.brings_styles_beyond(&kept));
+}
+
+#[test]
+fn other_html_brings_a_new_style() {
+    let kept = with_styles(Some("<b>hola</b>"), Some("{\\rtf1 hola}"));
+    let copy = with_styles(Some("<i>hola</i>"), Some("{\\rtf1 hola}"));
+    assert!(copy.brings_styles_beyond(&kept));
+}
+
+#[test]
+fn a_style_the_kept_item_lacks_is_a_new_style() {
+    let kept = with_styles(None, None);
+    let copy = with_styles(Some("<b>hola</b>"), None);
+    assert!(copy.brings_styles_beyond(&kept));
+}
+
+#[test]
+fn a_rendering_the_kept_item_lacks_is_not_a_new_style() {
+    let kept = with_styles(None, None);
+    let copy = with_styles(None, Some("{\\rtf1 hola}"));
+    assert!(!copy.brings_styles_beyond(&kept));
+}
+
+#[test]
+fn provenance_alone_brings_nothing_new() {
+    let kept = with_styles(None, None);
+    let mut copy = with_styles(None, None);
+    copy.formats.push(inline(
+        "Chromium internal source URL",
+        b"https://a.example/",
+    ));
+    assert!(!copy.brings_styles_beyond(&kept));
+}
+
+#[test]
+fn a_copy_with_no_styles_brings_nothing_new() {
+    let kept = with_styles(Some("<b>hola</b>"), None);
+    assert!(!with_styles(None, None).brings_styles_beyond(&kept));
+}
