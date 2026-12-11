@@ -114,9 +114,43 @@ pub struct Term {
     pub whole: bool,
     pub alike: Vec<String>,
     pub stems: Vec<(Language, String)>,
+    pub inside: Vec<String>,
+    pub inside_wide: bool,
+}
+
+pub const INSIDE_FROM: usize = 4;
+
+pub fn reaches_inside(term: &Term) -> bool {
+    !term.whole && term.text.chars().count() >= INSIDE_FROM && plain(&term.text)
+}
+
+pub fn holds_inside(word: &str) -> bool {
+    word.chars().count() > INSIDE_FROM && plain(word)
+}
+
+fn plain(word: &str) -> bool {
+    !has_units(word)
+        && word
+            .chars()
+            .all(|c| c.is_alphanumeric() && !unicode_normalization::char::is_combining_mark(c))
+}
+
+pub fn indexed_words(indexed: &str) -> impl Iterator<Item = &str> {
+    indexed
+        .split(|c: char| !in_index_word(c))
+        .filter(|word| !word.is_empty())
+}
+
+fn in_index_word(c: char) -> bool {
+    (c.is_alphanumeric() && !unicode_normalization::char::is_combining_mark(c))
+        || matches!(c as u32, 0xE000..=0xF8FF | 0xF0000..=0xFFFFD | 0x100000..=0x10FFFD)
 }
 
 impl Term {
+    pub fn goes_inside(&self) -> bool {
+        !self.inside.is_empty() || self.inside_wide
+    }
+
     pub fn stems_in(&self, language: Language) -> impl Iterator<Item = &str> {
         self.stems
             .iter()
@@ -157,6 +191,8 @@ pub fn terms_of(query: &str) -> Vec<Term> {
                 text,
                 whole: false,
                 alike: Vec::new(),
+                inside: Vec::new(),
+                inside_wide: false,
             })
         })
         .collect()
@@ -328,7 +364,7 @@ fn tokens_of(chars: &[char]) -> Vec<(usize, usize)> {
 }
 
 fn spots_of(chars: &[char], tokens: &[(usize, usize)], term: &Term) -> Vec<(usize, usize)> {
-    std::iter::once(&term.text)
+    let mut found: Vec<(usize, usize)> = std::iter::once(&term.text)
         .chain(&term.alike)
         .flat_map(|word| {
             if term.whole {
@@ -337,7 +373,31 @@ fn spots_of(chars: &[char], tokens: &[(usize, usize)], term: &Term) -> Vec<(usiz
                 matches_of(chars, tokens, word)
             }
         })
-        .collect()
+        .collect();
+    if reaches_inside(term) {
+        found.extend(inside_of(chars, tokens, &term.text));
+    }
+    found
+}
+
+fn inside_of(chars: &[char], tokens: &[(usize, usize)], fragment: &str) -> Vec<(usize, usize)> {
+    let wanted: Vec<char> = fragment.chars().collect();
+    let mut found = Vec::new();
+    for &(from, to) in tokens {
+        if to - from <= wanted.len() {
+            continue;
+        }
+        let mut at = from + 1;
+        while at + wanted.len() <= to {
+            if chars[at..at + wanted.len()] == wanted[..] {
+                found.push((at, at + wanted.len()));
+                at += wanted.len();
+            } else {
+                at += 1;
+            }
+        }
+    }
+    found
 }
 
 fn stem_spots(

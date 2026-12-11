@@ -1,5 +1,6 @@
 use super::*;
 use cp_core::item::Format;
+use cp_core::search::terms_of;
 
 #[test]
 fn a_pinned_search_lets_the_index_drive_and_never_scans_the_fts_per_row() {

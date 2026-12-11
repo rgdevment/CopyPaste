@@ -1,10 +1,9 @@
-use crate::seek::{
-    EVERYWHERE, encode, fts_expression, label_expression, rank_of, teach, terms_for,
-};
+use crate::inside::Vocabulary;
+use crate::seek::{rank_of, teach, terms_for};
 use crate::{Error, Result};
 use cp_core::item::{Item, Payload};
 use cp_core::kind::Kind;
-use cp_core::search::{Excerpt, Term, fold, searchable, terms_of};
+use cp_core::search::{Excerpt, Term, fold, searchable};
 use cp_core::stem::{Language, Stems};
 use rusqlite::types::ToSql;
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
@@ -167,125 +166,6 @@ pub struct AppCount {
     pub count: i64,
 }
 
-pub(crate) struct Clauses {
-    joins_index: bool,
-    conditions: Vec<String>,
-    pub(crate) bound: Vec<Box<dyn ToSql>>,
-}
-
-impl Clauses {
-    pub(crate) fn of(
-        filter: &Filter,
-        terms: &[Term],
-        with_kinds: bool,
-        with_apps: bool,
-    ) -> Option<Self> {
-        let mut clauses = Self {
-            joins_index: false,
-            conditions: vec!["items.deleted_at IS NULL".into()],
-            bound: Vec::new(),
-        };
-        let mut index = Vec::new();
-        if filter.query.is_some() {
-            index.push(fts_expression(terms)?);
-            if terms.iter().any(|term| term.whole) {
-                clauses
-                    .conditions
-                    .push(format!("cp_holds({EVERYWHERE}, ?)"));
-                clauses.bound.push(Box::new(encode(terms)));
-            }
-        }
-        if let Some(label) = &filter.label_query {
-            let typed: Vec<Term> = terms_of(label)
-                .into_iter()
-                .map(|term| Term {
-                    whole: false,
-                    ..term
-                })
-                .collect();
-            index.push(format!("search_label : ({})", label_expression(&typed)?));
-        }
-        if !index.is_empty() {
-            clauses.joins_index = true;
-            clauses.conditions.push("items_fts MATCH ?".into());
-            clauses.bound.push(Box::new(index.join(" AND ")));
-        }
-        if with_kinds {
-            clauses.kinds(&filter.kinds, false);
-        }
-        clauses.kinds(&filter.exclude_kinds, true);
-        if with_apps {
-            clauses.apps("IN", &filter.apps);
-        }
-        clauses.apps("NOT IN", &filter.exclude_apps);
-        if !filter.colors.is_empty() {
-            let list = filter
-                .colors
-                .iter()
-                .map(i64::to_string)
-                .collect::<Vec<_>>()
-                .join(", ");
-            clauses
-                .conditions
-                .push(format!("items.card_color IN ({list})"));
-        }
-        if filter.pinned_only {
-            clauses.conditions.push("items.pinned = 1".into());
-        }
-        if let Some(since) = filter.since {
-            clauses.conditions.push("items.modified_at >= ?".into());
-            clauses.bound.push(Box::new(since));
-        }
-        match filter.broken {
-            Broken::Hidden => clauses.conditions.push("items.broken_since IS NULL".into()),
-            Broken::Only => clauses
-                .conditions
-                .push("items.broken_since IS NOT NULL".into()),
-            Broken::Shown => {}
-        }
-        Some(clauses)
-    }
-
-    fn kinds(&mut self, kinds: &[Kind], excluded: bool) {
-        if kinds.is_empty() {
-            return;
-        }
-        let list = kinds
-            .iter()
-            .map(|kind| format!("'{}'", kind.as_str()))
-            .collect::<Vec<_>>()
-            .join(", ");
-        self.conditions.push(if excluded {
-            format!("(items.kind IS NULL OR items.kind NOT IN ({list}))")
-        } else {
-            format!("items.kind IN ({list})")
-        });
-    }
-
-    fn apps(&mut self, verb: &str, apps: &[String]) {
-        if apps.is_empty() {
-            return;
-        }
-        let marks = vec!["?"; apps.len()].join(", ");
-        self.conditions
-            .push(format!("items.search_app {verb} ({marks})"));
-        for app in apps {
-            self.bound.push(Box::new(fold(app)));
-        }
-    }
-
-    pub(crate) fn source(&self) -> String {
-        let conditions = self.conditions.join(" AND ");
-        if self.joins_index {
-            format!(
-                "FROM items_fts CROSS JOIN items ON items.id = items_fts.rowid WHERE {conditions}"
-            )
-        } else {
-            format!("FROM items WHERE {conditions}")
-        }
-    }
-}
-
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Gone {
     pub(crate) thumbs: Vec<String>,
@@ -303,6 +183,7 @@ pub struct Store {
     db: Connection,
     blobs: Option<crate::Blobs>,
     exposure: Restricted,
+    vocabulary: Vocabulary,
 }
 
 impl Store {
@@ -314,6 +195,11 @@ impl Store {
         self.blobs.as_ref()
     }
 
+    #[cfg(test)]
+    pub(crate) fn set_inside_most(&self, most: usize) {
+        self.vocabulary.set_most(most);
+    }
+
     pub fn in_memory() -> Result<Self> {
         let db = Connection::open_in_memory()?;
         crate::schema::create(&db)?;
@@ -322,6 +208,7 @@ impl Store {
             db,
             blobs: None,
             exposure: Restricted::Mode(0o600),
+            vocabulary: Vocabulary::default(),
         })
     }
 
@@ -350,6 +237,7 @@ impl Store {
             db,
             blobs,
             exposure,
+            vocabulary: Vocabulary::default(),
         })
     }
 
@@ -1034,7 +922,7 @@ impl Store {
     }
 
     pub fn count_matching(&self, filter: &Filter) -> Result<i64> {
-        let Some(terms) = terms_for(&self.db, filter)? else {
+        let Some(terms) = terms_for(&self.db, &self.vocabulary, filter)? else {
             return Ok(0);
         };
         let Some(clauses) = Clauses::of(filter, &terms, true, true) else {
@@ -1049,7 +937,7 @@ impl Store {
     }
 
     pub fn list(&self, filter: &Filter, limit: usize, after: Option<Cursor>) -> Result<Page> {
-        let Some(terms) = terms_for(&self.db, filter)? else {
+        let Some(terms) = terms_for(&self.db, &self.vocabulary, filter)? else {
             return Ok(Page::default());
         };
         let Some(mut clauses) = Clauses::of(filter, &terms, true, true) else {
@@ -1159,7 +1047,7 @@ impl Store {
     }
 
     pub fn facets(&self, filter: &Filter) -> Result<Vec<Facet>> {
-        let Some(terms) = terms_for(&self.db, filter)? else {
+        let Some(terms) = terms_for(&self.db, &self.vocabulary, filter)? else {
             return Ok(Vec::new());
         };
         let Some(mut clauses) = Clauses::of(filter, &terms, false, true) else {
@@ -1186,7 +1074,7 @@ impl Store {
     }
 
     pub fn distinct_apps(&self, filter: &Filter) -> Result<Vec<AppCount>> {
-        let Some(terms) = terms_for(&self.db, filter)? else {
+        let Some(terms) = terms_for(&self.db, &self.vocabulary, filter)? else {
             return Ok(Vec::new());
         };
         let Some(mut clauses) = Clauses::of(filter, &terms, true, false) else {
@@ -1456,6 +1344,11 @@ pub use rehash::REHASH;
 
 #[path = "store_grouped.rs"]
 mod grouped;
+
+#[path = "store_clauses.rs"]
+mod clauses;
+
+pub(crate) use clauses::Clauses;
 
 #[path = "store_paged.rs"]
 mod paged;

@@ -1,4 +1,5 @@
 use crate::Result;
+use crate::inside::Vocabulary;
 use crate::store::{Clauses, Filter};
 use cp_core::search::{Term, has_units, holds, segmented, terms_of};
 use cp_core::stem::Language;
@@ -33,12 +34,13 @@ pub(crate) fn teach(db: &Connection) -> Result<()> {
 }
 
 const WORDS: &str = "{search_text search_label search_app search_ocr}";
-const WORD_COLUMNS: &str = "('search_text', 'search_label', 'search_app', 'search_ocr')";
+pub(crate) const WORD_COLUMNS: &str = "('search_text', 'search_label', 'search_app', 'search_ocr')";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reach {
     Exact,
     Prefix,
+    Near,
     Everything,
 }
 
@@ -62,8 +64,11 @@ fn expression(terms: &[Term], reach: Reach, columns: bool) -> Option<String> {
             if !term.whole && reach != Reach::Exact {
                 words.push(quoted(&indexed) + "*");
             }
-            if reach == Reach::Everything {
+            if matches!(reach, Reach::Near | Reach::Everything) {
                 words.extend(term.alike.iter().map(|word| quoted(word)));
+            }
+            if reach == Reach::Everything {
+                words.extend(term.inside.iter().map(|word| quoted(word)));
             }
             let words = if words.len() == 1 {
                 words.remove(0)
@@ -74,7 +79,7 @@ fn expression(terms: &[Term], reach: Reach, columns: bool) -> Option<String> {
                 return words;
             }
             let mut ways = vec![format!("{WORDS} : {words}")];
-            if reach == Reach::Everything && !term.whole {
+            if matches!(reach, Reach::Near | Reach::Everything) && !term.whole {
                 for language in Language::ALL {
                     let stems: Vec<String> = term.stems_in(language).map(quoted).collect();
                     if !stems.is_empty() {
@@ -98,6 +103,10 @@ fn expression(terms: &[Term], reach: Reach, columns: bool) -> Option<String> {
 
 pub(crate) fn fts_expression(terms: &[Term]) -> Option<String> {
     expression(terms, Reach::Everything, true)
+}
+
+pub(crate) fn near_expression(term: &Term) -> Option<String> {
+    expression(std::slice::from_ref(term), Reach::Near, true)
 }
 
 pub(crate) fn label_expression(terms: &[Term]) -> Option<String> {
@@ -130,6 +139,8 @@ fn decode(text: &str) -> Vec<Term> {
                 whole,
                 alike: words.map(str::to_owned).collect(),
                 stems: Vec::new(),
+                inside: Vec::new(),
+                inside_wide: false,
             })
         })
         .collect()
@@ -140,7 +151,7 @@ pub(crate) struct Rank {
     pub(crate) bound: Vec<String>,
 }
 
-const TIERS: i64 = 3;
+const TIERS: i64 = 4;
 
 pub(crate) fn rank_of(terms: &[Term]) -> Option<Rank> {
     let exact = expression(terms, Reach::Exact, true)?;
@@ -152,11 +163,20 @@ pub(crate) fn rank_of(terms: &[Term]) -> Option<Rank> {
     let wider = terms
         .iter()
         .any(|term| !term.alike.is_empty() || !term.stems.is_empty());
+    let inside = terms.iter().any(Term::goes_inside);
     let mut bound = vec![exact];
     let mut tiers = vec![within(0)];
-    let last = if wider {
+    if wider || inside {
         bound.push(expression(terms, Reach::Prefix, true)?);
         tiers.push(within(1));
+    }
+    if wider && inside {
+        bound.push(expression(terms, Reach::Near, true)?);
+        tiers.push(within(2));
+    }
+    let last = if inside {
+        3
+    } else if wider {
         2
     } else {
         1
@@ -170,9 +190,17 @@ pub(crate) fn rank_of(terms: &[Term]) -> Option<Rank> {
     })
 }
 
-pub(crate) fn terms_for(db: &Connection, filter: &Filter) -> Result<Option<Vec<Term>>> {
-    let typed = filter.query.as_deref().map(terms_of).unwrap_or_default();
-    if typed.iter().all(|term| tolerant(term) == 0) {
+pub(crate) fn terms_for(
+    db: &Connection,
+    vocabulary: &Vocabulary,
+    filter: &Filter,
+) -> Result<Option<Vec<Term>>> {
+    let mut typed = filter.query.as_deref().map(terms_of).unwrap_or_default();
+    vocabulary.fill(db, &mut typed)?;
+    if typed
+        .iter()
+        .all(|term| term.inside_wide || tolerant(term) == 0)
+    {
         return Ok(Some(typed));
     }
     let Some(clauses) = Clauses::of(filter, &typed, false, true) else {

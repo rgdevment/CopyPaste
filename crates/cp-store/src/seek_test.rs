@@ -45,7 +45,7 @@ fn a_guess_joins_the_word_it_stands_for() {
         text: "cormanillo".into(),
         whole: true,
         alike: vec!["cormanilo".into()],
-        stems: Vec::new(),
+        ..Term::default()
     }];
     assert_eq!(
         fts_expression(&terms).as_deref(),

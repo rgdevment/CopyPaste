@@ -1444,6 +1444,7 @@ dependencies = [
  "cp-core",
  "image",
  "jieba-rs",
+ "memchr",
  "nucleo-matcher",
  "rusqlite",
  "rust-stemmers",
