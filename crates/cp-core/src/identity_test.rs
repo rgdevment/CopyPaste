@@ -390,3 +390,133 @@ mod source_url {
         assert_ne!(one.fingerprint(), other.fingerprint());
     }
 }
+
+fn wide(text: &str, nuls: usize) -> Vec<u8> {
+    let mut bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    bytes.extend(std::iter::repeat_n(0u8, nuls * 2));
+    bytes
+}
+
+#[test]
+fn the_text_explorer_rewrites_is_the_same_text_before_and_after() {
+    let once = wide("Informe trimestral final", 1);
+    let twice = wide("Informe trimestral final", 2);
+    let none = wide("Informe trimestral final", 0);
+    assert_eq!(once.len(), 50);
+    assert_eq!(twice.len(), 52);
+    assert_eq!(none.len(), 48);
+    assert_eq!(until_terminator("CF_UNICODETEXT", &once), none.as_slice());
+    assert_eq!(until_terminator("CF_UNICODETEXT", &twice), none.as_slice());
+    assert_eq!(until_terminator("CF_UNICODETEXT", &none), none.as_slice());
+    assert_eq!(
+        stable("CF_UNICODETEXT", &twice),
+        stable("CF_UNICODETEXT", &once)
+    );
+    assert_eq!(stable("CF_UNICODETEXT", &once).as_ref(), none.as_slice());
+}
+
+#[test]
+fn wide_text_without_a_terminator_is_borrowed_whole() {
+    let none = wide("hola", 0);
+    assert!(matches!(stable("CF_UNICODETEXT", &none), Cow::Borrowed(_)));
+    assert_eq!(stable("CF_UNICODETEXT", &none).as_ref(), none.as_slice());
+}
+
+#[test]
+fn a_character_whose_high_byte_is_zero_is_not_a_terminator() {
+    let a = [0x41, 0x00];
+    assert_eq!(until_terminator("CF_UNICODETEXT", &a), a.as_slice());
+    let ab = wide("AB", 0);
+    assert_eq!(until_terminator("CF_UNICODETEXT", &ab), ab.as_slice());
+    let misaligned = [0x41, 0x00, 0x00, 0x42, 0x00];
+    assert_eq!(
+        until_terminator("CF_UNICODETEXT", &misaligned),
+        misaligned.as_slice(),
+        "a 00 00 that straddles two code units is not a terminator"
+    );
+}
+
+#[test]
+fn an_odd_length_wide_buffer_keeps_its_last_byte() {
+    let odd = [0x41, 0x00, 0x42];
+    assert_eq!(until_terminator("CF_UNICODETEXT", &odd), odd.as_slice());
+    let odd_after = [0x41, 0x00, 0x00, 0x00, 0x42];
+    assert_eq!(
+        until_terminator("CF_UNICODETEXT", &odd_after),
+        &[0x41, 0x00]
+    );
+}
+
+#[test]
+fn an_empty_or_only_terminator_wide_buffer_is_empty() {
+    assert!(until_terminator("CF_UNICODETEXT", &[]).is_empty());
+    assert!(until_terminator("CF_UNICODETEXT", &[0, 0, 0, 0]).is_empty());
+}
+
+#[test]
+fn eight_bit_text_is_cut_at_its_first_zero_byte() {
+    assert_eq!(until_terminator("CF_TEXT", b"hello\0\0"), b"hello");
+    assert_eq!(until_terminator("CF_OEMTEXT", b"hello\0"), b"hello");
+    assert_eq!(until_terminator("CF_TEXT", b"hello"), b"hello");
+    assert_eq!(
+        stable("CF_TEXT", b"hello\0\0").as_ref(),
+        stable("CF_TEXT", b"hello\0").as_ref()
+    );
+}
+
+#[test]
+fn only_the_plain_text_names_are_plain_text() {
+    for id in [
+        "CF_UNICODETEXT",
+        "CF_TEXT",
+        "CF_OEMTEXT",
+        "public.utf8-plain-text",
+        "text/plain",
+    ] {
+        assert!(is_plain_text(id), "{id}");
+    }
+    for id in [
+        "HTML Format",
+        "public.html",
+        "public.rtf",
+        "CF_DIB",
+        "cf_unicodetext",
+    ] {
+        assert!(!is_plain_text(id), "{id}");
+    }
+}
+
+#[test]
+fn markup_is_not_cut_at_a_zero_byte() {
+    let html = b"<b>hi</b>\0<i>there</i>";
+    assert_eq!(stable("HTML Format", html).as_ref(), html);
+    assert_eq!(stable("public.html", html).as_ref(), html);
+    let other = [1u8, 0, 0, 2];
+    assert_eq!(stable("public.png", &other).as_ref(), other);
+}
+
+#[test]
+fn only_what_is_not_a_picture_or_a_list_of_paths_is_named_by_its_text() {
+    use crate::kind::Kind;
+    assert!(named_by_its_text(None));
+    for kind in Kind::ALL {
+        let expected = !matches!(
+            kind,
+            Kind::Image | Kind::File | Kind::Folder | Kind::Audio | Kind::Video
+        );
+        assert_eq!(named_by_its_text(Some(kind)), expected, "{kind:?}");
+    }
+}
+
+#[test]
+fn text_without_a_terminator_in_its_format_keeps_every_byte() {
+    assert_eq!(
+        until_terminator("public.utf8-plain-text", b"hello\0junk"),
+        b"hello\0junk"
+    );
+    assert_eq!(until_terminator("text/plain", b"hello\0"), b"hello\0");
+    assert_ne!(
+        stable("public.utf8-plain-text", b"a\0b").as_ref(),
+        stable("public.utf8-plain-text", b"a\0c").as_ref()
+    );
+}

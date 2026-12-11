@@ -4,7 +4,9 @@ use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
 pub const REHASH: &str = "rehash";
 
-const PASS: &str = "provenance-left-out-of-identity";
+const PROVENANCE_PASS: &str = "provenance-left-out-of-identity";
+
+const PLAIN_TEXT_PASS: &str = "plain-text-alone-is-identity";
 
 pub(super) fn queue_once(db: &Connection) -> Result<usize> {
     db.execute_batch("BEGIN IMMEDIATE;")?;
@@ -29,8 +31,33 @@ fn queued_once(db: &Connection) -> Result<usize> {
                  done_at INTEGER NOT NULL
              );",
     )?;
+    let provenance = cp_core::identity::PROVENANCE;
+    let plain = cp_core::identity::PLAIN_TEXT;
+    let mut queued = pass(
+        db,
+        PROVENANCE_PASS,
+        &format!(
+            "f.format IN ({}) OR lower(f.format) LIKE '%html%'",
+            marks(provenance.len())
+        ),
+        provenance,
+    )?;
+    queued += pass(
+        db,
+        PLAIN_TEXT_PASS,
+        &format!("f.format IN ({})", marks(plain.len())),
+        plain,
+    )?;
+    Ok(queued)
+}
+
+fn marks(count: usize) -> String {
+    vec!["?"; count].join(", ")
+}
+
+fn pass(db: &Connection, name: &str, formats_where: &str, names: &[&str]) -> Result<usize> {
     let done = db
-        .query_row("SELECT 1 FROM store_passes WHERE name = ?1", [PASS], |_| {
+        .query_row("SELECT 1 FROM store_passes WHERE name = ?1", [name], |_| {
             Ok(())
         })
         .optional()?
@@ -38,21 +65,19 @@ fn queued_once(db: &Connection) -> Result<usize> {
     if done {
         return Ok(0);
     }
-    let names = cp_core::identity::PROVENANCE;
-    let marks = vec!["?"; names.len()].join(", ");
     let queued = db.execute(
         &format!(
             "INSERT OR IGNORE INTO pending_work (item_id, job)
                  SELECT DISTINCT f.item_id, '{REHASH}' FROM item_formats f
                  JOIN items i ON i.id = f.item_id
                  WHERE i.deleted_at IS NULL
-                   AND (f.format IN ({marks}) OR lower(f.format) LIKE '%html%')"
+                   AND ({formats_where})"
         ),
         params_from_iter(names.iter()),
     )?;
     db.execute(
         "INSERT OR IGNORE INTO store_passes (name, done_at) VALUES (?1, strftime('%s', 'now') * 1000)",
-        [PASS],
+        [name],
     )?;
     Ok(queued)
 }

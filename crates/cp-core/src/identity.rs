@@ -27,6 +27,47 @@ pub fn bears_identity(id: &str) -> bool {
     !RENDERINGS.contains(&id.to_ascii_lowercase().as_str())
 }
 
+pub const PLAIN_TEXT: &[&str] = &[
+    "CF_UNICODETEXT",
+    "CF_TEXT",
+    "CF_OEMTEXT",
+    "public.utf8-plain-text",
+    crate::item::SYNTHETIC_TEXT,
+];
+
+const WIDE_TEXT: &str = "CF_UNICODETEXT";
+
+pub fn named_by_its_text(kind: Option<crate::kind::Kind>) -> bool {
+    use crate::kind::Kind;
+    !matches!(
+        kind,
+        Some(Kind::Image | Kind::File | Kind::Folder | Kind::Audio | Kind::Video)
+    )
+}
+
+pub fn is_plain_text(id: &str) -> bool {
+    PLAIN_TEXT.contains(&id)
+}
+
+const TERMINATED: &[&str] = &[WIDE_TEXT, "CF_TEXT", "CF_OEMTEXT"];
+
+pub fn until_terminator<'a>(id: &str, bytes: &'a [u8]) -> &'a [u8] {
+    if !TERMINATED.contains(&id) {
+        return bytes;
+    }
+    let end = if id == WIDE_TEXT {
+        bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .position(|unit| *unit == [0, 0])
+            .map(|at| at * 2)
+    } else {
+        bytes.iter().position(|byte| *byte == 0)
+    };
+    &bytes[..end.unwrap_or(bytes.len())]
+}
+
 pub fn is_markup(id: &str) -> bool {
     id.to_ascii_lowercase().contains("html")
 }
@@ -105,6 +146,9 @@ fn moved_back(out: &mut [u8], name: &[u8], after: usize, gone: usize) {
 }
 
 pub fn stable<'a>(id: &str, bytes: &'a [u8]) -> Cow<'a, [u8]> {
+    if is_plain_text(id) {
+        return Cow::Borrowed(until_terminator(id, bytes));
+    }
     if !is_markup(id) {
         return Cow::Borrowed(bytes);
     }

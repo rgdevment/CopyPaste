@@ -290,7 +290,13 @@ pub fn holds(name: &str) -> bool {
 }
 
 pub fn has_owner() -> bool {
-    unsafe { GetClipboardOwner() }.is_ok_and(|owner| !owner.is_invalid())
+    owner().is_some()
+}
+
+pub fn owner() -> Option<HWND> {
+    unsafe { GetClipboardOwner() }
+        .ok()
+        .filter(|owner| !owner.is_invalid())
 }
 
 pub fn sequence() -> Option<i64> {
