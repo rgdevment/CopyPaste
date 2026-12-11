@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { combination, sameKeys } from "../core";
+import { asKeys, caps, combination, copiesOrPastes, holdsWindowsKey, sameKeys } from "../core";
 
 function press(code: string, held: Partial<Record<"ctrl" | "alt" | "shift" | "meta", boolean>>) {
   return {
@@ -58,5 +58,51 @@ describe("two combinations", () => {
     expect(sameKeys("CommandOrControl+Alt+V", "Ctrl+Alt+V", false)).toBe(true);
     expect(sameKeys("CmdOrCtrl+Alt+V", "Cmd+Alt+V", true)).toBe(true);
     expect(sameKeys("CmdOrCtrl+Alt+V", "Cmd+Alt+V", false)).toBe(false);
+  });
+});
+
+describe("the Windows key", () => {
+  it("is part of the combination as Cmd, with a second key", () => {
+    expect(combination(press("KeyV", { meta: true }))).toBe("Cmd+V");
+    expect(combination(press("KeyJ", { meta: true, shift: true }))).toBe("Shift+Cmd+J");
+  });
+
+  it("is refused as copy, cut or paste only on the Mac", () => {
+    for (const one of ["Cmd+V", "Cmd+C", "Cmd+X", "Super+V", "Meta+V"]) {
+      expect(copiesOrPastes(one, true)).toBe(true);
+      expect(copiesOrPastes(one, false)).toBe(false);
+    }
+  });
+
+  it("never lets Ctrl or Shift pastes through, on either system", () => {
+    for (const one of [
+      "Ctrl+V",
+      "Ctrl+C",
+      "Ctrl+X",
+      "Ctrl+Insert",
+      "Shift+Insert",
+      "Shift+Delete",
+    ]) {
+      expect(copiesOrPastes(one, true)).toBe(true);
+      expect(copiesOrPastes(one, false)).toBe(true);
+    }
+    expect(copiesOrPastes("Ctrl+Alt+V", false)).toBe(false);
+    expect(copiesOrPastes("Cmd+Shift+V", false)).toBe(false);
+  });
+
+  it("is held by a combination only off the Mac", () => {
+    expect(holdsWindowsKey("Cmd+V", false)).toBe(true);
+    expect(holdsWindowsKey("Super+J", false)).toBe(true);
+    expect(holdsWindowsKey("Meta+Shift+V", false)).toBe(true);
+    expect(holdsWindowsKey("Cmd+V", true)).toBe(false);
+    expect(holdsWindowsKey("Ctrl+Alt+V", false)).toBe(false);
+    expect(holdsWindowsKey("", false)).toBe(false);
+  });
+
+  it("is named Win off the Mac and stays the command glyph on it", () => {
+    expect(caps("Cmd+V", false)).toEqual(["Win", "V"]);
+    expect(asKeys("Cmd+V", false)).toBe("Win + V");
+    expect(asKeys("Ctrl+Alt+V", false)).toBe("Ctrl + Alt + V");
+    expect(asKeys("Cmd+V", true)).toBe("⌘V");
   });
 });

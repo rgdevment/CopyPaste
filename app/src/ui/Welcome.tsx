@@ -3,7 +3,17 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { asKeys, caps, type Kept, onMac, RELEASES, type Trust, useKept, useKeys } from "../core";
+import {
+  asKeys,
+  caps,
+  holdsWindowsKey,
+  type Kept,
+  onMac,
+  RELEASES,
+  type Trust,
+  useKept,
+  useKeys,
+} from "../core";
 import { currentLanguage, items, oneKey, panelKey, t } from "../locales";
 import news from "../news.json";
 import panda from "../panda.svg";
@@ -301,6 +311,13 @@ function Tour({
   }
 }
 
+function takenWhy(spare: boolean, windowsKey: boolean) {
+  if (windowsKey) {
+    return "welcomeKeysTakenWindows";
+  }
+  return spare ? "welcomeKeysTakenWhy" : "welcomeKeysTakenAlone";
+}
+
 function TryIt({
   kept,
   change,
@@ -337,7 +354,7 @@ function TryIt({
         <Heading
           over={over}
           title={t("welcomeKeysTaken")}
-          said={t(spare.length > 0 ? "welcomeKeysTakenWhy" : "welcomeKeysTakenAlone", {
+          said={t(takenWhy(spare.length > 0, holdsWindowsKey(kept.shortcut, mac)), {
             keys: shown,
           })}
         />

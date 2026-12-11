@@ -21,6 +21,7 @@
   "welcomeKeysTaken": "此快速鍵已被佔用",
   "welcomeKeysTakenWhy": "此電腦上的其他應用程式正在使用 {{keys}}。請選擇以下可用組合鍵，我們會再次嘗試。",
   "welcomeKeysTakenAlone": "此電腦上的其他應用程式正在使用 {{keys}}，請在「設定 › 鍵盤快速鍵」中選擇其他組合鍵。",
+  "welcomeKeysTakenWindows": "Windows 自己保留了 {{keys}}。若要在 CoPanda 中使用，請先在 Windows 中將其釋放，說明中的鍵盤快速鍵頁面有說明。",
   "welcomeKeysOwn": "也可以在「設定 › 鍵盤快速鍵」中自訂。",
   "welcomeWhereOver": "2 · 在哪裡找到它",
   "welcomeWhereTitle": "在時鐘旁邊",

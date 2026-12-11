@@ -69,7 +69,7 @@ Los registros (`logs/cp-gui.log` y `logs/cp-panel.log`) guardan eventos y errore
 
 ## El historial de Windows (Win+V)
 
-CoPanda funciona aparte del historial del portapapeles de Windows. Tus ajustes de CoPanda no cambian el de Windows, ni al revés.
+CoPanda funciona aparte del historial del portapapeles de Windows. Tus ajustes de CoPanda no cambian el de Windows, ni al revés. CoPanda nunca escribe en el registro para quedarse con Win+V: si tú lo liberas para usarlo con CoPanda, solo cambia el atajo y el historial de Windows queda como estaba.
 
 ## Borrar todo
 

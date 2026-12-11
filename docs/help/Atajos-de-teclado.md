@@ -23,6 +23,32 @@ También puedes ver esta lista dentro de la app, en **Ajustes › Atajos de tecl
 
 Si otro atajo de CoPanda ya usa la combinación, CoPanda no la acepta y te lo dice. Si otro programa ya la usa, CoPanda te avisa y te sugiere combinaciones libres en tu equipo.
 
+En Windows la combinación también puede usar la tecla Windows, incluso con una sola tecla más: `Win+J`, por ejemplo. Windows se reserva la mayoría (`Win+E`, `Win+L`, `Win+V`…); cuando pasa, la tecla que presionas no llega a CoPanda, o CoPanda no puede tomarla y te lo dice.
+
+### Abrir el panel con Win+V
+
+`Win+V` abre el historial del portapapeles de Windows, y Windows no lo suelta por su cuenta. CoPanda tampoco se lo quita: no toca ese valor del registro ni vigila el teclado. Si quieres que `Win+V` abra CoPanda, libéralo tú en Windows:
+
+1. Abre PowerShell o una terminal y ejecuta:
+
+   ```powershell
+   reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v DisabledHotkeys /t REG_SZ /d V /f
+   ```
+
+   Si `DisabledHotkeys` ya tiene letras (porque otra app o tú lo usaron antes), agrégales la `V` en vez de reemplazarlas.
+2. Reinicia el Explorador de Windows: en el Administrador de tareas, clic derecho en **Explorador de Windows** y **Reiniciar**. Cerrar sesión y volver a entrar también sirve.
+3. En CoPanda, **Ajustes › Atajos de teclado**, **Cambiar** en **Atajo del panel**, y presiona `Win+V`.
+
+Solo cambia el atajo. El historial del portapapeles de Windows queda como estaba en **Configuración › Sistema › Portapapeles**, y puedes seguir abriéndolo desde ahí.
+
+**Para deshacerlo**, primero ponle otro atajo a CoPanda, para que suelte `Win+V`. Luego borra el valor y reinicia otra vez el Explorador de Windows:
+
+```powershell
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v DisabledHotkeys /f
+```
+
+Si tenías otras letras en `DisabledHotkeys`, quita solo la `V` en vez de borrar el valor.
+
 > [!NOTE]
 > En CopyPaste 2 el atajo era `Ctrl+Alt+C`. En la 3 es `Ctrl+Alt+V`.
 
