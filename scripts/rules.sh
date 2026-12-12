@@ -88,7 +88,7 @@ no_comments_in_the_code() {
 # cargo links every example to target/<profile>/examples/<name>, so two of a name race
 every_example_has_its_own_name() {
   local dirs said twice one
-  dirs=$(find . -type d -name examples -not -path './target/*' -not -path '*/node_modules/*' | sort)
+  dirs=$(find . -type d -name examples -not -path './target/*' -not -path './.claude/*' -not -path '*/node_modules/*' | sort)
   said=$(for one in $dirs; do
     find "$one" -mindepth 1 -maxdepth 1 -name '*.rs' -exec basename {} .rs \;
     find "$one" -mindepth 2 -maxdepth 2 -name 'main.rs' -print \
