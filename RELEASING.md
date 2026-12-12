@@ -5,19 +5,21 @@ follows is what it does and how a release is cut.
 
 ## The pipeline
 
-A `v*` tag on `main` fans out, in this order, with every stage gated on the one
-before it:
+A `v*` tag on `main` fans out in this order. The bundles start as soon as the
+tag is known to be on `main`; the wait for CI runs beside them, and everything
+that signs for the updater or publishes waits for both:
 
 | Stage                | What it produces                                                       |
 | -------------------- | ---------------------------------------------------------------------- |
 | `gate`               | Style and prose, so a tag never publishes an unformatted tree.          |
-| `tested`             | Proof the commit was green when it landed.                              |
 | `version`            | The version resolved from the tag, used by every stage after it.        |
+| `on-main`            | Proof the tagged commit is on `main`, in seconds. The bundles wait for it. |
+| `tested`             | Proof the commit was green when it landed. Waits up to 40 minutes for CI on `main`, beside the bundles. |
 | `bundle-windows`     | `cp-panel` sidecar + the Tauri app, signed, as an NSIS installer.              |
 | `bundle-macos`       | The same, per architecture, signed and notarised, as a `.dmg`.          |
 | `bundle-msix`        | MSIX for the Microsoft Store.                                           |
-| `sign-updater`       | The updater signatures over what the bundles left, and nothing else.    |
-| `publish`            | The GitHub Release with every artifact, and the `manifest` branch.      |
+| `sign-updater`       | After `tested` and the bundles: the updater signatures over what they left, and nothing else. |
+| `publish`            | After `tested`: the GitHub Release with every artifact, and the `manifest` branch. |
 | `verify`             | Installs what was just published and checks the update feed answers.    |
 | `msstore`            | Submits the MSIX (stable tags only).                                    |
 | `winget`             | Opens the pull request that adds this version to `winget-pkgs`.         |
@@ -26,6 +28,12 @@ before it:
 `feed.yml` then watches the published manifest daily: a deleted asset, a
 retired release or a force-pushed branch breaks the update feed silently, and
 nothing else would notice.
+
+A red CI on `main` stops the release at `tested`: the bundles may already be
+built and signed, but they are only artifacts kept seven days, and neither
+`sign-updater` nor `publish` runs, so nothing reaches the updater or a release.
+The one thing a red CI cannot undo is Apple's notarisation of a build that never
+ships.
 
 ### macOS is built, and the tag refuses to go out unsigned
 
