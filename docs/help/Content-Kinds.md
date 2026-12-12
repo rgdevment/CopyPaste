@@ -28,7 +28,9 @@ Tags also work in Spanish (`#texto`, `#codigo`, `#enlace`, `#correo`, `#telefono
 
 ## Text inside images
 
-When you copy a screenshot, the system itself reads the text in it: **Vision** on macOS and Windows' built-in OCR on Windows. From then on you can find the screenshot by searching for what it says.
+When you copy a screenshot, or an image file from File Explorer or Finder, the system itself reads the text in it: **Vision** on macOS and Windows' built-in OCR on Windows. Windows reads with every OCR language installed on it and enlarges small text first; macOS reads in your system's languages and in Chinese. From then on you can find the image by searching for what it says.
+
+If a screenshot was left without text, CoPanda reads it once more the next time it starts. An image file is read when you copy it.
 
 Took a screenshot of an error message? Search for a word from the error and the screenshot shows up.
 
