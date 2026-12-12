@@ -190,16 +190,22 @@ fn marked_late_or_not(b: &mut Battery, pb: &Pasteboard) {
             }
             writer.go_on()?;
             writer.finished()?;
+            let at_once = pb.types().iter().any(|one| one == MARKER);
+            let began = Instant::now();
+            let late = cp_mac::capture::marked_late_since(written, || false);
+            let took = began.elapsed();
             let counted = pb.change_count();
-            let same = pb.types();
             let elsewhere = seen_elsewhere()?;
             println!(
-                "            (the counter: {written} then {counted}; this pasteboard sees {same:?}, another process {elsewhere})"
+                "            (the counter: {written} then {counted}; the marker at once: {at_once}; the late look took {} ms and ended {late:?}, another process sees {elsewhere})",
+                took.as_millis()
             );
-            if !same.iter().any(|one| one == MARKER) {
-                return Err("the text is seen and its marker never shows: the types this process read are stale".into());
+            match late {
+                Late::Marked(_) => Ok(()),
+                other => Err(format!(
+                    "the marker is down and the late look on the same count ended {other:?}"
+                )),
             }
-            Ok(())
         },
     );
 
