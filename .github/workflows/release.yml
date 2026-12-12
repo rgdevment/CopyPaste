@@ -51,8 +51,33 @@ jobs:
           npm ci
           npm run lint
 
+  # The bundles hold the signing certificates and run every crate's build.rs, so they wait
+  # for this one, which takes seconds. The wait for CI below does not hold them back.
+  on-main:
+    name: On main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: This commit reached main
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::${GITHUB_SHA:0:8} is not on main: a tag belongs on a commit that reached main and was tested there"
+            exit 1
+          fi
+
+  # Runs beside the bundles. What signs for the updater and what publishes wait for it.
   tested:
     name: Tested when it landed
+    needs: [on-main]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -61,23 +86,12 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: startsWith(github.ref, 'refs/tags/v')
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: This commit reached main, and was tested there by every suite
+      - name: Every suite passed on main for this commit
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git fetch --quiet origin main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::${GITHUB_SHA:0:8} is not on main: a tag belongs on a commit that reached main and was tested there"
-            exit 1
-          fi
 
           run=""
           for attempt in $(seq 1 80); do
@@ -202,7 +216,7 @@ jobs:
 
   bundle-windows:
     name: copypaste-windows-installer
-    needs: [version, tested]
+    needs: [version, on-main]
     runs-on: windows-latest
     timeout-minutes: 60
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'signing' || '' }}
@@ -474,7 +488,7 @@ jobs:
 
   bundle-macos:
     name: copypaste-macos-installer (${{ matrix.arch }})
-    needs: [version, tested]
+    needs: [version, on-main]
     if: needs.version.outputs.macos == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
