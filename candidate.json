@@ -1,0 +1,18 @@
+{
+  "version": "3.14.0-rc1",
+  "notes": "https://github.com/rgdevment/CopyPaste/releases/tag/v3.14.0-rc1",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.14.0-rc1/copanda-installer-3.14.0-rc1-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL3RMRktSVy8zRi91WFlDcDB0cVY3OW1HMUdvTTFyYVhMSGVyMkxEcWxOZnVXYjJRVzhDUTlPeVFSekdTK3VXdStCOHlUYzFpNmpLWEJlWTRFV2l4aGdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDM4MDEzCWZpbGU6Y29wYW5kYS1pbnN0YWxsZXItMy4xNC4wLXJjMS13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjozLjE0LjAtcmMxCllTby9JY3NkZ0RRZlRXY2FuZlUrSmNpdTZjdDA3Y3Roc0tRd1o2eEluSHNmVWJNWm1zUjA0R1J0Q3NSRllyZkd5RGRZR09SN2IvYkpYOENvRkRRMUJ3PT0K"
+    },
+    "darwin-aarch64": {
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.14.0-rc1/copanda-3.14.0-rc1-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL2lVYmdqOC9nTUh2Z2Vja1BhbXpsTEJUS0k4d2dBcFM2MlFIdXc3QVNrU2JzMEtZTnpZeHYvdW5qeDErdU5tUi9INWJuL2NBcktDWmZiZTZTcTRZV3dvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDM4MDEzCWZpbGU6Y29wYW5kYS0zLjE0LjAtcmMxLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjMuMTQuMC1yYzEKb1FqVkNxZXhhY0hZQUxncVp2V1JDWWFsV0NCRWZ2T1VGZVdEbmJqYXRmampqZ2t6cUZqUC9KNThUQVdlNGx2UG5BOCtUYytMd09HWGYreWJJaUtyQXc9PQo="
+    },
+    "darwin-x86_64": {
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.14.0-rc1/copanda-3.14.0-rc1-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL2ppNVRsaEFaVm8rZWxiVVcrV1NvRXFGMHJhbjFyVERQaEc5ODliZkdpVTA3VzVQSU5Scm1uZStsQzRCYmVBRWpJTE1aSkxZUk5nZkVHOVJUOWJUVkE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDM4MDEzCWZpbGU6Y29wYW5kYS0zLjE0LjAtcmMxLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246My4xNC4wLXJjMQpFSUowNncxSU50ZGEvck5McFlpcE9pc2xIZ0tzQzNIOHJXV1o1USt4Y0hPYXNEdFJSbWN4aWdjVVY5ZkN3aHZaSDdOV3RRTkFBZGFjd1BPZVBWV2NCdz09Cg=="
+    }
+  }
+}
