@@ -42,7 +42,7 @@ Y dos vistas rápidas: `Ctrl+1` muestra todo y `Ctrl+2` solo lo anclado (`⌘1` 
 
 Lo más reciente va arriba, agrupado en **Ahora**, **Hoy**, **Ayer** y **Antes**, y cada tarjeta muestra hace cuánto la copiaste.
 
-Si copias dos veces lo mismo, no se duplica: la tarjeta que ya existía sube al principio.
+Si copias dos veces lo mismo, no se duplica: la tarjeta que ya existía sube al principio. El mismo texto es una sola tarjeta, venga con formato o sin él: una copia sin formato conserva el de la tarjeta, y una con otros estilos trae los suyos.
 
 Cada tipo se muestra como le acomoda, y puedes cambiar la vista de cada uno:
 

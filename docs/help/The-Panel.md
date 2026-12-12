@@ -42,7 +42,7 @@ And two quick views: `Ctrl+1` shows everything and `Ctrl+2` only what's pinned (
 
 The newest item is on top, grouped into **Now**, **Today**, **Yesterday** and **Earlier**, and each card shows how long ago you copied it.
 
-Copy the same thing twice and it isn't duplicated: the existing card moves back to the top.
+Copy the same thing twice and it isn't duplicated: the existing card moves back to the top. The same text is one card whether it comes with formatting or not: a plain copy keeps the card's formatting, and a copy with other styles brings its own.
 
 Each kind is shown the way that suits it, and you can switch the view for each one:
 

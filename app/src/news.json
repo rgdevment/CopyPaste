@@ -1162,5 +1162,80 @@
         "said": "在 macOS 上，有些密碼管理器會在複製後稍等片刻才將內容標記為機密。CoPanda 現在會留意這個標記，如果它在之後兩秒內出現，就會將該剪貼項目從歷史紀錄中移除。"
       }
     ]
+  },
+  {
+    "version": "3.14.0",
+    "es": [
+      {
+        "title": "Más texto leído en tus imágenes",
+        "said": "En Windows, el texto de una imagen ahora se lee con cada idioma de OCR que tengas instalado, y la letra pequeña se amplía antes de leerla. En macOS se lee con más precisión, en los idiomas de tu sistema y en chino."
+      },
+      {
+        "title": "Imágenes copiadas como archivo",
+        "said": "Una imagen que copias como archivo desde el Explorador o el Finder ahora también se lee, así que la encuentras buscando lo que dice. Al abrir CoPanda, las capturas que se habían quedado sin texto se leen una vez más."
+      },
+      {
+        "title": "Atajos con la tecla Windows",
+        "said": "En Windows, un atajo ahora puede llevar la tecla Windows, Win+V incluido una vez que lo liberas en Windows: la ayuda explica cómo hacerlo y cómo deshacerlo. Si Windows sigue ocupando la combinación, CoPanda te lo dice."
+      },
+      {
+        "title": "Un texto, una tarjeta",
+        "said": "El mismo texto ahora es una sola tarjeta, venga con formato o sin él, y si llega sin formato la tarjeta conserva el que tenía. En Windows, cada tarjeta se atribuye a la app que copió el texto y no a la ventana que estaba delante, y renombrar un archivo en el Explorador ya no deja una segunda tarjeta."
+      }
+    ],
+    "en": [
+      {
+        "title": "More text read in your pictures",
+        "said": "On Windows, the text in a picture is now read with every OCR language you have installed, and small print is enlarged before it is read. On macOS it is read more accurately, in your system's languages and in Chinese."
+      },
+      {
+        "title": "Pictures copied as files",
+        "said": "A picture you copy as a file from File Explorer or Finder is now read too, so you find it by searching for what it says. When CoPanda starts, screenshots that were left without text are read once more."
+      },
+      {
+        "title": "Shortcuts with the Windows key",
+        "said": "On Windows, a shortcut can now use the Windows key, Win+V included once you free it in Windows: the help explains how, and how to undo it. If Windows still holds the combination, CoPanda tells you."
+      },
+      {
+        "title": "One text, one card",
+        "said": "The same text is now a single card, with formatting or without, and when it arrives plain the card keeps the formatting it had. On Windows, each card is credited to the app that copied the text, not to the window in front, and renaming a file in File Explorer no longer leaves a second card."
+      }
+    ],
+    "zh": [
+      {
+        "title": "识别图片中更多的文字",
+        "said": "在 Windows 上，现在会使用你已安装的每种 OCR 语言识别图片中的文字，小字号文字会先放大再识别。在 macOS 上识别更准确，支持系统语言和中文。"
+      },
+      {
+        "title": "以文件形式复制的图片",
+        "said": "从文件资源管理器或访达以文件形式复制的图片现在也会识别文字，搜索其中的内容即可找到。CoPanda 启动时，之前未识别出文字的截图会再识别一次。"
+      },
+      {
+        "title": "使用 Windows 键的快捷键",
+        "said": "在 Windows 上，快捷键现在可以包含 Windows 键；在 Windows 中释放 Win+V 后，也可以使用 Win+V。帮助中说明了释放和恢复的方法。如果 Windows 仍占用该组合键，CoPanda 会提示你。"
+      },
+      {
+        "title": "同一段文字，一张卡片",
+        "said": "同一段文字现在无论是否带格式都只有一张卡片；以纯文本再次复制时，卡片会保留原有格式。在 Windows 上，每张卡片会显示实际复制文字的应用，而不是前台窗口，在文件资源管理器中重命名文件也不会再多出一张卡片。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "辨識圖片中更多的文字",
+        "said": "在 Windows 上，現在會使用你已安裝的每種 OCR 語言辨識圖片中的文字，小字會先放大再辨識。在 macOS 上辨識更準確，支援系統語言和中文。"
+      },
+      {
+        "title": "以檔案形式複製的圖片",
+        "said": "從檔案總管或 Finder 以檔案形式複製的圖片現在也會辨識文字，搜尋其中的內容即可找到。CoPanda 啟動時，先前未辨識出文字的截圖會再辨識一次。"
+      },
+      {
+        "title": "使用 Windows 鍵的快速鍵",
+        "said": "在 Windows 上，快速鍵現在可以包含 Windows 鍵；在 Windows 中釋放 Win+V 後，也可以使用 Win+V。說明中有釋放與還原的方法。如果 Windows 仍佔用該組合鍵，CoPanda 會提示你。"
+      },
+      {
+        "title": "同一段文字，一張卡片",
+        "said": "同一段文字現在無論是否帶格式都只有一張卡片；以純文字再次複製時，卡片會保留原有格式。在 Windows 上，每張卡片會顯示實際複製文字的應用程式，而不是前景視窗，在檔案總管中重新命名檔案也不會再多出一張卡片。"
+      }
+    ]
   }
 ]

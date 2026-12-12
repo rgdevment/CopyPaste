@@ -28,7 +28,9 @@ Las etiquetas también funcionan en inglés (`#text`, `#code`, `#link`, `#email`
 
 ## Texto dentro de las imágenes
 
-Cuando copias una captura de pantalla, el propio sistema lee el texto que contiene: **Vision** en macOS y el OCR de Windows en Windows. Desde ese momento puedes encontrar la captura buscando lo que dice.
+Cuando copias una captura de pantalla, o un archivo de imagen desde el Explorador o el Finder, el propio sistema lee el texto que contiene: **Vision** en macOS y el OCR de Windows en Windows. Windows lee con cada idioma de OCR que tenga instalado y amplía antes la letra pequeña; macOS lee en los idiomas de tu sistema y en chino. Desde ese momento puedes encontrar la imagen buscando lo que dice.
+
+Si una captura se quedó sin texto, CoPanda la vuelve a leer la próxima vez que arranca. Un archivo de imagen se lee cuando lo copias.
 
 ¿Sacaste una captura de un mensaje de error? Busca una palabra del error y aparece la captura.
 
