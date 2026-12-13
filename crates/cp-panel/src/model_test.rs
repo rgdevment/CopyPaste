@@ -1510,3 +1510,60 @@ fn a_regrouped_row_takes_its_new_count_and_height() {
         "an id not listed"
     );
 }
+
+fn store_of_labelled_notes() -> Rc<Store> {
+    let store = Store::in_memory().expect("esquema");
+    for at in 0..3 {
+        let id = store
+            .insert_text(
+                &format!("u{at}"),
+                &format!(
+                    "primera linea {at}\nsegunda linea\ntercera linea\ncuarta linea\nquinta linea"
+                ),
+                at,
+            )
+            .expect("insert");
+        store.set_label(id, Some("zafiro"), 10).expect("label");
+    }
+    Rc::new(store)
+}
+
+fn rows_for(store: &Rc<Store>, query: Option<&str>, metrics: Metrics) -> Rc<Rows> {
+    Rows::open(
+        store.clone(),
+        Filter {
+            query: query.map(Into::into),
+            ..Default::default()
+        },
+        1_000,
+        metrics,
+        false,
+        None,
+    )
+}
+
+fn heights_of(rows: &Rows) -> Vec<f32> {
+    (0..rows.row_count())
+        .map(|at| rows.span_of(at).expect("a span").1)
+        .collect()
+}
+
+#[test]
+fn a_row_found_only_by_its_label_keeps_its_height_and_a_row_found_in_its_text_does_not() {
+    let store = store_of_labelled_notes();
+    for metrics in [SIZES, LISTED] {
+        let plain = rows_for(&store, None, metrics);
+        let by_label = rows_for(&store, Some("zafiro "), metrics);
+        assert_eq!(by_label.row_count(), 3);
+        assert_eq!(heights_of(&by_label), heights_of(&plain));
+        plain.open_at(Some(0));
+        by_label.open_at(Some(0));
+        assert_eq!(heights_of(&by_label), heights_of(&plain));
+    }
+    let by_text = rows_for(&store, Some("quinta "), SIZES);
+    assert_eq!(by_text.row_count(), 3);
+    assert_ne!(
+        heights_of(&by_text),
+        heights_of(&rows_for(&store, None, SIZES))
+    );
+}

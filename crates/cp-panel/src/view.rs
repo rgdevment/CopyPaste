@@ -7,7 +7,7 @@ use cp_core::paste_as::Form;
 use cp_core::search::Excerpt;
 use cp_core::token::Claims;
 use cp_core::words::{details, forms, kinds, numbers, panel};
-use cp_store::{Facet, Listed};
+use cp_store::{Facet, FoundIn, Listed, Snippet};
 
 pub type MetaOfOne = std::collections::HashMap<String, String>;
 
@@ -24,10 +24,14 @@ pub fn lines_of(text: &str) -> i32 {
     wanted.clamp(SHUT, OPEN_AT_MOST)
 }
 
-pub fn was_found(row: &Listed) -> bool {
+pub fn shown_snippet(row: &Listed) -> Option<&Snippet> {
     row.snippet
         .as_ref()
-        .is_some_and(|snippet| snippet.excerpt.segments.iter().any(|one| one.matched))
+        .filter(|snippet| matches!(snippet.found_in, FoundIn::Text | FoundIn::Ocr))
+}
+
+pub fn was_found(row: &Listed) -> bool {
+    shown_snippet(row).is_some_and(|snippet| snippet.excerpt.segments.iter().any(|one| one.matched))
 }
 
 pub fn parts_of(excerpt: &Excerpt) -> (String, String, String) {
@@ -164,7 +168,7 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
             pairs: String::new(),
         });
     let body = body_of(row);
-    let (lead, hit, tail) = match &row.snippet {
+    let (lead, hit, tail) = match shown_snippet(row) {
         Some(snippet) => parts_of(&snippet.excerpt),
         None => (String::new(), String::new(), String::new()),
     };
@@ -582,7 +586,7 @@ pub fn squeezed_of(text: &str) -> String {
 }
 
 pub fn body_of(row: &Listed) -> String {
-    match &row.snippet {
+    match shown_snippet(row) {
         Some(snippet) => snippet.excerpt.plain(),
         None if says_nothing(row) => nothing_visible_in(crate::say::current()).to_owned(),
         None => row.preview.clone(),
@@ -611,7 +615,7 @@ pub fn has_visible_text(text: &str) -> bool {
 }
 
 pub fn says_nothing(row: &Listed) -> bool {
-    row.snippet.is_none()
+    shown_snippet(row).is_none()
         && !matches!(
             row.kind,
             Some(Kind::Image | Kind::File | Kind::Folder | Kind::Audio | Kind::Video)
