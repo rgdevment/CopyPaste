@@ -18,6 +18,7 @@ use crate::source::process_of;
 pub struct Target {
     pub window: HWND,
     pub focus: Option<HWND>,
+    pub focus_kept: bool,
     pub thread: u32,
 }
 
@@ -45,6 +46,7 @@ pub fn capture_target() -> Option<Target> {
     Some(Target {
         window,
         focus: inner_focus(thread),
+        focus_kept: false,
         thread,
     })
 }
@@ -89,7 +91,55 @@ pub fn target_for(window: HWND) -> Target {
     Target {
         window,
         focus: inner_focus(thread),
+        focus_kept: false,
         thread,
+    }
+}
+
+pub fn focused_inside(handle: isize) -> isize {
+    if handle == 0 {
+        return 0;
+    }
+    let window = HWND(handle as *mut std::ffi::c_void);
+    let thread =
+        unsafe { windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(window, None) };
+    if thread == 0 {
+        return 0;
+    }
+    inner_focus(thread).map_or(0, |inner| inner.0 as isize)
+}
+
+pub fn target_keeping(handle: isize, kept: isize) -> Option<Target> {
+    let mut target = target_at(handle)?;
+    let kept = (kept != 0).then_some(HWND(kept as *mut std::ffi::c_void));
+    let live = target.focus;
+    target.focus = focus_to_restore(live, kept, |inner| lies_within(inner, target.window));
+    target.focus_kept = live.is_none() && target.focus.is_some();
+    Some(target)
+}
+
+fn focus_to_restore(
+    live: Option<HWND>,
+    kept: Option<HWND>,
+    fits: impl FnOnce(HWND) -> bool,
+) -> Option<HWND> {
+    live.or_else(|| kept.filter(|inner| fits(*inner)))
+}
+
+fn lies_within(inner: HWND, window: HWND) -> bool {
+    inner != window && is_alive(inner) && takes_keys(inner) && root_of(inner) == root_of(window)
+}
+
+fn takes_keys(window: HWND) -> bool {
+    unsafe { windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled(window) }.as_bool()
+}
+
+fn root_of(window: HWND) -> HWND {
+    unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetAncestor(
+            window,
+            windows::Win32::UI::WindowsAndMessaging::GA_ROOT,
+        )
     }
 }
 

@@ -122,10 +122,13 @@ impl Pasting {
             && !attached.focus_on(inner)
         {
             drop(attached);
-            if self.attempt.on_failure(Failure::NoKeyboardFocus) != Next::Retry {
-                return Advance::Done(Outcome::Degraded(Failure::NoKeyboardFocus));
+            match unfocused(self.target.focus_kept, &mut self.attempt) {
+                Unfocused::Retry => return Advance::After(SETTLE),
+                Unfocused::GiveUp => {
+                    return Advance::Done(Outcome::Degraded(Failure::NoKeyboardFocus));
+                }
+                Unfocused::TypeAnyway => self.inner = None,
             }
-            return Advance::After(SETTLE);
         }
         self.stage = Stage::Keys;
         self.keys()
@@ -165,6 +168,23 @@ impl Pasting {
             }
             Hold::Wait => Some(Advance::Done(Outcome::Degraded(Failure::ForegroundTimeout))),
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unfocused {
+    Retry,
+    GiveUp,
+    TypeAnyway,
+}
+
+fn unfocused(focus_kept: bool, attempt: &mut Attempt) -> Unfocused {
+    if focus_kept {
+        return Unfocused::TypeAnyway;
+    }
+    match attempt.on_failure(Failure::NoKeyboardFocus) {
+        Next::Retry => Unfocused::Retry,
+        _ => Unfocused::GiveUp,
     }
 }
 

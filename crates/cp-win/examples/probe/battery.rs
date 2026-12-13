@@ -996,6 +996,7 @@ fn main() -> std::process::ExitCode {
             let gone = Target {
                 window: windows::Win32::Foundation::HWND(std::ptr::dangling_mut()),
                 focus: None,
+                focus_kept: false,
                 thread: 0,
             };
             match paste_into(&gone, || {}) {

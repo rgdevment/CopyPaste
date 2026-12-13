@@ -244,3 +244,27 @@ fn the_host_and_what_is_ahead_can_always_be_asked() {
 fn handing_back_to_nobody_does_nothing() {
     hand_back(0);
 }
+
+#[cfg(target_os = "windows")]
+#[test]
+fn the_focus_kept_in_the_window_ahead_is_given_back() {
+    assert_eq!(kept_inside((10, 77), 10), 77);
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn the_focus_kept_in_another_window_is_not_given_back() {
+    assert_eq!(kept_inside((10, 77), 20), 0);
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn with_nothing_ahead_no_focus_is_given_back_even_if_the_kept_window_is_zero() {
+    assert_eq!(kept_inside((0, 77), 0), 0);
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn when_nothing_was_kept_there_is_no_focus_to_give_back() {
+    assert_eq!(kept_inside((0, 0), 10), 0);
+}

@@ -161,3 +161,176 @@ fn hiding_quietly_makes_the_window_invisible_and_showing_it_brings_it_back_on_to
     show_quietly(window, true);
     assert!(visible(window));
 }
+
+fn fake(handle: usize) -> HWND {
+    HWND(handle as *mut std::ffi::c_void)
+}
+
+#[test]
+fn the_live_focus_wins_over_the_one_kept_even_if_the_kept_one_fits() {
+    assert_eq!(
+        focus_to_restore(Some(fake(1)), Some(fake(2)), |_| true),
+        Some(fake(1))
+    );
+}
+
+#[test]
+fn without_a_live_focus_the_kept_one_is_used_when_it_fits() {
+    assert_eq!(
+        focus_to_restore(None, Some(fake(2)), |_| true),
+        Some(fake(2))
+    );
+}
+
+#[test]
+fn a_kept_focus_that_does_not_fit_is_dropped() {
+    assert_eq!(focus_to_restore(None, Some(fake(2)), |_| false), None);
+}
+
+#[test]
+fn nothing_kept_and_nothing_live_leaves_no_focus() {
+    assert_eq!(focus_to_restore(None, None, |_| true), None);
+}
+
+#[test]
+fn a_live_focus_is_never_checked_against_the_window() {
+    let mut asked = false;
+    let _ = focus_to_restore(Some(fake(1)), Some(fake(2)), |_| {
+        asked = true;
+        true
+    });
+    assert!(!asked);
+}
+
+#[test]
+fn nothing_ahead_is_no_target_even_with_a_kept_focus() {
+    assert_eq!(target_keeping(0, 5).map(|t| t.window), None);
+}
+
+#[test]
+fn a_handle_that_is_no_longer_a_window_is_no_target_even_with_a_kept_focus() {
+    assert_eq!(target_keeping(isize::MAX, 5).map(|t| t.window), None);
+}
+
+#[test]
+fn a_kept_focus_that_is_gone_falls_back_to_the_live_one() {
+    let handle = ahead();
+    if handle == 0 {
+        return;
+    }
+    let live = target_at(handle).map(|t| t.focus);
+    let kept = target_keeping(handle, isize::MAX).map(|t| t.focus);
+    assert_eq!(kept, live);
+}
+
+#[test]
+fn a_window_never_lies_within_itself() {
+    let edit = crate::window::EditWindow::open("within itself").expect("a window");
+    assert!(!lies_within(edit.window(), edit.window()));
+}
+
+#[test]
+fn a_dead_window_never_lies_within_a_live_one() {
+    let edit = crate::window::EditWindow::open("within dead").expect("a window");
+    assert!(!lies_within(fake(usize::MAX), edit.window()));
+}
+
+#[test]
+fn nothing_ahead_has_no_focus_inside() {
+    assert_eq!(focused_inside(0), 0);
+}
+
+#[test]
+fn a_handle_that_is_no_longer_a_window_has_no_focus_inside() {
+    assert_eq!(focused_inside(isize::MAX), 0);
+}
+
+fn hidden_pair() -> (HWND, HWND) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, WINDOW_EX_STYLE, WS_CHILD, WS_OVERLAPPED,
+    };
+    use windows::core::w;
+    let parent = unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("STATIC"),
+            w!("parent"),
+            WS_OVERLAPPED,
+            0,
+            0,
+            10,
+            10,
+            None,
+            None,
+            None,
+            None,
+        )
+    }
+    .expect("a hidden parent");
+    let child = unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("STATIC"),
+            w!("child"),
+            WS_CHILD,
+            0,
+            0,
+            5,
+            5,
+            Some(parent),
+            None,
+            None,
+            None,
+        )
+    }
+    .expect("a hidden child");
+    (parent, child)
+}
+
+fn destroy_pair(parent: HWND, child: HWND) {
+    use windows::Win32::UI::WindowsAndMessaging::DestroyWindow;
+    unsafe { DestroyWindow(child) }.expect("child destroyed");
+    unsafe { DestroyWindow(parent) }.expect("parent destroyed");
+}
+
+#[test]
+fn a_hidden_but_enabled_child_lies_within_its_parent_and_takes_keys() {
+    let (parent, child) = hidden_pair();
+    let inside = lies_within(child, parent);
+    let keys = takes_keys(child);
+    destroy_pair(parent, child);
+    assert!(inside);
+    assert!(keys);
+}
+
+#[test]
+fn a_disabled_child_does_not_lie_within_its_parent_nor_take_keys() {
+    let (parent, child) = hidden_pair();
+    let _ = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow(child, false) };
+    let inside = lies_within(child, parent);
+    let keys = takes_keys(child);
+    destroy_pair(parent, child);
+    assert!(!inside);
+    assert!(!keys);
+}
+
+#[test]
+fn a_kept_focus_that_is_gone_is_not_marked_as_kept() {
+    let handle = ahead();
+    if handle == 0 {
+        return;
+    }
+    let target = target_keeping(handle, isize::MAX).expect("viva");
+    assert!(!target.focus_kept);
+}
+
+#[test]
+fn picking_a_window_up_never_marks_its_focus_as_kept() {
+    let handle = ahead();
+    if handle == 0 {
+        return;
+    }
+    let target = target_at(handle).expect("viva");
+    assert!(!target.focus_kept);
+    assert!(!target_for(target.window).focus_kept);
+}
