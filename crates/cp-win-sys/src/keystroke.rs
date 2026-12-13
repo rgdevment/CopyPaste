@@ -21,8 +21,16 @@ pub fn mask_menu() -> bool {
 }
 
 pub fn paste_batch() -> Vec<INPUT> {
-    let mut batch = Vec::with_capacity(9);
-    for held in [VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN, VK_CONTROL] {
+    paste_batch_with(pressed(VK_MENU))
+}
+
+fn paste_batch_with(alt_held: bool) -> Vec<INPUT> {
+    let mut batch = Vec::with_capacity(10);
+    if alt_held {
+        batch.extend(mask_batch());
+        batch.push(key(VK_MENU, true));
+    }
+    for held in [VK_SHIFT, VK_LWIN, VK_RWIN, VK_CONTROL] {
         batch.push(key(held, true));
     }
     batch.push(key(VK_CONTROL, false));
