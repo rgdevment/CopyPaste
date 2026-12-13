@@ -147,9 +147,7 @@ impl Pasting {
             return Advance::After(KEYS_LOOKED_AT);
         }
         self.attempt.sending();
-        let attached = Attached::to(self.target.thread);
         let sent = keystroke::send(&keystroke::paste_batch());
-        drop(attached);
         Advance::Done(if sent {
             Outcome::Sent {
                 took: self.started.elapsed(),
