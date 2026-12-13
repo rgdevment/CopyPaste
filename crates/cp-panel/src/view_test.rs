@@ -1708,3 +1708,104 @@ fn twelve_hours_and_seven_days_count_down_from_their_own_length() {
     let week = private_badge(Some(&meta), hour, cp_config::PrivateFor::SevenDays).expect("private");
     assert_ne!(twelve, week);
 }
+
+fn hit_in(found_in: FoundIn, name: &str) -> Option<Snippet> {
+    Some(Snippet {
+        found_in,
+        excerpt: excerpt_of(&[(name, true)]),
+    })
+}
+
+fn command_row(found_in: Option<FoundIn>) -> Listed {
+    let mut one = row(Some(Kind::Text));
+    one.preview = "cargo build\n  --release\n  --locked".into();
+    one.label = Some("build".into());
+    one.snippet = found_in.and_then(|place| hit_in(place, "build"));
+    one
+}
+
+#[test]
+fn a_hit_in_the_label_shows_the_content_and_not_the_name_again() {
+    let hit = command_row(Some(FoundIn::Label));
+    let plain = command_row(None);
+    assert!(!was_found(&hit));
+    let card = card_of(&hit, 2_000_000, None, 2);
+    assert!(!card.found);
+    assert!(card.lead.is_empty() && card.hit.is_empty() && card.tail.is_empty());
+    assert_ne!(card.face.as_str(), "found");
+    assert_ne!(card.face.as_str(), "found-thumb");
+    assert_eq!(body_of(&hit), hit.preview);
+    assert_eq!(card.squeezed.as_str(), "cargo build --release --locked");
+    assert_eq!(
+        card.face.as_str(),
+        card_of(&plain, 2_000_000, None, 2).face.as_str()
+    );
+}
+
+#[test]
+fn a_hit_in_the_app_shows_the_content_and_not_the_name_again() {
+    let hit = command_row(Some(FoundIn::App));
+    assert!(!was_found(&hit));
+    let card = card_of(&hit, 2_000_000, None, 2);
+    assert!(!card.found);
+    assert!(card.lead.is_empty() && card.hit.is_empty() && card.tail.is_empty());
+    assert_ne!(card.face.as_str(), "found");
+    assert_eq!(body_of(&hit), hit.preview);
+    assert_eq!(card.squeezed.as_str(), "cargo build --release --locked");
+}
+
+#[test]
+fn a_hit_in_the_text_still_shows_the_excerpt_with_its_hit() {
+    let mut hit = command_row(None);
+    hit.snippet = Some(Snippet {
+        found_in: FoundIn::Text,
+        excerpt: excerpt_of(&[("cargo ", false), ("build", true), (" --release", false)]),
+    });
+    assert!(was_found(&hit));
+    let card = card_of(&hit, 2_000_000, None, 2);
+    assert!(card.found);
+    assert_eq!(card.face.as_str(), "found");
+    assert_eq!(card.lead.as_str(), "cargo ");
+    assert_eq!(card.hit.as_str(), "build");
+    assert_eq!(card.tail.as_str(), " --release");
+    assert_eq!(body_of(&hit), "cargo build --release");
+}
+
+#[test]
+fn a_hit_in_the_text_read_from_a_picture_keeps_the_found_thumb_face() {
+    let mut picture = row(Some(Kind::Image));
+    picture.preview = String::new();
+    picture.snippet = hit_in(FoundIn::Ocr, "factura");
+    assert!(was_found(&picture));
+    assert_eq!(
+        card_of(&picture, 2_000_000, None, 2).face.as_str(),
+        "found-thumb"
+    );
+}
+
+#[test]
+fn a_label_or_app_hit_keeps_the_height_of_the_row_without_a_snippet() {
+    let plain = command_row(None);
+    for place in [FoundIn::Label, FoundIn::App] {
+        let hit = command_row(Some(place));
+        for thumb in [false, true] {
+            assert_eq!(
+                face_for(&hit, thumb, 2).shut_px(),
+                face_for(&plain, thumb, 2).shut_px()
+            );
+        }
+        assert_eq!(was_found(&hit), was_found(&plain));
+    }
+}
+
+#[test]
+fn a_label_hit_on_a_row_with_nothing_to_see_says_nothing_like_a_row_without_snippet() {
+    let mut plain = row(Some(Kind::Text));
+    plain.preview = " \n\t ".into();
+    let mut hit = plain.clone();
+    hit.snippet = hit_in(FoundIn::Label, "build");
+    assert!(says_nothing(&plain));
+    assert!(says_nothing(&hit));
+    assert_eq!(body_of(&hit), body_of(&plain));
+    assert!(card_of(&hit, 1_000_000, None, 2).blank);
+}
