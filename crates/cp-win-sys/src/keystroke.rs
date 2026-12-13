@@ -13,25 +13,29 @@ pub fn mask_batch() -> Vec<INPUT> {
     vec![key(VK_UNASSIGNED, false), key(VK_UNASSIGNED, true)]
 }
 
+const MENU_OPENERS: [VIRTUAL_KEY; 3] = [VK_MENU, VK_LWIN, VK_RWIN];
+
+const MODIFIERS: [VIRTUAL_KEY; 5] = [VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN, VK_CONTROL];
+
 pub fn mask_menu() -> bool {
-    if ![VK_MENU, VK_LWIN, VK_RWIN].into_iter().any(pressed) {
+    if !MENU_OPENERS.into_iter().any(pressed) {
         return true;
     }
     send(&mask_batch())
 }
 
 pub fn paste_batch() -> Vec<INPUT> {
-    paste_batch_with(pressed(VK_MENU))
+    paste_batch_with(pressed)
 }
 
-fn paste_batch_with(alt_held: bool) -> Vec<INPUT> {
-    let mut batch = Vec::with_capacity(10);
-    if alt_held {
+fn paste_batch_with(held: impl Fn(VIRTUAL_KEY) -> bool) -> Vec<INPUT> {
+    let down: Vec<VIRTUAL_KEY> = MODIFIERS.into_iter().filter(|code| held(*code)).collect();
+    let mut batch = Vec::with_capacity(11);
+    if down.iter().any(|code| MENU_OPENERS.contains(code)) {
         batch.extend(mask_batch());
-        batch.push(key(VK_MENU, true));
     }
-    for held in [VK_SHIFT, VK_LWIN, VK_RWIN, VK_CONTROL] {
-        batch.push(key(held, true));
+    for code in down {
+        batch.push(key(code, true));
     }
     batch.push(key(VK_CONTROL, false));
     batch.push(key(VK_V, false));
@@ -67,9 +71,7 @@ pub fn send(batch: &[INPUT]) -> bool {
 }
 
 pub fn modifiers_still_held() -> bool {
-    [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
-        .into_iter()
-        .any(pressed)
+    MODIFIERS.into_iter().any(pressed)
 }
 
 fn pressed(code: VIRTUAL_KEY) -> bool {
