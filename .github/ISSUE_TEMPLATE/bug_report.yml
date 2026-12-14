@@ -39,6 +39,7 @@ body:
       options:
         - "Microsoft Store"
         - "Windows installer (.exe from GitHub Releases)"
+        - "winget (Windows Package Manager)"
         - "Homebrew"
         - "macOS disk image (.dmg from GitHub Releases)"
         - "Built from source"
