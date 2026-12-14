@@ -1,6 +1,7 @@
 use cp_core::paste::{Attempt, Failure, Focus, Next, ORDER, Phase, SETTLE};
 use cp_win_sys::frontmost::{self, Attached, Target};
-use cp_win_sys::keystroke;
+use cp_win_sys::keystroke::{self, Chord};
+use cp_win_sys::source;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HWND;
 
@@ -47,6 +48,7 @@ enum Stage {
 
 pub struct Pasting {
     target: Target,
+    chord: Chord,
     started: Instant,
     attempt: Attempt,
     stage: Stage,
@@ -77,6 +79,7 @@ impl Pasting {
         }
         Ok(Self {
             target,
+            chord: keystroke::chord_for(source::class_of(target.window).as_deref()),
             started,
             attempt: Attempt::default(),
             stage: Stage::Forward,
@@ -147,7 +150,7 @@ impl Pasting {
             return Advance::After(KEYS_LOOKED_AT);
         }
         self.attempt.sending();
-        let sent = keystroke::send(&keystroke::paste_batch());
+        let sent = keystroke::send(&keystroke::paste_batch(self.chord));
         Advance::Done(if sent {
             Outcome::Sent {
                 took: self.started.elapsed(),
