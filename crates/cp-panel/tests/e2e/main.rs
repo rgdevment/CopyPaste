@@ -530,7 +530,7 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
 fn the_early_bubble_is_dressed_and_waits_off_screen_on_macos() {
     let _clipboard = clip::borrow();
     let sandbox = Sandbox::new();
-    let mut panel = sandbox.start();
+    let panel = sandbox.start();
     assert!(
         poll(Duration::from_secs(20), || sandbox
             .log_text()
