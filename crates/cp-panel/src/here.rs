@@ -33,6 +33,16 @@ pub enum Landed {
     Whole,
 }
 
+#[cfg(target_os = "windows")]
+fn kept_inside(kept: (isize, isize), ahead: isize) -> isize {
+    let (window, inner) = kept;
+    if ahead != 0 && window == ahead {
+        inner
+    } else {
+        0
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Sent {
     Nobody,
@@ -323,8 +333,23 @@ mod platform {
         cp_win_sys::source::parent_of(ours).unwrap_or(ours)
     }
 
+    static FOCUS_KEPT: std::sync::Mutex<(isize, isize)> = std::sync::Mutex::new((0, 0));
+
     pub fn ahead_now(host: u32) -> isize {
-        cp_win_sys::frontmost::ahead_besides(&[std::process::id(), host])
+        let ahead = cp_win_sys::frontmost::ahead_besides(&[std::process::id(), host]);
+        if ahead != 0 {
+            let inner = cp_win_sys::frontmost::focused_inside(ahead);
+            if let Ok(mut kept) = FOCUS_KEPT.lock() {
+                *kept = (ahead, inner);
+            }
+        }
+        ahead
+    }
+
+    fn focus_kept_for(ahead: isize) -> isize {
+        FOCUS_KEPT
+            .lock()
+            .map_or(0, |kept| super::kept_inside(*kept, ahead))
     }
 
     pub fn ours_up_front() -> Option<bool> {
@@ -367,7 +392,8 @@ mod platform {
     }
 
     pub fn paste_into(ahead: isize, hide: impl FnOnce(), finished: impl FnOnce(Sent) + 'static) {
-        let Some(target) = cp_win_sys::frontmost::target_at(ahead) else {
+        let Some(target) = cp_win_sys::frontmost::target_keeping(ahead, focus_kept_for(ahead))
+        else {
             return finished(Sent::Nobody);
         };
         match cp_win::paste::Pasting::start(target, hide) {
