@@ -860,3 +860,42 @@ fn a_bubble_hidden_while_its_hide_runs_is_still_hidden_on_the_next_turn() {
     assert!(!balloon.drawn.get());
     assert_eq!(balloon.showing(), None);
 }
+
+#[test]
+fn a_made_bubble_is_ready_whatever_the_window_or_the_platform() {
+    for window in [
+        Whereabouts::There,
+        Whereabouts::Coming,
+        Whereabouts::Elsewhere,
+    ] {
+        for dressed_first in [false, true] {
+            assert_eq!(birth(true, window, dressed_first), Birth::Ready);
+        }
+    }
+}
+
+#[test]
+fn a_bubble_not_dressed_first_opens_unless_its_window_is_already_there() {
+    assert_eq!(birth(false, Whereabouts::There, false), Birth::Ready);
+    assert_eq!(birth(false, Whereabouts::Coming, false), Birth::Open);
+    assert_eq!(birth(false, Whereabouts::Elsewhere, false), Birth::Open);
+}
+
+#[test]
+fn a_bubble_dressed_first_is_dressed_waited_for_or_opened_by_its_window() {
+    assert_eq!(birth(false, Whereabouts::There, true), Birth::Dress);
+    assert_eq!(birth(false, Whereabouts::Coming, true), Birth::Wait);
+    assert_eq!(birth(false, Whereabouts::Elsewhere, true), Birth::Open);
+}
+
+#[test]
+fn the_testing_backend_has_no_winit_window_so_the_bubble_opens_at_once() {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    let bubble = balloon.inner.window().expect("a bubble");
+    assert_eq!(whereabouts(bubble.window()), Whereabouts::Elsewhere);
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    assert_eq!(balloon.showing(), Some(7));
+    assert!(balloon.drawn.get());
+    assert!(!balloon.inner.waiting.get());
+}

@@ -6,16 +6,16 @@ use raw_window_handle::RawWindowHandle;
 use std::path::{Path, PathBuf};
 
 pub use platform::{
-    BUBBLE_FILLS_WINDOW, BUBBLE_MADE_EARLY, BUBBLE_TAKES_KEYS, Dragged, FILE_LISTS, KEEPS_PRIVATE,
-    LINGERS, Listening, THUMBNAILS_FILES, Watching, activated, ahead_now, bubble_born,
-    bubble_corner, bubble_grounded, bubble_ordered, capture_insisting, capture_private,
-    clicks_activate, clock_hours, content_of, copied_from, data_dir, double_click, drag_out, dress,
-    files_in, forward, front, front_now, ground, hand_back, holds_front, host, in_front,
-    keep_awake, kept_at, keys_with_another_of_ours, lives, marked_late_since, media_of, narrowed,
-    ocr_available, on_foreground, open_link, open_path, ours_up_front, paste_into, pointer,
-    read_stuck, rebuilds_whole, screen_of, sequence, still_open, system_is_light,
-    tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard, towards,
-    unreadable, utc_offset_at, watch_start, worn_sequence,
+    BUBBLE_DRESSED_FIRST, BUBBLE_FILLS_WINDOW, BUBBLE_MADE_EARLY, BUBBLE_TAKES_KEYS, Dragged,
+    FILE_LISTS, KEEPS_PRIVATE, LINGERS, Listening, THUMBNAILS_FILES, Watching, activated,
+    ahead_now, bubble_born, bubble_corner, bubble_grounded, bubble_on_screen, bubble_ordered,
+    capture_insisting, capture_private, clicks_activate, clock_hours, content_of, copied_from,
+    data_dir, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
+    hand_back, holds_front, host, in_front, keep_awake, kept_at, keys_with_another_of_ours, lives,
+    marked_late_since, media_of, narrowed, ocr_available, on_foreground, open_link, open_path,
+    ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole, screen_of, sequence,
+    still_open, system_is_light, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie,
+    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -462,11 +462,17 @@ mod platform {
 
     pub fn bubble_grounded(_handle: RawWindowHandle) {}
 
+    pub fn bubble_on_screen(_handle: RawWindowHandle) -> Option<bool> {
+        None
+    }
+
     pub const BUBBLE_TAKES_KEYS: bool = false;
 
     pub const BUBBLE_FILLS_WINDOW: bool = false;
 
     pub const BUBBLE_MADE_EARLY: bool = false;
+
+    pub const BUBBLE_DRESSED_FIRST: bool = false;
 
     pub fn keys_with_another_of_ours(_handle: RawWindowHandle) -> bool {
         false
@@ -862,11 +868,20 @@ mod platform {
         }
     }
 
+    pub fn bubble_on_screen(handle: RawWindowHandle) -> Option<bool> {
+        let RawWindowHandle::AppKit(appkit) = handle else {
+            return None;
+        };
+        cp_mac_sys::bubble::on_screen(appkit.ns_view)
+    }
+
     pub const BUBBLE_TAKES_KEYS: bool = true;
 
     pub const BUBBLE_FILLS_WINDOW: bool = true;
 
     pub const BUBBLE_MADE_EARLY: bool = true;
+
+    pub const BUBBLE_DRESSED_FIRST: bool = true;
 
     pub fn keys_with_another_of_ours(handle: RawWindowHandle) -> bool {
         let RawWindowHandle::AppKit(appkit) = handle else {

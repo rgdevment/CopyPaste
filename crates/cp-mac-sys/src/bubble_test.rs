@@ -38,6 +38,14 @@ fn off_the_main_thread_no_bubble_is_ordered() {
 }
 
 #[test]
+fn off_the_main_thread_no_bubble_is_seen() {
+    if MainThreadMarker::new().is_some() {
+        return;
+    }
+    assert_eq!(on_screen(NonNull::dangling()), None);
+}
+
+#[test]
 fn off_the_main_thread_no_bubble_is_put_back() {
     if MainThreadMarker::new().is_some() {
         return;
