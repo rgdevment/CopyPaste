@@ -46,6 +46,8 @@ pub struct Inner {
     under: Cell<Option<i32>>,
     away: Cell<bool>,
     placed: Cell<Option<(i32, i32, bool, i32)>>,
+    born: Cell<bool>,
+    waiting: Cell<bool>,
     resting: slint::Timer,
     acting: slint::Timer,
     panel: RefCell<Option<slint::Weak<Panel>>>,
@@ -62,6 +64,8 @@ impl Default for Balloon {
                 under: Cell::new(None),
                 away: Cell::new(false),
                 placed: Cell::new(None),
+                born: Cell::new(false),
+                waiting: Cell::new(false),
                 resting: slint::Timer::default(),
                 acting: slint::Timer::default(),
                 panel: RefCell::new(None),
@@ -83,6 +87,33 @@ pub enum Move {
     Nothing,
     Hide,
     Aim,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Whereabouts {
+    There,
+    Coming,
+    Elsewhere,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Birth {
+    Ready,
+    Open,
+    Dress,
+    Wait,
+}
+
+pub fn birth(born: bool, window: Whereabouts, dressed_first: bool) -> Birth {
+    if born || (window == Whereabouts::There && !dressed_first) {
+        Birth::Ready
+    } else if !dressed_first || window == Whereabouts::Elsewhere {
+        Birth::Open
+    } else if window == Whereabouts::There {
+        Birth::Dress
+    } else {
+        Birth::Wait
+    }
 }
 
 pub fn due(shown: bool, drawn: bool, aims: bool) -> Move {
@@ -181,7 +212,7 @@ impl Balloon {
 
     pub fn make_early(&self, ui: &Panel) {
         if crate::here::BUBBLE_MADE_EARLY
-            && let Some(bubble) = self.made(ui)
+            && let Some(bubble) = self.inner.made(ui)
             && !self.drawn.get()
         {
             self.order(ui, bubble, false);
@@ -212,7 +243,7 @@ impl Balloon {
         bubble.set_words_size(chosen.size.font());
         bubble.set_wide(chosen.size.width());
         let first = crate::app::handle_of(bubble.window()).is_none();
-        if self.made(ui).is_none() {
+        if self.inner.made(ui).is_none() {
             return;
         }
         if let Some(handle) = crate::app::handle_of(bubble.window()) {
@@ -267,30 +298,6 @@ impl Inner {
         crate::app::handle_of(bubble.window()).is_some_and(|handle| {
             crate::here::bubble_ordered(handle, crate::app::handle_of(ui.window()), shown)
         })
-    }
-
-    fn made(&self, ui: &Panel) -> Option<&Bubble> {
-        let bubble = self.window()?;
-        if crate::app::handle_of(bubble.window()).is_some() {
-            return Some(bubble);
-        }
-        bubble
-            .window()
-            .set_position(slint::PhysicalPosition::new(-32_000, -32_000));
-        QUIET.with(|quiet| quiet.set(true));
-        let opened = bubble.show();
-        QUIET.with(|quiet| quiet.set(false));
-        if let Err(why) = opened {
-            crate::note::note(&format!("the bubble could not be shown: {why}"));
-            return None;
-        }
-        if let Some(handle) = crate::app::handle_of(bubble.window()) {
-            crate::here::bubble_born(handle, bubble.get_corner());
-        }
-        if crate::here::BUBBLE_TAKES_KEYS && ui.window().is_visible() {
-            crate::app::forward(ui);
-        }
-        Some(bubble)
     }
 
     fn window(&self) -> Option<&Bubble> {
@@ -428,6 +435,9 @@ pub fn bubble_up(
     let chosen = kept.look.bubble;
     balloon.show(ui, card.id, text, chosen, kept);
 }
+
+#[path = "balloon_window.rs"]
+mod windowing;
 
 #[cfg(test)]
 #[path = "balloon_test.rs"]

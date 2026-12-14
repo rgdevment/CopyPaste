@@ -516,7 +516,43 @@ fn the_panel_lives_through_a_scroll_and_moving_down_with_the_bubble_open() {
         !log.contains("the bubble stayed a window that could take the keys"),
         "the bubble kept a window that can take the keys:\n{log}"
     );
+    #[cfg(target_os = "macos")]
+    assert!(
+        log.contains("the bubble was dressed and waits off screen"),
+        "the bubble was never dressed and parked:\n{log}"
+    );
     assert!(!log.contains("panic"));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "uses the system clipboard"]
+fn the_early_bubble_is_dressed_and_waits_off_screen_on_macos() {
+    let _clipboard = clip::borrow();
+    let sandbox = Sandbox::new();
+    let panel = sandbox.start();
+    assert!(
+        poll(Duration::from_secs(20), || sandbox
+            .log_text()
+            .contains("the bubble was dressed and waits off screen")
+            .then_some(()))
+        .is_some(),
+        "the bubble was never dressed and parked:\n{}",
+        sandbox.log_text()
+    );
+    let log = sandbox.log_text();
+    assert!(
+        !log.contains("the bubble was dressed but is still on screen"),
+        "the bubble stayed on screen:\n{log}"
+    );
+    assert!(panel.quit().success());
+    until("the clean end in the log", || {
+        sandbox
+            .log_text()
+            .contains("the panel closed cleanly")
+            .then_some(())
+    });
+    assert!(!sandbox.log_text().contains("panic"));
 }
 
 #[test]

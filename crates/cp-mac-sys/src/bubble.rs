@@ -154,6 +154,10 @@ pub fn ordered(ns_view: NonNull<c_void>, panel: Option<NonNull<c_void>>, shown: 
     true
 }
 
+pub fn on_screen(ns_view: NonNull<c_void>) -> Option<bool> {
+    window_of(ns_view).map(|window| window.isVisible())
+}
+
 fn order(window: &NSWindow, parent: Option<&NSWindow>, shown: bool) {
     let was = window.parentWindow();
     if !shown {
