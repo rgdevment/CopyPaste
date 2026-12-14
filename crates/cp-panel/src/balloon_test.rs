@@ -1,3 +1,4 @@
+use super::windowing::whereabouts;
 use super::*;
 use crate::Card;
 use slint::VecModel;
