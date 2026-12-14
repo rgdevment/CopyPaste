@@ -22,7 +22,7 @@ It runs on **Windows** and **macOS**, it's free and open source, and nothing you
 
 ## In 30 seconds
 
-1. [[Install it|Installation]] from the Microsoft Store or with Homebrew.
+1. [[Install it|Installation]] from the Microsoft Store, with winget or with Homebrew.
 2. Copy things as usual, with `Ctrl+C` or `⌘C`. CoPanda keeps them on its own.
 3. When you need something from before, press **`Ctrl+Alt+V`** on Windows or **`⌃⌥V`** on a Mac.
 4. Type a few letters to find it and press **Enter**. It's pasted where you were.
@@ -31,7 +31,7 @@ That's it. `Ctrl+V` keeps working exactly as before: CoPanda doesn't touch it.
 
 ## Getting started
 
-- [[Installation]]: Microsoft Store, Homebrew or a direct download.
+- [[Installation]]: Microsoft Store, winget, Homebrew or a direct download.
 - [[First steps|First-Steps]]: the welcome tour, where the app lives, and the permission macOS asks for.
 - [[Keyboard shortcuts|Keyboard-Shortcuts]]: everything the panel answers to.
 

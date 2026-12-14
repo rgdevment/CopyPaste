@@ -4,7 +4,7 @@ CoPanda funciona en **Windows** y **macOS**. Hoy no hay versión para Linux ni p
 
 | Sistema | Recomendado | Alternativa |
 | :-- | :-- | :-- |
-| **Windows** | Microsoft Store | Instalador `.exe` |
+| **Windows** | Microsoft Store | winget o instalador `.exe` |
 | **macOS** | Homebrew | Imagen `.dmg` |
 
 ## Windows
@@ -12,6 +12,14 @@ CoPanda funciona en **Windows** y **macOS**. Hoy no hay versión para Linux ni p
 **Microsoft Store** (recomendado): un clic, actualizaciones automáticas y sin advertencias de seguridad.
 
 > [Instalar desde la Microsoft Store](https://apps.microsoft.com/detail/9NBJRZF3K856)
+
+**winget**: instala el mismo instalador `.exe` desde la terminal.
+
+```powershell
+winget install rgdevment.CoPanda
+```
+
+Después CoPanda se actualiza solo desde **Ajustes › Acerca de**, y `winget upgrade rgdevment.CoPanda` también funciona. `winget upgrade --all` no lo toca.
 
 **Instalador `.exe`**: descárgalo de [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest). Se llama `copanda-installer-<versión>-windows-x86_64.exe`.
 
@@ -52,7 +60,7 @@ Llegan antes que a nadie y pueden fallar. Si te animas:
 brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copanda-beta
 ```
 
-En Windows, las versiones de prueba aparecen marcadas como *Pre-release* en [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases). La Microsoft Store solo entrega versiones estables.
+En Windows, las versiones de prueba aparecen marcadas como *Pre-release* en [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases). La Microsoft Store y winget solo entregan versiones estables.
 
 ## Requisitos
 
@@ -84,13 +92,13 @@ Compara el resultado con la línea correspondiente de `SHA256SUMS`.
 ## Actualizaciones
 
 - **Microsoft Store**: la Store se encarga. CoPanda no revisa nada por su cuenta.
-- **Homebrew y descarga directa**: entra a **Ajustes › Acerca de**. CoPanda revisa como máximo una vez al día, solo cuando abres esa sección, o cuando presionas **Buscar ahora**. Si hay una versión nueva, aparece el botón **Actualizar**: se descarga, se verifica su firma, se instala y CoPanda se reinicia solo.
+- **Homebrew, winget y descarga directa**: entra a **Ajustes › Acerca de**. CoPanda revisa como máximo una vez al día, solo cuando abres esa sección, o cuando presionas **Buscar ahora**. Si hay una versión nueva, aparece el botón **Actualizar**: se descarga, se verifica su firma, se instala y CoPanda se reinicia solo.
 
 Nada se descarga ni se instala sin que lo pidas. Los detalles están en [[Privacidad]].
 
 ## Desinstalar
 
-**Windows**: *Configuración › Aplicaciones › Aplicaciones instaladas*, busca CoPanda y elige *Desinstalar*.
+**Windows**: *Configuración › Aplicaciones › Aplicaciones instaladas*, busca CoPanda y elige *Desinstalar*. Si lo instalaste con winget: `winget uninstall rgdevment.CoPanda`.
 
 **macOS**: cierra CoPanda desde la barra de menús y arrastra la app de *Aplicaciones* a la papelera. Si lo instalaste con Homebrew: `brew uninstall --cask copanda`.
 

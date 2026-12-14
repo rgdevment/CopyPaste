@@ -22,7 +22,7 @@ Funciona en **Windows** y **macOS**, es gratis y de código abierto, y nada de l
 
 ## En 30 segundos
 
-1. [[Instálalo|Instalación]] desde la Microsoft Store o con Homebrew.
+1. [[Instálalo|Instalación]] desde la Microsoft Store, con winget o con Homebrew.
 2. Copia cosas como siempre, con `Ctrl+C` o `⌘C`. CoPanda las guarda solo.
 3. Cuando necesites algo de antes, presiona **`Ctrl+Alt+V`** en Windows o **`⌃⌥V`** en Mac.
 4. Escribe un par de letras para encontrarlo y presiona **Enter**. Se pega donde estabas.
@@ -31,7 +31,7 @@ Eso es todo. `Ctrl+V` sigue funcionando igual que siempre: CoPanda no lo toca.
 
 ## Para empezar
 
-- [[Instalación]]: Microsoft Store, Homebrew o descarga directa.
+- [[Instalación]]: Microsoft Store, winget, Homebrew o descarga directa.
 - [[Primeros pasos|Primeros-pasos]]: la bienvenida, dónde vive la app y el permiso que pide macOS.
 - [[Atajos de teclado|Atajos-de-teclado]]: todo lo que responde el panel.
 

@@ -36,6 +36,10 @@
     </a>
     &nbsp;
     <a href="#quick-install">
+      <img src="https://img.shields.io/badge/Windows-winget-0078D4?style=for-the-badge" alt="Install CoPanda with winget on Windows"/>
+    </a>
+    &nbsp;
+    <a href="#quick-install">
       <img src="https://img.shields.io/badge/macOS-Homebrew-FBB040?style=for-the-badge&logo=homebrew&logoColor=black" alt="Install CoPanda via Homebrew on macOS"/>
     </a>
   </p>
@@ -56,6 +60,12 @@ I built CoPanda because I copy and paste hundreds of times a day and got tired o
 ## Quick Install
 
 - **Windows (recommended):** [Install from the Microsoft Store](https://apps.microsoft.com/detail/9NBJRZF3K856) for one-click setup and automatic updates.
+- **Windows (winget):** Installs the same standalone installer from the terminal:
+
+```powershell
+winget install rgdevment.CoPanda
+```
+
 - **macOS (recommended):** Install via Homebrew (picks Apple Silicon or Intel automatically):
 
 ```sh

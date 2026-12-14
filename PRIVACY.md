@@ -101,6 +101,7 @@ CoPanda makes **one type of network request** for update checking:
 - The installer is **cryptographically signed**, and the signature is verified against a public key built into the app before anything is installed. The download address is also checked against our own release hosts before a single byte is fetched
 - **Microsoft Store version:** nothing is checked and nothing is offered. The Store delivers its own updates
 - **Homebrew** (`copanda`, or `copanda-beta` for test versions): the same as a standalone build, «Update» downloads and installs it. The cask tells Homebrew that CoPanda updates itself, so `brew upgrade --cask` keeps working too
+- **winget** (`rgdevment.CoPanda`): it installs the same Windows installer as a standalone build, so «Update» works the same. `winget upgrade rgdevment.CoPanda` works too
 - **Standalone builds (Windows / macOS):** if you press «Update», and only then, the installer is downloaded and run, and CoPanda restarts itself. Nothing is downloaded or installed without you asking for it
 
 ### User-Initiated Browser Navigation
