@@ -1,38 +1,66 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+# Listing laid over Komac's manifest by scripts/winget_listing.sh; Komac keeps the version and release notes.
 
 PackageIdentifier: rgdevment.CoPanda
-PackageVersion: 3.4.0
 PackageLocale: en-US
 Publisher: rgdevment
 PublisherUrl: https://github.com/rgdevment
 PublisherSupportUrl: https://github.com/rgdevment/CopyPaste/issues
 PrivacyUrl: https://github.com/rgdevment/CopyPaste/blob/main/PRIVACY.md
-Author: Mario Hidalgo García
+Author: Mario Hidalgo G.
 PackageName: CoPanda
 PackageUrl: https://www.copanda.app/
 License: GPL-3.0-only
 LicenseUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
 CopyrightUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
-ShortDescription: Clipboard history that stays on your machine. No ads, no telemetry, no account.
+ShortDescription: Local-first clipboard manager. Searchable history of text, images and files that stays on your PC. No ads, no telemetry, no account.
 Description: |-
-  CoPanda keeps what you copy within reach of a shortcut: text, images, files, links and
-  colours, searchable in milliseconds and stored only on your own machine. No account, no
-  subscription, no telemetry and no server.
+  CoPanda (formerly CopyPaste) keeps everything you copy one shortcut away, Ctrl+Alt+V by
+  default: text, images, files, links and colours, searchable as you type and stored only on
+  your own machine.
+
+  - Recognises 15 kinds of content, such as code, JSON, links, colours, emails, IPs and
+    tokens, each with its own preview and a #kind filter.
+  - Reads the text inside copied screenshots with Windows' own OCR, so pictures are found by
+    what they say, with nothing uploaded.
+  - Pastes any card in another form: plain text, Markdown, formatted or minified JSON, a
+    colour as rgb() or hsl().
+  - Drags images and files straight into chats, browsers and folders, and pins what you want
+    to keep for good.
+  - Skips what password managers mark as secret, and works fully offline: no account, no
+    subscription, no telemetry and no server.
+
+  Free and open source under the GPL-3.0. Runs on Windows 10 (1809) or later.
 Moniker: copanda
 Tags:
   - clipboard
-  - copanda
-  - copypaste
   - clipboard-history
   - clipboard-manager
-  - local-first
-  - open-source
+  - copanda
+  - copypaste
   - paste
+  - history
+  - search
+  - ocr
+  - screenshot
+  - local-first
+  - offline
   - privacy
+  - open-source
   - productivity
-ReleaseNotesUrl: https://github.com/rgdevment/CopyPaste/releases/tag/v3.4.0
+  - utility
+InstallationNotes: |-
+  Press Ctrl+Alt+V to open CoPanda over any app; the shortcut can be changed in Settings.
+  CoPanda updates itself from Settings > About, or run: winget upgrade rgdevment.CoPanda
 Documentations:
+  - DocumentLabel: Getting started
+    DocumentUrl: https://www.copanda.app/docs/first-steps/
+  - DocumentLabel: Installation guide
+    DocumentUrl: https://www.copanda.app/docs/installation/
+  - DocumentLabel: Keyboard shortcuts
+    DocumentUrl: https://www.copanda.app/docs/keyboard-shortcuts/
+  - DocumentLabel: FAQ
+    DocumentUrl: https://www.copanda.app/docs/faq/
   - DocumentLabel: Privacy
     DocumentUrl: https://github.com/rgdevment/CopyPaste/blob/main/PRIVACY.md
   - DocumentLabel: Security
@@ -40,4 +68,3 @@ Documentations:
   - DocumentLabel: Commercial licence
     DocumentUrl: https://github.com/rgdevment/CopyPaste/blob/main/COMMERCIAL.md
 ManifestType: defaultLocale
-ManifestVersion: 1.28.0

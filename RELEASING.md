@@ -96,6 +96,12 @@ back if the install does not go through.
 The `winget` job adds each stable version to `rgdevment.CoPanda` in
 `microsoft/winget-pkgs`, with Komac pinned by version and checksum. It runs
 only while `vars.WINGET_PUBLISH` is `true`, and is skipped whole otherwise.
+Komac writes the manifests from the previous version, then
+`scripts/winget_listing.sh` lays the listing in `packaging/winget` over them
+(name, descriptions, tags, notes and links in `en-US` and `es`) and trims the
+release notes to their prose before Komac submits them. To change what
+`winget search` and `winget show` say, edit `packaging/winget`; a version
+already in winget-pkgs or with an open pull request is left alone.
 
 ### Microsoft Store
 
