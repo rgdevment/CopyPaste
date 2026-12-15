@@ -1804,9 +1804,12 @@ fn eventually(what: &str, mut done: impl FnMut() -> bool) {
 #[test]
 fn the_engine_tells_what_its_watcher_can_tell() {
     let engine = by_hand();
-    let counted = here::sequence().is_some();
-    assert_eq!(engine.writing(), counted);
+    let counted = engine.writing();
     assert_eq!(engine.ours(), counted);
+    assert_eq!(
+        counted,
+        cfg!(target_os = "macos") || here::sequence().is_some()
+    );
     assert!(engine.abandoned());
 }
 
