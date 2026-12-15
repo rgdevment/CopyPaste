@@ -166,3 +166,8 @@ fn once_the_hung_work_is_released_a_new_call_runs_again() {
     let again = alone_within(&BUSY, Duration::from_secs(5), || Some(3));
     assert_eq!(again, Some(3), "debía volver a correr");
 }
+
+#[test]
+fn work_that_answers_within_the_patience_is_handed_back() {
+    assert_eq!(anything_within(Duration::from_secs(5), || 7), Some(7));
+}

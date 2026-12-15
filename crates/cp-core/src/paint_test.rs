@@ -36,6 +36,15 @@ fn eight_digits_carry_how_see_through_it_is() {
         })
     );
     assert_eq!(rgba_of("#FF8800FF"), rgba_of("#FF8800"));
+    assert_eq!(
+        rgba_of("#12345678"),
+        Some(Rgba {
+            red: 0x12,
+            green: 0x34,
+            blue: 0x56,
+            alpha: 0x78
+        })
+    );
 }
 
 #[test]
@@ -79,6 +88,7 @@ fn a_fourth_number_is_how_opaque_and_percentages_are_shares() {
     );
     assert_eq!(rgba_of("rgba(255, 136, 0, 1)"), rgba_of("#FF8800"));
     assert_eq!(rgba_of("rgb(100%, 0%, 0%)"), opaque(255, 0, 0));
+    assert_eq!(rgba_of("rgb(20%, 40%, 60%)"), opaque(51, 102, 153));
 }
 
 #[test]
@@ -103,6 +113,7 @@ fn the_wheel_of_hsl_lands_on_the_colours_it_should() {
     assert_eq!(rgba_of("hsl(60, 100%, 50%)"), opaque(255, 255, 0));
     assert_eq!(rgba_of("hsl(180, 100%, 50%)"), opaque(0, 255, 255));
     assert_eq!(rgba_of("hsl(300, 100%, 50%)"), opaque(255, 0, 255));
+    assert_eq!(rgba_of("hsl(30, 100%, 50%)"), opaque(255, 128, 0));
 }
 
 #[test]

@@ -1,4 +1,4 @@
-use super::{Language, Stems, languages_of, stemmable, stems_in, stems_of};
+use super::{Language, Stems, languages_of, stemmable, stems_in, stems_of, told};
 
 #[test]
 fn an_english_text_is_stemmed_only_in_english() {
@@ -67,7 +67,11 @@ fn only_the_first_two_kilobytes_decide_the_language() {
     text.push_str(&"el la los las de ".repeat(400));
     assert_eq!(languages_of(&text), [Language::English]);
     let cut = format!("{}ñ", "a".repeat(2047));
-    assert!(!languages_of(&cut).is_empty());
+    assert_eq!(
+        languages_of(&cut),
+        Language::ALL.to_vec(),
+        "a letter cut by the limit stays out, so its accent tells nothing"
+    );
 }
 
 #[test]
@@ -117,4 +121,39 @@ fn prose_after_a_head_without_words_is_stemmed_in_both_languages() {
     let head = "0x1f 0x2e 0x3d ".repeat(200);
     let text = format!("{head} The invoices were copied.");
     assert_eq!(languages_of(&text), Language::ALL.to_vec());
+}
+
+#[test]
+fn one_accent_or_one_spanish_word_is_enough_to_tell_spanish() {
+    assert_eq!(told("niño"), Some(Language::Spanish));
+    assert_eq!(told("el"), Some(Language::Spanish));
+    assert_eq!(told("¿ok?"), Some(Language::Spanish));
+}
+
+#[test]
+fn one_english_word_is_enough_to_tell_english() {
+    assert_eq!(told("the"), Some(Language::English));
+}
+
+#[test]
+fn an_ending_counts_half_and_only_on_words_longer_than_four_letters() {
+    assert_eq!(told("playing walking"), Some(Language::English));
+    assert_eq!(told("rapidamente cantando"), Some(Language::Spanish));
+    assert_eq!(told("rapidamente"), None, "half a word is not enough");
+    assert_eq!(
+        told("el sing"),
+        Some(Language::Spanish),
+        "a four letter word ending in -ing is no hint of English"
+    );
+    assert_eq!(told("el going"), None);
+}
+
+#[test]
+fn a_language_is_told_only_when_it_doubles_the_other() {
+    assert_eq!(told("the and of el"), Some(Language::English));
+    assert_eq!(told("the playing el"), None);
+    assert_eq!(told("el la los the"), Some(Language::Spanish));
+    assert_eq!(told("el la the"), None);
+    assert_eq!(told("el rapidamente the"), None);
+    assert_eq!(told("the el"), None);
 }

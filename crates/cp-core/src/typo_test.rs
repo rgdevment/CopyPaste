@@ -38,3 +38,13 @@ fn letters_beyond_the_basic_alphabet_count_as_one() {
     assert_eq!(distance("ñandú", "ñandu", false), Some(1));
     assert_eq!(distance("日本語です", "日本語でず", false), Some(1));
 }
+
+#[test]
+fn a_missing_letter_is_one_mistake_too() {
+    assert_eq!(distance("sopa", "sopas", false), Some(1));
+}
+
+#[test]
+fn a_word_being_typed_with_a_letter_left_out_still_matches() {
+    assert_eq!(distance("sopa", "soxpas", true), Some(1));
+}

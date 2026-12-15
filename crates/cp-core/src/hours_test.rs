@@ -83,3 +83,25 @@ fn a_picture_without_an_hour_keeps_twenty_four_hours() {
     assert_eq!(Hours::of_picture("mm:ss", "AM", "PM"), Hours::TwentyFour);
     assert_eq!(Hours::default(), Hours::TwentyFour);
 }
+
+#[test]
+fn the_first_hour_letter_decides_the_clock() {
+    assert_eq!(Hours::of_picture("H:mm h", "AM", "PM"), Hours::TwentyFour);
+    assert_eq!(
+        Hours::of_picture("h:mm H", "AM", "PM"),
+        twelve("AM", "PM", false)
+    );
+}
+
+#[test]
+fn the_first_mark_decides_whether_it_is_said_first() {
+    assert_eq!(
+        Hours::of_picture("a h a", "AM", "PM"),
+        twelve("AM", "PM", true)
+    );
+    assert_eq!(
+        Hours::of_picture("mm h", "AM", "PM"),
+        twelve("AM", "PM", false),
+        "a letter that is no mark says nothing about where the mark goes"
+    );
+}

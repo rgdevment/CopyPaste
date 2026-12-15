@@ -678,3 +678,33 @@ fn a_word_with_a_combining_mark_neither_reaches_nor_holds_inside() {
     };
     assert!(!reaches_inside(&marked));
 }
+
+#[test]
+fn a_term_goes_inside_with_fragments_or_when_it_is_wide() {
+    let with = |inside: &[&str], inside_wide: bool| Term {
+        text: "paste".into(),
+        inside: inside.iter().map(|one| (*one).to_owned()).collect(),
+        inside_wide,
+        ..Term::default()
+    };
+    assert!(!with(&[], false).goes_inside());
+    assert!(with(&["paste"], false).goes_inside());
+    assert!(with(&[], true).goes_inside());
+    assert!(with(&["paste"], true).goes_inside());
+}
+
+#[test]
+fn a_word_with_punctuation_inside_holds_no_fragments() {
+    assert!(!holds_inside("copy-paste"));
+    assert!(!holds_inside("copy.paste"));
+}
+
+#[test]
+fn a_three_letter_word_is_marked_by_its_stem() {
+    assert_eq!(marked("a run", "runs"), ["run"]);
+}
+
+#[test]
+fn a_single_letter_that_opens_the_stem_is_passed_over() {
+    assert_eq!(marked("a r runs", "runs"), ["runs"]);
+}

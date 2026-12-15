@@ -134,3 +134,19 @@ fn a_folder_holds_ours_with_any_one_of_a_history_a_config_or_a_pointer() {
         assert!(holds_ours(&dir), "{file}");
     }
 }
+
+#[test]
+fn a_folder_is_the_same_as_itself_even_before_it_exists() {
+    let dir = scratch("same");
+    let missing = dir.join("not-yet");
+    assert!(same_folder(&missing, &missing));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_pointer_that_cannot_be_removed_is_an_error_not_a_success() {
+    let usual = scratch("stuck");
+    std::fs::create_dir_all(usual.join(POINTER)).expect("a folder where the pointer goes");
+    assert!(choose(&usual, &[], &usual).is_err());
+    let _ = std::fs::remove_dir_all(usual);
+}
