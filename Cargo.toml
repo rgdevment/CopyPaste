@@ -127,20 +127,20 @@ strip = true
 debug = "line-tables-only"
 
 [patch.crates-io]
-const-field-offset = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-const-field-offset-macro = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-backend-linuxkms = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-backend-selector = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-backend-testing = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-backend-winit = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-common = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-compiler = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-core = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-core-macros = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-renderer-skia = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-i-slint-renderer-software = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-slint = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-slint-build = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-slint-macros = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-vtable = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
-vtable-macro = { git = "https://github.com/rgdevment/slint", rev = "a9894ed9dcc1f03f783e48a8207dad5338af77c9" }
+const-field-offset = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+const-field-offset-macro = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-backend-linuxkms = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-backend-selector = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-backend-testing = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-backend-winit = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-common = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-compiler = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-core = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-core-macros = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-renderer-skia = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+i-slint-renderer-software = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+slint = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+slint-build = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+slint-macros = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+vtable = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
+vtable-macro = { git = "https://github.com/rgdevment/slint", rev = "2f57761c12c8efcc71e9adbc26e764f6df572d3e" }
