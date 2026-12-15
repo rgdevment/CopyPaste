@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { asksToUpdateItself, featureLine, type Kept, type Looked } from "../core";
 import { adopt } from "../locales";
-import About from "../ui/About";
+import About, { candidate } from "../ui/About";
 
 type Invoke = (what: string, args?: never) => Promise<unknown>;
 type Heard = (event: { payload: unknown }) => void;
@@ -457,6 +457,77 @@ describe("updates", () => {
       await screen.findByRole("button", { name: web });
       await who.click(screen.getByRole("button", { name: "Actualizar" }));
       await waitFor(() => expect(screen.queryByRole("button", { name: web })).toBeNull());
+    });
+  });
+
+  describe("the candidates line in About", () => {
+    const name = "Recibir versiones candidatas";
+
+    async function shown(here: string, seen: Partial<Looked>, start: Partial<Kept> = {}) {
+      const { getVersion } = await import("@tauri-apps/api/app");
+      vi.mocked(getVersion).mockResolvedValue(here);
+      sent.length = 0;
+      const said = await given(looked(seen));
+      render(<Holder start={start as Kept} />);
+      await screen.findByText(here);
+      return said;
+    }
+
+    afterEach(async () => {
+      const { getVersion } = await import("@tauri-apps/api/app");
+      vi.mocked(getVersion).mockResolvedValue("3.0.0");
+    });
+
+    it("is there for a copy that downloads its updates", async () => {
+      await shown("3.5.1", { route: "download" });
+      expect(await screen.findByRole("switch", { name })).toBeInTheDocument();
+    });
+
+    it("is not there for a copy the Store updates", async () => {
+      const said = await shown("3.5.1", { route: "store" });
+      await waitFor(() => expect(said.asked).toContain("update_ready"));
+      expect(screen.queryByRole("switch", { name })).toBeNull();
+    });
+
+    it("is on by default for a candidate", async () => {
+      await shown("3.14.1-rc2", {});
+      expect(await screen.findByRole("switch", { name })).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("is off by default for a stable release", async () => {
+      await shown("3.14.0", {});
+      expect(await screen.findByRole("switch", { name })).toHaveAttribute("aria-checked", "false");
+    });
+
+    it("keeps what was chosen over what the version says", async () => {
+      await shown("3.14.1-rc2", {}, { candidates: false });
+      expect(await screen.findByRole("switch", { name })).toHaveAttribute("aria-checked", "false");
+      cleanup();
+      await shown("3.14.0", {}, { candidates: true });
+      expect(await screen.findByRole("switch", { name })).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("sends the change and then looks again right away when pressed", async () => {
+      const who = userEvent.setup();
+      const { invoke } = await import("@tauri-apps/api/core");
+      await shown("3.14.0", {});
+      const knob = await screen.findByRole("switch", { name });
+      vi.mocked(invoke).mockClear();
+      await who.click(knob);
+      expect(sent).toEqual([{ candidates: true }]);
+      await waitFor(() =>
+        expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_ready", {
+          nowPlease: true,
+        }),
+      );
+      await waitFor(() => expect(knob).toHaveAttribute("aria-checked", "true"));
+    });
+
+    it("reads a candidate out of a version", () => {
+      expect(candidate("3.14.1-rc2")).toBe(true);
+      expect(candidate("3.14.0")).toBe(false);
+      expect(candidate("dev")).toBe(false);
+      expect(candidate(null)).toBe(false);
     });
   });
 });

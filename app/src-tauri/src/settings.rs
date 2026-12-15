@@ -163,7 +163,13 @@ pub async fn looks() -> cp_config::look::Choices {
 
 #[tauri::command]
 pub fn keep(app: tauri::AppHandle, config: Config) -> Result<Config, String> {
+    let was = settings().ok().map(|one| one.candidates);
     let said = written(&app, config);
+    if let Ok(landed) = said.as_ref()
+        && was != Some(landed.candidates)
+    {
+        crate::update::track_moved();
+    }
     crate::looks::wear(&app);
     if said
         .as_ref()

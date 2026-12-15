@@ -33,7 +33,7 @@ pub fn discard() {
     }
 }
 
-pub fn worth_staging(held: &Kept, here: &str, now: u64) -> Option<String> {
+pub fn worth_staging(held: &Kept, here: &str, now: u64, wants: Option<bool>) -> Option<String> {
     let found = held
         .found
         .clone()
@@ -44,7 +44,7 @@ pub fn worth_staging(held: &Kept, here: &str, now: u64) -> Option<String> {
         .attempt
         .as_ref()
         .is_some_and(|one| one.version == found && one.at <= now && now - one.at < RETRY_AFTER);
-    (fresh && !failed_lately && update::allowed(&found, here)).then_some(found)
+    (fresh && !failed_lately && update::allowed(&found, here, wants)).then_some(found)
 }
 
 pub const fn unreachable(why: &tauri_plugin_updater::Error) -> bool {
@@ -58,20 +58,26 @@ pub fn gives_up_after(offline_starts: Option<u32>) -> bool {
     offline_starts.unwrap_or(0) >= OFFLINE_STARTS
 }
 
-pub fn to_apply(held: &Kept, here: &str, wanted: bool, replaces_itself: bool) -> Option<String> {
+pub fn to_apply(
+    held: &Kept,
+    here: &str,
+    wanted: bool,
+    replaces_itself: bool,
+    wants: Option<bool>,
+) -> Option<String> {
     let want = held
         .staged
         .clone()
         .filter(|_| held.from.as_deref() == Some(here))?;
     let untried = held.tried.as_deref() != Some(want.as_str());
-    (wanted && replaces_itself && untried && update::allowed(&want, here)).then_some(want)
+    (wanted && replaces_itself && untried && update::allowed(&want, here, wants)).then_some(want)
 }
 
 pub fn stage_soon(app: &tauri::AppHandle) {
     if !wanted() || !update::replaces_itself() {
         return;
     }
-    let Some(want) = worth_staging(&update::kept(), HERE, update::now()) else {
+    let Some(want) = worth_staging(&update::kept(), HERE, update::now(), update::wants()) else {
         return;
     };
     let app = app.clone();
@@ -122,7 +128,13 @@ pub fn apply_at_start(app: &tauri::AppHandle) {
     if held.staged.is_none() {
         return;
     }
-    let Some(want) = to_apply(&held, HERE, wanted(), update::replaces_itself()) else {
+    let Some(want) = to_apply(
+        &held,
+        HERE,
+        wanted(),
+        update::replaces_itself(),
+        update::wants(),
+    ) else {
         drop_staged(held);
         return;
     };

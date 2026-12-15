@@ -256,7 +256,7 @@ fn only_a_stable_release_ahead_counts_for_a_copy_the_store_sells() {
 const TODAY: &str = r#"{"schema":1,"latest":"0.0.0","latestPrerelease":"3.0.0-rc2"}"#;
 
 fn offer(here: &str, manifest: &str) -> Option<String> {
-    newer(here, manifest).expect("a manifest that reads")
+    newer(here, manifest, None).expect("a manifest that reads")
 }
 
 #[test]
@@ -324,21 +324,25 @@ fn a_manifest_that_does_not_read_is_an_error_and_not_an_answer() {
         r#"{"schema":1,"latest":"three"}"#,
         r#"{"latest":"3.0.0"}"#,
     ] {
-        assert_eq!(newer("3.0.0-rc1", broken), Err(UNREADABLE), "{broken}");
+        assert_eq!(
+            newer("3.0.0-rc1", broken, None),
+            Err(UNREADABLE),
+            "{broken}"
+        );
     }
-    assert_eq!(newer("dev", TODAY), Ok(None));
+    assert_eq!(newer("dev", TODAY, None), Ok(None));
 }
 
 #[test]
 fn what_was_kept_is_offered_again_only_under_the_same_rule() {
-    assert!(allowed("3.0.0-rc3", "3.0.0-rc2"));
-    assert!(allowed("3.0.1", "3.0.0"));
+    assert!(allowed("3.0.0-rc3", "3.0.0-rc2", None));
+    assert!(allowed("3.0.1", "3.0.0", None));
     assert!(
-        !allowed("3.1.0-rc1", "3.0.1"),
+        !allowed("3.1.0-rc1", "3.0.1", None),
         "a candidate a former candidate found is not offered to the stable copy that replaced it"
     );
-    assert!(!allowed("3.0.0", "3.0.0"));
-    assert!(!allowed("2.9.0", "3.0.0"));
+    assert!(!allowed("3.0.0", "3.0.0", None));
+    assert!(!allowed("2.9.0", "3.0.0", None));
 }
 
 #[test]
@@ -359,4 +363,108 @@ fn a_copy_refuses_an_update_not_signed_for_its_version() {
         conf["plugins"]["updater"]["requireSignedVersion"],
         serde_json::Value::Bool(true)
     );
+}
+
+#[test]
+fn what_the_copy_is_running_decides_the_track_until_the_setting_says_otherwise() {
+    assert!(tracking("3.14.1-rc2", None));
+    assert!(!tracking("3.14.0", None));
+    assert!(tracking("3.14.0", Some(true)));
+    assert!(!tracking("3.14.1-rc2", Some(false)));
+    assert!(tracking("3.14.1-rc2", Some(true)));
+    assert!(!tracking("3.14.0", Some(false)));
+}
+
+#[test]
+fn a_stable_copy_that_wants_candidates_is_allowed_one_and_one_that_does_not_is_not() {
+    assert!(allowed("3.15.0-rc1", "3.14.0", Some(true)));
+    assert!(!allowed("3.15.0-rc1", "3.14.0", Some(false)));
+    assert!(!allowed("3.15.0-rc1", "3.14.0", None));
+    assert!(allowed("3.14.1", "3.14.0", Some(true)));
+    assert!(allowed("3.14.1", "3.14.0", Some(false)));
+    assert!(!allowed("3.14.0-rc1", "3.14.0", Some(true)));
+}
+
+#[test]
+fn a_candidate_copy_that_does_not_want_candidates_is_allowed_only_a_stable_release() {
+    assert!(!allowed("3.14.1-rc3", "3.14.1-rc2", Some(false)));
+    assert!(allowed("3.14.1-rc3", "3.14.1-rc2", Some(true)));
+    assert!(allowed("3.14.1-rc3", "3.14.1-rc2", None));
+    assert!(allowed("3.14.1", "3.14.1-rc2", Some(false)));
+    assert!(!allowed("3.14.0", "3.14.1-rc2", Some(false)));
+}
+
+#[test]
+fn a_stable_copy_that_wants_candidates_is_offered_the_one_that_beats_the_stable() {
+    let both = r#"{"schema":1,"latest":"3.14.1","latestPrerelease":"3.15.0-rc1"}"#;
+    assert_eq!(
+        newer("3.14.0", both, Some(true)),
+        Ok(Some("3.15.0-rc1".to_owned()))
+    );
+    assert_eq!(
+        newer("3.14.0", both, Some(false)),
+        Ok(Some("3.14.1".to_owned()))
+    );
+    assert_eq!(newer("3.14.0", both, None), Ok(Some("3.14.1".to_owned())));
+    let behind = r#"{"schema":1,"latest":"3.14.1","latestPrerelease":"3.14.1-rc1"}"#;
+    assert_eq!(
+        newer("3.14.0", behind, Some(true)),
+        Ok(Some("3.14.1".to_owned()))
+    );
+    let none = r#"{"schema":1,"latest":"3.14.0","latestPrerelease":"3.15.0-rc1"}"#;
+    assert_eq!(
+        newer("3.14.0", none, Some(true)),
+        Ok(Some("3.15.0-rc1".to_owned()))
+    );
+    assert_eq!(newer("3.14.0", none, Some(false)), Ok(None));
+}
+
+#[test]
+fn a_candidate_copy_that_does_not_want_candidates_is_offered_only_a_newer_stable_and_never_a_downgrade()
+ {
+    let manifest = |latest: &str| {
+        format!(r#"{{"schema":1,"latest":"{latest}","latestPrerelease":"3.14.1-rc3"}}"#)
+    };
+    assert_eq!(
+        newer("3.14.1-rc2", &manifest("3.14.1"), Some(false)),
+        Ok(Some("3.14.1".to_owned()))
+    );
+    assert_eq!(
+        newer("3.14.1-rc2", &manifest("3.14.0"), Some(false)),
+        Ok(None)
+    );
+    assert_eq!(
+        newer("3.14.1-rc2", &manifest("3.14.0"), Some(true)),
+        Ok(Some("3.14.1-rc3".to_owned()))
+    );
+    assert_eq!(
+        newer("3.14.1-rc2", &manifest("3.14.0"), None),
+        Ok(Some("3.14.1-rc3".to_owned()))
+    );
+}
+
+#[test]
+fn the_feed_follows_the_version_on_offer_whatever_the_setting() {
+    assert_eq!(feeds_for("3.15.0-rc1"), vec![CANDIDATE, LATEST]);
+    assert_eq!(feeds_for("3.14.1"), vec![LATEST]);
+}
+
+#[test]
+fn a_new_track_forgets_what_the_last_look_found_and_keeps_the_rest() {
+    let held = Kept {
+        checked_at: Some(100),
+        found: Some("3.14.1".to_owned()),
+        from: Some("3.14.0".to_owned()),
+        staged: Some("3.14.1".to_owned()),
+        ..Kept::default()
+    };
+    assert_eq!(
+        unlooked(held),
+        Some(Kept {
+            from: Some("3.14.0".to_owned()),
+            staged: Some("3.14.1".to_owned()),
+            ..Kept::default()
+        })
+    );
+    assert_eq!(unlooked(Kept::default()), None);
 }

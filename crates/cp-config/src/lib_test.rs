@@ -51,6 +51,7 @@ fn what_goes_in_comes_back() {
         bubble_size: BubbleSize::Large,
         updates_itself: Some(true),
         updates_itself_put_off: Some("3.6".into()),
+        candidates: Some(true),
         keeps_private_windows: true,
         private_for: Some(PrivateFor::SevenDays),
         revised: REVISED,
@@ -1411,4 +1412,27 @@ fn revising_a_file_with_the_bubble_on_turns_it_off_once_where_it_is_off_by_defau
     assert!(read(&path).expect("reads").bubble);
     assert!(!revise(&path).expect("revises again"));
     assert!(read(&path).expect("reads again").bubble);
+}
+
+#[test]
+fn a_config_without_the_candidates_key_reads_as_following_the_running_build() {
+    assert_eq!(Config::default().candidates, None);
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, "theme = \"dark\"\n").expect("written");
+    assert_eq!(read(&path).expect("reads").candidates, None);
+}
+
+#[test]
+fn a_no_to_candidates_survives_writing_and_reading() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let said_no = Config {
+        candidates: Some(false),
+        ..Config::default()
+    };
+    write(&path, &said_no).expect("writes");
+    assert_eq!(read(&path).expect("reads").candidates, Some(false));
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(text.contains("candidates = false"), "{text}");
 }

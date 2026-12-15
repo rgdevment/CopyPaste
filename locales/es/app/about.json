@@ -64,6 +64,8 @@
   "itselfYes": "Sí",
   "itselfLater": "Ahora no",
   "itselfNever": "No volver a preguntar",
+  "candidates": "Recibir versiones candidatas",
+  "candidatesWhy": "Son versiones de prueba que llegan antes de que una versión esté terminada, así que están menos probadas y algunas fallan. Si lo desactivas, la que tienes se queda hasta que la reemplace la siguiente versión estable",
   "updateFromWeb": "Descargar desde la web",
   "aboutPrivacyLink": "Privacidad",
   "welcomeShowAgain": "Ver la bienvenida de nuevo"
