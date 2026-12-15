@@ -93,10 +93,10 @@ Compare the result with the matching line in `SHA256SUMS`.
 
 ## Updates
 
-- **Microsoft Store**: the Store handles it. CoPanda checks nothing on its own.
-- **Homebrew, winget and direct downloads**: go to **Settings › About**. CoPanda checks at most once a day, only when you open that section, or when you press **Check now**. If there's a newer version, an **Update** button appears: it downloads, verifies the signature, installs, and CoPanda restarts itself.
+- **Microsoft Store**: the Store handles it. CoPanda checks nothing in the background; while **Settings** is open it asks the Store.
+- **Homebrew, winget and direct downloads**: CoPanda checks once a day while it's running, and when you press **Check now** in **Settings › About**. If there's a newer version, an **Update** button appears there: it downloads, verifies the signature, installs, and CoPanda restarts itself. With **Update automatically** on, the new version downloads on its own and installs the next time CoPanda starts.
 
-Nothing is downloaded or installed unless you ask. Details in [[Privacy]].
+Nothing is downloaded or installed unless you press **Update** or turn on **Update automatically**. Details in [[Privacy]].
 
 ## Uninstalling
 

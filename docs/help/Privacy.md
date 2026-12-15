@@ -50,10 +50,10 @@ If something sensitive slipped in, select it and delete it with `Delete` (`⌘�
 
 CoPanda makes one kind of request, to find out whether a newer version exists:
 
-- **When**: at most once a day, only when you open **Settings › About**, or when you press **Check now**. Never in the background.
-- **What**: it downloads a small public file from GitHub with the number of the latest version. **No data of yours is sent.**
-- **Update**: the installer is downloaded only when you press **Update**. Its signature is checked against a public key built into the app before anything is installed.
-- **Microsoft Store**: nothing is checked; the Store delivers its own updates.
+- **When**: once a day while CoPanda is running, in the background: it looks shortly after it starts and then every hour, but only asks again when its last answer is a day old, or the next hour if the last look failed. Also when you press **Check now** or switch **Get release candidates**.
+- **What**: it downloads a small public file from GitHub with the number of the latest version. Besides standard headers, the request carries only the version you run. **No data of yours is sent.**
+- **Update**: the installer is downloaded only when you press **Update**, or on its own if you turned on **Update automatically**, which installs it the next time CoPanda starts, never while you use it. Its signature is checked against a public key built into the app before anything is installed.
+- **Microsoft Store**: nothing runs in the background. While **Settings** is open, at most every half hour or when you press **Check now**, it asks the Store, and reads that same file, to know whether there's an update; the Store delivers it.
 
 The links in **Settings › About** (repository, sponsoring, etc.) and the ones you open from a card are opened by your browser because you clicked them; CoPanda does not make those requests.
 

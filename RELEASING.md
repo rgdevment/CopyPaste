@@ -50,13 +50,23 @@ notarises.
 
 ### The app checks for updates
 
-`app/src-tauri/src/update.rs` looks once a day and whenever the person asks.
+`app/src-tauri/src/update.rs` looks 20 seconds after start and then every hour
+(`keep_looking`), but only asks again once the answer kept in `update.json` is
+a day old or from another version (a look that fails keeps nothing, so it is
+tried again the next hour), and whenever the person asks.
 The `publish` job keeps three files on the `manifest` branch:
 `release-manifest.json` (`latest`, `latestPrerelease`), and two channels signed
 with the updater's minisign key, `latest.json` for stable and `candidate.json`
-for candidates. A copy reads the manifest to decide what to offer — a stable
-copy only ever a stable version, a candidate the newest of either — and then
-downloads from the channels, a candidate trying `candidate.json` first. Until
+for candidates. A copy reads the manifest to decide what to offer. The
+`candidates` setting («Get release candidates» in About) decides whether it
+tracks candidates, and while it is unset the copy follows its own build: on
+for a candidate, off for a stable (`tracking`). A copy that tracks them is
+offered the newest of either, one that does not only a stable, and never
+anything older than what it runs, so turning the setting off keeps a candidate
+until a stable passes it. The feed follows the version offered, not the copy
+(`feeds_for`, `feeds_of`): a candidate downloads from `candidate.json`, falling
+back to `latest.json`, so a stable copy that opted in gets it there too; a
+stable downloads from `latest.json`. Until
 the first stable exists, `latest.json` carries the newest candidate too, so a
 copy that only knew that channel is not left behind.
 

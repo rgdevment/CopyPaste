@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 11, 2026
+**Last updated:** December 14, 2026
 
 ---
 
@@ -72,7 +72,7 @@ To be absolutely clear:
 - ❌ **Does not send your data to any cloud AI** — The text in your pictures is read on your machine, by the operating system itself (Windows OCR on Windows, Apple Vision on macOS)
 - ❌ **Does not sync across devices**
 - ❌ **Does not upload crash reports** — A crash is written to the local log beside the history, and sharing it is a file you attach yourself. **Save a report…** in About puts into one file, wherever you choose: the version and the system, your settings (whether you chose your own font, never its name), how much the history holds (items and megabytes, never what they are), when CoPanda last updated and last wrote a backup, how many crashes, restarts and failed pastes there were in the last day, and the log. Your user name and home folder are blanked out, a data folder of your own is written as `<data>`, and the message of a crash is kept only when it was written in CoPanda's code, never when it was put together from what the app was handling
-- ❌ **Does not phone home** — No background network calls except the update checker described below (all platforms)
+- ❌ **Does not phone home** — No network calls except the update checker described below (all platforms)
 
 ---
 
@@ -87,23 +87,23 @@ CoPanda makes **one type of network request** for update checking:
 | **Purpose** | Check whether a newer version of CoPanda is available |
 | **URL** | `https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/release-manifest.json` |
 | **Method** | `GET` (read-only) |
-| **Data sent** | Standard HTTP headers only — **no user data** |
+| **Data sent** | Standard HTTP headers only, among them a `User-Agent` of `copypaste/` and the version you run — **no user data** |
 | **Data received** | A small JSON file naming the latest version (and the latest test version) |
-| **Frequency** | At most once a day, when you open Settings → About, plus whenever you press «Check now» |
+| **Frequency** | Once a day while CoPanda runs: it looks 20 seconds after starting and then every hour, but asks only when the last answer is a day old or came from another version. Also whenever you press «Check now» or switch «Get release candidates». A look that fails keeps no answer, so it is tried again the next hour |
 | **Cached locally** | Yes — the last answer is kept in `update.json`, next to your settings, so the app does not ask again within the day |
 
 **Important notes:**
 
 - This request is **read-only** — it downloads one small public file; no data is ever uploaded
 - **No clipboard content, no usage data, no personal information** is ever sent
-- There is **no background polling**: nothing is asked while you are not looking at Settings → About
+- The check runs **in the background**, whether Settings is open or not, on every copy except the Microsoft Store one
 - Test versions are offered only to a copy that asks for them with «Get release candidates» in Settings → About, or that is already one. The request is the same either way: the switch only decides what is offered
-- Only when you press «Update» does the app also read `latest.json` (or `candidate.json` for test versions) from the same branch, which says where the installer lives and carries its signature
+- Only when you press «Update», or when «Update automatically» fetches a new version ahead, does the app also read `latest.json` (or `candidate.json` for test versions) from the same branch, which says where the installer lives and carries its signature
 - The installer is **cryptographically signed**, and the signature is verified against a public key built into the app before anything is installed. The download address is also checked against our own release hosts before a single byte is fetched
-- **Microsoft Store version:** nothing is checked and nothing is offered. The Store delivers its own updates
+- **Microsoft Store version:** nothing runs in the background and CoPanda downloads nothing itself. While the Settings window is open, at most every half hour or when you press «Check now», it asks the Store whether it has an update and may read the same manifest to know whether a newer version exists. «Update» asks the Store to install it
 - **Homebrew** (`copanda`, or `copanda-beta` for test versions): the same as a standalone build, «Update» downloads and installs it. The cask tells Homebrew that CoPanda updates itself, so `brew upgrade --cask` keeps working too
 - **winget** (`rgdevment.CoPanda`): it installs the same Windows installer as a standalone build, so «Update» works the same. `winget upgrade rgdevment.CoPanda` works too
-- **Standalone builds (Windows / macOS):** if you press «Update», and only then, the installer is downloaded and run, and CoPanda restarts itself. Nothing is downloaded or installed without you asking for it
+- **Standalone builds (Windows / macOS):** if you press «Update», the installer is downloaded and run, and CoPanda restarts itself. With «Update automatically» on (it stays off until you turn it on), a new version the background check finds is downloaded right away and installed the next time CoPanda starts, never while you use it; that start checks the feed again, and after three starts without a connection the version is left to «Update». Nothing is downloaded or installed unless you press «Update» or turn that on
 
 ### User-Initiated Browser Navigation
 
@@ -305,7 +305,7 @@ CoPanda does not knowingly collect any personal information from anyone, includi
 CoPanda is available through the [Microsoft Store](https://apps.microsoft.com/detail/9NBJRZF3K856). The Store version:
 
 - **Follows the same privacy principles** as the standalone version
-- **Makes no update check at all** — updates are delivered through the Microsoft Store
+- **Makes no background update check** — while Settings is open it asks the Microsoft Store at most every half hour, and the Store delivers the update
 - **Uses MSIX packaging** — installs/uninstalls cleanly with Windows standard mechanisms
 - **Microsoft Store policies** apply to distribution, but CoPanda itself does not share any data with Microsoft beyond what the Store platform requires for installation and updates
 

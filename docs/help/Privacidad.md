@@ -50,10 +50,10 @@ Si se te coló algo sensible, selecciónalo y bórralo con `Supr` (`⌘⌫` en M
 
 CoPanda hace un solo tipo de petición, para saber si hay una versión nueva:
 
-- **Cuándo**: como máximo una vez al día, solo cuando abres **Ajustes › Acerca de**, o cuando presionas **Buscar ahora**. Nunca en segundo plano.
-- **Qué**: descarga un archivo público pequeño de GitHub con el número de la última versión. **No envía ningún dato tuyo.**
-- **Actualizar**: solo cuando presionas **Actualizar** se descarga el instalador. Su firma se verifica contra una llave pública que va dentro de la app antes de instalar nada.
-- **Microsoft Store**: no revisa nada; la Store entrega sus propias actualizaciones.
+- **Cuándo**: una vez al día mientras CoPanda está abierto, en segundo plano: mira poco después de arrancar y luego cada hora, pero solo vuelve a preguntar cuando su última respuesta tiene un día, o a la hora siguiente si la última vez falló. También cuando presionas **Buscar ahora** o cambias **Recibir versiones candidatas**.
+- **Qué**: descarga un archivo público pequeño de GitHub con el número de la última versión. Además de las cabeceras estándar, la petición lleva solo la versión que usas. **No envía ningún dato tuyo.**
+- **Actualizar**: el instalador se descarga solo cuando presionas **Actualizar**, o por su cuenta si activaste **Actualizar automáticamente**, que lo instala la próxima vez que CoPanda arranca, nunca mientras lo usas. Su firma se verifica contra una llave pública que va dentro de la app antes de instalar nada.
+- **Microsoft Store**: nada corre en segundo plano. Con **Ajustes** abierto, como máximo cada media hora o cuando presionas **Buscar ahora**, le pregunta a la Store, y lee ese mismo archivo, para saber si hay una actualización; la Store la entrega.
 
 Los enlaces de **Ajustes › Acerca de** (repositorio, patrocinio, etc.) y los que abres desde una tarjeta los abre tu navegador porque tú hiciste clic; CoPanda no hace esas peticiones.
 
