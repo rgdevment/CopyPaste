@@ -36,6 +36,7 @@ mod quick;
 mod reaching;
 mod say;
 mod shape;
+mod shots;
 mod showing;
 mod sizing;
 mod spread;

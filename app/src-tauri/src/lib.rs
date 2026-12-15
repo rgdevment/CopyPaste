@@ -17,6 +17,7 @@ mod reviving;
 mod runs;
 mod settings;
 mod shop;
+mod shots;
 mod staged;
 #[cfg(windows)]
 mod store;
@@ -60,6 +61,7 @@ pub fn run() {
             keys::spare,
             trust::trust,
             trust::ask_trust,
+            shots::screenshots,
             backup::save_backup,
             backup::peek_backup,
             backup::load_backup,

@@ -48,5 +48,17 @@
   "privateAsk": "¿Guardar también lo que copias en ventanas privadas?",
   "privateAskWhy": "Quien use este equipo con tu sesión podrá verlo en el panel de CoPanda. Cada tarjeta privada lleva su marca y puedes borrarla cuando quieras.",
   "privateAskNo": "Cancelar",
-  "privateAskYes": "Guardar lo privado"
+  "privateAskYes": "Guardar lo privado",
+  "bandScreenshots": "Capturas de pantalla",
+  "screenshots": "Guardar las capturas de pantalla",
+  "screenshotsWhy": "Las que macOS guarda como archivo con ⇧⌘3, ⇧⌘4 o ⇧⌘5 entran a tu historial, como una imagen que copias. Solo las que tomes después de activarlo",
+  "screenshotsAsk": "¿Dejar que CoPanda vea tus capturas?",
+  "screenshotsAskWhy": "CoPanda necesita leer la carpeta donde macOS las guarda. Justo después, macOS te pide permiso; si lo das, cada captura nueva aparece en el panel.",
+  "screenshotsAskNo": "Cancelar",
+  "screenshotsAskYes": "Continuar",
+  "screenshotsDenied": "Sin permiso",
+  "screenshotsDeniedWhy": "macOS no deja que CoPanda lea la carpeta de tus capturas. Permítelo en Privacidad y seguridad › Archivos y carpetas.",
+  "screenshotsOpen": "Abrir Privacidad",
+  "screenshotsMissing": "No se encuentra o no se puede leer la carpeta donde macOS guarda las capturas.",
+  "screenshotsOff": "Desactivar"
 }

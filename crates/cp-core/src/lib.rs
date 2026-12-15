@@ -20,6 +20,7 @@ pub mod reading;
 pub mod resting;
 pub mod search;
 pub mod settling;
+pub mod shots;
 pub mod stamp;
 pub mod stem;
 pub mod thumbnail;

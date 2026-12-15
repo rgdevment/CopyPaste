@@ -48,5 +48,17 @@
   "privateAsk": "Keep what you copy in private windows too?",
   "privateAskWhy": "Anyone using this computer with your session will be able to see it in CoPanda's panel. Each private card is marked and you can delete it whenever you like.",
   "privateAskNo": "Cancel",
-  "privateAskYes": "Keep private copies"
+  "privateAskYes": "Keep private copies",
+  "bandScreenshots": "Screenshots",
+  "screenshots": "Keep screenshots",
+  "screenshotsWhy": "The ones macOS saves as a file with ⇧⌘3, ⇧⌘4 or ⇧⌘5 join your history, like an image you copy. Only those you take after turning this on",
+  "screenshotsAsk": "Let CoPanda see your screenshots?",
+  "screenshotsAskWhy": "CoPanda needs to read the folder macOS saves them to. Right after this, macOS asks for your permission; if you allow it, each new screenshot shows up in the panel.",
+  "screenshotsAskNo": "Cancel",
+  "screenshotsAskYes": "Continue",
+  "screenshotsDenied": "No permission",
+  "screenshotsDeniedWhy": "macOS does not let CoPanda read the folder your screenshots go to. Allow it in Privacy & Security › Files & Folders.",
+  "screenshotsOpen": "Open Privacy",
+  "screenshotsMissing": "The folder macOS saves screenshots to cannot be found or read.",
+  "screenshotsOff": "Turn off"
 }

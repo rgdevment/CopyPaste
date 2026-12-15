@@ -1,18 +1,21 @@
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useState } from "react";
 import {
   A_MEGABYTE,
   empty,
+  FILES_PANE,
   type Kept,
   type Lives,
+  lookAtScreenshots,
   moveData,
   nearLimit,
   onMac,
   PRIVATE_SPANS,
   type PrivateFor,
   privateSpan,
+  type Screenshots,
   SPANS,
   type Span,
   storageUsed,
@@ -267,6 +270,8 @@ function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: num
         </select>
       </Line>
 
+      {onMac() && <Shots kept={kept} change={change} />}
+
       {!onMac() && <Private kept={kept} change={change} />}
     </>
   );
@@ -339,6 +344,112 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
           </select>
         </Line>
       )}
+    </>
+  );
+}
+
+const UNLOOKED: Screenshots = { offered: true, access: "unreadable", folder: null };
+
+function Shots({ kept, change }: { kept: Kept; change: Change }) {
+  const wanted = kept["keeps-screenshots"] === true;
+  const [asking, setAsking] = useState(false);
+  const [looking, setLooking] = useState(false);
+  const [looked, setLooked] = useState<Screenshots | null>(null);
+
+  const look = useCallback(() => {
+    lookAtScreenshots()
+      .then(setLooked)
+      .catch(() => setLooked(UNLOOKED));
+  }, []);
+
+  useEffect(() => {
+    if (wanted) look();
+  }, [wanted, look]);
+
+  const granted = looked?.access === "granted";
+  const blocked = wanted && looked !== null && !granted;
+
+  useEffect(() => {
+    if (!blocked) return;
+    const again = setInterval(look, 4_000);
+    return () => clearInterval(again);
+  }, [blocked, look]);
+
+  const turnOn = () => {
+    setAsking(false);
+    setLooking(true);
+    lookAtScreenshots()
+      .then(setLooked)
+      .catch(() => setLooked(UNLOOKED))
+      .finally(() => {
+        setLooking(false);
+        change({ "keeps-screenshots": true });
+      });
+  };
+
+  const denied = blocked && looked?.access === "denied";
+
+  return (
+    <>
+      <Band says={t("bandScreenshots")} />
+
+      <Line
+        says={t("screenshots")}
+        why={t("screenshotsWhy")}
+        more={
+          asking ? (
+            <div className="ask" role="alertdialog" aria-label={t("screenshotsAsk")}>
+              <b>{t("screenshotsAsk")}</b>
+              {t("screenshotsAskWhy")}
+              <div className="ask-answers">
+                <button type="button" onClick={() => setAsking(false)}>
+                  {t("screenshotsAskNo")}
+                </button>
+                <button type="button" className="strong" onClick={turnOn}>
+                  {t("screenshotsAskYes")}
+                </button>
+              </div>
+            </div>
+          ) : blocked ? (
+            <>
+              <div className="alarm">
+                {denied ? t("screenshotsDeniedWhy") : t("screenshotsMissing")}
+              </div>
+              <div className="ask-answers">
+                <button type="button" onClick={() => change({ "keeps-screenshots": false })}>
+                  {t("screenshotsOff")}
+                </button>
+              </div>
+            </>
+          ) : null
+        }
+      >
+        {denied ? (
+          <button
+            type="button"
+            className="strong"
+            title={t("screenshotsDenied")}
+            onClick={() => {
+              void openUrl(FILES_PANE).catch(() => {});
+            }}
+          >
+            {t("screenshotsDenied")} · {t("screenshotsOpen")}
+          </button>
+        ) : (
+          <Knob
+            on={wanted && granted}
+            says={t("screenshots")}
+            asleep={looking}
+            onPress={() => {
+              if (wanted) {
+                change({ "keeps-screenshots": false });
+              } else {
+                setAsking(true);
+              }
+            }}
+          />
+        )}
+      </Line>
     </>
   );
 }

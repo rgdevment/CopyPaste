@@ -22,6 +22,7 @@ pub mod permissions;
 pub mod pointer;
 pub mod processes;
 pub mod runloop;
+pub mod screenshots;
 pub mod theme;
 pub mod titlebar;
 pub mod translation;
