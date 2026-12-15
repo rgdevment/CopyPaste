@@ -9,7 +9,7 @@ Sí, completamente. Sin versiones premium, sin suscripciones, sin funciones bloq
 No. No hay cuentas, ni registro, ni inicio de sesión.
 
 **¿Necesito internet?**
-No. Funciona completamente sin conexión. Fuera de la Microsoft Store, solo consulta si hay una versión nueva cuando abres **Ajustes › Acerca de**, como máximo una vez al día, y sin enviar ningún dato tuyo.
+No. Funciona completamente sin conexión. Fuera de la Microsoft Store, solo consulta si hay una versión nueva, una vez al día mientras está abierto y cuando presionas **Buscar ahora**, sin enviar ningún dato tuyo.
 
 **¿En qué sistemas funciona?**
 Windows 10 (1809 o posterior), Windows 11 y macOS Ventura 13.3 o posterior, en Mac con Apple Silicon o Intel. No hay versión para Linux.

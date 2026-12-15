@@ -9,7 +9,7 @@ Yes, completely. No premium tiers, no subscriptions, no locked features. You can
 No. There are no accounts, no sign-up and no login.
 
 **Do I need internet?**
-No. It works fully offline. Outside the Microsoft Store, it only checks for a newer version when you open **Settings › About**, at most once a day, and without sending any data of yours.
+No. It works fully offline. Outside the Microsoft Store, it only checks for a newer version, once a day while it's running and when you press **Check now**, without sending any data of yours.
 
 **Which systems does it run on?**
 Windows 10 (1809 or later), Windows 11 and macOS Ventura 13.3 or later, on Apple Silicon or Intel Macs. There is no Linux version.
