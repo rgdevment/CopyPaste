@@ -180,15 +180,21 @@ function Action({
   );
 }
 
+export function candidate(version: string | null): boolean {
+  return /^\d+\.\d+\.\d+-/.test(version ?? "");
+}
+
 function Newer({
   kept,
   here,
+  route,
   change,
   onShelf,
   onWeb,
 }: Readonly<{
   kept: Kept | null;
   here: string | null;
+  route: Route | null;
   change: (what: Partial<Kept>) => Promise<void>;
   onShelf: () => void;
   onWeb: () => void;
@@ -197,6 +203,7 @@ function Newer({
   const ready = seen?.ready ?? null;
   const looked = !trouble && (seen?.looked ?? false);
   const itself = kept?.["updates-itself"] === true;
+  const candidates = kept?.candidates ?? candidate(here);
   const asks = ready && !busy && !step && asksToUpdateItself(seen, kept, here);
 
   return (
@@ -229,6 +236,17 @@ function Newer({
             on={itself}
             says={t("itself")}
             onPress={() => change({ "updates-itself": !itself })}
+          />
+        </Line>
+      )}
+      {kept && here && route === "download" && (
+        <Line says={t("candidates")} why={t("candidatesWhy")}>
+          <Knob
+            on={candidates}
+            says={t("candidates")}
+            onPress={() => {
+              void change({ candidates: !candidates }).then(() => look(true));
+            }}
           />
         </Line>
       )}
@@ -293,7 +311,8 @@ export default function About({
   const [trouble, setTrouble] = useState<string | null>(null);
   const [version, setVersion] = useState<string | null>(null);
   const [unbound, setUnbound] = useState(false);
-  const [fromStore, setFromStore] = useState(false);
+  const [route, setRoute] = useState<Route | null>(null);
+  const fromStore = route === "store";
   const [said, setSaid] = useState<string | null>(null);
   const [texts, setTexts] = useState<string | null>(null);
   const [report, setReport] = useState<string | null>(null);
@@ -307,8 +326,8 @@ export default function About({
 
   useEffect(() => {
     invoke<Route>("install_route")
-      .then((route) => setFromStore(route === "store"))
-      .catch(() => setFromStore(false));
+      .then(setRoute)
+      .catch(() => setRoute(null));
   }, []);
 
   useEffect(() => {
@@ -397,6 +416,7 @@ export default function About({
       <Newer
         kept={kept}
         here={version}
+        route={route}
         change={change}
         onShelf={() => go(SHELF)}
         onWeb={() => go(RELEASES)}

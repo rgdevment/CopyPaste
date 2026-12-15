@@ -54,6 +54,7 @@ export type Kept = {
   "bubble-size"?: BubbleSize;
   "updates-itself"?: boolean | null;
   "updates-itself-put-off"?: string | null;
+  candidates?: boolean | null;
   "keeps-private-windows"?: boolean;
   "private-for"?: PrivateFor | null;
 };

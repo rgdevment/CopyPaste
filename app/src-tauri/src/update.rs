@@ -161,22 +161,32 @@ fn read(manifest: &str) -> Result<Manifest, &'static str> {
     Ok(read)
 }
 
-pub fn allowed(found: &str, here: &str) -> bool {
-    worth_offering(found, here)
-        && (tracks_candidates(here)
-            || found
-                .parse::<semver::Version>()
-                .is_ok_and(|one| one.pre.is_empty()))
+pub fn allowed(found: &str, here: &str, wants: Option<bool>) -> bool {
+    worth_offering(found, here) && (tracking(here, wants) || !candidate(found))
 }
 
-pub fn tracks_candidates(here: &str) -> bool {
-    here.parse::<semver::Version>()
+pub fn tracking(here: &str, wants: Option<bool>) -> bool {
+    wants.unwrap_or_else(|| candidate(here))
+}
+
+fn candidate(version: &str) -> bool {
+    version
+        .parse::<semver::Version>()
         .is_ok_and(|version| !version.pre.is_empty())
 }
 
-pub fn newer(here: &str, manifest: &str) -> Result<Option<String>, &'static str> {
+pub fn wants() -> Option<bool> {
+    let path = cp_config::at(&crate::settings::folder()?);
+    cp_config::read(&path).ok()?.candidates
+}
+
+pub fn newer(
+    here: &str,
+    manifest: &str,
+    wants: Option<bool>,
+) -> Result<Option<String>, &'static str> {
     let read = read(manifest)?;
-    Ok(newer_in(here, &read))
+    Ok(newer_in(here, &read, wants))
 }
 
 pub fn newer_stable(here: &str, manifest: &str) -> Result<Option<String>, &'static str> {
@@ -190,9 +200,9 @@ pub fn newer_stable(here: &str, manifest: &str) -> Result<Option<String>, &'stat
     Ok((stable.pre.is_empty() && stable > running).then(|| stable.to_string()))
 }
 
-fn newer_in(here: &str, read: &Manifest) -> Option<String> {
+fn newer_in(here: &str, read: &Manifest, wants: Option<bool>) -> Option<String> {
     let running: semver::Version = here.parse().ok()?;
-    let candidates = tracks_candidates(here);
+    let candidates = tracking(here, wants);
     let mut best = read
         .latest
         .parse::<semver::Version>()
@@ -326,7 +336,7 @@ pub fn feeds_of(version: &str) -> Result<Vec<tauri::Url>, String> {
 }
 
 pub fn feeds_for(version: &str) -> Vec<&'static str> {
-    if tracks_candidates(version) {
+    if candidate(version) {
         vec![CANDIDATE, LATEST]
     } else {
         vec![LATEST]
@@ -443,7 +453,7 @@ pub fn replaces_itself() -> bool {
 }
 
 fn offered(version: &str, route: Route) -> Option<Ready> {
-    allowed(version, HERE).then(|| Ready {
+    allowed(version, HERE, wants()).then(|| Ready {
         version: version.to_owned(),
         installs: self_installs(route) && replaces_itself(),
         coming: None,
@@ -487,7 +497,7 @@ async fn looked_for_download(asked: bool) -> Result<Looked, String> {
     }
 
     let manifest = fetched().await?;
-    let seen = newer(HERE, &manifest).map_err(str::to_owned)?;
+    let seen = newer(HERE, &manifest, wants()).map_err(str::to_owned)?;
     let latest = kept();
     keep(&Kept {
         checked_at: Some(now()),
@@ -528,7 +538,8 @@ pub async fn update_install(
         .found
         .filter(|_| held.from.as_deref() == Some(HERE))
         .ok_or_else(|| NOTHING.to_owned())?;
-    if !allowed(&want, HERE) {
+    let wants = wants();
+    if !allowed(&want, HERE, wants) {
         forget();
         return Err(NOTHING.to_owned());
     }
@@ -542,7 +553,7 @@ pub async fn update_install(
         let still = fetched()
             .await
             .ok()
-            .and_then(|manifest| newer(HERE, &manifest).ok().flatten());
+            .and_then(|manifest| newer(HERE, &manifest, wants).ok().flatten());
         if still.as_deref() == Some(want.as_str()) {
             return Err(PUBLISHING.to_owned());
         }
@@ -596,6 +607,23 @@ pub fn keep_looking(app: &tauri::AppHandle) {
 pub fn forget() {
     keep(&Kept::default());
     crate::staged::discard();
+}
+
+pub fn track_moved() {
+    if route() == Route::Store {
+        return;
+    }
+    if let Some(cleared) = unlooked(kept()) {
+        keep(&cleared);
+    }
+}
+
+pub fn unlooked(held: Kept) -> Option<Kept> {
+    (held.checked_at.is_some() || held.found.is_some()).then_some(Kept {
+        checked_at: None,
+        found: None,
+        ..held
+    })
 }
 
 #[cfg(test)]

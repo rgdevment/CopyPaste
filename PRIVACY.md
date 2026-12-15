@@ -97,6 +97,7 @@ CoPanda makes **one type of network request** for update checking:
 - This request is **read-only** — it downloads one small public file; no data is ever uploaded
 - **No clipboard content, no usage data, no personal information** is ever sent
 - There is **no background polling**: nothing is asked while you are not looking at Settings → About
+- Test versions are offered only to a copy that asks for them with «Get release candidates» in Settings → About, or that is already one. The request is the same either way: the switch only decides what is offered
 - Only when you press «Update» does the app also read `latest.json` (or `candidate.json` for test versions) from the same branch, which says where the installer lives and carries its signature
 - The installer is **cryptographically signed**, and the signature is verified against a public key built into the app before anything is installed. The download address is also checked against our own release hosts before a single byte is fetched
 - **Microsoft Store version:** nothing is checked and nothing is offered. The Store delivers its own updates

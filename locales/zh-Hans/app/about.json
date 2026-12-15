@@ -64,6 +64,8 @@
   "itselfYes": "允许",
   "itselfLater": "暂时不要",
   "itselfNever": "不再询问",
+  "candidates": "获取候选版本",
+  "candidatesWhy": "候选版本是正式发布前的测试版本，测试较少，可能出错。关闭后，已安装的候选版本会保留，直到下一个稳定版本取代它",
   "updateFromWeb": "从官网下载",
   "aboutPrivacyLink": "隐私",
   "welcomeShowAgain": "重新查看欢迎引导"

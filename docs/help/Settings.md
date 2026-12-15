@@ -83,6 +83,7 @@ All of this is explained in [[Backup and migration|Backup-and-Migration]].
 ## About
 
 - The version you have and, outside the Microsoft Store, whether a newer one exists: **Check now** and **Update**.
+- **Get release candidates**: **Update** also offers the test versions, which come before a version is finished. It starts on when the copy you have is a test version. Turning it off keeps the one you have until the next stable version replaces it. Not on the Microsoft Store copy.
 - **If something goes wrong**: **Save a report…** and **Open the log**. See [[Troubleshooting|Troubleshooting#putting-together-a-report]].
 - Links to the repository, the privacy policy, the third-party notices and the licence texts.
 - **Support**: give it a star, rate it on the Store, sponsor the project or buy me a coffee.

@@ -62,6 +62,8 @@ brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copand
 
 En Windows, las versiones de prueba aparecen marcadas como *Pre-release* en [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases). La Microsoft Store y winget solo entregan versiones estables.
 
+¿Ya tienes CoPanda desde GitHub, Homebrew o winget? Activa **Recibir versiones candidatas** en **Ajustes › Acerca de**, y **Actualizar** te ofrece también las versiones de prueba. Si lo desactivas, vuelves a las estables con la siguiente versión estable, sin bajar de versión. La copia de la Microsoft Store no tiene esta opción.
+
 ## Requisitos
 
 | Sistema | Versiones | Arquitectura |

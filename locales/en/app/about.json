@@ -64,6 +64,8 @@
   "itselfYes": "Yes",
   "itselfLater": "Not now",
   "itselfNever": "Don't ask again",
+  "candidates": "Get release candidates",
+  "candidatesWhy": "Test versions that arrive before a release is finished, so they are less tested and some break. Turning this off keeps the one you have until the next stable version replaces it",
   "updateFromWeb": "Download from the website",
   "aboutPrivacyLink": "Privacy",
   "welcomeShowAgain": "Show the welcome again"
