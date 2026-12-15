@@ -1,6 +1,8 @@
 name: Mutants sweep
 
-# pull requests are not gated on mutants: the whole sweep runs twice a week and scores itself
+# pull requests are not gated on mutants: the whole sweep runs twice a week and scores itself.
+# Survivors and timed out mutants never turn it red: it reports a score. Red means the measurement
+# is broken or partial, so a shard that cannot finish has to be split, not trusted
 on:
   schedule:
     - cron: "0 4 * * 3,6"
@@ -48,15 +50,15 @@ jobs:
           echo "this run: $slice"
 
   core:
-    name: the crates macOS can build / shard ${{ matrix.shard }} of 4
+    name: the crates macOS can build / shard ${{ matrix.shard }} of 8
     needs: plan
     if: needs.plan.outputs.slice == 'macos' || needs.plan.outputs.slice == 'all'
     runs-on: macos-15
-    timeout-minutes: 180
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -67,27 +69,29 @@ jobs:
         with:
           shared-key: mutants
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-mutants
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: nextest
 
-      - name: A quarter of every mutant the pure crates carry
+      - name: One shard of every mutant the pure crates carry
         id: run
         env:
           SHARD: ${{ matrix.shard }}
+          # symbols cost build time and disk for every mutant, and no one debugs one
+          CARGO_PROFILE_DEV_DEBUG: 0
         run: |
           set +e
-          cargo mutants -p cp-core -p cp-store -p cp-config -p cp-mac --shard $(( SHARD - 1 ))/4 --no-times -j 2
+          cargo mutants -p cp-core -p cp-store -p cp-config -p cp-mac --shard $(( SHARD - 1 ))/8 --sharding round-robin --no-times -j 2
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: the crates macOS can build, shard ${{ matrix.shard }} of 4
+          TITLE: the crates macOS can build, shard ${{ matrix.shard }} of 8
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -98,15 +102,15 @@ jobs:
           retention-days: 14
 
   windows:
-    name: the crates Windows can build / shard ${{ matrix.shard }} of 6
+    name: the crates Windows can build / shard ${{ matrix.shard }} of 12
     needs: plan
     if: needs.plan.outputs.slice == 'windows' || needs.plan.outputs.slice == 'all'
     runs-on: windows-2025
-    timeout-minutes: 180
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -117,21 +121,25 @@ jobs:
         with:
           shared-key: mutants
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-mutants
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: nextest
 
-      - name: A sixth of every mutant the Windows crates carry
+      - name: One shard of every mutant the Windows crates carry
         id: run
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
+          # a mutant here is mostly its build: keep what the last one built, skip the symbols and link faster
+          CARGO_INCREMENTAL: 1
+          CARGO_PROFILE_DEV_DEBUG: 0
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
         run: |
           set +e
-          cargo mutants -p cp-win -p cp-panel --shard $(( SHARD - 1 ))/6 --no-times -j 2
+          cargo mutants -p cp-win -p cp-panel --shard $(( SHARD - 1 ))/12 --sharding round-robin --no-times -j 2
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -139,7 +147,7 @@ jobs:
         shell: bash
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: the crates Windows can build, shard ${{ matrix.shard }} of 6
+          TITLE: the crates Windows can build, shard ${{ matrix.shard }} of 12
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -250,7 +258,7 @@ jobs:
 
       - name: Every shard told as one number
         env:
-          WANT: 10
+          WANT: 20
           WANT_WINDOW: 2
         run: python3 scripts/mutants_score.py
 
