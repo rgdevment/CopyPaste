@@ -2,6 +2,8 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "packageManager": "npm",
   "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner", "../scripts/stryker-vite-glob.mjs"],
+  "ignorers": ["vite-glob"],
   "vitest": {
     "configFile": "vite.config.ts"
   },

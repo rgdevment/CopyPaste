@@ -23,6 +23,10 @@ def of_crates(one: pathlib.Path) -> tuple[int, int] | None:
     seen = told(one)
     if seen is None:
         return None
+    # cargo mutants writes the report as it goes, so a shard cut off by its timeout still leaves one
+    if not seen.get("end_time"):
+        print(f"::error::{one} is from a shard that never finished, and a score over part of a sweep would be a lie")
+        return None
     try:
         return (
             int(seen.get("caught", 0)) + int(seen.get("timeout", 0)),
