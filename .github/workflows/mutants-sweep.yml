@@ -50,7 +50,7 @@ jobs:
           echo "this run: $slice"
 
   core:
-    name: the crates macOS can build / shard ${{ matrix.shard }} of 8
+    name: the crates macOS can build / shard ${{ matrix.shard }} of 12
     needs: plan
     if: needs.plan.outputs.slice == 'macos' || needs.plan.outputs.slice == 'all'
     runs-on: macos-15
@@ -60,7 +60,7 @@ jobs:
       # a public repo runs 20 jobs at once, 5 of them on macOS, and pull requests need the rest
       max-parallel: 4
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -86,14 +86,14 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: 0
         run: |
           set +e
-          cargo mutants -p cp-core -p cp-store -p cp-config -p cp-mac --shard $(( SHARD - 1 ))/8 --sharding round-robin --no-times -j 2
+          cargo mutants -p cp-core -p cp-store -p cp-config -p cp-mac --shard $(( SHARD - 1 ))/12 --sharding round-robin --no-times -j 2
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: the crates macOS can build, shard ${{ matrix.shard }} of 8
+          TITLE: the crates macOS can build, shard ${{ matrix.shard }} of 12
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -267,7 +267,7 @@ jobs:
 
       - name: Every shard told as one number
         env:
-          WANT: 20
+          WANT: 24
           WANT_WINDOW: 2
         run: python3 scripts/mutants_score.py
 
