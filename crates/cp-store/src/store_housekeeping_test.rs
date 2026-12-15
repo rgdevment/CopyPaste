@@ -1022,3 +1022,50 @@ fn a_count_cap_sweep_waits_for_another_writer_and_counts_the_clips_it_added_mean
     );
     assert_eq!(store.count().expect("counted"), keep);
 }
+
+#[test]
+fn a_day_is_twenty_four_hours_of_milliseconds() {
+    assert_eq!(A_DAY, 86_400_000);
+}
+
+#[test]
+fn the_settings_in_days_and_megabytes_become_the_policy_in_milliseconds_and_bytes() {
+    assert_eq!(
+        Policy::keeping(Some(30), Some(10)),
+        Policy {
+            keep_for: Some(30 * 86_400_000),
+            keep_at_most: None,
+            bytes_at_most: Some(10 * 1024 * 1024),
+            broken_for: None,
+        }
+    );
+    assert_eq!(
+        Policy::keeping(Some(1), Some(1)),
+        Policy {
+            keep_for: Some(86_400_000),
+            keep_at_most: None,
+            bytes_at_most: Some(1_048_576),
+            broken_for: None,
+        }
+    );
+}
+
+#[test]
+fn a_setting_of_zero_or_nothing_is_no_limit_at_all() {
+    assert_eq!(Policy::keeping(None, None), Policy::default());
+    assert_eq!(Policy::keeping(Some(0), Some(0)), Policy::default());
+    assert_eq!(
+        Policy::keeping(Some(7), None),
+        Policy {
+            keep_for: Some(7 * 86_400_000),
+            ..Policy::default()
+        }
+    );
+    assert_eq!(
+        Policy::keeping(None, Some(5)),
+        Policy {
+            bytes_at_most: Some(5 * 1_048_576),
+            ..Policy::default()
+        }
+    );
+}

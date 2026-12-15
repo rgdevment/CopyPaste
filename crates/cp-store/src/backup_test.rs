@@ -1276,3 +1276,165 @@ fn sealing_over_the_live_history_is_refused_like_a_plain_export() {
     assert!(matches!(result, Err(Error::OntoItself)));
     assert!(cribs_in(there.path()).is_empty());
 }
+
+#[test]
+fn the_work_it_asks_of_a_password_is_never_below_the_least_or_above_the_most() {
+    let work = work_here();
+    assert!(
+        (LEAST_WORK..=MOST_WORK).contains(&work),
+        "{work} is outside what a backup can be read back with"
+    );
+}
+
+#[test]
+fn what_the_decryption_refuses_is_told_apart_by_why() {
+    let eof = || std::io::Error::from(std::io::ErrorKind::UnexpectedEof);
+    let other = || std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+    assert!(matches!(
+        refused(age::DecryptError::Io(eof())),
+        Error::Damaged
+    ));
+    assert!(matches!(
+        refused(age::DecryptError::Io(other())),
+        Error::Io(why) if why.kind() == std::io::ErrorKind::PermissionDenied
+    ));
+    assert!(matches!(
+        refused(age::DecryptError::DecryptionFailed),
+        Error::WrongPassword
+    ));
+    assert!(matches!(
+        refused(age::DecryptError::NoMatchingKeys),
+        Error::WrongPassword
+    ));
+    assert!(matches!(
+        refused(age::DecryptError::InvalidHeader),
+        Error::Damaged
+    ));
+}
+
+#[test]
+fn a_scratch_folder_that_someone_already_removed_is_let_go_at_once() {
+    let base = tempfile::tempdir().expect("a folder");
+    let crib = Crib::within(base.path()).expect("made");
+    std::fs::remove_dir_all(&crib.dir).expect("taken away");
+    let started = std::time::Instant::now();
+    drop(crib);
+    assert!(
+        started.elapsed() < std::time::Duration::from_millis(400),
+        "there was nothing to wait for: {:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
+fn a_scratch_folder_that_will_not_go_is_retried_with_a_growing_wait_and_then_left() {
+    let base = tempfile::tempdir().expect("a folder");
+    let stubborn = base.path().join("not-a-folder");
+    std::fs::write(&stubborn, b"a file where the folder should be").expect("written");
+    let crib = Crib {
+        dir: stubborn.clone(),
+    };
+    let started = std::time::Instant::now();
+    drop(crib);
+    assert!(
+        started.elapsed() >= std::time::Duration::from_millis(590),
+        "five tries, waiting 40, 80, 120, 160 and 200 ms in between: {:?}",
+        started.elapsed()
+    );
+    assert!(
+        stubborn.exists(),
+        "it did not delete what it was not meant to"
+    );
+}
+
+#[test]
+fn removing_a_file_that_is_not_there_is_fine_and_one_that_is_there_goes() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let file = dir.path().join("old.part");
+    remove(&file).expect("nothing to remove is not an error");
+    std::fs::write(&file, b"left over").expect("written");
+    remove(&file).expect("removed");
+    assert!(!file.exists());
+}
+
+#[test]
+fn removing_what_cannot_be_removed_is_an_error_and_not_a_shrug() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let folder = dir.path().join("a-folder");
+    std::fs::create_dir(&folder).expect("made");
+    assert!(matches!(remove(&folder), Err(Error::Io(_))));
+    assert!(folder.exists());
+}
+
+#[test]
+fn a_backup_written_over_a_stale_half_written_one_replaces_it() {
+    let (dir, store) = seeded(&[("a", "one", 10)]);
+    let to = dir.path().join("out.cpbackup");
+    for stale in alongside(&sidecar(&to, ".part")) {
+        std::fs::write(stale, b"left by a crash").expect("stale");
+    }
+    let made = write(&store, &to, 1_000).expect("written");
+    assert_eq!(made.items, 1);
+    assert!(Store::open(&to).is_ok_and(|opened| opened.count().is_ok_and(|n| n == 1)));
+    for left in alongside(&sidecar(&to, ".part")) {
+        assert!(!left.exists(), "{} was left behind", left.display());
+    }
+}
+
+#[test]
+fn the_size_a_backup_reports_is_the_size_of_the_file() {
+    let (dir, store) = seeded(&[("a", "one", 10), ("b", "two", 20)]);
+    let to = dir.path().join("out.cpbackup");
+    let made = write(&store, &to, 1_000).expect("written");
+    let on_disk = std::fs::metadata(&to).expect("there").len();
+    assert!(on_disk > 1);
+    assert_eq!(made.bytes, on_disk);
+    assert_eq!(weighed(&to), on_disk);
+    assert_eq!(weighed(&dir.path().join("nothing")), 0);
+}
+
+#[test]
+fn a_row_that_cannot_be_brought_over_is_told_and_counted_refused() {
+    let (_there, from) = seeded(&[("a", "one", 10), ("b", "two", 20)]);
+    let (_here, into) = somewhere("history.db");
+    into.raw()
+        .execute_batch("DROP TABLE items;")
+        .expect("nowhere to put them");
+    let told = std::cell::RefCell::new(Vec::new());
+    let brought = merge(&from, &into, None, 5_000, &|what| {
+        told.borrow_mut().push(what.to_owned());
+    })
+    .expect("merged");
+    assert_eq!((brought.added, brought.already, brought.refused), (0, 0, 2));
+    let told = told.into_inner();
+    assert_eq!(told.len(), 2);
+    assert!(
+        told.iter()
+            .all(|what| what.contains("could not be brought over"))
+    );
+}
+
+#[test]
+fn a_name_already_taken_in_the_target_gets_the_next_free_number() {
+    let (_there, from) = seeded(&[("dup", "from the other history", 10)]);
+    let (_here, into) = seeded(&[("dup", "mine one", 1), ("dup-1", "mine two", 2)]);
+    let brought = merge(&from, &into, None, 5_000, &quietly).expect("merged");
+    assert_eq!(brought.added, 1);
+    let names: Vec<String> = into
+        .raw()
+        .prepare("SELECT uuid FROM items ORDER BY id")
+        .expect("prepared")
+        .query_map([], |row| row.get(0))
+        .expect("queried")
+        .collect::<rusqlite::Result<_>>()
+        .expect("read");
+    assert_eq!(names, ["dup", "dup-1", "dup-2"]);
+    assert_eq!(free_name(&from, &into, 1, 0), "dup-3");
+}
+
+#[test]
+fn an_item_is_named_by_its_uuid_or_by_when_and_which_if_it_has_none() {
+    let (_there, from) = seeded(&[("the-uuid", "one", 10)]);
+    assert_eq!(named(&from, 1, 0xabc), "the-uuid");
+    assert_eq!(named(&from, 99, 0xabc), "abc-00000063");
+}

@@ -174,3 +174,57 @@ fn the_homing_markers_are_never_carried_nor_cleared() {
         assert!(usual.join(name).exists(), "{name} was cleared");
     }
 }
+
+#[test]
+fn what_could_not_be_cleared_out_is_counted_as_what_stayed() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = filled(root.path());
+    let to = root.path().join("chosen");
+    let mut carried = copy_over(&usual, &to, &usual).expect("copied");
+    for gone in ["never-there.db", "nor-this.db"] {
+        carried.pairs.push((usual.join(gone), to.join(gone)));
+    }
+    assert_eq!(
+        clear_out(&usual, &carried),
+        2,
+        "the two that could not be removed, and none of the four that could"
+    );
+}
+
+fn linked(target: &Path, link: &Path) -> bool {
+    #[cfg(unix)]
+    return std::os::unix::fs::symlink(target, link).is_ok();
+    #[cfg(windows)]
+    return std::os::windows::fs::symlink_dir(target, link).is_ok();
+    #[cfg(not(any(unix, windows)))]
+    return false;
+}
+
+#[test]
+fn a_link_is_neither_carried_nor_cleared_out_of_the_folder_it_is_in() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = filled(root.path());
+    let outside = root.path().join("outside");
+    std::fs::create_dir_all(&outside).expect("outside");
+    let link = usual.join("linked");
+    if !linked(&outside, &link) {
+        return;
+    }
+
+    assert!(is_link(&link));
+    assert!(!is_link(&usual.join("history.db")));
+    assert!(
+        !ours_in(&usual).contains(&link),
+        "a link is not ours to carry"
+    );
+
+    let to = root.path().join("chosen");
+    let carried = copy_over(&usual, &to, &usual).expect("copied");
+    assert!(!carried.pairs.iter().any(|(from, _)| *from == link));
+    clear_out(&usual, &carried);
+    assert!(
+        std::fs::symlink_metadata(&link).is_ok(),
+        "the link stays where it was"
+    );
+    assert!(outside.exists());
+}

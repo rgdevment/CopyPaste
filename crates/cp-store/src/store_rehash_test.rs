@@ -365,3 +365,33 @@ fn rehashing_after_the_plain_text_pass_makes_a_marked_copy_match_a_bare_one() {
         Some(id)
     );
 }
+
+#[test]
+fn the_passes_count_everything_they_queued_between_the_two_of_them() {
+    let (_dir, _path, store) = somewhere();
+    store
+        .insert_item("a", &chrome("one"), "one", 1_000)
+        .expect("stored");
+    store
+        .insert_item("b", &plain("two"), "two", 1_000)
+        .expect("stored");
+    store
+        .insert_item("c", &plain("three"), "three", 1_000)
+        .expect("stored");
+    store
+        .raw()
+        .execute_batch("DELETE FROM pending_work; DELETE FROM store_passes;")
+        .expect("cleared");
+
+    assert_eq!(
+        queue_once(store.raw()).expect("queued"),
+        3,
+        "the one with provenance, and the two that only have plain text"
+    );
+    assert_eq!(queued(&store).len(), 3);
+    assert_eq!(
+        queue_once(store.raw()).expect("queued"),
+        0,
+        "and nothing the second time"
+    );
+}

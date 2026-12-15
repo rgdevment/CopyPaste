@@ -465,3 +465,8 @@ fn forgetting_a_closed_window_waits_for_another_writer_and_spares_what_it_pinned
         "the one made regular stays"
     );
 }
+
+#[test]
+fn a_private_clip_is_forgotten_after_twelve_hours() {
+    assert_eq!(PRIVATE_FOR, 12 * 60 * 60 * 1_000);
+}

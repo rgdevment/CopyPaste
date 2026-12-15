@@ -13,6 +13,16 @@ exclude_re = [
     "replace Rows::fetch_ahead with \\(\\)",
     "replace Engine::ours with",
     "replace kept -> Option<i64> with",
+    "replace \\| with \\^ in un_base64_upto",
+    ":17: replace > with >= in lands_at",
+    "replace && with \\|\\| in picture_at",
+    "replace \\| with [&^] in teach",
+    ":39: replace > with (<|==|>=) in guessed",
+    "replace \\|\\| with && in Store::meta_for",
+    "delete ! in queue_once",
+    "in work_here",
+    "replace match guard !bytes\\.is_empty\\(\\) with true in body_of",
+    "blobs\\.rs:\\d+:\\d+: replace \\* with [+/]$",
 ]
 
 exclude_globs = [

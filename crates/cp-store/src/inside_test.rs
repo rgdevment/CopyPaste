@@ -184,3 +184,168 @@ fn the_words_the_catch_up_reads_are_the_terms_the_index_holds_in_every_script() 
     assert!(!stored.is_empty());
     assert_eq!(stored, indexed_terms(&store));
 }
+
+#[test]
+fn the_marks_are_the_newest_id_and_the_latest_change_and_never_a_day_to_come() {
+    let empty = Store::in_memory().expect("schema");
+    assert_eq!(marks_of(empty.raw()).expect("marked"), (0, 0));
+
+    let store = store_with(&["alpha one", "beta two", "gamma three"]);
+    assert_eq!(
+        marks_of(store.raw()).expect("marked"),
+        (3, 3),
+        "the id of the newest and the latest time any of them changed"
+    );
+
+    let future = i64::MAX / 2;
+    store
+        .raw()
+        .execute("UPDATE items SET updated_at = ?1 WHERE id = 1", [future])
+        .expect("moved");
+    let before = now_ms();
+    let (id, at) = marks_of(store.raw()).expect("marked");
+    assert_eq!(id, 3);
+    assert!(
+        at >= before && at <= now_ms(),
+        "a clock that ran ahead is held at now: {at}"
+    );
+}
+
+#[test]
+fn now_is_the_real_clock_in_milliseconds() {
+    let real = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("after the epoch")
+        .as_millis() as i64;
+    let said = now_ms();
+    assert!(
+        (said - real).abs() < 10_000,
+        "now_ms said {said} when it was {real}"
+    );
+}
+
+fn a_known_that_holds(loaded: usize, growth: usize) -> (Known, Store) {
+    let store = store_with(&["megapaste"]);
+    let word = "megapaste".len() + 1;
+    let known = Known {
+        stamp: (0, 0),
+        seen_id: 0,
+        seen_at: 0,
+        loaded,
+        text: "a".repeat(loaded + growth - word),
+        starts: Vec::new(),
+        added: HashSet::new(),
+    };
+    (known, store)
+}
+
+#[test]
+fn what_arrived_since_is_added_and_remembered_up_to_where_it_is_worth_it() {
+    let (mut known, store) = a_known_that_holds(0, 10);
+    let stamp = stamp_of(store.raw()).expect("stamped");
+    let before = now_ms();
+    assert!(known.catch_up(store.raw(), stamp).expect("caught up"));
+    assert_eq!(known.stamp, stamp, "it is now as current as the database");
+    assert_eq!(known.seen_id, 1);
+    assert!(
+        known.seen_at > 0 && known.seen_at <= now_ms().max(before),
+        "it saw the change at {}",
+        known.seen_at
+    );
+    assert!(known.added.contains("megapaste"));
+    assert_eq!(
+        known.loaded, 0,
+        "what it loaded at first is not what it caught"
+    );
+    assert!(known.text.ends_with("megapaste\n"));
+}
+
+#[test]
+fn a_vocabulary_that_grew_too_much_since_it_was_loaded_is_loaded_again() {
+    let caught = |loaded, growth| {
+        let (mut known, store) = a_known_that_holds(loaded, growth);
+        let stamp = stamp_of(store.raw()).expect("stamped");
+        known.catch_up(store.raw(), stamp).expect("caught up")
+    };
+    let floor = 64 * 1024;
+    assert!(caught(1_000, floor), "up to the floor is not too much");
+    assert!(!caught(1_000, floor + 1), "one byte past it is");
+    assert!(caught(0, floor));
+    assert!(!caught(0, floor + 1));
+
+    let big = 400_000;
+    assert!(
+        caught(big, floor + 5_000),
+        "a quarter of a big one is more than the floor"
+    );
+    assert!(caught(big, big / 4), "exactly a quarter is not too much");
+    assert!(!caught(big, big / 4 + 1), "a byte more than a quarter is");
+    assert!(!caught(big, big / 4 + 10_000));
+}
+
+#[test]
+fn a_search_after_a_few_new_words_adds_them_instead_of_loading_everything_again() {
+    let store = store_with(&["copypaste"]);
+    let vocabulary = Vocabulary::default();
+    assert_eq!(inside(&vocabulary, &store, "paste"), ["copypaste"]);
+    store.insert_text("later", "megapaste", 50).expect("insert");
+    assert_eq!(
+        inside(&vocabulary, &store, "paste"),
+        ["copypaste", "megapaste"]
+    );
+    let held = vocabulary.known.borrow();
+    let known = held.as_ref().expect("held");
+    assert!(
+        known.added.contains("megapaste"),
+        "it came from catching up and not from a new load"
+    );
+    assert!(known.loaded < known.text.len());
+}
+
+#[test]
+fn a_vocabulary_that_had_to_load_again_keeps_nothing_it_had_caught() {
+    let store = store_with(&["copypaste"]);
+    let vocabulary = Vocabulary::default();
+    assert_eq!(inside(&vocabulary, &store, "paste"), ["copypaste"]);
+    let words: Vec<String> = (0..5_000).map(|n| format!("zq{n:012}")).collect();
+    for (n, chunk) in words.chunks(100).enumerate() {
+        store
+            .insert_text(&format!("bulk-{n}"), &chunk.join(" "), 100 + n as i64)
+            .expect("insert");
+    }
+    inside(&vocabulary, &store, "paste");
+    let held = vocabulary.known.borrow();
+    let known = held.as_ref().expect("held");
+    assert!(
+        known.added.is_empty(),
+        "too much to catch: it loaded it all"
+    );
+    assert_eq!(known.loaded, known.text.len());
+}
+
+#[test]
+fn a_change_a_little_older_than_the_last_one_seen_is_still_caught_for_the_clocks_sake() {
+    let caught = |older_by: i64| {
+        let seen = 10_000_000;
+        let store = Store::in_memory().expect("schema");
+        store
+            .insert_text("late", "megapaste", seen - older_by)
+            .expect("insert");
+        let mut known = Known {
+            stamp: (0, 0),
+            seen_id: 1,
+            seen_at: seen,
+            loaded: 0,
+            text: String::new(),
+            starts: Vec::new(),
+            added: HashSet::new(),
+        };
+        let stamp = stamp_of(store.raw()).expect("stamped");
+        assert!(known.catch_up(store.raw(), stamp).expect("caught up"));
+        known.added.contains("megapaste")
+    };
+    assert!(caught(0));
+    assert!(caught(2 * 60_000), "two minutes behind is clock skew");
+    assert!(caught(5 * 60_000), "five minutes is the most it forgives");
+    assert!(!caught(5 * 60_000 + 1), "and not a millisecond more");
+}
