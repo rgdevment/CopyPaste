@@ -2028,6 +2028,79 @@ fn editing_a_text_into_the_very_same_text_does_not_throw_its_blob_away() {
 }
 
 #[test]
+fn a_clear_waits_for_another_writer_and_spares_what_it_pinned_meanwhile() {
+    let (dir, mut store) = on_disk();
+    for at in 1..=3 {
+        store
+            .insert_text(&format!("uuid-{at}"), &format!("clip {at}"), at)
+            .expect("insert");
+    }
+    static WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    fn waits(tries: i32) -> bool {
+        WAITING.store(true, std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        tries < 1_000
+    }
+    WAITING.store(false, std::sync::atomic::Ordering::SeqCst);
+    store.db.busy_handler(Some(waits)).expect("a busy handler");
+    let (held, holding) = std::sync::mpsc::channel();
+    let path = dir.path().join("history.db");
+    let other = std::thread::spawn(move || {
+        let other = rusqlite::Connection::open(path).expect("a second writer");
+        other
+            .execute_batch("BEGIN IMMEDIATE;")
+            .expect("the write lock is taken");
+        held.send(()).expect("told");
+        let since = std::time::Instant::now();
+        while !WAITING.load(std::sync::atomic::Ordering::SeqCst)
+            && since.elapsed() < std::time::Duration::from_secs(5)
+        {
+            std::thread::yield_now();
+        }
+        other
+            .execute("UPDATE items SET pinned = 1 WHERE uuid = 'uuid-1'", [])
+            .expect("pinned while the clear waits");
+        other.execute_batch("COMMIT;").expect("let go");
+    });
+    holding.recv().expect("the other writer holds the lock");
+
+    let removed = store.clear_all_unpinned(10);
+
+    other.join().expect("the other writer finished");
+    assert!(
+        WAITING.load(std::sync::atomic::Ordering::SeqCst),
+        "the clear met the other writer's lock"
+    );
+    assert_eq!(removed.expect("emptied once the lock is free"), 2);
+    assert_eq!(
+        store.count().expect("counted"),
+        1,
+        "the clip pinned meanwhile stays"
+    );
+}
+
+#[test]
+fn a_clear_with_nothing_to_erase_never_waits_for_the_write_lock() {
+    let (dir, store) = on_disk();
+    store
+        .insert_text("uuid-old", "an old clip", 1)
+        .expect("insert");
+    let other = rusqlite::Connection::open(dir.path().join("history.db")).expect("a second writer");
+    other
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+    store
+        .db
+        .busy_timeout(std::time::Duration::from_millis(50))
+        .expect("a short wait");
+
+    let removed = store.clear_since(1_000, 2_000);
+
+    other.execute_batch("ROLLBACK;").expect("let go");
+    assert_eq!(removed.expect("nothing to clear needs no lock"), 0);
+}
+
+#[test]
 fn a_clear_that_cannot_be_written_leaves_every_file_where_it_was() {
     let (dir, store) = on_disk();
     let id = store
@@ -2052,6 +2125,10 @@ fn a_clear_that_cannot_be_written_leaves_every_file_where_it_was() {
     other
         .execute_batch("BEGIN EXCLUSIVE;")
         .expect("the database is held by somebody else");
+    store
+        .db
+        .busy_timeout(std::time::Duration::from_millis(50))
+        .expect("a short wait for a lock that never frees");
 
     assert!(
         store.clear_all_unpinned(3).is_err(),

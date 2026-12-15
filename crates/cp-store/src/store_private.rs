@@ -58,24 +58,29 @@ impl Store {
     }
 
     pub fn expire_private(&self, now: i64, lasts: Option<i64>) -> Result<usize> {
-        let doomed = match lasts {
-            Some(lasts) => self.ids_where(
+        let removed = match lasts {
+            Some(lasts) => self.erase_where(
                 "deleted_at IS NULL AND id IN (
                      SELECT item_id FROM item_meta
                      WHERE key = ?1
                        AND (CAST(value AS INTEGER) <= ?2 OR CAST(value AS INTEGER) > ?3)
                  )",
                 &[&PRIVATE, &(now - lasts), &(now + CLOCK_SLACK)],
+                now,
             )?,
-            None => self.ids_where(
+            None => self.erase_where(
                 "deleted_at IS NULL AND id IN (
                      SELECT item_id FROM item_meta
                      WHERE key = ?1 AND CAST(value AS INTEGER) > ?2
                  )",
                 &[&PRIVATE, &(now + CLOCK_SLACK)],
+                now,
             )?,
         };
-        self.forget_private(&doomed, now)
+        if removed > 0 {
+            self.checkpoint_briefly()?;
+        }
+        Ok(removed)
     }
 
     pub fn private_windows(&self) -> Result<Vec<(i64, String)>> {
@@ -95,8 +100,20 @@ impl Store {
         if ids.is_empty() {
             return Ok(0);
         }
-        let removed = self.erase_all(ids, now)?;
-        self.checkpoint_briefly()?;
+        let listed = format!(
+            "[{}]",
+            ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
+        );
+        let removed = self.erase_where(
+            "pinned = 0 AND deleted_at IS NULL
+             AND id IN (SELECT value FROM json_each(?2))
+             AND id IN (SELECT item_id FROM item_meta WHERE key = ?1)",
+            &[&PRIVATE, &listed],
+            now,
+        )?;
+        if removed > 0 {
+            self.checkpoint_briefly()?;
+        }
         Ok(removed)
     }
 }

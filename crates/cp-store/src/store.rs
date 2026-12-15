@@ -6,7 +6,9 @@ use cp_core::kind::Kind;
 use cp_core::search::{Excerpt, Term, fold, searchable};
 use cp_core::stem::{Language, Stems};
 use rusqlite::types::ToSql;
-use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
+use rusqlite::{
+    Connection, OptionalExtension, Transaction, TransactionBehavior, params, params_from_iter,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FoundIn {
@@ -84,6 +86,9 @@ pub struct Page {
     pub rows: Vec<Listed>,
     pub next: Option<Cursor>,
 }
+
+pub(crate) const LIVE: &str = "((SELECT COUNT(*) FROM items)
+     - (SELECT COUNT(*) FROM items WHERE deleted_at IS NOT NULL))";
 
 pub const TOUCHED: &str = "MAX(items.modified_at, COALESCE(items.last_used_at, 0))";
 
@@ -522,15 +527,36 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    fn erase_all(&self, ids: &[i64], at: i64) -> Result<usize> {
+    pub(crate) fn erase_where(
+        &self,
+        condition: &str,
+        bound: &[&dyn ToSql],
+        at: i64,
+    ) -> Result<usize> {
+        if self.ids_where(condition, bound)?.is_empty() {
+            return Ok(0);
+        }
+        let transaction = self.writing()?;
+        let doomed = self.ids_where(condition, bound)?;
+        let gone = self.erase_each(&doomed, at)?;
+        transaction.commit()?;
+        self.forget(&gone)?;
+        Ok(doomed.len())
+    }
+
+    fn writing(&self) -> Result<Transaction<'_>> {
+        Ok(Transaction::new_unchecked(
+            &self.db,
+            TransactionBehavior::Immediate,
+        )?)
+    }
+
+    fn erase_each(&self, ids: &[i64], at: i64) -> Result<Gone> {
         let mut gone = Gone::default();
-        let transaction = self.db.unchecked_transaction()?;
         for id in ids {
             gone.and(self.erase(*id, at)?);
         }
-        transaction.commit()?;
-        self.forget(&gone)?;
-        Ok(ids.len())
+        Ok(gone)
     }
 
     pub(crate) fn blobs_of(&self, id: i64) -> Result<Vec<String>> {
@@ -934,12 +960,9 @@ impl Store {
     }
 
     pub fn count(&self) -> Result<i64> {
-        Ok(self.db.query_row(
-            "SELECT (SELECT COUNT(*) FROM items)
-                  - (SELECT COUNT(*) FROM items WHERE deleted_at IS NOT NULL)",
-            [],
-            |row| row.get(0),
-        )?)
+        Ok(self
+            .db
+            .query_row(&format!("SELECT {LIVE}"), [], |row| row.get(0))?)
     }
 
     pub fn count_matching(&self, filter: &Filter) -> Result<i64> {
@@ -1126,23 +1149,21 @@ impl Store {
     }
 
     fn expire(&self, cutoff: i64, at: i64) -> Result<usize> {
-        let doomed = self.ids_where(
+        self.erase_where(
             "MAX(modified_at, COALESCE(last_used_at, 0)) < ?1 AND pinned = 0 AND deleted_at IS NULL",
             &[&cutoff],
-        )?;
-        self.erase_all(&doomed, at)
+            at,
+        )
     }
 
     pub fn clear_all_unpinned(&self, at: i64) -> Result<usize> {
-        let doomed = self.ids_where("pinned = 0 AND deleted_at IS NULL", &[])?;
-        let removed = self.erase_all(&doomed, at)?;
+        let removed = self.erase_where("pinned = 0 AND deleted_at IS NULL", &[], at)?;
         self.checkpoint_briefly()?;
         Ok(removed)
     }
 
     pub fn clear_since(&self, cutoff: i64, at: i64) -> Result<usize> {
-        let doomed = self.ids_where(&loose_since(), &[&cutoff])?;
-        let removed = self.erase_all(&doomed, at)?;
+        let removed = self.erase_where(&loose_since(), &[&cutoff], at)?;
         self.checkpoint_briefly()?;
         Ok(removed)
     }
