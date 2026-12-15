@@ -57,6 +57,8 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
+      # a public repo runs 20 jobs at once, 5 of them on macOS, and pull requests need the rest
+      max-parallel: 4
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
@@ -98,6 +100,8 @@ jobs:
         if: always()
         with:
           name: mutants-core-${{ matrix.shard }}
+          # a re-run of a failed shard replaces the partial report it left behind
+          overwrite: true
           path: mutants.out/
           retention-days: 14
 
@@ -109,6 +113,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
@@ -154,6 +159,8 @@ jobs:
         if: always()
         with:
           name: mutants-windows-${{ matrix.shard }}
+          # a re-run of a failed shard replaces the partial report it left behind
+          overwrite: true
           path: mutants.out/
           retention-days: 14
 
@@ -211,6 +218,8 @@ jobs:
         if: always()
         with:
           name: mutants-window-${{ matrix.shard }}
+          # a re-run of a failed shard replaces the partial report it left behind
+          overwrite: true
           path: app/reports/stryker.json
           if-no-files-found: error
           retention-days: 14
