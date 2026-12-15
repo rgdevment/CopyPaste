@@ -308,3 +308,10 @@ fn a_target_that_does_not_exist_is_given_up_on_without_raising_anything() {
         Advance::Done(Outcome::Degraded(Failure::TargetGone))
     );
 }
+
+#[test]
+fn the_phases_of_a_paste_are_the_ones_core_orders_and_never_none() {
+    assert_eq!(phases(), ORDER);
+    assert!(!phases().is_empty());
+    assert_eq!(phases().last(), Some(&Phase::Send));
+}

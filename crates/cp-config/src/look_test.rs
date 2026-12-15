@@ -445,3 +445,16 @@ fn every_bubble_size_has_its_text_and_width_growing_together() {
     assert_eq!(BubbleSize::Medium.width(), 340.0);
     assert_eq!(BubbleSize::Large.width(), 400.0);
 }
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[test]
+fn the_system_always_has_some_fonts_installed() {
+    let here = installed_here();
+    assert!(!here.families.is_empty());
+    assert!(
+        here.families.iter().any(|one| !one.name.is_empty()),
+        "{:?}",
+        here.families
+    );
+    assert_eq!(here.families.len(), families_here().len());
+}

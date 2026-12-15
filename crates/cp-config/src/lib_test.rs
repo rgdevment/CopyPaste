@@ -1469,3 +1469,102 @@ fn a_no_to_candidates_survives_writing_and_reading() {
     let text = std::fs::read_to_string(&path).expect("file");
     assert!(text.contains("candidates = false"), "{text}");
 }
+
+fn why_a_folder_cannot_be_read(path: &Path) -> std::io::ErrorKind {
+    std::fs::read_to_string(path)
+        .expect_err("a folder is not a file")
+        .kind()
+}
+
+#[test]
+fn revising_a_file_that_cannot_be_read_says_why() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::create_dir(&path).expect("a folder where the file should be");
+    match revise(&path) {
+        Err(Error::File(why)) => assert_eq!(why.kind(), why_a_folder_cannot_be_read(&path)),
+        other => panic!("expected the read error, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_file_that_cannot_be_read_fails_with_its_own_reason_and_keeps_nothing_aside() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::create_dir(&path).expect("a folder where the file should be");
+    match read_or_reset(&path, BROKEN_AT_MS) {
+        Err(Error::File(why)) => assert_eq!(why.kind(), why_a_folder_cannot_be_read(&path)),
+        other => panic!("expected the read error, got {other:?}"),
+    }
+    assert!(path.is_dir());
+}
+
+#[test]
+fn only_a_sharing_violation_is_worth_waiting_for_and_only_on_windows() {
+    let busy = std::io::Error::from_raw_os_error(32);
+    let locked = std::io::Error::from_raw_os_error(33);
+    let denied = std::io::Error::from_raw_os_error(5);
+    assert_eq!(for_a_moment(&busy), cfg!(windows));
+    assert_eq!(for_a_moment(&locked), cfg!(windows));
+    assert!(!for_a_moment(&denied));
+    assert!(!for_a_moment(&std::io::Error::other("anything else")));
+}
+
+#[test]
+fn a_rename_that_fails_for_good_gives_up_at_once() {
+    let dir = a_dir();
+    let started = std::time::Instant::now();
+    let outcome = renamed(&dir.path().join("never-written.new"), &at(dir.path()));
+    assert_eq!(
+        outcome.expect_err("nothing to rename").kind(),
+        std::io::ErrorKind::NotFound
+    );
+    assert!(
+        started.elapsed() < std::time::Duration::from_millis(500),
+        "a failure that waiting cannot fix is not retried: {:?}",
+        started.elapsed()
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn a_rename_of_a_file_still_held_open_waits_for_it_to_be_let_go() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = a_dir();
+    let path = at(dir.path());
+    let meanwhile = dir.path().join("config.toml.new");
+    std::fs::write(&path, b"old").expect("writes");
+    std::fs::write(&meanwhile, b"new").expect("writes");
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&meanwhile)
+        .expect("held open, shared with nobody");
+    let letting_go = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        drop(held);
+    });
+    renamed(&meanwhile, &path).expect("waits for the other one to let go");
+    letting_go.join().expect("joins");
+    assert_eq!(std::fs::read(&path).expect("reads"), b"new");
+}
+
+#[test]
+fn a_double_click_chosen_in_the_first_revision_stays_and_only_the_one_before_it_is_reset() {
+    let chosen = Config {
+        paste_with: PasteWith::DoubleClick,
+        ..a_config_at(1, true)
+    };
+    assert_eq!(
+        chosen.revised_where(true).paste_with,
+        PasteWith::DoubleClick
+    );
+    let before = Config {
+        paste_with: PasteWith::DoubleClick,
+        ..a_config_at(0, true)
+    };
+    assert_eq!(
+        before.revised_where(true).paste_with,
+        PasteWith::SingleClick
+    );
+}

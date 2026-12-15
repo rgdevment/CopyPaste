@@ -182,3 +182,101 @@ fn a_window_that_cannot_be_read_is_not_open() {
     assert!(!still_open("not a window"));
     assert!(!still_open("0:0:0"));
 }
+
+fn ours() -> u32 {
+    std::process::id()
+}
+
+fn a_window() -> cp_win_sys::window::EditWindow {
+    cp_win_sys::window::EditWindow::open("private").expect("a window")
+}
+
+fn another_process() -> std::process::Child {
+    std::process::Command::new("cmd")
+        .args(["/c", "ping -n 30 127.0.0.1 >nul"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .expect("another process")
+}
+
+fn said_for(window: &cp_win_sys::window::EditWindow, pid: u32, started: u64) -> String {
+    Window {
+        handle: window.window().0 as isize,
+        pid,
+        started,
+    }
+    .said()
+}
+
+#[test]
+fn a_front_window_is_tied_to_the_process_that_owns_it_and_when_it_started() {
+    let handle = 0x1A2B;
+    let said = tie(Some((handle, ours())), Some(ours())).expect("tied");
+    let window = Window::read(&said).expect("a window said");
+    assert_eq!(window.handle, handle);
+    assert_eq!(window.pid, ours());
+    assert_eq!(Some(window.started), cp_win_sys::source::started_at(ours()));
+    assert!(window.started > 1);
+}
+
+#[test]
+fn a_front_window_that_does_not_own_the_clipboard_is_not_tied() {
+    assert_eq!(tie(Some((0x1A2B, ours())), Some(ours() + 1)), None);
+    assert_eq!(tie(Some((0x1A2B, ours())), None), None);
+    assert_eq!(tie(None, Some(ours())), None);
+}
+
+#[test]
+fn the_front_window_now_is_the_one_the_system_says_is_in_front() {
+    let window = a_window();
+    if cp_win_sys::frontmost::foreground_root() == Some(window.window()) {
+        assert_eq!(
+            front_now(),
+            Some((window.window().0 as isize, ours())),
+            "a window of ours in front is named with its handle and our process"
+        );
+    }
+    match front_now() {
+        None => {}
+        Some((handle, pid)) => {
+            assert_ne!(handle, 0);
+            assert_ne!(pid, 0);
+            let named = windows::Win32::Foundation::HWND(handle as *mut std::ffi::c_void);
+            assert_eq!(cp_win_sys::source::process_of(named), Some(pid));
+        }
+    }
+}
+
+#[test]
+fn an_open_window_of_the_process_that_started_it_is_still_open() {
+    let window = a_window();
+    let started = cp_win_sys::source::started_at(ours()).expect("started");
+    assert!(still_open(&said_for(&window, ours(), started)));
+}
+
+#[test]
+fn a_window_that_was_closed_is_no_longer_open() {
+    let window = a_window();
+    let started = cp_win_sys::source::started_at(ours()).expect("started");
+    let said = said_for(&window, ours(), started);
+    drop(window);
+    assert!(!still_open(&said));
+}
+
+#[test]
+fn a_handle_now_used_by_another_process_is_not_the_same_window() {
+    let window = a_window();
+    let mut other = another_process();
+    let started = cp_win_sys::source::started_at(other.id()).expect("started");
+    let open = still_open(&said_for(&window, other.id(), started));
+    let _ = other.kill();
+    let _ = other.wait();
+    assert!(!open);
+}
+
+#[test]
+fn a_process_that_started_at_another_time_is_not_the_same_window() {
+    let window = a_window();
+    let started = cp_win_sys::source::started_at(ours()).expect("started");
+    assert!(!still_open(&said_for(&window, ours(), started + 1)));
+}
