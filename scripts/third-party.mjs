@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readLicence } from "./licence-file.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "THIRD-PARTY-BUNDLED.md");
@@ -87,7 +88,7 @@ const noticed = (at) => {
     .sort();
   if (named.length > 0) {
     return named
-      .map((one) => `${one}\n\n${readFileSync(join(at, one), "utf8").trim()}`)
+      .map((one) => `${one}\n\n${readLicence(join(at, one)).trim()}`)
       .join("\n\n");
   }
   const where = join(at, "package.json");
@@ -239,7 +240,7 @@ const carried = (pkg) => {
   return [...found]
     .map((one) => [one.slice(at.length), one])
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([, one]) => asWritten(readFileSync(one, "utf8")).trim());
+    .map(([, one]) => asWritten(readLicence(one)).trim());
 };
 
 const holderOf = (pkg) =>

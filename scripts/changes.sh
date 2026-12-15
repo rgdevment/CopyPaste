@@ -10,14 +10,14 @@ aside+='|\.github/workflows/(advisories|bundle|caches|cla|cla-recheck|commits|co
 aside+='|mutants-sweep|outside-ci|release|rules)\.yml$'
 aside+='|scripts/(branches|commits|mutants-report|news|rules|signed_for|verify_manifest|verify_update)\.sh$'
 aside+='|scripts/(fill_manifest|generations|mutants_cover|mutants_score|oversized|workflows_parse)\.py$'
-aside+='|scripts/(locales|translate)(\.test)?\.mjs$|scripts/third-party\.mjs$|scripts/licences/|locales/)'
+aside+='|scripts/(locales|translate)(\.test)?\.mjs$|scripts/(third-party|licence-file)(\.test)?\.mjs$|scripts/licences/|locales/)'
 # English names every word the crates ask for, so a word added or dropped there can break any crate
 read_by_rust='^(app/src/(news\.json|locales\.ts)|THIRD-PARTY-(BUNDLED|LICENSES)\.md|\.github/updater-retired\.pub'
 read_by_rust+='|locales/en/shell/.+)$'
 words_in='^locales/[^/]+/(shell/.+|meta\.json)$'
 read_by_window='^locales/'
 read_by_installer='^(locales/[^/]+/shell/installer\.json|\.github/workflows/(bundle|release)\.yml)$'
-read_by_notices='^(app/package(-lock)?\.json|package(-lock)?\.json|scripts/third-party\.mjs|scripts/licences/)'
+read_by_notices='^(app/package(-lock)?\.json|package(-lock)?\.json|scripts/(third-party|licence-file)\.mjs|scripts/licences/)'
 
 # git diff quotes a path with an accent in it ("docs/help/Instalaci\303\263n.md"); the quotes would hide where it lives
 changed=$(sed -E 's/^"(.*)"$/\1/')
