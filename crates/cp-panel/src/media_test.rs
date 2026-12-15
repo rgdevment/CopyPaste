@@ -131,3 +131,13 @@ fn a_meta_value_that_is_not_a_number_is_ignored_rather_than_shown_raw() {
     ])));
     assert_eq!(said, (String::new(), String::new()));
 }
+
+#[test]
+fn a_picture_with_no_height_says_no_measures() {
+    let meta: std::collections::HashMap<String, String> = [
+        (WIDTH.to_owned(), "640".to_owned()),
+        (HEIGHT.to_owned(), "0".to_owned()),
+    ]
+    .into();
+    assert_eq!(said_in(Some(&meta)).1, "");
+}

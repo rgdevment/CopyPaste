@@ -1567,3 +1567,164 @@ fn a_row_found_only_by_its_label_keeps_its_height_and_a_row_found_in_its_text_do
         heights_of(&rows_for(&store, None, SIZES))
     );
 }
+
+#[test]
+fn a_row_that_ends_right_at_the_bottom_of_the_view_is_already_in_sight() {
+    assert_eq!(reveal(276.0, 124.0, 0.0, 400.0), 0.0);
+    assert_eq!(reveal(277.0, 124.0, 0.0, 400.0), -9.0);
+}
+
+fn plain_text(lines: usize) -> Rc<Store> {
+    let store = Store::in_memory().expect("esquema");
+    let text = (1..=lines)
+        .map(|at| format!("line {at}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    store.insert_text("u0", &text, 0).expect("insert");
+    Rc::new(store)
+}
+
+#[test]
+fn a_plain_row_opens_to_its_frame_and_one_line_per_line_of_text() {
+    let rows = Rows::open(plain_text(3), Filter::default(), 0, SIZES, true, None);
+    let card = rows.row_data(0).expect("a card");
+    let lines = card.lines as f32;
+    assert_eq!(card.open_px, SIZES.frame + lines * SIZES.line);
+    assert!(lines > 1.0, "{lines}");
+    rows.open_at(Some(0));
+    let head = if card.heads_group { SIZES.head } else { 0.0 };
+    assert_eq!(
+        rows.span_of(0).expect("la fila").1,
+        SIZES.frame + lines * SIZES.line + head
+    );
+}
+
+#[test]
+fn an_open_row_that_heads_its_group_keeps_room_for_the_heading() {
+    let store = grouped_store(&[("a.com", 2), ("b.com", 2)]);
+    let rows = Rows::open(store, by_group(), 1_000, SIZES, false, None);
+    let card = rows.row_data(0).expect("a card");
+    assert!(card.heads_group);
+    rows.open_at(Some(0));
+    assert_eq!(
+        rows.span_of(0).expect("la fila").1,
+        card.open_px + SIZES.head
+    );
+}
+
+#[test]
+fn the_heading_on_top_is_the_group_scrolled_under_it() {
+    let store = grouped_store(&[("a.com", 3), ("b.com", 3)]);
+    let rows = Rows::open(store, by_group(), 1_000, SIZES, false, None);
+    for index in 0..rows.row_count() {
+        rows.row_data(index);
+    }
+    let (top, _) = rows.span_of(1).expect("a row");
+    let model = slint::ModelRc::from(rows.clone());
+    let heading = heading_in(&model, top + 1.0).expect("a heading");
+    assert_eq!(heading.said, rows.rows.borrow()[0].group);
+}
+
+#[test]
+fn a_scroll_past_the_last_row_has_no_heading() {
+    let store = grouped_store(&[("a.com", 2), ("b.com", 2)]);
+    let rows = Rows::open(store, by_group(), 1_000, SIZES, false, None);
+    let count = rows.row_count();
+    let (top, span) = rows.span_of(count - 1).expect("the last row");
+    assert!(rows.heading_at(top + span + 1_000.0).is_none());
+}
+
+#[test]
+fn revealing_a_row_already_in_sight_leaves_the_scroll_alone() {
+    let store = grouped_store(&[("a.com", 3)]);
+    let rows = Rows::open(store, by_group(), 1_000, SIZES, false, None);
+    let (top, _) = rows.span_of(1).expect("a row");
+    assert!(top > 0.0);
+    assert_eq!(rows.reveal_of(1, 0.0, 2_000.0), Some(0.0));
+}
+
+#[cfg(windows)]
+fn a_file(path: &str) -> cp_core::item::Item {
+    cp_core::item::Item {
+        kind: Some(cp_core::kind::Kind::File),
+        formats: vec![cp_core::item::Format {
+            id: "CF_HDROP".into(),
+            payload: cp_core::item::Payload::Inline(cp_win::drop::drop_of(&[path])),
+        }],
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn a_file(path: &str) -> cp_core::item::Item {
+    cp_core::item::Item {
+        kind: Some(cp_core::kind::Kind::File),
+        formats: vec![cp_core::item::Format {
+            id: "public.file-url".into(),
+            payload: cp_core::item::Payload::Inline(format!("file://{path}").into_bytes()),
+        }],
+    }
+}
+
+#[test]
+fn an_open_file_in_the_mixed_list_reserves_the_room_of_its_papers() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("notes.yml");
+    std::fs::write(&path, "a: 1").expect("a file");
+    let path = path.to_string_lossy().into_owned();
+    let store = Store::in_memory().expect("esquema");
+    store
+        .insert_item("f", &a_file(&path), &path, 1)
+        .expect("insert");
+    let rows = open(Rc::new(store), 2);
+    let card = rows.row_data(0).expect("a card");
+    let row = rows.rows.borrow()[0].clone();
+    assert_eq!(row.kind, Some(cp_core::kind::Kind::File));
+    let papers = crate::view::mixed_open_px(&row, false, 2, SIZES.body_papers, SIZES.shut_lines);
+    assert_ne!(
+        papers,
+        crate::view::mixed_open_px(&row, false, 2, 0.0, SIZES.shut_lines)
+    );
+    assert_eq!(card.open_px, papers);
+}
+
+#[test]
+fn an_open_plain_row_that_heads_its_group_keeps_room_for_the_heading() {
+    let store = grouped_store(&[("a.com", 2), ("b.com", 2)]);
+    let rows = Rows::open(store, by_group(), 1_000, SIZES, true, None);
+    let card = rows.row_data(0).expect("a card");
+    assert!(card.heads_group);
+    rows.open_at(Some(0));
+    assert_eq!(
+        rows.span_of(0).expect("la fila").1,
+        card.open_px + SIZES.head
+    );
+}
+
+#[test]
+fn without_a_view_to_reveal_in_the_scroll_stays_where_it_was() {
+    let store = grouped_store(&[("a.com", 4)]);
+    let rows = Rows::open(store, by_group(), 1_000, SIZES, false, None);
+    for index in 0..rows.row_count() {
+        rows.row_data(index);
+    }
+    let (top, _) = rows.span_of(2).expect("a row");
+    let scroll = -(top + 10.0);
+    assert!(rows.heading_at(-scroll).is_some());
+    assert_eq!(rows.reveal_of(2, scroll, 0.0), Some(scroll));
+}
+
+#[test]
+fn the_room_a_heading_row_gets_before_it_is_drawn_is_the_room_it_keeps() {
+    let store = grouped_store(&[("a.com", 2), ("b.com", 2)]);
+    let rows = Rows::open(store, by_group(), 1_000, SIZES, false, None);
+    let before: Vec<_> = (0..rows.row_count())
+        .map(|index| rows.span_of(index))
+        .collect();
+    for index in 0..rows.row_count() {
+        rows.row_data(index);
+    }
+    let after: Vec<_> = (0..rows.row_count())
+        .map(|index| rows.span_of(index))
+        .collect();
+    assert_eq!(before, after);
+}

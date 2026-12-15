@@ -119,3 +119,22 @@ fn every_excuse_in_traditional_chinese_says_the_copy_is_still_there() {
         assert_ne!(said, why_not(failure, en()), "{failure:?}");
     }
 }
+
+#[test]
+fn a_denied_send_is_explained_the_way_this_system_denies_it() {
+    let expected = if cfg!(target_os = "macos") {
+        panel::SEND_DENIED_MAC
+    } else {
+        panel::SEND_DENIED
+    };
+    for language in [en(), es()] {
+        assert_eq!(
+            why_not(Failure::SendDenied, language),
+            language.say(expected)
+        );
+    }
+    assert_ne!(
+        en().say(panel::SEND_DENIED_MAC),
+        en().say(panel::SEND_DENIED)
+    );
+}

@@ -127,3 +127,24 @@ fn the_requests_of_a_list_that_is_gone_are_dropped_and_the_others_stay() {
     assert_eq!(waiting.next(), Some(asked(2, 20)));
     assert_eq!(waiting.next(), None);
 }
+
+#[test]
+fn pictures_that_fill_the_budget_exactly_are_all_kept() {
+    let mut held = Held::default();
+    assert!(held.hold(1, 10, 20).is_empty());
+    assert!(held.hold(2, 10, 20).is_empty());
+    assert_eq!(held.used(), 20);
+}
+
+#[test]
+fn every_list_gets_a_shelf_of_its_own() {
+    assert_ne!(next_shelf(), next_shelf());
+}
+
+#[test]
+fn the_budget_set_is_the_budget_read() {
+    let before = held_at_most();
+    hold_at_most(12_345);
+    assert_eq!(held_at_most(), 12_345);
+    hold_at_most(before);
+}

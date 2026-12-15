@@ -166,3 +166,7 @@ fn nudged(ui: &Panel, down: bool) {
         });
     }
 }
+
+#[cfg(test)]
+#[path = "orders_test.rs"]
+mod tests;

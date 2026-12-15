@@ -188,3 +188,61 @@ fn a_row_asks_for_the_pictures_around_it_too() {
     let far = rows.rows.borrow()[near + 1].id;
     assert!(!rows.shown.borrow().asked.contains(&far));
 }
+
+#[test]
+fn a_card_drawn_again_takes_the_picture_that_already_landed() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let (store, ids) = pictures(dir.path(), 4);
+    let rows = open(store);
+    let id = ids[3];
+    let at = rows.index_of(id).expect("listed");
+    rows.row_data(at);
+    rows.landed(id, 0, Some(pixels()));
+    rows.let_go_of(at);
+    assert_eq!(width_at(&rows, at), SIDE);
+}
+
+#[test]
+fn a_picture_not_drawn_can_be_asked_for_again_unless_it_was_renewed() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let (store, ids) = pictures(dir.path(), 4);
+    let rows = open(store);
+    let id = ids[3];
+    let at = rows.index_of(id).expect("listed");
+    rows.row_data(at);
+    assert!(rows.shown.borrow().asked.contains(&id));
+    rows.not_asked(id, 1);
+    assert!(rows.shown.borrow().asked.contains(&id), "another epoch");
+    rows.not_asked(id, 0);
+    assert!(!rows.shown.borrow().asked.contains(&id));
+}
+
+#[test]
+fn a_picture_landing_on_a_card_that_draws_none_is_not_put_on_it() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let (store, ids) = pictures(dir.path(), 4);
+    let id = ids[3];
+    store
+        .set_thumb(id, Some("no-such-picture.png"), 2)
+        .expect("thumb");
+    let rows = open(store);
+    let at = rows.index_of(id).expect("listed");
+    assert!(!rows.row_data(at).expect("a card").has_thumb);
+    rows.landed(id, 0, Some(pixels()));
+    let width = rows.cards.borrow()[at]
+        .as_ref()
+        .map(|card| card.thumb.size().width);
+    assert_eq!(width, Some(0));
+}
+
+#[test]
+fn a_picture_opened_in_the_mixed_list_grows_its_row() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let (store, ids) = pictures(dir.path(), 2);
+    let rows = open(store);
+    let at = rows.index_of(ids[1]).expect("listed");
+    assert!(rows.row_data(at).expect("a card").has_thumb);
+    let shut = rows.span_of(at).expect("the row").1;
+    rows.open_at(Some(at));
+    assert!(rows.span_of(at).expect("the row").1 > shut);
+}

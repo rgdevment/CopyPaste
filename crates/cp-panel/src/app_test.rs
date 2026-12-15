@@ -344,3 +344,23 @@ fn a_second_pick_before_the_confirm_sheet_settles_is_ignored() {
     );
     assert_eq!(loose_now(&bench).all, 2, "a double click deletes nothing");
 }
+
+#[test]
+fn the_pointer_leaving_the_rows_clears_the_hover_at_once_and_for_good() {
+    let bench = bench(3, false);
+    bench.panel.set_hovered(1);
+    bench.panel.invoke_stirred(2);
+    bench.panel.invoke_stirred(-1);
+    assert_eq!(bench.panel.get_hovered(), -1);
+    tick(1_000);
+    assert_eq!(bench.panel.get_hovered(), -1);
+}
+
+#[test]
+fn the_pointer_resting_on_a_row_hovers_it_after_a_while() {
+    let bench = bench(3, false);
+    bench.panel.set_hovered(-1);
+    bench.panel.invoke_stirred(2);
+    tick(1_000);
+    assert_eq!(bench.panel.get_hovered(), 2);
+}

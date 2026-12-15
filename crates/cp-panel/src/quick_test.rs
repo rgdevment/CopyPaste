@@ -383,3 +383,16 @@ fn leaving_the_card_for_a_window_of_our_own_keeps_where_it_was_going() {
     tick(1);
     assert!(!chooser.window().is_visible());
 }
+
+#[test]
+fn the_card_is_as_big_as_it_draws_times_the_zoom_it_keeps() {
+    let bench = bench(&["one"]);
+    assert!(bench.quick.draw());
+    let chooser = card(&bench);
+    chooser.global::<crate::Theme>().set_zoom(1.25);
+    assert_eq!(kept_zoom(&chooser), 1.25);
+    let (wide, tall) = size_of(&chooser);
+    assert!(chooser.get_wide() > 0.0 && chooser.get_tall() > 0.0);
+    assert_eq!(wide, f64::from(chooser.get_wide()) * 1.25);
+    assert_eq!(tall, f64::from(chooser.get_tall()) * 1.25);
+}

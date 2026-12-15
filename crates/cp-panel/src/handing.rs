@@ -339,3 +339,7 @@ fn mark(engine: Option<&crate::engine::Engine>) {
         note("the clipboard write could not be marked as ours");
     }
 }
+
+#[cfg(test)]
+#[path = "handing_test.rs"]
+mod tests;
