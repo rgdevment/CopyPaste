@@ -30,6 +30,7 @@ reaches 'rust=false window=true words=false front=true installer=true notices=fa
 reaches 'rust=false window=false words=false front=false installer=false notices=false' 'scripts/locales.mjs\n.github/workflows/locales.yml'
 reaches 'rust=false window=false words=false front=false installer=false notices=true' 'scripts/translate.mjs\nscripts/translate.test.mjs\npackage.json'
 reaches 'rust=false window=false words=false front=false installer=false notices=false' 'scripts/stryker-vite-glob.mjs'
+reaches 'rust=false window=false words=false front=false installer=false notices=true' 'scripts/licence-file.mjs'
 reaches 'rust=true window=true words=false front=true installer=true notices=true' 'app/src/locales.ts'
 reaches 'rust=true window=true words=false front=true installer=true notices=true' 'crates/cp-core/build.rs'
 reaches 'rust=false window=false words=false front=false installer=false notices=false' 'README.md'
