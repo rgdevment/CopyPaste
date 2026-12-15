@@ -156,4 +156,9 @@ fn a_language_is_told_only_when_it_doubles_the_other() {
     assert_eq!(told("el la the"), None);
     assert_eq!(told("el rapidamente the"), None);
     assert_eq!(told("the el"), None);
+    assert_eq!(
+        told("the and el"),
+        None,
+        "twice as much is not more than twice"
+    );
 }
