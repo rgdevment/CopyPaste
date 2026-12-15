@@ -1692,8 +1692,8 @@ jobs:
       group: release-winget-${{ github.ref }}
       cancel-in-progress: false
     env:
-      KOMAC: "2.16.0"
-      KOMAC_SHA256: 7d2707fa6210f2789a3702de49fbd150b736dbf426ee0b9bc8e098736f9fd82d
+      KOMAC: "2.17.2"
+      KOMAC_SHA256: b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1732,7 +1732,7 @@ jobs:
           echo "$KOMAC_SHA256  $tarball" | sha256sum -c -
           tar xzf "$tarball" -C "$komac_dir" komac
           out=$RUNNER_TEMP/winget
-          "$komac_dir/komac" update rgdevment.CoPanda --version "$VERSION" --dry-run --output "$out" \
+          "$komac_dir/komac" update rgdevment.CoPanda --version "$VERSION" --exit --skip-pr-check --output "$out" \
             --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/copanda-installer-$VERSION-windows-x86_64.exe"
           manifests=$out/manifests/r/rgdevment/CoPanda/$VERSION
           bash scripts/winget_listing.sh "$manifests"
