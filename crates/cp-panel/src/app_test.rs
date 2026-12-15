@@ -294,12 +294,7 @@ fn choosing_a_period_asks_again_and_only_the_second_yes_deletes() {
         bench.panel.invoke_sheet_chosen(key.into());
         assert!(bench.panel.get_sheet_sure(), "{key}");
         tick(300);
-        let mut tries = 0;
-        while tries < 40 && loose_now(&bench).all == before {
-            bench.panel.invoke_sheet_chosen(key.into());
-            tries += 1;
-            std::thread::sleep(std::time::Duration::from_millis(25));
-        }
+        bench.panel.invoke_sheet_chosen(key.into());
         assert_eq!(loose_now(&bench).all, before - gone, "{key}");
     }
 }
@@ -331,12 +326,7 @@ fn a_period_with_nothing_to_delete_does_not_open_the_confirm_sheet() {
 #[test]
 fn an_order_from_settings_empties_at_once_without_asking() {
     let bench = bench(3, false);
-    let mut tries = 0;
-    while tries < 40 && loose_now(&bench).all > 0 {
-        bench.panel.invoke_emptied("empty".into());
-        tries += 1;
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
+    bench.panel.invoke_emptied("empty".into());
     assert_eq!(loose_now(&bench).all, 0);
     assert!(!bench.panel.get_sheet_sure());
 }
