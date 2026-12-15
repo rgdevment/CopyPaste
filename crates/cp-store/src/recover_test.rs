@@ -134,3 +134,28 @@ fn a_move_that_fails_halfway_puts_back_what_had_moved_and_leaves_the_history_in_
         "the pictures are back beside the history that names them"
     );
 }
+
+#[test]
+fn only_a_file_that_is_not_a_history_is_called_unreadable() {
+    let failure = |code| rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
+    assert!(is_unreadable(&failure(rusqlite::ffi::SQLITE_NOTADB)));
+    assert!(is_unreadable(&failure(rusqlite::ffi::SQLITE_CORRUPT)));
+    assert!(!is_unreadable(&failure(rusqlite::ffi::SQLITE_BUSY)));
+    assert!(!is_unreadable(&failure(rusqlite::ffi::SQLITE_CANTOPEN)));
+    assert!(!is_unreadable(&rusqlite::Error::QueryReturnedNoRows));
+}
+
+#[test]
+fn a_history_that_cannot_be_opened_for_another_reason_is_not_set_aside() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("history.db");
+    std::fs::create_dir(&path).expect("a folder where the file should be");
+    std::fs::write(path.join("inside"), b"mine").expect("written");
+
+    assert!(open_or_set_aside(&path, AT_MS).is_err());
+    assert!(
+        path.join("inside").exists(),
+        "nothing was moved out of the way"
+    );
+    assert!(!dir.path().join("history.corrupt-1700000000000.db").exists());
+}

@@ -728,8 +728,16 @@ fn a_link_where_the_pictures_were_is_not_followed_out_of_the_folder() {
     std::fs::write(&keepsake, b"the only copy I have").expect("written");
     std::os::unix::fs::symlink(mine.path(), theirs.path().join("images")).expect("linked");
 
-    drop_former(theirs.path()).expect("swept");
+    let swept = drop_former(theirs.path()).expect("swept");
 
+    assert_eq!(
+        swept.files, 1,
+        "the link is counted as the one thing removed"
+    );
+    assert_eq!(
+        swept.bytes, 0,
+        "and it weighs nothing of what it pointed at"
+    );
     assert!(keepsake.exists(), "somebody else's file was deleted");
     assert_eq!(
         std::fs::read(&keepsake).expect("read"),
@@ -1229,4 +1237,319 @@ fn a_name_that_climbs_out_of_the_folder_is_never_looked_for() {
     std::fs::create_dir(root.join("images")).expect("images");
     assert_eq!(picture_at(Some(&root), r"C:\x\images\.."), None);
     assert_eq!(picture_at(Some(&root), "/x/images/"), None);
+}
+
+fn a_former_with(dir: &Path, rows: &[(&str, &str, i64, i64, Option<&str>)]) -> std::path::PathBuf {
+    let at = dir.join("clipboard.db");
+    let db = Connection::open(&at).expect("opened");
+    db.execute_batch(FORMER).expect("made");
+    for (id, content, kind, created, meta) in rows {
+        db.execute(
+            "INSERT INTO clipboard_items
+                 (id, content, type, created_at, modified_at, metadata)
+                 VALUES (?1,?2,?3,?4,?4,?5)",
+            rusqlite::params![id, content, kind, created, meta],
+        )
+        .expect("stored");
+    }
+    at
+}
+
+fn a_styled(key: &str, bytes: &[u8]) -> String {
+    format!(r#"{{"{key}": "{}"}}"#, to_base64(bytes))
+}
+
+#[test]
+fn the_look_counts_the_rows_that_kept_their_styles() {
+    let there = tempfile::tempdir().expect("a folder");
+    let rtf = a_styled("rtf", br"{\rtf1 hello}");
+    let html = a_styled("html", as_windows_wraps_it("<b>hi</b>").as_bytes());
+    let plain = a_styled("rtf", b"not rich at all");
+    let former = a_former_with(
+        there.path(),
+        &[
+            ("a", "one", 0, 1_000, Some(&rtf)),
+            ("b", "two", 0, 2_000, Some(&html)),
+            ("c", "three", 0, 3_000, Some(&plain)),
+            ("d", "four", 0, 4_000, None),
+        ],
+    );
+
+    let looked = look(&former, 0, None).expect("looked");
+
+    assert_eq!(looked.items, 4);
+    assert_eq!(
+        looked.with_styles, 2,
+        "one with rtf and one with html, and not the ones that only say they have styles"
+    );
+}
+
+#[test]
+fn a_row_is_styled_by_either_of_its_formats_and_by_nothing_else() {
+    let rtf = a_styled("rtf", br"{\rtf1 hello}");
+    let html = a_styled("html", as_windows_wraps_it("<b>hi</b>").as_bytes());
+    assert!(styled_of(Some(&rtf)), "rtf alone is styled");
+    assert!(styled_of(Some(&html)), "html alone is styled");
+    assert!(!styled_of(None));
+    assert!(!styled_of(Some("{}")));
+    assert!(!styled_of(Some("not json")));
+    assert!(!styled_of(Some(&a_styled("rtf", b"plain words"))));
+    assert!(!styled_of(Some(&a_styled("html", b""))));
+}
+
+#[test]
+fn only_what_is_really_html_or_rtf_counts_as_either() {
+    assert!(!html_ok(b""), "nothing is not markup");
+    assert!(
+        html_ok(b"Version:0.9\r\n<b>x</b>"),
+        "the wrapped one is whole"
+    );
+    assert_eq!(
+        html_ok(b"<b>x</b>"),
+        !cfg!(target_os = "windows"),
+        "Windows asks for its wrapper, the others take the markup as it is"
+    );
+    assert!(rtf_ok(br"{\rtf1 hello}"));
+    assert!(!rtf_ok(b"hello"));
+    assert!(!rtf_ok(b""));
+}
+
+#[test]
+fn html_without_a_wrapper_is_kept_as_it_came_and_the_wrapped_is_adapted_to_where_it_lands() {
+    let bare = b"words before <i>x</i>".to_vec();
+    assert_eq!(
+        html_for(bare.clone()),
+        Some(bare),
+        "nothing is cut from what had no wrapper"
+    );
+    let wrapped = as_windows_wraps_it("<b>hi</b>").into_bytes();
+    let expected = if cfg!(target_os = "windows") {
+        wrapped.clone()
+    } else {
+        b"<b>hi</b>".to_vec()
+    };
+    assert_eq!(html_for(wrapped), Some(expected));
+}
+
+#[test]
+fn a_number_the_header_says_is_read_by_its_key_and_only_by_its_key() {
+    let header = b"Version:0.9\r\nStartHTML:00000042\r\nEndHTML:00000099\r\n";
+    assert_eq!(said_at(header, b"StartHTML:"), Some(42));
+    assert_eq!(said_at(header, b"EndHTML:"), Some(99));
+    assert_eq!(said_at(header, b"StartFragment:"), None);
+    assert_eq!(said_at(b"StartHTML:", b"StartHTML:"), None, "no digits");
+    assert_eq!(said_at(b"", b"StartHTML:"), None);
+}
+
+#[test]
+fn every_character_of_base64_counts_for_its_own_value() {
+    assert_eq!(un_base64("Lw==").expect("decoded"), vec![0x2F], "the slash");
+    assert_eq!(un_base64("+w==").expect("decoded"), vec![0xFB], "the plus");
+    assert_eq!(
+        un_base64("//79").expect("decoded"),
+        vec![0xFF, 0xFE, 0xFD],
+        "a slash in every position"
+    );
+    assert_eq!(
+        un_base64_upto("aG9sYSBhbWlnbw==", 4).expect("decoded"),
+        b"hola",
+        "and it stops where it was asked to"
+    );
+}
+
+#[test]
+fn a_file_the_2x_pointed_at_is_found_only_by_a_name_that_says_something() {
+    let there = tempfile::tempdir().expect("a folder");
+    let root = std::fs::canonicalize(there.path()).expect("a root");
+    std::fs::create_dir_all(root.join("images")).expect("made");
+    std::fs::write(root.join("images").join("shot.png"), b"png").expect("written");
+
+    let found = picture_at(Some(&root), "C:\\gone\\elsewhere\\shot.png").expect("by its name");
+    assert!(found.ends_with("shot.png"));
+    assert!(picture_at(Some(&root), "/gone/elsewhere/.").is_none());
+    assert!(picture_at(Some(&root), "/gone/elsewhere/..").is_none());
+    assert!(picture_at(Some(&root), "/gone/elsewhere/").is_none());
+    assert!(picture_at(None, "shot.png").is_none());
+}
+
+#[test]
+fn the_kinds_that_ask_for_a_thumbnail_are_the_ones_the_platform_makes() {
+    assert_eq!(jobs_for(Kind::Image, true), ["thumb", "ocr"]);
+    assert!(jobs_for(Kind::Image, false).is_empty());
+    assert!(jobs_for(Kind::Text, true).is_empty());
+    for kind in [Kind::File, Kind::Folder] {
+        assert_eq!(
+            jobs_for(kind, true).len(),
+            usize::from(cp_core::thumbnail::THUMBNAILS_FILES),
+            "{kind:?} is thumbnailed where files are"
+        );
+    }
+    assert!(jobs_for(Kind::Link, true).is_empty());
+}
+
+#[test]
+fn a_preview_says_what_was_copied_except_when_a_picture_stands_in_for_it() {
+    let row = |kind| Row {
+        uuid: "u".to_owned(),
+        content: "the words".to_owned(),
+        kind,
+        created_at: 1,
+        modified_at: 1,
+        app: None,
+        pinned: false,
+        label: None,
+        colour: 0,
+        meta: None,
+        pastes: 0,
+        broken: None,
+    };
+    assert_eq!(
+        preview_of(&row(Kind::Image), false),
+        "",
+        "the picture speaks"
+    );
+    assert_eq!(
+        preview_of(&row(Kind::Image), true),
+        "the words",
+        "without its picture the path is all there is"
+    );
+    assert_eq!(preview_of(&row(Kind::Text), false), "the words");
+    assert_eq!(preview_of(&row(Kind::Text), true), "the words");
+}
+
+#[test]
+fn a_picture_file_with_nothing_in_it_is_not_a_picture() {
+    let there = tempfile::tempdir().expect("a folder");
+    let root = std::fs::canonicalize(there.path()).expect("a root");
+    let empty = root.join("empty.png");
+    std::fs::write(&empty, b"").expect("written");
+    let row = Row {
+        uuid: "u".to_owned(),
+        content: empty.to_string_lossy().into_owned(),
+        kind: Kind::Image,
+        created_at: 1,
+        modified_at: 1,
+        app: None,
+        pinned: false,
+        label: None,
+        colour: 0,
+        meta: None,
+        pastes: 0,
+        broken: None,
+    };
+    let (item, without_picture) = body_of(&row, Some(&root));
+    assert!(without_picture, "an empty file is a picture that is gone");
+    assert!(
+        item.formats
+            .iter()
+            .all(|one| !matches!(one.payload, Payload::Blob(_))),
+        "no empty blob is carried as the picture"
+    );
+}
+
+#[test]
+fn the_day_a_row_lands_follows_its_latest_change() {
+    assert_eq!(lands_at(100, 200, 9_999_999), in_millis(200));
+    assert_eq!(lands_at(200, 100, 9_999_999), in_millis(200));
+    assert_eq!(lands_at(0, 0, 9_999_999), 9_999_999);
+    assert_eq!(lands_at(0, 50, 9_999_999), 9_999_999);
+}
+
+#[test]
+fn the_progress_the_migration_tells_is_how_many_rows_are_done_out_of_all() {
+    let there = tempfile::tempdir().expect("a folder");
+    let rows: Vec<(String, String)> = (0..=AT_A_TIME)
+        .map(|n| (format!("id-{n}"), format!("text number {n}")))
+        .collect();
+    let rows: Vec<(&str, &str, i64, i64, Option<&str>)> = rows
+        .iter()
+        .enumerate()
+        .map(|(n, (id, text))| (id.as_str(), text.as_str(), 0, 1_000 + n as i64, None))
+        .collect();
+    let former = a_former_with(there.path(), &rows);
+
+    let here = tempfile::tempdir().expect("a folder");
+    let into = Store::open(&here.path().join("history.db")).expect("opened");
+    let told = std::cell::RefCell::new(Vec::new());
+    let brought = bring_telling(&former, &into, 9_999, &|done, total| {
+        told.borrow_mut().push((done, total));
+    })
+    .expect("brought");
+
+    let all = AT_A_TIME as i64 + 1;
+    assert_eq!(brought.added, all);
+    assert_eq!(
+        told.into_inner(),
+        vec![(AT_A_TIME as i64, all), (all, all)],
+        "one note per batch, counting what is done and never how many are left"
+    );
+}
+
+#[test]
+fn a_row_that_cannot_be_read_or_cannot_land_is_refused_and_counted() {
+    let there = tempfile::tempdir().expect("a folder");
+    let former = a_former_with(
+        there.path(),
+        &[
+            ("a", "fine", 0, 1_000, None),
+            ("b", "also fine", 0, 2_000, None),
+        ],
+    );
+    let db = Connection::open(&former).expect("opened");
+    db.execute(
+        "UPDATE clipboard_items SET content = x'00ff' WHERE id = 'b'",
+        [],
+    )
+    .expect("spoiled");
+    drop(db);
+
+    let here = tempfile::tempdir().expect("a folder");
+    let into = Store::open(&here.path().join("history.db")).expect("opened");
+    let brought = bring(&former, &into, 9_999).expect("brought");
+    assert_eq!(brought.added, 1);
+    assert_eq!(brought.refused, 1, "the one that could not be read");
+
+    let again = tempfile::tempdir().expect("a folder");
+    let broken = Store::open(&again.path().join("history.db")).expect("opened");
+    broken
+        .raw()
+        .execute_batch("PRAGMA foreign_keys = OFF; DROP TABLE items;")
+        .expect("broken");
+    let refused = bring(&former, &broken, 9_999).expect("brought");
+    assert_eq!(refused.added, 0);
+    assert_eq!(
+        refused.refused, 2,
+        "the unreadable one again, and the readable one that had nowhere to go"
+    );
+}
+
+fn file_linked(target: &Path, link: &Path) -> bool {
+    #[cfg(unix)]
+    return std::os::unix::fs::symlink(target, link).is_ok();
+    #[cfg(windows)]
+    return std::os::windows::fs::symlink_file(target, link).is_ok();
+    #[cfg(not(any(unix, windows)))]
+    return false;
+}
+
+#[test]
+fn a_link_the_2x_left_is_counted_as_removed_and_what_it_points_at_is_left_alone() {
+    let theirs = tempfile::tempdir().expect("a folder");
+    let mine = tempfile::tempdir().expect("my own folder");
+    let keepsake = mine.path().join("taxes.pdf");
+    std::fs::write(&keepsake, b"the only copy I have").expect("written");
+    if !file_linked(&keepsake, &theirs.path().join("crash.log")) {
+        return;
+    }
+
+    let swept = drop_former(theirs.path()).expect("swept");
+
+    assert_eq!(swept.files, 1, "the link is one thing removed");
+    assert_eq!(swept.bytes, 0, "and it weighs nothing of what it points at");
+    assert!(keepsake.exists(), "somebody else's file was deleted");
+    assert_eq!(
+        std::fs::read(&keepsake).expect("read"),
+        b"the only copy I have"
+    );
+    assert!(!theirs.path().join("crash.log").exists());
 }

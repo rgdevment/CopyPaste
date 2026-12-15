@@ -2205,3 +2205,41 @@ fn naming_something_that_is_no_longer_there_says_it_did_not_land() {
          in silence"
     );
 }
+
+#[test]
+fn a_savepoint_that_is_not_kept_is_undone_when_it_goes_out_of_scope() {
+    let store = Store::in_memory().expect("schema");
+    let table_exists = |store: &Store| -> bool {
+        store
+            .raw()
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name = 'scratch'",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .expect("asked")
+            > 0
+    };
+    {
+        let _point = Point::open(store.raw(), "scratch_point").expect("opened");
+        store
+            .raw()
+            .execute_batch("CREATE TABLE scratch (x INTEGER);")
+            .expect("made");
+        assert!(table_exists(&store));
+    }
+    assert!(!table_exists(&store), "it was not kept and it is not there");
+    assert!(
+        store.raw().is_autocommit(),
+        "and nothing was left open behind it"
+    );
+
+    let kept = Point::open(store.raw(), "scratch_point").expect("opened");
+    store
+        .raw()
+        .execute_batch("CREATE TABLE scratch (x INTEGER);")
+        .expect("made");
+    kept.keep().expect("kept");
+    assert!(table_exists(&store));
+    assert!(store.raw().is_autocommit());
+}

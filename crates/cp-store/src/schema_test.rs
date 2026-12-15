@@ -1056,3 +1056,79 @@ fn an_old_history_opened_by_the_store_is_found_by_another_form_of_the_word() {
     drop(store);
     assert!(!migrate(&Connection::open(&path).expect("again")).expect("migrated again"));
 }
+
+fn the_update_trigger_is_narrow(db: &Connection) -> bool {
+    let said: String = db
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'items_au'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("the trigger is there");
+    said.contains("UPDATE OF")
+}
+
+fn with_a_broad_trigger_at(version: u32) -> Connection {
+    let db = Connection::open_in_memory().expect("opened");
+    create(&db).expect("schema");
+    db.execute_batch(&format!(
+        "DROP TRIGGER items_au;
+         CREATE TRIGGER items_au AFTER UPDATE ON items BEGIN SELECT 1; END;
+         PRAGMA user_version = {version};"
+    ))
+    .expect("wound back");
+    assert!(!the_update_trigger_is_narrow(&db));
+    db
+}
+
+#[test]
+fn a_history_older_than_five_gets_the_narrow_update_trigger() {
+    let db = with_a_broad_trigger_at(4);
+    assert!(migrate(&db).expect("migrated"));
+    assert!(the_update_trigger_is_narrow(&db));
+}
+
+#[test]
+fn a_history_from_five_on_keeps_the_trigger_it_had() {
+    for version in [5, 7, 9] {
+        let db = with_a_broad_trigger_at(version);
+        assert!(migrate(&db).expect("migrated"));
+        assert!(
+            !the_update_trigger_is_narrow(&db),
+            "version {version} is not the one that changed it"
+        );
+    }
+}
+
+#[test]
+fn stems_gone_stale_in_a_history_whose_index_is_fine_are_stemmed_again() {
+    let db = Connection::open_in_memory().expect("memory");
+    a_history_as_version_nine_wrote_it(&db);
+    create(&db).expect("schema");
+    migrate(&db).expect("migrated");
+    let right = stems_of_row(&db, "es");
+    assert_ne!(right, (String::new(), String::new()));
+
+    db.execute_batch(
+        "UPDATE items SET search_stems_en = 'stale', search_stems_es = 'stale';
+         PRAGMA user_version = 9;",
+    )
+    .expect("spoiled");
+    assert!(migrate(&db).expect("migrated again"));
+
+    assert_eq!(
+        stems_of_row(&db, "es"),
+        right,
+        "the index did not need rebuilding and the rows still got their stems back"
+    );
+    assert_eq!(indexed_for(&db, "search_stems_es : envi"), 1);
+    assert_eq!(indexed_for(&db, "search_stems_es : stale"), 0);
+}
+
+#[test]
+fn the_search_index_is_there_after_the_schema_and_not_before() {
+    let db = Connection::open_in_memory().expect("opened");
+    assert!(!index_exists(&db).expect("asked"));
+    create(&db).expect("schema");
+    assert!(index_exists(&db).expect("asked"));
+}

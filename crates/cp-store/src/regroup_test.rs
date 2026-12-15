@@ -237,3 +237,36 @@ fn a_narrowed_file_group_is_searchable_by_a_character_in_the_names_left() {
         "what left the group is not searchable any more"
     );
 }
+
+fn english_stems(store: &Store, id: i64) -> String {
+    store
+        .raw()
+        .query_row(
+            "SELECT search_stems_en FROM items WHERE id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .expect("read")
+}
+
+#[test]
+fn what_was_read_inside_the_group_stays_searchable_until_its_first_file_goes() {
+    let store = Store::in_memory().expect("schema");
+    let id = store
+        .insert_item("uuid-1", &files("a\nb\nc"), "a\nb\nc", 1)
+        .expect("stored");
+    store.set_ocr_text(id, "invoices", 2).expect("ocr");
+    assert!(english_stems(&store, id).contains("invoic"));
+
+    narrow(&store, id, &files("b\nc"), "b\nc", false);
+    assert!(
+        english_stems(&store, id).contains("invoic"),
+        "the first file is still there and so is what was read in it"
+    );
+
+    narrow(&store, id, &files("c"), "c", true);
+    assert!(
+        !english_stems(&store, id).contains("invoic"),
+        "the first file went, and what was read in it with it"
+    );
+}
