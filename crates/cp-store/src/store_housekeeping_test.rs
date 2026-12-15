@@ -958,3 +958,67 @@ fn the_byte_quota_spares_what_was_pasted_recently() {
     assert_eq!(swept.over_bytes, 2);
     assert_eq!(alive(&store), vec![ids[0]]);
 }
+
+#[test]
+fn a_count_cap_sweep_waits_for_another_writer_and_counts_the_clips_it_added_meanwhile() {
+    let (dir, mut store) = on_disk();
+    let keep = 2;
+    fill(&store, keep + 1);
+    static WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    fn waits(tries: i32) -> bool {
+        WAITING.store(true, std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        tries < 1_000
+    }
+    WAITING.store(false, std::sync::atomic::Ordering::SeqCst);
+    store.db.busy_handler(Some(waits)).expect("a busy handler");
+    let (held, holding) = std::sync::mpsc::channel();
+    let path = dir.path().join("history.db");
+    let added = 2_usize;
+    let other = std::thread::spawn(move || {
+        let other = rusqlite::Connection::open(path).expect("a second writer");
+        other
+            .execute_batch("BEGIN IMMEDIATE;")
+            .expect("the write lock is taken");
+        held.send(()).expect("told");
+        let since = std::time::Instant::now();
+        while !WAITING.load(std::sync::atomic::Ordering::SeqCst)
+            && since.elapsed() < std::time::Duration::from_secs(5)
+        {
+            std::thread::yield_now();
+        }
+        for at in 0..added {
+            other
+                .execute(
+                    "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at,
+                                        updated_at, content_hash, search_text)
+                     VALUES (?1, 'text', ?2, 100, 100, 100, ?3, ?2)",
+                    rusqlite::params![
+                        format!("late-{at}"),
+                        format!("late {at}"),
+                        1_000 + at as i64
+                    ],
+                )
+                .expect("added while the sweep waits");
+        }
+        other.execute_batch("COMMIT;").expect("let go");
+    });
+    holding.recv().expect("the other writer holds the lock");
+    let policy = Policy {
+        keep_at_most: Some(keep),
+        ..Policy::default()
+    };
+
+    let swept = store.sweep(&policy, 1_000);
+
+    other.join().expect("the other writer finished");
+    assert!(
+        WAITING.load(std::sync::atomic::Ordering::SeqCst),
+        "the sweep met the other writer's lock"
+    );
+    assert_eq!(
+        swept.expect("swept once the lock is free").over_count,
+        added + 1
+    );
+    assert_eq!(store.count().expect("counted"), keep);
+}

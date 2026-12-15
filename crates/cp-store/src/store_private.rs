@@ -100,8 +100,20 @@ impl Store {
         if ids.is_empty() {
             return Ok(0);
         }
-        let removed = self.erase_all(ids, now)?;
-        self.checkpoint_briefly()?;
+        let listed = format!(
+            "[{}]",
+            ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
+        );
+        let removed = self.erase_where(
+            "pinned = 0 AND deleted_at IS NULL
+             AND id IN (SELECT value FROM json_each(?2))
+             AND id IN (SELECT item_id FROM item_meta WHERE key = ?1)",
+            &[&PRIVATE, &listed],
+            now,
+        )?;
+        if removed > 0 {
+            self.checkpoint_briefly()?;
+        }
         Ok(removed)
     }
 }

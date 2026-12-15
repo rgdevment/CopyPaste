@@ -401,3 +401,67 @@ fn clearing_a_period_takes_a_private_item_away_without_a_trace() {
     );
     assert_eq!(store.count().expect("counted"), 1);
 }
+
+#[test]
+fn forgetting_a_closed_window_waits_for_another_writer_and_spares_what_it_pinned_or_kept_meanwhile()
+{
+    let (dir, mut store) = somewhere();
+    let first = private_at(&store, "first", 1_000);
+    let second = private_at(&store, "second", 2_000);
+    let third = private_at(&store, "third", 3_000);
+    static WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    fn waits(tries: i32) -> bool {
+        WAITING.store(true, std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        tries < 1_000
+    }
+    WAITING.store(false, std::sync::atomic::Ordering::SeqCst);
+    store.db.busy_handler(Some(waits)).expect("a busy handler");
+    let (held, holding) = std::sync::mpsc::channel();
+    let path = dir.path().join("history.db");
+    let other = std::thread::spawn(move || {
+        let other = rusqlite::Connection::open(path).expect("a second writer");
+        other
+            .execute_batch("BEGIN IMMEDIATE;")
+            .expect("the write lock is taken");
+        held.send(()).expect("told");
+        let since = std::time::Instant::now();
+        while !WAITING.load(std::sync::atomic::Ordering::SeqCst)
+            && since.elapsed() < std::time::Duration::from_secs(5)
+        {
+            std::thread::yield_now();
+        }
+        other
+            .execute("UPDATE items SET pinned = 1 WHERE id = ?1", [first])
+            .expect("pinned while the forget waits");
+        other
+            .execute(
+                "DELETE FROM item_meta WHERE item_id = ?1 AND key = 'private'",
+                [second],
+            )
+            .expect("made regular while the forget waits");
+        other.execute_batch("COMMIT;").expect("let go");
+    });
+    holding.recv().expect("the other writer holds the lock");
+
+    let removed = store.forget_private(&[first, second, third], 10);
+
+    other.join().expect("the other writer finished");
+    assert!(
+        WAITING.load(std::sync::atomic::Ordering::SeqCst),
+        "the forget met the other writer's lock"
+    );
+    assert_eq!(removed.expect("forgotten once the lock is free"), 1);
+    assert!(
+        store.item(third).expect("read").is_none(),
+        "the untouched one is gone"
+    );
+    assert!(
+        store.item(first).expect("read").is_some(),
+        "the pinned one stays"
+    );
+    assert!(
+        store.item(second).expect("read").is_some(),
+        "the one made regular stays"
+    );
+}

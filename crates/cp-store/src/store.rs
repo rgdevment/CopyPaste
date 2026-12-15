@@ -87,6 +87,9 @@ pub struct Page {
     pub next: Option<Cursor>,
 }
 
+pub(crate) const LIVE: &str = "((SELECT COUNT(*) FROM items)
+     - (SELECT COUNT(*) FROM items WHERE deleted_at IS NOT NULL))";
+
 pub const TOUCHED: &str = "MAX(items.modified_at, COALESCE(items.last_used_at, 0))";
 
 pub(crate) fn loose_since() -> String {
@@ -524,17 +527,6 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    fn erase_all(&self, ids: &[i64], at: i64) -> Result<usize> {
-        if ids.is_empty() {
-            return Ok(0);
-        }
-        let transaction = self.writing()?;
-        let gone = self.erase_each(ids, at)?;
-        transaction.commit()?;
-        self.forget(&gone)?;
-        Ok(ids.len())
-    }
-
     pub(crate) fn erase_where(
         &self,
         condition: &str,
@@ -968,12 +960,9 @@ impl Store {
     }
 
     pub fn count(&self) -> Result<i64> {
-        Ok(self.db.query_row(
-            "SELECT (SELECT COUNT(*) FROM items)
-                  - (SELECT COUNT(*) FROM items WHERE deleted_at IS NOT NULL)",
-            [],
-            |row| row.get(0),
-        )?)
+        Ok(self
+            .db
+            .query_row(&format!("SELECT {LIVE}"), [], |row| row.get(0))?)
     }
 
     pub fn count_matching(&self, filter: &Filter) -> Result<i64> {
