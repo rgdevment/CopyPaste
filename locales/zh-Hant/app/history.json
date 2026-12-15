@@ -46,5 +46,17 @@
   "privateAsk": "也儲存你在私密視窗中複製的內容嗎？",
   "privateAskWhy": "任何以你的工作階段使用這台電腦的人，都能在 CoPanda 面板中看到這些內容。每張私密卡片都有標記，你可以隨時刪除。",
   "privateAskNo": "取消",
-  "privateAskYes": "儲存私密內容"
+  "privateAskYes": "儲存私密內容",
+  "bandScreenshots": "螢幕截圖",
+  "screenshots": "保存螢幕截圖",
+  "screenshotsWhy": "macOS 以 ⇧⌘3、⇧⌘4 或 ⇧⌘5 存成檔案的截圖會進入你的歷史記錄，就像你複製的圖片一樣。只包括開啟後拍下的截圖",
+  "screenshotsAsk": "讓 CoPanda 查看你的截圖嗎？",
+  "screenshotsAskWhy": "CoPanda 需要讀取 macOS 儲存截圖的資料夾。接著 macOS 會請求你的許可；如果你允許，每張新截圖都會出現在面板中。",
+  "screenshotsAskNo": "取消",
+  "screenshotsAskYes": "繼續",
+  "screenshotsDenied": "沒有權限",
+  "screenshotsDeniedWhy": "macOS 不允許 CoPanda 讀取你的截圖所在的資料夾。請在「隱私權與安全性 › 檔案與資料夾」中允許。",
+  "screenshotsOpen": "打開隱私權設定",
+  "screenshotsMissing": "找不到或無法讀取 macOS 儲存截圖的資料夾。",
+  "screenshotsOff": "關閉"
 }

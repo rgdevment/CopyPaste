@@ -10,7 +10,10 @@ import {
   nshOf,
   nsisOf,
   nsisText,
+  permissionsOf,
+  plistKeyOf,
   render,
+  stringsOf,
   textsOf,
   write,
 } from "./installer-locales.mjs";
@@ -296,4 +299,71 @@ test("a leading flag before a non-bundling command passes through unchanged", ()
   assert.deepEqual(argsFor(args, "c.json"), args);
   assert.equal(bundles([]), false);
   assert.deepEqual(argsFor([], "c.json"), []);
+});
+
+const USAGE = ["NSDesktopFolderUsageDescription", "NSDocumentsFolderUsageDescription", "NSDownloadsFolderUsageDescription"];
+const englishPermissions = JSON.parse(fs.readFileSync(path.join(realLocales, "en", "shell", "macos.json"), "utf8"));
+const spanishPermissions = JSON.parse(fs.readFileSync(path.join(realLocales, "es", "shell", "macos.json"), "utf8"));
+const plistValueOf = (plist, key) => new RegExp(`<key>${key}</key>\\s*<string>(.*?)</string>`).exec(plist)?.[1];
+
+test("the real locales put the three folder usage keys once each with the English text", () => {
+  const { plist } = render(realLocales, plistSource);
+  for (const key of USAGE) {
+    assert.equal(plist.match(new RegExp(`<key>${key}</key>`, "g")).length, 1, key);
+    assert.equal(plistValueOf(plist, key), englishPermissions[key.slice(2, -16).replace(/^./, (c) => c.toLowerCase())]);
+  }
+});
+
+test("rendering twice over its own output does not repeat the usage keys", () => {
+  const first = render(realLocales, plistSource);
+  const second = render(realLocales, first.plist);
+  assert.equal(second.plist, first.plist);
+  for (const key of USAGE) assert.equal(second.plist.match(new RegExp(`<key>${key}</key>`, "g")).length, 1);
+});
+
+test("Spanish gets its own InfoPlist.strings with the Spanish text", () => {
+  const { lproj } = render(realLocales, plistSource);
+  const es = lproj.get("es");
+  assert.ok(es.includes(`"NSDesktopFolderUsageDescription" = "${spanishPermissions.desktopFolder}";`));
+  assert.ok(!lproj.has("en"));
+});
+
+test("stringsOf escapes quotes, backslashes and newlines", () => {
+  const text = stringsOf(new Map([["NSKey", 'say "hi"\\path\nnext']]));
+  assert.equal(text, '"NSKey" = "say \\"hi\\"\\\\path\\nnext";\n');
+});
+
+test("plistKeyOf builds the Apple usage description key", () => {
+  assert.equal(plistKeyOf("desktopFolder"), "NSDesktopFolderUsageDescription");
+});
+
+test("permissionsOf takes missing texts from English", () => {
+  const root = localesDir({ en: null, es: null });
+  fs.mkdirSync(path.join(root, "en", "shell"), { recursive: true });
+  fs.writeFileSync(path.join(root, "en", "shell", "macos.json"), JSON.stringify({ desktopFolder: "En", otherFolder: "En2" }));
+  fs.writeFileSync(path.join(root, "es", "shell", "macos.json"), JSON.stringify({ desktopFolder: "Es" }));
+  assert.deepEqual([...permissionsOf(root, "es")], [
+    ["NSDesktopFolderUsageDescription", "Es"],
+    ["NSOtherFolderUsageDescription", "En2"],
+  ]);
+});
+
+test("write bundles the Spanish InfoPlist.strings and points at an existing file", () => {
+  const out = path.join(temp(), "out");
+  const { configPath } = write({ root: realLocales, out, plist: realPlist });
+  const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+  const file = config.bundle.macOS.files["Resources/es.lproj/InfoPlist.strings"];
+  assert.ok(file);
+  assert.ok(fs.existsSync(file));
+  assert.match(fs.readFileSync(file, "utf8"), /"NSDesktopFolderUsageDescription" = ".+";/);
+});
+
+test("locales without shell/macos.json add no usage keys and no lproj", () => {
+  const root = localesDir({ en: { a: "A" }, es: { a: "Uno" } });
+  const made = render(root, plistSource);
+  assert.ok(!made.plist.includes("UsageDescription"));
+  assert.equal(made.lproj.size, 0);
+  const out = path.join(temp(), "out");
+  const { configPath } = write({ root, out, plist: realPlist });
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath, "utf8")).bundle.macOS.files, {});
 });

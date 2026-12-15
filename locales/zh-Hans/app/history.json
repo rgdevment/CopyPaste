@@ -46,5 +46,17 @@
   "privateAsk": "也保存你在隐私窗口中复制的内容吗？",
   "privateAskWhy": "任何使用你的会话登录这台电脑的人都能在 CoPanda 面板中看到这些内容。每张私密卡片都有标记，你可以随时删除。",
   "privateAskNo": "取消",
-  "privateAskYes": "保存私密内容"
+  "privateAskYes": "保存私密内容",
+  "bandScreenshots": "屏幕截图",
+  "screenshots": "保存屏幕截图",
+  "screenshotsWhy": "macOS 用 ⇧⌘3、⇧⌘4 或 ⇧⌘5 存成文件的截图会进入你的历史记录，就像你复制的图片一样。只包括开启后拍下的截图",
+  "screenshotsAsk": "让 CoPanda 查看你的截图吗？",
+  "screenshotsAskWhy": "CoPanda 需要读取 macOS 保存截图的文件夹。接下来 macOS 会请求你的许可；如果你允许，每张新截图都会出现在面板中。",
+  "screenshotsAskNo": "取消",
+  "screenshotsAskYes": "继续",
+  "screenshotsDenied": "没有权限",
+  "screenshotsDeniedWhy": "macOS 不允许 CoPanda 读取你的截图所在的文件夹。请在“隐私与安全性 › 文件与文件夹”中允许。",
+  "screenshotsOpen": "打开隐私设置",
+  "screenshotsMissing": "找不到或无法读取 macOS 保存截图的文件夹。",
+  "screenshotsOff": "关闭"
 }

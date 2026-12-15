@@ -57,6 +57,7 @@ export type Kept = {
   candidates?: boolean | null;
   "keeps-private-windows"?: boolean;
   "private-for"?: PrivateFor | null;
+  "keeps-screenshots"?: boolean;
 };
 
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
@@ -513,6 +514,19 @@ export type Trust = {
 
 export const PRIVACY_PANE =
   "x-apple.systempreferences://com.apple.preference.security?Privacy_Accessibility";
+
+export type ScreenshotsAccess = "granted" | "denied" | "missing" | "unreadable" | "unoffered";
+
+export type Screenshots = {
+  offered: boolean;
+  access: ScreenshotsAccess;
+  folder: string | null;
+};
+
+export const FILES_PANE =
+  "x-apple.systempreferences://com.apple.preference.security?Privacy_FilesAndFolders";
+
+export const lookAtScreenshots = (): Promise<Screenshots> => invoke<Screenshots>("screenshots");
 
 export function useTrust() {
   const [trust, setTrust] = useState<Trust | null>(null);

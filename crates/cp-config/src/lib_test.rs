@@ -53,6 +53,7 @@ fn what_goes_in_comes_back() {
         updates_itself_put_off: Some("3.6".into()),
         candidates: Some(true),
         keeps_private_windows: true,
+        keeps_screenshots: true,
         private_for: Some(PrivateFor::SevenDays),
         revised: REVISED,
     };
@@ -1160,6 +1161,38 @@ fn keeping_private_windows_survives_writing_and_reading() {
     assert!(read(&path).expect("reads").keeps_private_windows);
     let text = std::fs::read_to_string(&path).expect("file");
     assert!(text.contains("keeps-private-windows = true"), "{text}");
+}
+
+#[test]
+fn screenshots_are_not_kept_unless_asked() {
+    assert!(!Config::default().keeps_screenshots);
+}
+
+#[test]
+fn a_config_without_the_screenshots_key_reads_as_not_kept() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(
+        &path,
+        "theme = \"dark\"
+",
+    )
+    .expect("written");
+    assert!(!read(&path).expect("reads").keeps_screenshots);
+}
+
+#[test]
+fn keeping_screenshots_survives_writing_and_reading() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let asked = Config {
+        keeps_screenshots: true,
+        ..Config::default()
+    };
+    write(&path, &asked).expect("writes");
+    assert!(read(&path).expect("reads").keeps_screenshots);
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(text.contains("keeps-screenshots = true"), "{text}");
 }
 
 fn kept_for(span: Option<PrivateFor>, on: bool) -> Config {

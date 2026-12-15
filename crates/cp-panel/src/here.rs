@@ -7,15 +7,16 @@ use std::path::{Path, PathBuf};
 
 pub use platform::{
     BUBBLE_DRESSED_FIRST, BUBBLE_FILLS_WINDOW, BUBBLE_MADE_EARLY, BUBBLE_TAKES_KEYS, Dragged,
-    FILE_LISTS, KEEPS_PRIVATE, LINGERS, Listening, THUMBNAILS_FILES, Watching, activated,
-    ahead_now, bubble_born, bubble_corner, bubble_grounded, bubble_on_screen, bubble_ordered,
-    capture_insisting, capture_private, clicks_activate, clock_hours, content_of, copied_from,
-    data_dir, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
-    hand_back, holds_front, host, in_front, keep_awake, kept_at, keys_with_another_of_ours, lives,
-    marked_late_since, media_of, narrowed, ocr_available, on_foreground, open_link, open_path,
-    ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole, screen_of, sequence,
-    still_open, system_is_light, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie,
-    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    FILE_LISTS, KEEPS_PRIVATE, LINGERS, Listening, THUMBNAILS_FILES, WATCHES_SCREENSHOTS, Watching,
+    activated, ahead_now, bubble_born, bubble_corner, bubble_grounded, bubble_on_screen,
+    bubble_ordered, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
+    copied_from, data_dir, double_click, drag_out, dress, files_in, forward, front, front_now,
+    ground, hand_back, holds_front, host, in_front, is_screen_capture, keep_awake, kept_at,
+    keys_with_another_of_ours, lives, marked_late_since, media_of, narrowed, ocr_available,
+    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
+    rebuilds_whole, screen_of, screenshots_folder, sequence, still_open, system_is_light,
+    tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard, towards,
+    unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -180,6 +181,16 @@ mod platform {
     }
 
     pub const KEEPS_PRIVATE: bool = true;
+
+    pub const WATCHES_SCREENSHOTS: bool = false;
+
+    pub fn screenshots_folder() -> Option<PathBuf> {
+        None
+    }
+
+    pub fn is_screen_capture(_path: &Path) -> bool {
+        false
+    }
 
     pub fn capture_private() -> Captured {
         cp_win::capture::capture_private_insisting(cp_win::capture::PATIENCE, cp_core::watch::RETRY)
@@ -582,6 +593,16 @@ mod platform {
     }
 
     pub const KEEPS_PRIVATE: bool = false;
+
+    pub const WATCHES_SCREENSHOTS: bool = true;
+
+    pub fn screenshots_folder() -> Option<PathBuf> {
+        cp_mac_sys::screenshots::folder()
+    }
+
+    pub fn is_screen_capture(path: &Path) -> bool {
+        cp_mac_sys::screenshots::is_screen_capture(path)
+    }
 
     pub fn capture_private() -> Captured {
         Captured::Nothing

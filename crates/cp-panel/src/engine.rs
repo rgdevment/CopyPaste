@@ -18,6 +18,7 @@ pub struct Engine {
     rest: Arc<Rest>,
     errands: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
     lingering: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+    shots: Option<crate::shots::Shots>,
 }
 
 type Told = Arc<dyn Fn(i64, Option<Copied>) + Send + Sync>;
@@ -49,6 +50,10 @@ impl Engine {
             true => lingering(db, rest.clone(), fresh.clone()),
             false => (None, None),
         };
+        let shots = match here::WATCHES_SCREENSHOTS {
+            true => screenshots(db, rest.clone(), fresh.clone()),
+            false => None,
+        };
         let mut notice = Notice::default();
         let watching = here::watch_start(move || {
             if let Some((kept, copied)) = kept(&store, &mut notice) {
@@ -65,11 +70,15 @@ impl Engine {
             rest,
             errands: std::sync::Mutex::new(errands),
             lingering: std::sync::Mutex::new(lingering),
+            shots,
         })
     }
 
     pub fn close(&self) {
         self.rest.close();
+        if let Some(shots) = &self.shots {
+            shots.close();
+        }
         if !self.watching.close() {
             note("the clipboard watcher would not stop and was left behind");
         }
@@ -136,6 +145,22 @@ const PRIVATE_SWEEPS_EVERY: std::time::Duration = std::time::Duration::from_secs
 const REHASH_AT_A_TIME: usize = 16;
 
 type Changed = Box<dyn Fn(i64) + Send>;
+
+fn screenshots(db: &Path, waking: Arc<Rest>, fresh: Told) -> Option<crate::shots::Shots> {
+    let store = match Store::open(db) {
+        Ok(store) => store,
+        Err(why) => {
+            note(&format!("nobody watches for screenshots: {why}"));
+            return None;
+        }
+    };
+    crate::shots::start(move |item| {
+        if let Some(kept) = keep(&store, &item, crate::app::now_ms(), None, None) {
+            waking.wake();
+            fresh(kept.id, None);
+        }
+    })
+}
 
 fn errands(db: &Path, rest: Arc<Rest>, changed: Changed) -> Option<std::thread::JoinHandle<()>> {
     let store = match Store::open(db) {
