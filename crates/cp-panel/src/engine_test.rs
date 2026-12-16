@@ -1773,3 +1773,445 @@ fn an_image_never_read_is_queued_once_at_launch_and_not_again_after() {
         "what was read in this round is left alone"
     );
 }
+
+fn noted_during(work: impl FnOnce()) -> String {
+    let log = crate::note::where_to();
+    let before = std::fs::read(&log).map_or(0, |bytes| bytes.len());
+    work();
+    let bytes = std::fs::read(&log).unwrap_or_default();
+    let from = if bytes.len() >= before { before } else { 0 };
+    String::from_utf8_lossy(&bytes[from..]).into_owned()
+}
+
+fn by_hand() -> Engine {
+    Engine {
+        watching: here::watch_start(|| {}),
+        rest: Arc::new(Rest::new()),
+        errands: std::sync::Mutex::new(None),
+        lingering: std::sync::Mutex::new(None),
+        shots: None,
+    }
+}
+
+fn eventually(what: &str, mut done: impl FnMut() -> bool) {
+    let until = std::time::Instant::now() + Duration::from_secs(20);
+    while !done() {
+        assert!(std::time::Instant::now() < until, "never happened: {what}");
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
+#[test]
+fn the_engine_tells_what_its_watcher_can_tell() {
+    let engine = by_hand();
+    let counted = engine.writing();
+    assert_eq!(engine.ours(), counted);
+    assert_eq!(
+        counted,
+        cfg!(target_os = "macos") || here::sequence().is_some()
+    );
+    assert!(engine.abandoned());
+}
+
+#[test]
+fn closing_the_engine_closes_its_rest_and_says_nothing_when_all_went_well() {
+    let engine = by_hand();
+    assert!(!engine.rest.closed());
+    let said = noted_during(|| engine.close());
+    assert!(engine.rest.closed());
+    assert!(!said.contains("would not stop"), "{said}");
+    assert!(!said.contains("could not be reached"), "{said}");
+}
+
+#[test]
+fn waking_the_engine_wakes_whoever_rests_with_it() {
+    let engine = by_hand();
+    engine.wake();
+    let started = std::time::Instant::now();
+    assert!(engine.rest.rest(Duration::from_secs(30)));
+    assert!(started.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn dropping_the_engine_closes_its_rest() {
+    let engine = by_hand();
+    let rest = engine.rest.clone();
+    drop(engine);
+    assert!(rest.closed());
+}
+
+#[test]
+fn an_engine_that_is_up_to_date_does_not_say_it_was_behind() {
+    let engine = by_hand();
+    let said = noted_during(|| engine.caught_up());
+    assert!(!said.contains("still being kept"), "{said}");
+}
+
+#[test]
+fn a_started_engine_has_a_thread_for_its_errands() {
+    let dir = aside("errands-thread");
+    let engine = Engine::start(&dir.join("history.db"), |_, _| {}, |_| {}).expect("an engine");
+    assert!(engine.errands.lock().expect("held").is_some());
+    engine.close();
+    assert!(engine.errands.lock().expect("held").is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_thread_that_waits_for_late_markers_starts_and_stops_with_its_rest() {
+    let dir = aside("lingering-thread");
+    let rest = Arc::new(Rest::new());
+    let (watches, thread) = lingering(&dir.join("history.db"), rest.clone(), Arc::new(|_, _| {}));
+    let (watches, thread) = (watches.expect("a way to send"), thread.expect("a thread"));
+    drop(watches);
+    rest.close();
+    assert!(cp_core::closing::join_soon(thread));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn what_was_never_measured_is_queued_again_at_launch() {
+    let (_dir, store) = somewhere();
+    let picture = keep(&store, &image(), 1_000, None, None).expect("stored");
+    let sound = keep(
+        &store,
+        &Item {
+            kind: Some(Kind::Audio),
+            ..files(&SOMEWHERE)
+        },
+        2_000,
+        None,
+        None,
+    )
+    .expect("stored");
+    store.work_done(picture, "thumb").expect("taken off");
+    store.work_done(sound, "media").expect("taken off");
+    assert!(!waiting(&store, "thumb").contains(&picture));
+    assert!(!waiting(&store, "media").contains(&sound));
+
+    catch_up(&store);
+
+    assert!(waiting(&store, "thumb").contains(&picture));
+    assert!(waiting(&store, "media").contains(&sound));
+}
+
+#[test]
+fn what_is_private_and_long_gone_is_forgotten_and_told() {
+    let (_dir, store) = somewhere();
+    keep(
+        &store,
+        &text("a secret from long ago"),
+        1_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    keep(&store, &text("in the open"), 1_000, None, None).expect("stored");
+    let said = noted_during(|| forget_private(&store));
+    assert!(said.contains("1 copied in a private window went"), "{said}");
+    assert_eq!(store.count().expect("counted"), 1);
+}
+
+#[test]
+fn with_nothing_private_there_is_nothing_to_forget_and_nothing_to_say() {
+    let (_dir, store) = somewhere();
+    keep(&store, &text("in the open"), 1_000, None, None).expect("stored");
+    let said = noted_during(|| forget_private(&store));
+    assert!(
+        !said.contains("0 copied in a private window went"),
+        "{said}"
+    );
+    assert_eq!(store.count().expect("counted"), 1);
+}
+
+#[test]
+fn the_serving_loop_forgets_what_is_private_before_anything_else() {
+    let dir = aside("serving-forgets");
+    let db = dir.join("history.db");
+    let store = Store::open(&db).expect("a store");
+    keep(
+        &store,
+        &text("a secret from long ago"),
+        1_000,
+        None,
+        Some((None, cp_config::PrivateFor::TwelveHours)),
+    )
+    .expect("stored");
+    assert_eq!(store.count().expect("counted"), 1);
+    let rest = Arc::new(Rest::new());
+    let closing = rest.clone();
+    let thumbs = dir.join("thumbs");
+    let looking = Store::open(&db).expect("a second view");
+    let serving =
+        std::thread::spawn(move || serve(&store, &thumbs, &rest, Duration::from_secs(60), &unseen));
+    eventually("the secret goes in the first round", || {
+        looking.count().expect("counted") == 0
+    });
+    closing.close();
+    serving.join().expect("the loop ended");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_serving_loop_looks_at_the_side_wanted_before_anything_else() {
+    let dir = aside("serving-looks");
+    let db = dir.join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let thumbs = dir.join("thumbs");
+    let id = keep(&store, &drawn(900), crate::app::now_ms(), None, None).expect("stored");
+    let first = if thumb_side() == 160 { 768 } else { 160 };
+    run_sized(&store, &thumbs, first);
+    assert_eq!(stamp_of(&store, id), Some(first.to_string()));
+    let rest = Arc::new(Rest::new());
+    let closing = rest.clone();
+    let looking = Store::open(&db).expect("a second view");
+    let serving = {
+        let thumbs = thumbs.clone();
+        std::thread::spawn(move || serve(&store, &thumbs, &rest, Duration::from_secs(60), &unseen))
+    };
+    eventually("the thumbnail is drawn again at the wanted side", || {
+        stamp_of(&looking, id) == Some(thumb_side().to_string())
+    });
+    closing.close();
+    serving.join().expect("the loop ended");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_side_the_thumbnails_are_drawn_at_is_one_the_settings_offer() {
+    assert!([160, 256, 768].contains(&thumb_side()), "{}", thumb_side());
+}
+
+#[test]
+fn what_is_waiting_for_its_identity_again_is_given_it_and_leaves_the_queue() {
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &text("same as ever"), 1_000, None, None).expect("stored");
+    assert!(!rehashed_some(&store), "nothing waits");
+    store.enqueue(id, cp_store::REHASH).expect("queued");
+    assert!(rehashed_some(&store));
+    assert!(waiting(&store, cp_store::REHASH).is_empty());
+    assert!(!rehashed_some(&store), "it was only once");
+}
+
+#[test]
+fn what_has_no_group_is_given_one_and_the_errand_counts_as_done() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let item = files(&SOMEWHERE);
+    assert!(!grouped_some(&store), "nothing waits");
+    let id = store
+        .insert_item("loose", &item, &preview_of(&item), 1_000)
+        .expect("stored");
+    assert_eq!(store.ungrouped(10).expect("looked").len(), 1);
+    assert!(errand(&store, &thumbs, &unseen));
+    assert!(store.ungrouped(10).expect("looked").is_empty(), "{id}");
+    assert!(!grouped_some(&store), "it was only once");
+}
+
+#[test]
+fn a_redraw_that_fails_comes_back_after_the_pause_and_not_before() {
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
+    store.enqueue(id, cp_store::RETHUMB).expect("queued");
+    assert!(given_up(
+        &store,
+        id,
+        cp_store::RETHUMB,
+        160,
+        "no luck",
+        5_000
+    ));
+    let at = |when: i64| {
+        store
+            .take_pending(cp_store::RETHUMB, when, 10)
+            .expect("queue")
+    };
+    assert!(at(5_000 + LATER - 1).is_empty());
+    assert_eq!(at(5_000 + LATER), [id]);
+}
+
+#[test]
+fn a_folder_is_queued_for_its_count_and_for_its_thumbnail_where_files_have_one() {
+    let queued = jobs_for(&of_kind(Kind::Folder));
+    if here::THUMBNAILS_FILES {
+        assert_eq!(queued, ["thumb", "folder"]);
+    } else {
+        assert_eq!(queued, ["folder"]);
+    }
+}
+
+#[test]
+fn the_sides_of_a_picture_are_written_down_when_they_are_known() {
+    let (_dir, store) = somewhere();
+    let id = keep(&store, &image(), 1_000, None, None).expect("stored");
+    measured_sides(&store, id, 640, 480);
+    assert_eq!(
+        store
+            .meta(id, crate::media::WIDTH)
+            .expect("meta")
+            .as_deref(),
+        Some("640")
+    );
+    assert_eq!(
+        store
+            .meta(id, crate::media::HEIGHT)
+            .expect("meta")
+            .as_deref(),
+        Some("480")
+    );
+    let other = keep(&store, &text("flat"), 2_000, None, None).expect("stored");
+    measured_sides(&store, other, 0, 7);
+    assert_eq!(store.meta(other, crate::media::WIDTH).expect("meta"), None);
+    assert_eq!(
+        store
+            .meta(other, crate::media::HEIGHT)
+            .expect("meta")
+            .as_deref(),
+        Some("7")
+    );
+}
+
+#[test]
+fn a_file_is_read_up_to_the_largest_blob_and_not_a_byte_beyond() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let sized = |name: &str, len: usize| {
+        let path = dir.path().join(name);
+        let file = std::fs::File::create(&path).expect("created");
+        file.set_len(len as u64).expect("sized");
+        path
+    };
+    let largest = cp_core::item::BLOB_UP_TO;
+    assert_eq!(
+        image_file(&sized("largest.bin", largest)).map(|bytes| bytes.len()),
+        Some(largest)
+    );
+    assert_eq!(image_file(&sized("beyond.bin", largest + 1)), None);
+}
+
+fn a_tone(path: &std::path::Path) {
+    let rate = 8_000u32;
+    let data: Vec<u8> = (0..rate * 2)
+        .flat_map(|at| {
+            let wave = (f64::from(at) * 440.0 * std::f64::consts::TAU / f64::from(rate)).sin();
+            ((wave * 12_000.0) as i16).to_le_bytes()
+        })
+        .collect();
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes());
+    wav.extend_from_slice(&rate.to_le_bytes());
+    wav.extend_from_slice(&(rate * 2).to_le_bytes());
+    wav.extend_from_slice(&2u16.to_le_bytes());
+    wav.extend_from_slice(&16u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    wav.extend_from_slice(&data);
+    std::fs::write(path, wav).expect("written");
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[test]
+fn a_sound_is_drawn_as_its_own_wave_and_other_files_are_not() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("tone.wav");
+    a_tone(&path);
+    let sound = a_picture_file(Kind::Audio, &path);
+    let drawn = thumb_of(&sound, 256).expect("a wave");
+    let size = cp_core::thumbnail::size_of(&drawn).expect("a size");
+    assert_eq!((size.width, size.height), (WAVE_WIDE, WAVE_HIGH));
+    if let Some(other) = thumb_of(&a_picture_file(Kind::File, &path), 256) {
+        let size = cp_core::thumbnail::size_of(&other).expect("a size");
+        assert_ne!((size.width, size.height), (WAVE_WIDE, WAVE_HIGH));
+    }
+}
+
+fn a_sweep(dir: &std::path::Path) -> (Store, std::path::PathBuf, std::path::PathBuf) {
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let path = dir.join("config.toml");
+    cp_config::write(&path, &cp_config::Config::default()).expect("written");
+    (store, path, dir.join("thumbs"))
+}
+
+#[test]
+fn a_sweep_that_finds_nothing_says_nothing() {
+    let dir = aside("sweep-nothing");
+    let (store, path, thumbs) = a_sweep(&dir);
+    keep(&store, &text("fresh"), crate::app::now_ms(), None, None).expect("stored");
+    let said = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    assert!(
+        !said.contains("0 went by age, 0 by room, 0 blobs were left loose and 0 thumbnails"),
+        "{said}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_sweep_says_what_it_let_go_whichever_of_the_four_things_it_was() {
+    let dir = aside("sweep-something");
+    let (store, path, thumbs) = a_sweep(&dir);
+    cp_config::write(
+        &path,
+        &cp_config::Config {
+            keeps_days: Some(1),
+            ..Default::default()
+        },
+    )
+    .expect("written");
+    keep(&store, &text("old news"), 1_000, None, None).expect("stored");
+    let by_age = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    assert!(
+        by_age.contains("1 went by age, 0 by room, 0 blobs"),
+        "{by_age}"
+    );
+    assert!(by_age.contains("0 thumbnails had no owner"), "{by_age}");
+
+    let blobs = store.blobs().expect("blobs");
+    let digest = blobs.put(b"nobody will claim me").expect("stored");
+    let file = std::fs::File::options()
+        .write(true)
+        .open(blobs.where_it_is(&digest).expect("a real digest"))
+        .expect("opened");
+    file.set_modified(std::time::UNIX_EPOCH).expect("aged");
+    drop(file);
+    let loose = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    assert!(
+        loose.contains("0 went by age, 0 by room, 1 blobs"),
+        "{loose}"
+    );
+
+    std::fs::create_dir_all(&thumbs).expect("a folder");
+    let orphan = thumbs.join("999999.png");
+    std::fs::write(&orphan, b"nobody's").expect("written");
+    std::fs::File::options()
+        .write(true)
+        .open(&orphan)
+        .expect("opened")
+        .set_modified(std::time::UNIX_EPOCH)
+        .expect("aged");
+    let drawings = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    assert!(drawings.contains("1 thumbnails had no owner"), "{drawings}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_refusal_to_read_and_a_question_are_both_told_the_first_time() {
+    let mut notice = Notice::default();
+    let denied_line = Unreadable::Denied.said();
+    let asked_line = Unreadable::Asks.said();
+    let first = noted_during(|| notice.unreadable(Some(Unreadable::Denied)));
+    assert!(first.contains(denied_line), "{first}");
+    let first = noted_during(|| notice.unreadable(Some(Unreadable::Asks)));
+    assert!(first.contains(asked_line), "{first}");
+}
+
+#[test]
+fn private_windows_are_kept_only_where_the_settings_say_so() {
+    let wanted = here::data_dir()
+        .and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok())
+        .is_some_and(|kept| kept.keeps_private_windows);
+    assert_eq!(keeps_private(), here::KEEPS_PRIVATE && wanted);
+}
