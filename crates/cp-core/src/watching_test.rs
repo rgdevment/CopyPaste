@@ -526,3 +526,49 @@ fn whoever_asks_is_held_until_the_copy_being_read_is_kept() {
     );
     assert!(watching.close());
 }
+
+#[test]
+fn a_watcher_stuck_in_its_callback_is_not_closed_and_says_so() {
+    let looked = Looked::from(1);
+    let (release, gate) = std::sync::mpsc::channel::<()>();
+    let gate = Mutex::new(gate);
+    let inside = Arc::new(AtomicBool::new(false));
+    let entered = inside.clone();
+    let watching = Watching::every(
+        Cadence::Opaque,
+        QUICK,
+        NAP,
+        looked.counting(),
+        never_busy(),
+        move || {
+            entered.store(true, Ordering::Relaxed);
+            let _ = gate.lock().expect("one caller").recv();
+        },
+    );
+    looked.once_seen();
+    looked.set(2);
+    assert!(
+        eventually(|| inside.load(Ordering::Relaxed)),
+        "the change never reached the callback"
+    );
+    assert!(!watching.close(), "the thread is still in the callback");
+    release.send(()).expect("the callback is waiting");
+}
+
+#[test]
+fn dropping_a_watcher_stops_its_looking() {
+    let looked = Looked::from(1);
+    let watching = Watching::every(
+        Cadence::Opaque,
+        QUICK,
+        NAP,
+        looked.counting(),
+        never_busy(),
+        || {},
+    );
+    looked.once_seen();
+    drop(watching);
+    let after = looked.reads.load(Ordering::Relaxed);
+    std::thread::sleep(QUICK * 20);
+    assert_eq!(looked.reads.load(Ordering::Relaxed), after);
+}

@@ -840,3 +840,48 @@ fn the_refusal_the_catalog_gives_is_the_one_that_comes_back() {
     );
     assert_eq!(got, Late::Marked(Refusal::Declined("x.other")));
 }
+
+#[test]
+fn a_busy_clipboard_is_read_afresh_once_per_retry_left() {
+    let reads = std::cell::Cell::new(0);
+    let got = insisting_afresh(
+        quick(),
+        std::time::Duration::from_secs(5),
+        std::time::Duration::ZERO,
+        || 7,
+        || {
+            reads.set(reads.get() + 1);
+            crate::reading::begin(|| Captured::Busy)
+        },
+    );
+    assert_eq!(got, Captured::Busy);
+    assert_eq!(
+        reads.get(),
+        3,
+        "the first read and one more for each retry still left, none after the last"
+    );
+}
+
+#[test]
+fn an_empty_read_becomes_superseded_when_a_newer_copy_arrived_after_it() {
+    let looks = std::cell::Cell::new(0);
+    let got = insisting_afresh(
+        Retry {
+            attempts: 1,
+            pause: std::time::Duration::from_millis(1),
+        },
+        std::time::Duration::from_secs(5),
+        std::time::Duration::ZERO,
+        || {
+            looks.set(looks.get() + 1);
+            i64::from(looks.get() > 2)
+        },
+        || crate::reading::begin(|| Captured::Nothing),
+    );
+    assert_eq!(got, Captured::Superseded);
+    assert_eq!(
+        looks.get(),
+        3,
+        "the newer copy is only seen by the last look, after the read answered"
+    );
+}

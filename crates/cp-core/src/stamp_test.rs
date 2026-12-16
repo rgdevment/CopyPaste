@@ -85,3 +85,13 @@ fn a_time_that_was_not_written_by_us_is_not_read() {
         assert_eq!(secs_of(said), None, "{said}");
     }
 }
+
+#[test]
+fn a_leap_second_is_read() {
+    assert_eq!(secs_of("1970-01-01 00:00:60Z"), Some(60));
+}
+
+#[test]
+fn a_single_misplaced_dash_is_enough_to_refuse_a_time() {
+    assert_eq!(secs_of("1970/01-01 00:00:00Z"), None);
+}

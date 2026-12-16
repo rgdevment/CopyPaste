@@ -58,6 +58,11 @@ fn every_language_folder_is_a_language_with_its_own_name() {
         assert_eq!(Language::for_locale(one.code()), *one);
     }
     assert_eq!(Language::from_index(u8::MAX), None);
+    assert_eq!(
+        Language::from_index(u8::try_from(Language::ALL.len()).expect("a few")),
+        None,
+        "the index right past the last language names none"
+    );
     assert_eq!(Language::default(), Language::EN);
     assert_eq!(Language::EN.code(), "en");
     assert_eq!(Language::EN.name(), "English");
@@ -108,6 +113,14 @@ fn a_count_picks_the_form_by_the_rules_of_each_language() {
     assert_eq!(Language::EN.count(panel::ITEMS, 2, &[]), "2 items");
     assert_eq!(zh.count(panel::ITEMS, 1, &[]), "1 条记录");
     assert_eq!(zh.count(panel::ITEMS, 0, &[]), "没有记录");
+}
+
+#[test]
+fn a_count_with_other_values_still_writes_its_number() {
+    assert_eq!(
+        Language::EN.count(panel::ITEMS, 3, &[("other", &"x")]),
+        "3 items"
+    );
 }
 
 #[test]

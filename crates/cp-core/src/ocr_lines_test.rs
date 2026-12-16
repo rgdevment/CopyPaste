@@ -55,6 +55,9 @@ fn a_script_code_lists_the_scripts_it_is_written_in() {
     assert_eq!(scripts_written_in("Hant"), &[Script::Han]);
     assert_eq!(scripts_written_in("Jpan"), &[Script::Han, Script::Kana]);
     assert_eq!(scripts_written_in("Kore"), &[Script::Hangul, Script::Han]);
+    assert_eq!(scripts_written_in("Grek"), &[Script::Greek]);
+    assert_eq!(scripts_written_in("Arab"), &[Script::Arabic]);
+    assert_eq!(scripts_written_in("Hebr"), &[Script::Hebrew]);
 }
 
 #[test]
@@ -298,4 +301,52 @@ fn closed_up_keeps_latin_spacing_and_removes_spaces_inside_cjk() {
     assert_eq!(closed_up("CoPanda 剪 贴 板"), "CoPanda 剪贴板");
     assert_eq!(closed_up("مرحبا بالعالم"), "مرحبا بالعالم");
     assert_eq!(closed_up("   "), "");
+}
+
+fn area(left: f32, top: f32, right: f32, bottom: f32) -> Area {
+    Area {
+        left,
+        top,
+        right,
+        bottom,
+    }
+}
+
+#[test]
+fn boxes_that_share_half_of_the_smaller_one_overlap() {
+    let a = area(10.0, 0.0, 20.0, 10.0);
+    assert!(shared(&a, &a), "a box overlaps itself");
+    assert!(shared(&a, &area(14.0, 0.0, 24.0, 10.0)));
+    assert!(
+        !shared(&a, &area(16.0, 0.0, 26.0, 10.0)),
+        "less than half of the smaller box is not an overlap"
+    );
+}
+
+#[test]
+fn boxes_apart_do_not_overlap_whichever_way_they_are_apart() {
+    let a = area(0.0, 0.0, 10.0, 10.0);
+    assert!(!shared(&a, &area(20.0, 0.0, 30.0, 10.0)), "side by side");
+    assert!(!shared(&a, &area(20.0, 20.0, 30.0, 30.0)), "on a diagonal");
+}
+
+#[test]
+fn a_line_beside_another_at_the_same_height_goes_after_it() {
+    let base = vec![Line {
+        text: "left".into(),
+        area: area(0.0, 0.0, 10.0, 10.0),
+    }];
+    let beside = Line {
+        text: "剪贴".into(),
+        area: area(20.0, 0.0, 30.0, 10.0),
+    };
+    let out = merged(base, vec![beside], &[Script::Han]);
+    assert_eq!(texts(&out), ["left", "剪贴"]);
+}
+
+#[test]
+fn an_overlapping_line_with_as_much_of_its_script_keeps_the_base() {
+    let base = vec![line("剪贴", 20.0, 30.0)];
+    let out = merged(base, vec![line("粘贴", 20.0, 30.0)], &[Script::Han]);
+    assert_eq!(texts(&out), ["剪贴"]);
 }

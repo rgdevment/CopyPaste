@@ -1,4 +1,6 @@
-use super::{SCHEME, asked_for, encoded, opened_by, opens_the_web};
+use super::{
+    SCHEME, SHELL_TAKES, asked_for, encoded, opened_by, opens_the_web, too_long_for_the_shell,
+};
 
 fn decoded(said: &str) -> String {
     let mut bytes = Vec::with_capacity(said.len());
@@ -162,4 +164,10 @@ fn a_link_that_still_fits_encoded_goes_through_linkunbound() {
     let (_, asked) = tried(&short, true, true);
     assert_eq!(asked.len(), 1);
     assert!(asked[0].starts_with(SCHEME));
+}
+
+#[test]
+fn a_form_exactly_as_long_as_the_shell_takes_still_fits() {
+    assert!(!too_long_for_the_shell(&"a".repeat(SHELL_TAKES)));
+    assert!(too_long_for_the_shell(&"a".repeat(SHELL_TAKES + 1)));
 }

@@ -44,3 +44,19 @@ fn the_patience_is_long_enough_for_a_thread_that_is_only_busy() {
     let thread = std::thread::spawn(|| std::thread::sleep(Duration::from_millis(60)));
     assert!(join_within(thread, PATIENCE));
 }
+
+#[test]
+fn joining_soon_waits_the_patience_and_tells_whether_the_thread_ended() {
+    assert!(join_soon(std::thread::spawn(|| {})));
+    let stop = Arc::new(AtomicBool::new(false));
+    let mine = stop.clone();
+    let thread = std::thread::spawn(move || {
+        while !mine.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    });
+    let started = Instant::now();
+    assert!(!join_soon(thread));
+    assert!(started.elapsed() >= PATIENCE);
+    stop.store(true, Ordering::Relaxed);
+}

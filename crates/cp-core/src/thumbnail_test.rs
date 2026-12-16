@@ -153,6 +153,43 @@ fn a_silent_wave_still_draws_a_line_so_the_row_is_not_empty() {
     assert!(inked > 0, "silence is a flat line, not an empty picture");
 }
 
+fn inked_rows(png: &[u8]) -> Vec<String> {
+    let decoded = image::load_from_memory(png).expect("a png").to_rgba8();
+    (0..decoded.height())
+        .map(|y| {
+            (0..decoded.width())
+                .map(|x| {
+                    if decoded.get_pixel(x, y).0[3] > 0 {
+                        '#'
+                    } else {
+                        '.'
+                    }
+                })
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn each_bar_of_a_wave_is_as_tall_as_its_share_and_centred_in_its_own_column() {
+    let png = of_wave(&[100, 50], 100, 10, 9).expect("drawn");
+    assert_eq!(
+        inked_rows(&png),
+        [
+            "####......",
+            "####......",
+            "####.####.",
+            "####.####.",
+            "####.####.",
+            "####.####.",
+            "####......",
+            "####......",
+            "..........",
+        ],
+        "two columns of five pixels, each bar one pixel narrower than its column"
+    );
+}
+
 #[test]
 fn pixels_of_a_small_image_keep_their_size() {
     let pixels = pixels_of(&png(40, 30), 2400).expect("pixels");
@@ -165,6 +202,19 @@ fn pixels_of_a_large_image_are_scaled_to_the_largest_side() {
     let pixels = pixels_of(&png(400, 100), 100).expect("pixels");
     assert_eq!((pixels.width, pixels.height), (100, 25));
     assert_eq!(pixels.rgba.len(), 100 * 25 * 4);
+}
+
+#[test]
+fn pixels_of_an_image_exactly_at_the_largest_side_keep_every_pixel() {
+    let at_the_limit = pixels_of(&png(40, 30), 40).expect("pixels");
+    let well_under = pixels_of(&png(40, 30), 2400).expect("pixels");
+    assert_eq!(at_the_limit, well_under);
+}
+
+#[test]
+fn pixels_of_with_no_largest_side_keep_the_whole_image() {
+    let pixels = pixels_of(&png(40, 30), 0).expect("pixels");
+    assert_eq!((pixels.width, pixels.height), (40, 30));
 }
 
 #[test]

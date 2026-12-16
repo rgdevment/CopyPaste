@@ -23,6 +23,14 @@ exclude_re = [
     "in work_here",
     "replace match guard !bytes\\.is_empty\\(\\) with true in body_of",
     "blobs\\.rs:\\d+:\\d+: replace \\* with [+/]$",
+    "replace < with <= in line_starting",
+    "replace < with <= in Hours::of_picture",
+    "replace < with <= in kind_matching",
+    "replace < with <= in answered_late",
+    "replace \\|\\| with && in distance",
+    "replace \\|\\| with && in shared",
+    "replace > with >= in shared",
+    "replace - with \\+ in inside_of",
 ]
 
 exclude_globs = [

@@ -384,3 +384,45 @@ fn a_plugin_that_handles_files_the_person_picked_is_not_listened_to() {
 fn the_clipboard_library_is_not_listened_to() {
     assert!(!heard_from("arboard::platform::windows"));
 }
+
+#[test]
+fn a_log_of_a_few_kilobytes_is_not_set_aside() {
+    let path = aside("kilobytes");
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).expect("a folder to write in");
+    }
+    std::fs::write(&path, vec![b'x'; 64 * 1024]).expect("a log of a few lines");
+    note_to(&path, "one more line", &nothing);
+    assert!(!path.with_extension("log.1").exists());
+    let _ = std::fs::remove_dir_all(path.parent().expect("has a folder"));
+}
+
+thread_local! {
+    static NOTED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn noted(what: &str) {
+    NOTED.with(|noted| noted.borrow_mut().push(what.to_owned()));
+}
+
+#[test]
+fn past_the_ceiling_the_libraries_are_told_to_be_too_much_once_and_then_ignored() {
+    use log::Log;
+    let listener = Listener {
+        note: noted,
+        heard: std::sync::atomic::AtomicUsize::new(HEARD_AT_MOST - 1),
+    };
+    for _ in 0..4 {
+        listener.log(
+            &log::Record::builder()
+                .level(log::Level::Warn)
+                .target("tauri")
+                .args(format_args!("a warning"))
+                .build(),
+        );
+    }
+    let said = NOTED.with(|noted| noted.take());
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert_eq!(said[0], library_line(false, "tauri", "a warning"));
+    assert!(said[1].contains("said too much"), "{said:?}");
+}
