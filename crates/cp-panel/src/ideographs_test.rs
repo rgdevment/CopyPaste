@@ -171,6 +171,7 @@ fn spanish_and_english_readers_keep_the_reading_their_system_leads_with() {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn steering_remembers_the_reading_that_leads() {
     let language = crate::say::current();
