@@ -68,6 +68,7 @@ enum Asking {
     Ways,
     Emptying,
     Confirming,
+    Removing(i64),
 }
 
 struct Request {
@@ -290,7 +291,7 @@ impl App {
                 return;
             };
             let asking = state.borrow().asking;
-            if asking == Asking::Confirming && !ui.get_sheet_armed() {
+            if matches!(asking, Asking::Confirming | Asking::Removing(_)) && !ui.get_sheet_armed() {
                 return;
             }
             ui.set_sheet_open(false);
@@ -327,6 +328,11 @@ impl App {
                 Asking::Confirming => {
                     if let Some(span) = span_of(key.as_str(), now_ms()) {
                         empty_asked(&ui, &state, span);
+                    }
+                }
+                Asking::Removing(id) => {
+                    if key.as_str() == crate::removing::REMOVE {
+                        remove_now(&ui, &state, id);
                     }
                 }
             }
@@ -540,11 +546,8 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_remove(move |id| {
-            if let Err(why) = state.borrow().store.mark_deleted(i64::from(id), now_ms()) {
-                note(&format!("{id} could not be deleted: {why}"));
-            }
             if let Some(ui) = ui.upgrade() {
-                keeping_place(&ui, &state);
+                remove_asked(&ui, &state, i64::from(id));
             }
         });
         let ui = self.ui.clone();
@@ -1443,6 +1446,10 @@ use files::{forms_now, picked_now};
 #[path = "app_clearing.rs"]
 mod clearing;
 use clearing::{ask_if_sure, ask_to_empty, empty_asked, empty_out};
+
+#[path = "app_removing.rs"]
+mod removing;
+use removing::{remove_asked, remove_now};
 
 #[cfg(test)]
 #[path = "app_test.rs"]

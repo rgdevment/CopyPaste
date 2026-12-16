@@ -48,6 +48,7 @@
   "emptyFooter": "↑↓ 选择 · 1-5 · ⏎ 下一步 · Esc 关闭",
   "emptySureTitle": "确认删除？",
   "emptySureFooter": "↑↓ 选择 · 1-2 · ⏎ 删除 · Esc 关闭",
+  "removeSureTitle": "删除这条固定内容？",
   "emptyDo": "删除",
   "emptyWarning": "此操作无法撤销",
   "emptyAsks": "清除历史记录",

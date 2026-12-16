@@ -364,3 +364,120 @@ fn the_pointer_resting_on_a_row_hovers_it_after_a_while() {
     tick(1_000);
     assert_eq!(bench.panel.get_hovered(), 2);
 }
+
+fn pinned_card(bench: &Bench, at: i32) -> i64 {
+    let id = id_at(&bench.panel, at);
+    bench.panel.invoke_pin(id, true);
+    tick(300);
+    i64::from(id)
+}
+
+fn alive(bench: &Bench, id: i64) -> bool {
+    Store::open(&bench.db)
+        .expect("another hand on the store")
+        .item(id)
+        .expect("a read")
+        .is_some()
+}
+
+#[test]
+fn removing_a_pinned_item_asks_first_and_deletes_nothing() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    assert!(!bench.panel.get_sheet_open());
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    assert!(bench.panel.get_sheet_open());
+    assert!(bench.panel.get_sheet_sure());
+    assert!(bench.panel.get_sheet_empties());
+    assert_eq!(row_keys(&bench), ["keep", "remove"]);
+    assert!(alive(&bench, id));
+}
+
+#[test]
+fn cancelling_the_question_keeps_the_pinned_item() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    tick(300);
+    bench.panel.invoke_sheet_chosen("keep".into());
+    assert!(!bench.panel.get_sheet_open());
+    assert!(alive(&bench, id));
+}
+
+#[test]
+fn confirming_the_question_deletes_the_pinned_item() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    tick(300);
+    bench.panel.invoke_sheet_chosen("remove".into());
+    assert!(!bench.panel.get_sheet_open());
+    assert!(!alive(&bench, id));
+    assert_eq!(bench.app.state.borrow().store.count().expect("a count"), 2);
+}
+
+#[test]
+fn an_unknown_key_on_the_remove_question_keeps_the_pinned_item() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    tick(300);
+    bench.panel.invoke_sheet_chosen("empty".into());
+    assert!(!bench.panel.get_sheet_open());
+    assert!(alive(&bench, id));
+}
+
+#[test]
+fn a_pick_before_the_remove_sheet_settles_is_ignored() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    bench.panel.invoke_sheet_chosen("remove".into());
+    assert!(
+        bench.panel.get_sheet_open(),
+        "a double click keeps the question open"
+    );
+    assert!(alive(&bench, id), "a double click deletes nothing");
+    tick(300);
+    bench.panel.invoke_sheet_chosen("remove".into());
+    assert!(!alive(&bench, id));
+}
+
+#[test]
+fn removing_an_unpinned_item_deletes_it_at_once_without_asking() {
+    let bench = bench(3, false);
+    let id = id_at(&bench.panel, 1);
+    bench.panel.invoke_remove(id);
+    assert!(!bench.panel.get_sheet_open());
+    assert!(!bench.panel.get_sheet_sure());
+    assert!(!alive(&bench, i64::from(id)));
+}
+
+#[test]
+fn removing_an_unknown_item_asks_nothing_and_deletes_nothing() {
+    let bench = bench(3, false);
+    bench.panel.invoke_remove(9_999);
+    assert!(!bench.panel.get_sheet_open());
+    assert_eq!(bench.app.state.borrow().store.count().expect("a count"), 3);
+}
+
+#[test]
+fn removing_a_pinned_card_that_is_not_current_moves_the_current_to_it() {
+    let bench = bench(4, false);
+    let id = pinned_card(&bench, 2);
+    let at = bench
+        .app
+        .state
+        .borrow()
+        .rows
+        .as_ref()
+        .and_then(|rows| rows.index_of(id))
+        .expect("the pinned row");
+    let at = i32::try_from(at).expect("an index");
+    choose(&bench.panel, if at == 0 { 1 } else { 0 });
+    assert_ne!(bench.panel.get_current(), at);
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    assert_eq!(bench.panel.get_current(), at);
+    assert!(bench.panel.get_sheet_open());
+    assert!(alive(&bench, id));
+}

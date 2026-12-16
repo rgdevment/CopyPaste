@@ -67,7 +67,7 @@ If you had other letters in `DisabledHotkeys`, remove only the `V` instead of de
 | `Ctrl+P` | `⌘P` | Pin or unpin |
 | `F2` · `Ctrl+E` | `F2` · `⌘E` | Give it a name |
 | `Ctrl+O` | `⌘O` | Open it outside, with its app |
-| `Delete` | `⌘⌫` | Delete it (with the search box empty) |
+| `Delete` | `⌘⌫` | Delete it (with the search box empty). A pinned one asks first |
 | `Esc` | `Esc` | Close the panel |
 | `F1` | `⌘,` · `F1` | Open Settings |
 
