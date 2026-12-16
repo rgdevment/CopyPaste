@@ -67,7 +67,7 @@ Si tenías otras letras en `DisabledHotkeys`, quita solo la `V` en vez de borrar
 | `Ctrl+P` | `⌘P` | Anclar o desanclar |
 | `F2` · `Ctrl+E` | `F2` · `⌘E` | Ponerle nombre |
 | `Ctrl+O` | `⌘O` | Abrirla fuera, con su app |
-| `Supr` | `⌘⌫` | Borrarla (con el buscador vacío) |
+| `Supr` | `⌘⌫` | Borrarla (con el buscador vacío). Si está anclada, primero pregunta |
 | `Esc` | `Esc` | Cerrar el panel |
 | `F1` | `⌘,` · `F1` | Abrir Ajustes |
 

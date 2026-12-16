@@ -49,6 +49,7 @@
   "emptyFooter": "↑↓ elegir · 1-5 · ⏎ seguir · esc",
   "emptySureTitle": "¿SEGURO?",
   "emptySureFooter": "↑↓ elegir · 1-2 · ⏎ borrar · esc",
+  "removeSureTitle": "¿BORRAR ESTE ANCLADO?",
   "emptyDo": "Borrar",
   "emptyWarning": "no se puede deshacer",
   "emptyAsks": "borrar el historial",

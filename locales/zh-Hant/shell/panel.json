@@ -48,6 +48,7 @@
   "emptyFooter": "↑↓ 選擇 · 1-5 · ⏎ 下一步 · Esc 關閉",
   "emptySureTitle": "確認刪除？",
   "emptySureFooter": "↑↓ 選擇 · 1-2 · ⏎ 刪除 · Esc 關閉",
+  "removeSureTitle": "刪除這條固定內容？",
   "emptyDo": "刪除",
   "emptyWarning": "此操作無法復原",
   "emptyAsks": "清除歷史紀錄",

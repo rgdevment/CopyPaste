@@ -75,7 +75,7 @@ Hover over a card, or select it with the arrow keys, and its actions appear:
 | **Copy without pasting** | | Puts it on the clipboard for you to paste yourself, later, wherever you like |
 | **Paste as** | `Alt+Enter` · `⌥⏎` | Offers other ways to paste it. It's the highlighted action |
 | **Pin** | `Ctrl+P` · `⌘P` | Keeps it on top and safe from every automatic cleanup |
-| **Delete** | `Delete` · `⌘⌫` | Removes it from the history |
+| **Delete** | `Delete` · `⌘⌫` | Removes it from the history. If it is pinned, it asks first |
 
 Links open through [TaBear](https://www.tabear.app/) if you have it installed, so it can pick the browser; otherwise in your default browser.
 
@@ -87,7 +87,7 @@ That terminal command you use every day, your shipping address, your email signa
 
 ## Pinning
 
-What you pin stays on top and **nothing removes it on its own**: not your retention period, not the size limit, not *Empty the history*. It only goes if you delete it.
+What you pin stays on top and **nothing removes it on its own**: not your retention period, not the size limit, not *Empty the history*. It only goes if you delete it, and before deleting a pinned item the panel asks if you are sure.
 
 ## Dragging into another app
 
