@@ -286,3 +286,68 @@ fn a_twenty_four_bit_recording_is_heard_as_silence() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn a_bar_takes_the_loudest_of_its_slice_not_only_the_first() {
+    let mut peaks = vec![0.0f32; BARS * 4];
+    peaks[0] = 0.5;
+    peaks[1] = 1.0;
+    assert_eq!(shrunk(&peaks)[0], TALLEST);
+}
+
+#[test]
+fn fewer_peaks_than_bars_still_give_every_bar_a_peak() {
+    let bars = shrunk(&[0.5, 1.0, 0.25]);
+    assert_eq!(bars[0], 50);
+    assert_eq!(bars[BARS - 1], 25);
+}
+
+fn tone_in_doubles() -> Vec<u8> {
+    let mut samples: Vec<u8> = Vec::with_capacity(FRAMES as usize * 8);
+    for at in 0..FRAMES {
+        samples.extend_from_slice(&f64::from(loudness(at)).to_le_bytes());
+    }
+    riff(3, 64, &samples)
+}
+
+fn heard(name: &str, bytes: &[u8]) -> Option<Vec<u8>> {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join(name);
+    std::fs::write(&path, bytes).expect("wrote");
+    bars_of(&path)
+}
+
+#[test]
+fn a_tone_in_double_floats_draws_the_same_shape() {
+    let bars = heard("doble.wav", &tone_in_doubles()).expect("a wave");
+    assert_eq!(*bars.iter().max().expect("a bar"), TALLEST);
+    assert!(bars[..BARS / 3].iter().all(|bar| *bar == 0));
+}
+
+fn silence_then_a_shout(seconds: u32, loud_from: u32) -> Vec<u8> {
+    let frames = RATE * seconds;
+    let mut samples: Vec<u8> = Vec::with_capacity(frames as usize * 2);
+    for at in 0..frames {
+        let value: i16 = if at >= loud_from && at % 2 == 0 {
+            i16::MAX / 2
+        } else {
+            0
+        };
+        samples.extend_from_slice(&value.to_le_bytes());
+    }
+    riff(1, 16, &samples)
+}
+
+#[test]
+fn a_shout_a_few_seconds_in_is_still_heard() {
+    let bars = heard("tarde.wav", &silence_then_a_shout(3, RATE * 2)).expect("a wave");
+    assert_eq!(*bars.iter().max().expect("a bar"), TALLEST);
+}
+
+#[test]
+fn what_comes_after_the_time_it_listens_for_is_not_heard() {
+    let listens = RATE * u32::try_from(LISTEN_FOR.as_secs()).expect("fits");
+    let wav = silence_then_a_shout(31, listens + RATE / 2);
+    let bars = heard("larga.wav", &wav).expect("a wave");
+    assert!(bars.iter().all(|bar| *bar == 0), "{bars:?}");
+}

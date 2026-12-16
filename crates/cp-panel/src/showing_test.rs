@@ -285,3 +285,85 @@ fn every_reason_to_hide_says_something_different() {
     assert_eq!(said.len(), all.len());
     assert!(said.iter().all(|text| !text.trim().is_empty()));
 }
+
+fn a_panel() -> Panel {
+    once_on_a_testing_platform();
+    Panel::new().expect("the panel builds")
+}
+
+#[test]
+fn vanishing_closes_the_sheet_and_fades_the_panel_out() {
+    let panel = a_panel();
+    panel.show().expect("shown");
+    panel.set_sheet_open(true);
+    panel.set_shown(1.0);
+    vanish(&panel, Gone::Asked);
+    assert!(!panel.get_sheet_open());
+    assert_eq!(panel.get_shown(), 0.0);
+}
+
+#[test]
+fn lingering_marks_the_panel_for_as_long_as_a_double_click_takes() {
+    let panel = a_panel();
+    let timer = slint::Timer::default();
+    linger(&panel, &timer);
+    assert!(panel.get_lingering());
+    let lasts = lingering_for(crate::here::double_click());
+    assert_eq!(
+        panel.get_linger(),
+        i64::try_from(lasts.as_millis()).expect("fits")
+    );
+    assert!(timer.running());
+    stop_lingering(&panel, &timer);
+    assert!(!panel.get_lingering());
+    assert!(!timer.running());
+}
+
+#[test]
+fn a_panel_that_does_not_hide_when_left_does_not_watch_the_front() {
+    let panel = a_panel();
+    let leaving = Rc::new(slint::Timer::default());
+    watch_leaving(&panel, &leaving, false);
+    assert!(!leaving.running());
+    watch_leaving(&panel, &leaving, true);
+    assert!(leaving.running());
+}
+
+#[test]
+fn watching_the_front_stops_once_the_panel_is_hidden() {
+    let panel = a_panel();
+    let leaving = Rc::new(slint::Timer::default());
+    watch_leaving(&panel, &leaving, true);
+    i_slint_backend_testing::mock_elapsed_time(LOOKS + Duration::from_millis(10));
+    assert!(!leaving.running());
+}
+
+fn drawn_size(panel: &Panel) -> slint::PhysicalSize {
+    let theme = panel.global::<crate::Theme>();
+    let scale = panel.window().scale_factor();
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let side = |logical: f32| (logical * scale).round().max(1.0) as u32;
+    slint::PhysicalSize::new(side(theme.get_width()), side(theme.get_height()))
+}
+
+#[test]
+fn getting_ready_on_a_scaled_screen_sizes_the_window_in_its_pixels() {
+    let opening = opening(&old_look());
+    let window = opening.panel.window();
+    window.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: 2.0 });
+    ready(&opening.panel);
+    assert_eq!(window.scale_factor(), 2.0);
+    let size = drawn_size(&opening.panel);
+    assert!(size.width > 2);
+    assert_eq!(window.size(), size);
+}
+
+#[test]
+fn zooming_sizes_the_window_again() {
+    let opening = opening(&old_look());
+    let window = opening.panel.window();
+    window.set_size(slint::PhysicalSize::new(3, 3));
+    zoom(&opening.panel);
+    assert_eq!(window.size(), drawn_size(&opening.panel));
+    assert_ne!(window.size(), slint::PhysicalSize::new(3, 3));
+}

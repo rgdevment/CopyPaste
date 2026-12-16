@@ -1809,3 +1809,175 @@ fn a_label_hit_on_a_row_with_nothing_to_see_says_nothing_like_a_row_without_snip
     assert_eq!(body_of(&hit), body_of(&plain));
     assert!(card_of(&hit, 1_000_000, None, 2).blank);
 }
+
+fn aside_of_card(row: &Listed, meta: Option<&MetaOfOne>) -> String {
+    card_of(row, 1_000_000, meta, 2).aside_said.to_string()
+}
+
+#[test]
+fn the_aside_of_a_json_card_counts_what_it_holds() {
+    let mut json = row(Some(Kind::Json));
+    json.preview = r#"{"a": 1, "b": {"c": 2}}"#.into();
+    let counted = crate::shape::said_of(&json.preview, crate::say::current())
+        .expect("a shape")
+        .counted;
+    assert!(!counted.is_empty());
+    assert!(aside_of_card(&json, None).starts_with(&counted));
+}
+
+#[test]
+fn the_aside_of_a_token_card_says_who_it_is_for_and_how_long_it_lives() {
+    let mut token = row(Some(Kind::Token));
+    token.preview = TOKEN.into();
+    let said = crate::token::said_of(TOKEN, 1_000_000, crate::say::current()).expect("claims");
+    let expected = crate::face::aside_said(&[&said.who, &said.life]);
+    assert!(!expected.is_empty());
+    assert!(aside_of_card(&token, None).starts_with(&expected));
+}
+
+#[test]
+fn the_aside_of_a_folder_card_counts_its_entries() {
+    let mut folder = row(Some(Kind::Folder));
+    folder.preview = r"D:\Mario\Downloads".into();
+    let meta: MetaOfOne = [(crate::folder::ENTRIES.to_owned(), "12".to_owned())].into();
+    let counted = crate::folder::said_in(Some(&meta), crate::say::current());
+    assert!(!counted.is_empty());
+    assert!(aside_of_card(&folder, Some(&meta)).starts_with(&counted));
+}
+
+#[test]
+fn the_aside_of_a_long_text_says_how_many_lines_it_has() {
+    for kind in [None, Some(Kind::Text), Some(Kind::Code)] {
+        let mut text = row(kind);
+        text.preview = (1..=30)
+            .map(|at| format!("line {at}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let shown = face_for(&text, false, 2).lines();
+        let said = crate::face::lines_said(30, shown, crate::say::current());
+        assert!(!said.is_empty(), "{kind:?}");
+        assert!(aside_of_card(&text, None).ends_with(&said), "{kind:?}");
+    }
+}
+
+#[test]
+fn the_aside_of_a_group_of_files_counts_them_before_anything_else() {
+    let mut picture = row(Some(Kind::Image));
+    picture.files = Some(3);
+    let counted = files_said_of(crate::say::current(), &picture);
+    assert!(!counted.is_empty());
+    assert!(aside_of_card(&picture, None).starts_with(&counted));
+    let mut single = row(Some(Kind::Image));
+    single.files = None;
+    assert!(aside_of_card(&single, None).starts_with("Mail"));
+}
+
+#[test]
+fn only_a_link_card_carries_its_domain() {
+    let mut link = row(Some(Kind::Link));
+    link.preview = "https://example.com/some/path".into();
+    assert_eq!(
+        card_of(&link, 1_000_000, None, 2).link_domain.as_str(),
+        "example.com"
+    );
+    let mut text = row(Some(Kind::Text));
+    text.preview = "https://example.com/some/path".into();
+    assert_eq!(card_of(&text, 1_000_000, None, 2).link_domain.as_str(), "");
+}
+
+#[test]
+fn only_a_file_card_carries_its_format() {
+    let mut file = row(Some(Kind::File));
+    file.preview = r"D:\Mario\Downloads\one.yml".into();
+    assert_eq!(
+        card_of(&file, 1_000_000, None, 2).papers_format.as_str(),
+        "YML"
+    );
+    let mut text = row(Some(Kind::Text));
+    text.preview = r"D:\Mario\Downloads\one.yml".into();
+    assert_eq!(
+        card_of(&text, 1_000_000, None, 2).papers_format.as_str(),
+        ""
+    );
+}
+
+#[test]
+fn a_text_that_is_not_a_token_opens_to_as_many_lines_as_it_has() {
+    let text = row(Some(Kind::Text));
+    assert_eq!(
+        super::open_lines_of(&text, "one\ntwo\nthree\nfour\nfive", 1_000_000),
+        5
+    );
+}
+
+#[test]
+fn a_private_mark_whose_time_cannot_be_read_has_no_time_left() {
+    let meta: MetaOfOne = [(cp_store::PRIVATE.to_owned(), "never".to_owned())].into();
+    assert_eq!(private_left(Some(&meta), 0, 60_000), Some(0));
+}
+
+#[test]
+fn every_form_is_named_in_the_tongue_in_use() {
+    for form in Form::ALL {
+        assert_eq!(label_of_form(form), crate::say::say(form_text(form)));
+    }
+}
+
+#[test]
+fn only_colours_have_a_shorthand() {
+    assert_eq!(shorthand_of(Form::ColorHex), Some("hex"));
+    assert_eq!(shorthand_of(Form::ColorRgb), Some("rgb"));
+    assert_eq!(shorthand_of(Form::ColorHsl), Some("hsl"));
+    assert_eq!(
+        shorthand_of(Form::ColorName),
+        Some(crate::say::say(forms::SHORTHAND_NAME))
+    );
+    for form in Form::ALL {
+        let colour = matches!(
+            form,
+            Form::ColorHex | Form::ColorRgb | Form::ColorHsl | Form::ColorName
+        );
+        assert_eq!(shorthand_of(form).is_some(), colour, "{form:?}");
+    }
+}
+
+#[test]
+fn pasting_as_it_is_says_what_each_kind_is() {
+    let say = crate::say::say;
+    assert_eq!(as_is_label(Some(Kind::Token)), say(kinds::AS_IS_TOKEN));
+    assert_eq!(as_is_label(Some(Kind::File)), say(kinds::AS_IS_FILE));
+    assert_eq!(as_is_label(Some(Kind::Folder)), say(kinds::AS_IS_FILE));
+    assert_eq!(as_is_label(Some(Kind::Image)), say(kinds::AS_IS_IMAGE));
+    assert_eq!(as_is_label(Some(Kind::Link)), say(kinds::AS_IS_LINK));
+    assert_eq!(as_is_label(Some(Kind::Text)), say(kinds::AS_IS_OTHER));
+    assert_eq!(as_is_label(None), say(kinds::AS_IS_OTHER));
+}
+
+#[test]
+fn the_kind_hint_speaks_the_tongue_in_use() {
+    let hint = kind_hint("#nosuchkind");
+    assert_ne!(hint, KindHint::default());
+    assert_eq!(hint, kind_hint_in(crate::say::current(), "#nosuchkind"));
+}
+
+#[test]
+fn the_second_line_of_a_json_card_says_its_root_and_what_it_counts() {
+    let mut json = row(Some(Kind::Json));
+    json.preview = r#"{"a": 1, "b": {"c": 2}}"#.into();
+    let shape = crate::shape::said_of(&json.preview, crate::say::current()).expect("a shape");
+    let said = card_of(&json, 1_000_000, None, 2).under.to_string();
+    assert!(!shape.root.is_empty());
+    assert!(said.starts_with(&shape.root), "«{said}»");
+    assert!(said.contains(&shape.counted), "«{said}»");
+}
+
+#[test]
+fn a_json_card_whose_keys_do_not_fit_one_line_takes_two() {
+    let mut json = row(Some(Kind::Json));
+    json.preview = (1..=12)
+        .map(|at| format!("\"a_rather_long_key_number_{at}\": {at}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    json.preview = format!("{{{}}}", json.preview);
+    assert_eq!(face_for(&json, false, 2), crate::face::Face::Keys(2));
+}

@@ -461,3 +461,28 @@ fn a_text_written_out_is_swept_like_a_picture() {
         "clipboard text written out in the clear must not outlive the look at it"
     );
 }
+
+#[test]
+fn a_riff_header_too_short_to_say_webp_is_no_picture() {
+    assert_eq!(extension_of(b"RIFF\0\0\0\0WEBP"), None);
+    assert_eq!(extension_of(b"RIFF\0\0\0\0WEBPx"), Some("webp"));
+}
+
+#[test]
+fn a_preview_seen_exactly_as_long_ago_as_it_is_kept_stays() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let one = dir.path().join("one.txt");
+    std::fs::write(&one, "seen").expect("written");
+    let touched = std::fs::metadata(&one)
+        .and_then(|meta| meta.modified())
+        .expect("a time");
+    assert_eq!(sweep_seen(dir.path(), touched + SEEN_KEPT_FOR), 0);
+    assert!(one.exists());
+    assert_eq!(
+        sweep_seen(
+            dir.path(),
+            touched + SEEN_KEPT_FOR + std::time::Duration::from_secs(1)
+        ),
+        1
+    );
+}

@@ -90,3 +90,28 @@ fn a_window_that_grew_is_pushed_back_inside_without_moving_otherwise() {
         (0.0, 0.0)
     );
 }
+
+#[test]
+fn on_a_doubled_screen_the_edge_from_the_top_doubles_too() {
+    assert_eq!(beside((500.0, 20.0), SCREEN, PANEL, 2.0).1, 16.0);
+}
+
+#[test]
+fn a_pointer_too_close_to_the_right_for_the_gap_opens_to_its_left() {
+    assert_eq!(
+        beside((1440.0, 500.0), SCREEN, PANEL, 1.0).0,
+        1440.0 - 12.0 - 480.0
+    );
+}
+
+#[test]
+fn without_room_on_either_side_it_hugs_the_right_edge_less_its_gap() {
+    let narrow = Area {
+        right: 900.0,
+        ..SCREEN
+    };
+    assert_eq!(
+        beside((480.0, 500.0), narrow, PANEL, 1.0).0,
+        900.0 - 480.0 - 12.0
+    );
+}

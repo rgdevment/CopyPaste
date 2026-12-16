@@ -372,3 +372,19 @@ fn a_few_minutes_ago_and_a_date_do_not_depend_on_the_hours() {
         "3 sep"
     );
 }
+
+#[test]
+fn ten_minutes_ago_is_no_longer_just_now() {
+    assert_eq!(when_of(NOON_UTC, NOON_UTC - JUST_NOW + 1, 0, 0), When::Now);
+    assert_ne!(when_of(NOON_UTC, NOON_UTC - JUST_NOW, 0, 0), When::Now);
+}
+
+#[test]
+fn the_calendar_keeps_counting_right_across_the_centuries() {
+    assert_eq!(civil_of(47_540), (2100, 1, 28));
+    assert_eq!(civil_of(47_541), (2100, 2, 1));
+    assert_eq!(civil_of(84_065), (2200, 2, 1));
+    assert_eq!(civil_of(120_894), (2300, 11, 31));
+    assert_eq!(civil_of(157_053), (2399, 11, 31));
+    assert_eq!(civil_of(157_113), (2400, 1, 29));
+}

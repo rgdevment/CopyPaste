@@ -63,3 +63,13 @@ fn the_sure_footer_has_enter_differs_from_the_empty_footer_and_never_mentions_pa
         }
     }
 }
+
+#[test]
+fn an_adopted_language_is_the_one_in_use() {
+    let before = current();
+    for language in [Language::EN, language_for(Some("es"))] {
+        adopt(language);
+        assert_eq!(current().code(), language.code());
+    }
+    adopt(before);
+}

@@ -170,3 +170,13 @@ fn spanish_and_english_readers_keep_the_reading_their_system_leads_with() {
         assert_eq!(reading_for(language, []), Reading::Simplified);
     }
 }
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn steering_remembers_the_reading_that_leads() {
+    let language = crate::say::current();
+    steer(language);
+    let locales = sys_locale::get_locales().collect::<Vec<_>>();
+    let first = reading_for(language, locales.iter().map(String::as_str));
+    assert_eq!(STEERED.load(Ordering::Relaxed), first as u8);
+}

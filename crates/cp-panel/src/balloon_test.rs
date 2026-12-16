@@ -900,3 +900,97 @@ fn the_testing_backend_has_no_winit_window_so_the_bubble_opens_at_once() {
     assert!(balloon.drawn.get());
     assert!(!balloon.inner.waiting.get());
 }
+
+#[test]
+fn a_row_whose_middle_reaches_the_bottom_of_the_list_is_out_of_sight() {
+    assert!(in_sight(59.0, 40.0, 80.0));
+    assert!(!in_sight(60.0, 40.0, 80.0));
+}
+
+#[test]
+fn a_card_being_named_from_the_first_row_is_not_worth_it() {
+    let panel = panel_with(&[0, 8]);
+    panel.set_naming(0);
+    assert!(!still_worth(&panel, 0));
+}
+
+#[test]
+fn a_card_scrolled_out_of_sight_is_not_worth_it() {
+    let ids: Vec<i32> = (1..=40).collect();
+    let panel = panel_with(&ids);
+    assert!(still_worth(&panel, 1));
+    let middle = panel.get_mark_anchor() + panel.get_mark_span() / 2.0;
+    assert!(middle > 0.0 && middle * 2.0 < panel.get_viewport_height());
+    panel.set_scroll_y(-middle - 1.0);
+    after(2_000);
+    assert_eq!(panel.get_scroll_y(), -middle - 1.0);
+    assert!(!still_worth(&panel, 1));
+}
+
+#[test]
+fn only_the_row_the_mark_sits_on_is_in_view() {
+    let panel = panel_with(&[7, 8]);
+    assert!(in_view(&panel, 0));
+    assert!(!in_view(&panel, 1));
+}
+
+#[test]
+fn the_bubble_is_quiet_while_it_is_being_made() {
+    QUIET.with(|quiet| quiet.set(true));
+    assert!(quiet_now());
+    QUIET.with(|quiet| quiet.set(false));
+    assert!(!quiet_now());
+}
+
+#[test]
+fn asking_the_bubble_to_tell_its_moves_is_remembered() {
+    tell_its_moves();
+    assert!(TELLS.load(Ordering::Relaxed));
+}
+
+const TAIL_ROOM: f32 = 24.0;
+
+#[test]
+fn the_tail_points_at_the_middle_of_the_marked_card() {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    let bubble = balloon.window.get().expect("a bubble");
+    assert!(bubble.get_tail_left());
+    assert_eq!(bubble.get_tail_y(), TAIL_ROOM);
+}
+
+#[test]
+fn the_tail_of_a_card_scrolled_above_the_panel_still_points_inside_the_bubble() {
+    let ids: Vec<i32> = (1..=40).collect();
+    let panel = panel_with(&ids);
+    panel.set_scroll_y(-2_000.0);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 1, &long_text(), kept().look.bubble, kept());
+    let bubble = balloon.window.get().expect("a bubble");
+    assert_eq!(bubble.get_tail_y(), TAIL_ROOM);
+}
+
+#[test]
+fn the_tail_is_drawn_in_the_bubbles_own_units_on_a_scaled_screen() {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    let bubble = balloon.inner.window().expect("a bubble");
+    bubble
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: 2.0 });
+    balloon.show(&panel, 7, "a few words", kept().look.bubble, kept());
+    assert_eq!(bubble.get_tail_y(), TAIL_ROOM);
+}
+
+#[test]
+fn a_bubble_put_away_closes_its_window_once_the_loop_turns() {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    let bubble = balloon.window.get().expect("a bubble");
+    assert!(bubble.window().is_visible());
+    balloon.put_away();
+    after(1);
+    assert!(!bubble.window().is_visible());
+}

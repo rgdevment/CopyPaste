@@ -212,3 +212,42 @@ fn what_the_row_says_about_json_in_traditional_chinese() {
     assert_eq!(said_of(r#"{"id":1}"#, zh).expect("json").counted, "1 個鍵");
     assert_eq!(said_of("[1,2,3]", zh).expect("json").counted, "3 項");
 }
+
+#[test]
+fn a_value_just_as_long_as_its_room_is_shown_whole() {
+    let fits = "a".repeat(VALUE_ROOM);
+    assert_eq!(summary_of(&fits), fits);
+    let over = "a".repeat(VALUE_ROOM + 1);
+    assert_eq!(summary_of(&over), format!("{}…", "a".repeat(VALUE_ROOM)));
+}
+
+#[test]
+fn a_key_inside_a_nested_object_is_not_counted_on_the_first_level() {
+    let shape = shape_of(r#"{"a":{"b":1}}"#).expect("json");
+    assert_eq!(shape.counted, 1);
+    assert_eq!(shape.named, ["a"]);
+}
+
+#[test]
+fn spaces_around_a_colon_or_inside_an_empty_array_count_nothing() {
+    let spaced = shape_of(r#"{"a" : 1, "b" : 2}"#).expect("json");
+    assert_eq!(spaced.counted, 2);
+    assert_eq!(spaced.named, ["a", "b"]);
+    assert_eq!(shape_of("[ ]").expect("json").counted, 0);
+}
+
+#[test]
+fn a_cut_object_shows_no_more_pairs_than_it_has_room_for() {
+    let pairs: Vec<String> = (1..=NAMES_UP_TO + 1)
+        .map(|at| format!("\"k{at}\":{at}"))
+        .collect();
+    let cut = format!("{{{}", pairs.join(","));
+    let shape = shape_of(&cut).expect("json");
+    assert!(!shape.whole);
+    assert_eq!(shape.pairs.len(), NAMES_UP_TO);
+}
+
+#[test]
+fn commas_inside_a_nested_array_are_not_elements_of_the_outer_one() {
+    assert_eq!(shape_of("[[1,2,3],[4]]").expect("json").counted, 2);
+}

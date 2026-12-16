@@ -253,3 +253,39 @@ fn an_open_card_says_what_it_left_out_in_traditional_chinese() {
     assert_eq!(lines_said(12, 2, zh), "共 12 行");
     assert_eq!(lines_said(1, 1, zh), "");
 }
+
+#[test]
+fn a_row_of_keys_takes_its_own_line_height_per_line() {
+    assert_eq!(Face::Keys(3).body_px(), KEYS_LINE * 3.0);
+}
+
+#[test]
+fn keys_that_are_not_json_open_as_code_does() {
+    let body = (1..=10)
+        .map(|at| format!("key{at} = {at}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let opened = opened_of(Face::Keys(1), false, &body, en());
+    assert_eq!(opened.lines, 10);
+    assert!(opened.more.is_empty());
+}
+
+#[test]
+fn an_open_link_shows_itself_without_the_spaces_around_it() {
+    let opened = opened_of(Face::Link, false, "  https://example.com/a  ", en());
+    assert_eq!(opened.text, "https://example.com/a");
+    assert_eq!(opened.lines, 1);
+}
+
+#[test]
+fn open_words_with_more_to_say_leave_room_for_the_note() {
+    let opened = Opened {
+        text: String::new(),
+        lines: 3,
+        more: "and more".into(),
+    };
+    assert_eq!(
+        open_body_px(Face::Words(1), &opened, 0, 0.0),
+        LINE * 3.0 + GAP + NOTE
+    );
+}

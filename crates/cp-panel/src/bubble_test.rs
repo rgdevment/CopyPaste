@@ -180,3 +180,60 @@ fn a_hovered_mark_is_left_behind_while_the_pointer_is_not_on_it() {
     assert!(!left_behind(None, 3, 2), "the mark is not the hovered row");
     assert!(!left_behind(None, 0, -1), "keyboard selection");
 }
+
+const WIDE_SCREEN: Area = Area {
+    left: 0.0,
+    top: 0.0,
+    right: 1920.0,
+    bottom: 1080.0,
+};
+
+fn panel_between(left: f64, right: f64) -> Area {
+    Area {
+        left,
+        top: 100.0,
+        right,
+        bottom: 720.0,
+    }
+}
+
+#[test]
+fn on_a_doubled_screen_the_gap_and_the_tail_room_double_too() {
+    let spot = place(
+        panel_between(100.0, 580.0),
+        400.0,
+        (300.0, 200.0),
+        WIDE_SCREEN,
+        2.0,
+    );
+    assert!(spot.tail_left);
+    assert_eq!(spot.x, 580.0 + 16.0);
+    assert_eq!(spot.y, 400.0 - 48.0);
+    assert_eq!(spot.tail_y, 48.0);
+}
+
+#[test]
+fn on_a_doubled_screen_the_bubble_keeps_a_doubled_edge_from_the_top() {
+    let spot = place(
+        panel_between(100.0, 580.0),
+        20.0,
+        (300.0, 200.0),
+        WIDE_SCREEN,
+        2.0,
+    );
+    assert_eq!(spot.y, 16.0);
+    assert_eq!(spot.tail_y, 4.0);
+}
+
+#[test]
+fn a_bubble_that_would_start_right_at_the_left_edge_goes_left() {
+    let spot = place(
+        panel_between(316.0, 1900.0),
+        400.0,
+        (300.0, 200.0),
+        WIDE_SCREEN,
+        2.0,
+    );
+    assert!(!spot.tail_left);
+    assert_eq!(spot.x, 0.0);
+}

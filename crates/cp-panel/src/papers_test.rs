@@ -77,3 +77,9 @@ fn a_trailing_carriage_return_does_not_become_part_of_the_format() {
         "PDF"
     );
 }
+
+#[test]
+fn an_extension_of_eight_letters_is_still_a_format() {
+    assert!(papers_of("archive.abcdefgh").is_some());
+    assert!(papers_of("archive.abcdefghi").is_none());
+}

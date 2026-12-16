@@ -276,3 +276,32 @@ fn handing_the_same_image_over_again_renews_its_hour() {
     );
     let _ = std::fs::remove_dir_all(again[0].parent().expect("it lives under its content"));
 }
+
+#[test]
+fn a_name_that_fills_its_bytes_exactly_is_kept_whole() {
+    let full = "😀".repeat(BYTES_ROOM / 4);
+    assert_eq!(full.len(), BYTES_ROOM);
+    assert_eq!(capped(&full), full);
+}
+
+#[test]
+fn a_folder_dragged_exactly_as_long_ago_as_it_is_kept_stays() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let one = dir.path().join("one");
+    std::fs::create_dir_all(&one).expect("made");
+    std::fs::write(one.join("a.png"), a_png(1)).expect("written");
+    let touched = last_touched(&one).expect("a time");
+    assert_eq!(sweep_dragged(dir.path(), touched + KEPT_FOR), 0);
+    assert!(one.exists());
+    assert_eq!(
+        sweep_dragged(dir.path(), touched + KEPT_FOR + Duration::from_secs(1)),
+        1
+    );
+}
+
+#[test]
+fn what_is_dragged_goes_to_its_own_folder_in_the_temporary_one() {
+    let at = where_dragged_go();
+    assert!(at.starts_with(std::env::temp_dir()));
+    assert!(at.ends_with(Path::new("CopyPaste").join("dragged")));
+}
