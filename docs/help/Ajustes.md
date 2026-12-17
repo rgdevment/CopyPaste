@@ -84,6 +84,8 @@ Todo esto se explica en [[Respaldo y migración|Respaldo-y-migración]].
 
 - La versión que tienes y, fuera de la Microsoft Store, si hay una más nueva: **Buscar ahora** y **Actualizar**.
 - **Recibir versiones candidatas**: **Actualizar** te ofrece también las versiones de prueba, que salen antes de que una versión esté terminada. Viene activado si la copia que tienes es de prueba. Si lo desactivas, la que tienes se queda hasta que la reemplace la siguiente versión estable. No está en la copia de la Microsoft Store.
+- **Buscar actualizaciones por mi cuenta**: viene activado. Si lo desactivas, CoPanda no pregunta nada en segundo plano ni descarga nada por adelantado; **Buscar ahora** sigue funcionando. No está en la copia de la Microsoft Store.
+- **Tu propia fuente de actualizaciones**: una opción avanzada, plegada. Una dirección https que sirve el feed firmado de CoPanda y se consulta antes que las nuestras; lo que dice solo se cree con nuestra firma. Déjala vacía para usar las nuestras. Mira [[Privacidad|Privacidad#la-única-petición-de-red]].
 - **Si algo va mal**: **Guardar informe…** y **Abrir el registro**. Ver [[Solución de problemas|Solución-de-problemas#armar-un-informe]].
 - Enlaces al repositorio, la política de privacidad, los avisos de terceros y los textos de las licencias.
 - **Apoyar**: dar una estrella, valorarla en la Store, patrocinar el proyecto o invitar un café.

@@ -179,6 +179,8 @@ pub struct Config {
     pub updates_itself: Option<bool>,
     pub updates_itself_put_off: Option<String>,
     pub candidates: Option<bool>,
+    pub looks_for_updates: Option<bool>,
+    pub update_source: Option<String>,
     pub keeps_private_windows: bool,
     pub keeps_screenshots: bool,
     #[serde(with = "maybe", skip_serializing_if = "Option::is_none")]
@@ -270,6 +272,8 @@ impl Default for Config {
             updates_itself: None,
             updates_itself_put_off: None,
             candidates: None,
+            looks_for_updates: None,
+            update_source: None,
             keeps_private_windows: false,
             keeps_screenshots: false,
             private_for: None,

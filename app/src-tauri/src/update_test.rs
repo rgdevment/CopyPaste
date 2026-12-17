@@ -40,45 +40,104 @@ fn a_copy_running_from_somewhere_read_only_knows_it_cannot_replace_itself() {
     assert!(!mounted(None));
 }
 
+const TAGGED: &str =
+    "https://github.com/rgdevment/CopyPaste/releases/download/v3.0.1/copypaste.exe";
+
 #[test]
-fn a_download_that_does_not_come_from_our_releases_is_refused() {
-    assert!(ours(
-        "https://github.com/rgdevment/CopyPaste/releases/download/v3.0.1/copypaste.exe"
+fn a_download_that_does_not_come_from_github_releases_is_refused() {
+    assert!(ours(TAGGED, "3.0.1"));
+    assert!(!ours("https://evil.example.com/copypaste.exe", "3.0.1"));
+    assert!(!ours(
+        "https://objects.githubusercontent.com/whatever",
+        "3.0.1"
     ));
-    assert!(ours("https://objects.githubusercontent.com/whatever"));
-    assert!(!ours("https://evil.example.com/copypaste.exe"));
-    assert!(!ours("http://github.com/rgdevment/CopyPaste"));
-    assert!(!ours("https://github.com.evil.example.com/x"));
-    assert!(!ours("github.com/rgdevment"));
-    assert!(!ours(""));
-    assert!(
-        !ours("https://github.com/someone-else/tool/releases/download/v1/x.exe"),
-        "github.com alone is not enough: it has to be this project's releases"
-    );
+    assert!(!ours("http://github.com/rgdevment/CopyPaste", "3.0.1"));
+    assert!(!ours("https://github.com.evil.example.com/x", "3.0.1"));
+    assert!(!ours("github.com/rgdevment", "3.0.1"));
+    assert!(!ours("", "3.0.1"));
 }
 
 #[test]
-fn a_download_from_either_repo_name_is_ours_and_nothing_near_them_is() {
-    for repo in ["CopyPaste", "CoPanda"] {
-        assert!(ours(&format!(
-            "https://github.com/rgdevment/{repo}/releases/download/v3.0.1/copypaste.exe"
-        )));
+fn a_download_from_any_owner_and_repo_is_ours_while_the_tag_is_the_version() {
+    for (owner, repo) in [
+        ("rgdevment", "CopyPaste"),
+        ("rgdevment", "CoPanda"),
+        ("someone-else", "a-fork"),
+    ] {
+        assert!(
+            ours(
+                &format!(
+                    "https://github.com/{owner}/{repo}/releases/download/v3.0.1/copypaste.exe"
+                ),
+                "3.0.1"
+            ),
+            "{owner}/{repo}"
+        );
     }
-    assert!(!ours(
-        "http://github.com/rgdevment/CoPanda/releases/download/v3.0.1/x.exe"
+    assert!(ours(
+        "https://github.com/a/b/releases/download/v3.0.1-rc2/x.exe",
+        "3.0.1-rc2"
     ));
-    assert!(!ours(
-        "https://example.com/rgdevment/CoPanda/releases/download/v3.0.1/x.exe"
-    ));
-    assert!(!ours(
-        "https://github.com/rgdevment/CoPandaX/releases/download/v3.0.1/x.exe"
-    ));
-    assert!(!ours(
-        "https://github.com/rgdevment/CoPanda/releases/latest"
-    ));
-    assert!(!ours(
-        "https://github.com/rgdevment/CopyPaste/releases/latest"
-    ));
+}
+
+#[test]
+fn a_download_for_another_version_or_with_another_shape_is_refused() {
+    let base = "https://github.com/rgdevment/CoPanda/releases/download";
+    for (url, why) in [
+        (format!("{base}/v3.0.2/x.exe"), "another version"),
+        (
+            format!("{base}/v3.0.10/x.exe"),
+            "a version that only starts the same",
+        ),
+        (format!("{base}/3.0.1/x.exe"), "no v"),
+        (format!("{base}/v3.0.1/sub/x.exe"), "an extra segment"),
+        (format!("{base}/v3.0.1/"), "no file"),
+        (format!("{base}/v3.0.1"), "no file at all"),
+        (format!("{base}/v3.0.1/x.exe?a=1"), "a query"),
+        (format!("{base}/v3.0.1/x.exe#top"), "a fragment"),
+        (
+            "https://github.com:8443/a/b/releases/download/v3.0.1/x.exe".to_owned(),
+            "a port",
+        ),
+        (
+            "https://user@github.com/a/b/releases/download/v3.0.1/x.exe".to_owned(),
+            "a user",
+        ),
+        (
+            "https://user:pw@github.com/a/b/releases/download/v3.0.1/x.exe".to_owned(),
+            "a password",
+        ),
+        (
+            "http://github.com/a/b/releases/download/v3.0.1/x.exe".to_owned(),
+            "http",
+        ),
+        (
+            "https://objects.githubusercontent.com/a/b/releases/download/v3.0.1/x.exe".to_owned(),
+            "another host",
+        ),
+        (
+            "https://example.com/a/b/releases/download/v3.0.1/x.exe".to_owned(),
+            "another host",
+        ),
+        (
+            "https://github.com//b/releases/download/v3.0.1/x.exe".to_owned(),
+            "no owner",
+        ),
+        (
+            "https://github.com/a//releases/download/v3.0.1/x.exe".to_owned(),
+            "no repo",
+        ),
+        (
+            "https://github.com/a/b/releases/latest".to_owned(),
+            "not a download",
+        ),
+        (
+            "https://github.com/a/b/archive/download/v3.0.1/x.exe".to_owned(),
+            "not releases",
+        ),
+    ] {
+        assert!(!ours(&url, "3.0.1"), "{why}: {url}");
+    }
 }
 
 #[test]
@@ -347,12 +406,12 @@ fn what_was_kept_is_offered_again_only_under_the_same_rule() {
 
 #[test]
 fn a_candidate_downloads_from_the_candidates_first_and_a_stable_only_from_the_stable() {
-    assert_eq!(feeds_for("3.0.0-rc2"), vec![CANDIDATE, LATEST]);
-    assert_eq!(feeds_for("3.0.0"), vec![LATEST]);
-    assert_eq!(feeds_for("nonsense"), vec![LATEST]);
-    for one in [MANIFEST, LATEST, CANDIDATE] {
-        assert!(one.starts_with("https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/"));
-    }
+    assert_eq!(
+        feeds_for("3.0.0-rc2"),
+        vec!["candidate.json", "latest.json"]
+    );
+    assert_eq!(feeds_for("3.0.0"), vec!["latest.json"]);
+    assert_eq!(feeds_for("nonsense"), vec!["latest.json"]);
 }
 
 #[test]
@@ -445,8 +504,11 @@ fn a_candidate_copy_that_does_not_want_candidates_is_offered_only_a_newer_stable
 
 #[test]
 fn the_feed_follows_the_version_on_offer_whatever_the_setting() {
-    assert_eq!(feeds_for("3.15.0-rc1"), vec![CANDIDATE, LATEST]);
-    assert_eq!(feeds_for("3.14.1"), vec![LATEST]);
+    assert_eq!(
+        feeds_for("3.15.0-rc1"),
+        vec!["candidate.json", "latest.json"]
+    );
+    assert_eq!(feeds_for("3.14.1"), vec!["latest.json"]);
 }
 
 #[test]

@@ -66,6 +66,12 @@
   "itselfNever": "No volver a preguntar",
   "candidates": "Recibir versiones candidatas",
   "candidatesWhy": "Son versiones de prueba que llegan antes de que una versión esté terminada, así que están menos probadas y algunas fallan. Si lo desactivas, la que tienes se queda hasta que la reemplace la siguiente versión estable",
+  "looksAlone": "Buscar actualizaciones por mi cuenta",
+  "looksAloneWhy": "Una vez al día CoPanda pregunta si hay una versión nueva. Si lo desactivas, no pregunta nada hasta que presiones «Buscar ahora» y no descarga nada por adelantado",
+  "ownSource": "Tu propia fuente de actualizaciones",
+  "ownSourceWhy": "Una dirección https que sirve el feed firmado de CoPanda. Se consulta primero, y lo que dice solo se cree si trae nuestra firma, así que una dirección equivocada solo puede fallar. Déjala vacía para usar las nuestras",
+  "ownSourceBad": "Tiene que ser una dirección https sin usuario, puerto, ? ni #",
+  "ownSourceSave": "Guardar",
   "updateFromWeb": "Descargar desde la web",
   "aboutPrivacyLink": "Privacidad",
   "welcomeShowAgain": "Ver la bienvenida de nuevo"

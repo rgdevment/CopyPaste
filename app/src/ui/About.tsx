@@ -4,6 +4,8 @@ import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef, useState } from "react";
 import {
   asksToUpdateItself,
+  CHANGELOG,
+  CHANGELOG_ES,
   type Coming,
   featureLine,
   type Kept,
@@ -11,8 +13,11 @@ import {
   licences,
   notices,
   RELEASES,
+  RELEASES_ES,
   type Route,
+  releases,
   type Underway,
+  updateBase,
   useUpdate,
 } from "../core";
 import { type Said, t } from "../locales";
@@ -204,6 +209,7 @@ function Newer({
   const looked = !trouble && (seen?.looked ?? false);
   const itself = kept?.["updates-itself"] === true;
   const candidates = kept?.candidates ?? candidate(here);
+  const looksAlone = kept?.["looks-for-updates"] !== false;
   const asks = ready && !busy && !step && asksToUpdateItself(seen, kept, here);
 
   return (
@@ -250,7 +256,81 @@ function Newer({
           />
         </Line>
       )}
+      {kept && route === "download" && (
+        <Line says={t("looksAlone")} why={t("looksAloneWhy")}>
+          <Knob
+            on={looksAlone}
+            says={t("looksAlone")}
+            onPress={() => change({ "looks-for-updates": !looksAlone })}
+          />
+        </Line>
+      )}
+      {kept && route === "download" && (
+        <OwnSource saved={kept["update-source"] ?? ""} change={change} onSaved={() => look(true)} />
+      )}
     </>
+  );
+}
+
+function OwnSource({
+  saved,
+  change,
+  onSaved,
+}: Readonly<{
+  saved: string;
+  change: (what: Partial<Kept>) => Promise<void>;
+  onSaved: () => void;
+}>) {
+  const [said, setSaid] = useState(saved);
+  const [bad, setBad] = useState(false);
+  useEffect(() => setSaid(saved), [saved]);
+
+  const save = () => {
+    const base = updateBase(said);
+    if (base === undefined) {
+      setBad(true);
+      return;
+    }
+    setBad(false);
+    setSaid(base ?? "");
+    if ((base ?? "") === saved) return;
+    void change({ "update-source": base }).then(onSaved);
+  };
+
+  return (
+    <details className="own-source" open={saved !== ""}>
+      <summary>{t("ownSource")}</summary>
+      <p className="quiet">{t("ownSourceWhy")}</p>
+      <div className="secret">
+        <input
+          type="url"
+          inputMode="url"
+          spellCheck={false}
+          autoComplete="off"
+          aria-label={t("ownSource")}
+          aria-invalid={bad}
+          placeholder="https://"
+          value={said}
+          onChange={(event) => {
+            setSaid(event.target.value);
+            setBad(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") save();
+          }}
+        />
+        {bad && (
+          <p className="alarm" role="alert">
+            {t("ownSourceBad")}
+          </p>
+        )}
+        <div className="secret-does">
+          <button type="button" className="mild" onClick={save}>
+            {t("ownSourceSave")}
+          </button>
+        </div>
+      </div>
+    </details>
   );
 }
 
@@ -299,7 +379,19 @@ function Notices({
   return <section ref={box} className="notices" aria-label={label} />;
 }
 
-export const LINKS = [STARS, SPONSOR, COFFEE, ALTERNATIVE, RATING, PRIVACY, SHELF, RELEASES];
+export const LINKS = [
+  STARS,
+  SPONSOR,
+  COFFEE,
+  ALTERNATIVE,
+  RATING,
+  PRIVACY,
+  SHELF,
+  RELEASES,
+  RELEASES_ES,
+  CHANGELOG,
+  CHANGELOG_ES,
+];
 
 export default function About({
   kept,
@@ -419,7 +511,7 @@ export default function About({
         route={route}
         change={change}
         onShelf={() => go(SHELF)}
-        onWeb={() => go(RELEASES)}
+        onWeb={() => go(releases())}
       />
 
       <div className="rule">{t("supportTitle")}</div>

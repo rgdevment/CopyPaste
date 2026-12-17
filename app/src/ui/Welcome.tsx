@@ -6,10 +6,10 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import {
   asKeys,
   caps,
+  changelog,
   holdsWindowsKey,
   type Kept,
   onMac,
-  RELEASES,
   type Trust,
   useKept,
   useKeys,
@@ -596,7 +596,7 @@ function News({ versions }: { versions: string[] }) {
         </div>
       </div>
       <footer className="welcome-foot news">
-        <button type="button" className="welcome-link" onClick={() => void openUrl(RELEASES)}>
+        <button type="button" className="welcome-link" onClick={() => void openUrl(changelog())}>
           {t("welcomeNewsAll")}
         </button>
         <Strong says={t("welcomeNewsOk")} onPress={leave} />

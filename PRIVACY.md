@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 14, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -85,21 +85,25 @@ CoPanda makes **one type of network request** for update checking:
 | Detail | Value |
 | :--- | :--- |
 | **Purpose** | Check whether a newer version of CoPanda is available |
-| **URL** | `https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/release-manifest.json` |
+| **File** | `release-manifest.json` and its signature, `release-manifest.json.minisig2` |
+| **Sources, in order** | 1. Your own source, if you set one in Settings → About<br>2. `https://www.copanda.app/update/`<br>3. `https://rgment.dev/update/copanda/`<br>4. `https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/`<br>5. The addresses a signed manifest announced, at most four |
 | **Method** | `GET` (read-only) |
 | **Data sent** | Standard HTTP headers only, among them a `User-Agent` of `copypaste/` and the version you run — **no user data** |
-| **Data received** | A small JSON file naming the latest version (and the latest test version) |
-| **Frequency** | Once a day while CoPanda runs: it looks 20 seconds after starting and then every hour, but asks only when the last answer is a day old or came from another version. Also whenever you press «Check now» or switch «Get release candidates». A look that fails keeps no answer, so it is tried again the next hour |
-| **Cached locally** | Yes — the last answer is kept in `update.json`, next to your settings, so the app does not ask again within the day |
+| **Who sees the request** | Whoever serves each source. The two domains are served by Cloudflare and answer with a redirect to GitHub, so Cloudflare and GitHub see your IP address and that user agent, as any website you visit does. Your own source sees the same |
+| **Data received** | A small signed JSON file naming the latest version (and the latest test version), the date it was published and the addresses that also serve it |
+| **Frequency** | Once a day while CoPanda runs: it looks 20 seconds after starting and then every hour, but asks only when the last answer is a day old or came from another version. Also whenever you press «Check now», switch «Get release candidates» or save your own source. A look that fails keeps no answer, so it is tried again the next hour |
+| **Cached locally** | Yes — the last answer is kept in `update.json`, and the newest publication date accepted and the announced addresses in `feed.json`, both next to your settings |
 
 **Important notes:**
 
 - This request is **read-only** — it downloads one small public file; no data is ever uploaded
 - **No clipboard content, no usage data, no personal information** is ever sent
-- The check runs **in the background**, whether Settings is open or not, on every copy except the Microsoft Store one
+- The check runs **in the background**, whether Settings is open or not, on every copy except the Microsoft Store one. **Look for updates on its own** in Settings → About turns it off: then nothing is asked until you press «Check now», and nothing is downloaded ahead
+- **Everything is signed.** Every file of the feed carries an SLH-DSA signature (minisign 2) made with our feed key, checked against the public keys built into the app, and the signature names the file and the app. CoPanda moves to the next source when one does not answer, serves a file without a valid signature, or serves a manifest older than the newest it already accepted. A wrong or hostile source can only make a look fail; it cannot offer an old version or a file we did not sign
+- **Your own source** (Settings → About, folded away) is an https address you trust that serves a copy of the feed, for instance if our domains ever went away. It is asked first and believed only with our signature. Leave it empty to use ours
 - Test versions are offered only to a copy that asks for them with «Get release candidates» in Settings → About, or that is already one. The request is the same either way: the switch only decides what is offered
-- Only when you press «Update», or when «Update automatically» fetches a new version ahead, does the app also read `latest.json` (or `candidate.json` for test versions) from the same branch, which says where the installer lives and carries its signature
-- The installer is **cryptographically signed**, and the signature is verified against a public key built into the app before anything is installed. The download address is also checked against our own release hosts before a single byte is fetched
+- Only when you press «Update», or when «Update automatically» fetches a new version ahead, does the app also read `latest.json` (or `candidate.json` for test versions), signed the same way and from the same sources in the same order, which says where the installer lives and carries its signature
+- The installer is **cryptographically signed**, and the signature, which names the version, is verified against a public key built into the app before anything is installed. The download address must be a GitHub release of that exact version before a single byte is fetched
 - **Microsoft Store version:** nothing runs in the background and CoPanda downloads nothing itself. While the Settings window is open, at most every half hour or when you press «Check now», it asks the Store whether it has an update and may read the same manifest to know whether a newer version exists. «Update» asks the Store to install it
 - **Homebrew** (`copanda`, or `copanda-beta` for test versions): the same as a standalone build, «Update» downloads and installs it. The cask tells Homebrew that CoPanda updates itself, so `brew upgrade --cask` keeps working too
 - **winget** (`rgdevment.CoPanda`): it installs the same Windows installer as a standalone build, so «Update» works the same. `winget upgrade rgdevment.CoPanda` works too
@@ -116,6 +120,8 @@ When you explicitly click one of the links in **Settings → About**, CoPanda op
 - **Buy me a coffee** → `https://buymeacoffee.com/rgdevment`
 - **Rate it on the Store** (Windows only) → opens the Microsoft Store app on CoPanda's review page
 - **Other tools** → `https://www.tisty.app/` and `https://www.tabear.app/`
+- **Download from the website** → `https://www.copanda.app/#download` (`/es/#download` in Spanish)
+- **See all versions** → `https://www.copanda.app/changelog/` (`/es/novedades/` in Spanish)
 
 The same goes for a link you open from a card in the panel. If [TaBear](https://www.tabear.app/) is installed, these web links go through it so it can pick the browser; otherwise they go straight to your default browser.
 

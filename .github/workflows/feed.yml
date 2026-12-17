@@ -21,9 +21,16 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
 
+      - id: minisign2
+        uses: ./.github/actions/minisign2
+
       - name: Read it the way an installed copy does
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
+          FEED_PQ_KEY_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -32,7 +39,7 @@ jobs:
             sleep $((attempt * 5))
           done
           command -v minisign
-          feed="https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest"
+          feed="https://raw.githubusercontent.com/$REPO/manifest"
 
           newest=$(gh release list --limit 100 --json tagName,isPrerelease,isDraft \
             -q '.[] | select(.isPrerelease == false and .isDraft == false) | .tagName' \
@@ -48,6 +55,22 @@ jobs:
             echo "::error::the feed answered with something that is not json"
             cat manifest.json
             exit 1
+          fi
+
+          # A manifest written before the feed was signed carries no date, and nothing signed it yet.
+          signed=0
+          if jq -e '.published' manifest.json >/dev/null 2>&1; then
+            signed=1
+            # The file judged below is the very copy whose signature was checked, both read past the cache.
+            pair() {
+              local what="$1" into="$2" past
+              past="?at=$(date +%s)"
+              curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$into" "$feed/$what$past" \
+                && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$into.minisig2" "$feed/$what.minisig2$past" \
+                || { echo "::error::$what or its signature did not answer"; return 1; }
+              bash scripts/feed_signed.sh "$into" "$into.minisig2" "$what"
+            }
+            pair release-manifest.json manifest.json
           fi
 
           said=$(jq -r '.latest // ""' manifest.json)
@@ -84,6 +107,9 @@ jobs:
               echo "::error::$what did not answer, so what is announced is an update nobody \
                     can take"
               return 1
+            fi
+            if [ "$signed" = 1 ]; then
+              pair "$what" channel.json || return 1
             fi
             local version
             version=$(jq -r '.version // ""' channel.json)
@@ -159,7 +185,8 @@ jobs:
         run: |
           set -euo pipefail
           held=$(gh api "repos/${{ github.repository }}/contents?ref=manifest" -q '.[].name' | sort)
-          allowed=$(printf '%s\n' candidate.json latest.json release-manifest.json | sort)
+          allowed=$(printf '%s\n' candidate.json latest.json release-manifest.json \
+            candidate.json.minisig2 latest.json.minisig2 release-manifest.json.minisig2 | sort)
           extra=$(comm -23 <(echo "$held") <(echo "$allowed"))
           if [ -n "$extra" ]; then
             echo "::error::the manifest branch carries files that are not the feed: \
@@ -173,7 +200,7 @@ jobs:
           WANTED: ${{ vars.BRIDGE_MANIFEST }}
         run: |
           set -euo pipefail
-          base="https://github.com/rgdevment/CopyPaste/releases/latest/download"
+          base="https://github.com/${{ github.repository }}/releases/latest/download"
           grab() {
             curl -sSL --retry 5 --retry-all-errors --retry-delay 3 \
               -H "Cache-Control: no-cache" -o "$2" -w '%{http_code}' "$base/$1" || echo 000

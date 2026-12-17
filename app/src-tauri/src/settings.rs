@@ -162,11 +162,14 @@ pub async fn looks() -> cp_config::look::Choices {
 }
 
 #[tauri::command]
-pub fn keep(app: tauri::AppHandle, config: Config) -> Result<Config, String> {
-    let was = settings().ok().map(|one| one.candidates);
+pub fn keep(app: tauri::AppHandle, mut config: Config) -> Result<Config, String> {
+    config.update_source = config.update_source.as_deref().and_then(crate::feed::base);
+    let was = settings()
+        .ok()
+        .map(|one| (one.candidates, one.update_source));
     let said = written(&app, config);
     if let Ok(landed) = said.as_ref()
-        && was != Some(landed.candidates)
+        && was != Some((landed.candidates, landed.update_source.clone()))
     {
         crate::update::track_moved();
     }

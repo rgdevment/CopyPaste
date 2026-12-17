@@ -3,7 +3,19 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
-import { asksToUpdateItself, featureLine, type Kept, type Looked } from "../core";
+import {
+  asksToUpdateItself,
+  CHANGELOG,
+  CHANGELOG_ES,
+  changelog,
+  featureLine,
+  type Kept,
+  type Looked,
+  RELEASES,
+  RELEASES_ES,
+  releases,
+  updateBase,
+} from "../core";
 import { adopt } from "../locales";
 import About, { candidate } from "../ui/About";
 
@@ -414,7 +426,7 @@ describe("updates", () => {
 
   describe("the way out when the update cannot be taken", () => {
     const web = "Descargar desde la web";
-    const releases = "https://github.com/rgdevment/CopyPaste/releases";
+    const releases = "https://www.copanda.app/es/#download";
 
     async function failing(why: string, over: Partial<Looked> = {}) {
       const who = userEvent.setup();
@@ -457,6 +469,150 @@ describe("updates", () => {
       await screen.findByRole("button", { name: web });
       await who.click(screen.getByRole("button", { name: "Actualizar" }));
       await waitFor(() => expect(screen.queryByRole("button", { name: web })).toBeNull());
+    });
+  });
+
+  describe("the page of releases", () => {
+    it("is the English one for English and the Spanish one for any Spanish", () => {
+      expect(releases("en")).toBe(RELEASES);
+      expect(releases("en-US")).toBe(RELEASES);
+      expect(releases("es")).toBe(RELEASES_ES);
+      expect(releases("es-CL")).toBe(RELEASES_ES);
+      expect(RELEASES).toBe("https://www.copanda.app/#download");
+      expect(RELEASES_ES).toBe("https://www.copanda.app/es/#download");
+    });
+  });
+
+  describe("the page of news", () => {
+    it("is the English one for English and the Spanish one for any Spanish", () => {
+      expect(changelog("en")).toBe(CHANGELOG);
+      expect(changelog("es-CL")).toBe(CHANGELOG_ES);
+      expect(CHANGELOG).toBe("https://www.copanda.app/changelog/");
+      expect(CHANGELOG_ES).toBe("https://www.copanda.app/es/novedades/");
+    });
+  });
+
+  describe("the address of an own source", () => {
+    it("is cleared when empty and gets its closing slash otherwise", () => {
+      expect(updateBase("")).toBeNull();
+      expect(updateBase("   ")).toBeNull();
+      expect(updateBase("https://mirror.example.org/copanda")).toBe(
+        "https://mirror.example.org/copanda/",
+      );
+      expect(updateBase("  https://mirror.example.org/copanda/ ")).toBe(
+        "https://mirror.example.org/copanda/",
+      );
+      expect(updateBase("https://mirror.example.org")).toBe("https://mirror.example.org/");
+    });
+
+    it.each([
+      "http://mirror.example.org/",
+      "https://user@mirror.example.org/",
+      "https://user:pw@mirror.example.org/",
+      "https://mirror.example.org:8443/",
+      "https://mirror.example.org/?a=1",
+      "https://mirror.example.org/#top",
+      "mirror.example.org",
+      "not a url",
+      `https://example.org/${"a".repeat(300)}`,
+    ])("is refused for %s", (said) => {
+      expect(updateBase(said)).toBeUndefined();
+    });
+  });
+
+  describe("the own source and the looking alone in About", () => {
+    const alone = "Buscar actualizaciones por mi cuenta";
+    const own = "Tu propia fuente de actualizaciones";
+
+    it("shows looking alone as on unless it was turned off, and flips it", async () => {
+      const who = userEvent.setup();
+      await given(looked({}));
+      const change = vi.fn(nothing);
+      render(<About kept={{} as Kept} change={change} />);
+      const knob = await screen.findByRole("switch", { name: alone });
+      expect(knob).toHaveAttribute("aria-checked", "true");
+      await who.click(knob);
+      expect(change).toHaveBeenCalledWith({ "looks-for-updates": false });
+    });
+
+    it("turns looking alone back on when it was off", async () => {
+      const who = userEvent.setup();
+      await given(looked({}));
+      const change = vi.fn(nothing);
+      render(<About kept={{ "looks-for-updates": false } as Kept} change={change} />);
+      const knob = await screen.findByRole("switch", { name: alone });
+      expect(knob).toHaveAttribute("aria-checked", "false");
+      await who.click(knob);
+      expect(change).toHaveBeenCalledWith({ "looks-for-updates": true });
+    });
+
+    it("is not there for a copy the Store updates", async () => {
+      const said = await given(looked({ route: "store" }));
+      render(<About kept={{} as Kept} change={nothing} />);
+      await waitFor(() => expect(said.asked).toContain("update_ready"));
+      expect(screen.queryByRole("switch", { name: alone })).toBeNull();
+      expect(screen.queryByLabelText(own)).toBeNull();
+    });
+
+    it("warns of an address it would refuse and sends nothing", async () => {
+      const who = userEvent.setup();
+      await given(looked({}));
+      const change = vi.fn(nothing);
+      render(<About kept={{} as Kept} change={change} />);
+      const field = await screen.findByLabelText(own);
+      await who.type(field, "http://mirror.example.org/");
+      await who.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/https/);
+      expect(change).not.toHaveBeenCalled();
+    });
+
+    it("sends the address with its closing slash and looks again", async () => {
+      const who = userEvent.setup();
+      const { invoke } = await import("@tauri-apps/api/core");
+      await given(looked({}));
+      const change = vi.fn(nothing);
+      render(<About kept={{} as Kept} change={change} />);
+      const field = await screen.findByLabelText(own);
+      vi.mocked(invoke).mockClear();
+      await who.type(field, "https://mirror.example.org/copanda");
+      await who.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(change).toHaveBeenCalledWith({
+        "update-source": "https://mirror.example.org/copanda/",
+      });
+      await waitFor(() =>
+        expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_ready", { nowPlease: true }),
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("clears the source when saved empty and does nothing when nothing changed", async () => {
+      const who = userEvent.setup();
+      await given(looked({}));
+      const change = vi.fn(nothing);
+      const { rerender } = render(
+        <About kept={{ "update-source": "https://a.example.org/" } as Kept} change={change} />,
+      );
+      const field = await screen.findByLabelText(own);
+      expect(field).toHaveValue("https://a.example.org/");
+      await who.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(change).not.toHaveBeenCalled();
+      await who.clear(field);
+      await who.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(change).toHaveBeenCalledWith({ "update-source": null });
+      rerender(
+        <About kept={{ "update-source": "https://b.example.org/" } as Kept} change={change} />,
+      );
+      await waitFor(() => expect(field).toHaveValue("https://b.example.org/"));
+    });
+
+    it("saves with Enter too", async () => {
+      const who = userEvent.setup();
+      await given(looked({}));
+      const change = vi.fn(nothing);
+      render(<About kept={{} as Kept} change={change} />);
+      const field = await screen.findByLabelText(own);
+      await who.type(field, "https://mirror.example.org/{Enter}");
+      expect(change).toHaveBeenCalledWith({ "update-source": "https://mirror.example.org/" });
     });
   });
 

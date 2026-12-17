@@ -52,6 +52,8 @@ fn what_goes_in_comes_back() {
         updates_itself: Some(true),
         updates_itself_put_off: Some("3.6".into()),
         candidates: Some(true),
+        looks_for_updates: Some(false),
+        update_source: Some("https://mirror.example.org/copanda/".into()),
         keeps_private_windows: true,
         keeps_screenshots: true,
         private_for: Some(PrivateFor::SevenDays),
@@ -1468,6 +1470,53 @@ fn a_no_to_candidates_survives_writing_and_reading() {
     assert_eq!(read(&path).expect("reads").candidates, Some(false));
     let text = std::fs::read_to_string(&path).expect("file");
     assert!(text.contains("candidates = false"), "{text}");
+}
+
+#[test]
+fn the_update_choices_are_unset_by_default_and_an_old_file_without_them_still_reads() {
+    let config = Config::default();
+    assert_eq!(config.looks_for_updates, None);
+    assert_eq!(config.update_source, None);
+    let dir = a_dir();
+    let path = at(dir.path());
+    std::fs::write(&path, "theme = \"dark\"\n").expect("written");
+    let old = read(&path).expect("reads");
+    assert_eq!(old.looks_for_updates, None);
+    assert_eq!(old.update_source, None);
+}
+
+#[test]
+fn the_update_choices_are_written_in_kebab_case_and_read_back() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let chosen = Config {
+        looks_for_updates: Some(false),
+        update_source: Some("https://mirror.example.org/copanda/".into()),
+        ..Config::default()
+    };
+    write(&path, &chosen).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(text.contains("looks-for-updates = false"), "{text}");
+    assert!(
+        text.contains("update-source = \"https://mirror.example.org/copanda/\""),
+        "{text}"
+    );
+    let back = read(&path).expect("reads");
+    assert_eq!(back.looks_for_updates, Some(false));
+    assert_eq!(
+        back.update_source.as_deref(),
+        Some("https://mirror.example.org/copanda/")
+    );
+}
+
+#[test]
+fn nothing_chosen_about_updates_writes_no_key() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    write(&path, &Config::default()).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(!text.contains("looks-for-updates"), "{text}");
+    assert!(!text.contains("update-source"), "{text}");
 }
 
 fn why_a_folder_cannot_be_read(path: &Path) -> std::io::ErrorKind {
