@@ -292,6 +292,7 @@ function OwnSource({
       return;
     }
     setBad(false);
+    setSaid(base ?? "");
     if ((base ?? "") === saved) return;
     void change({ "update-source": base }).then(onSaved);
   };

@@ -57,15 +57,16 @@ jobs:
           signed=0
           if jq -e '.published' manifest.json >/dev/null 2>&1; then
             signed=1
+            # The file judged below is the very copy whose signature was checked, both read past the cache.
             pair() {
-              local what="$1" past
+              local what="$1" into="$2" past
               past="?at=$(date +%s)"
-              curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "pair.json" "$feed/$what$past" \
-                && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "pair.sig" "$feed/$what.sig$past" \
+              curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$into" "$feed/$what$past" \
+                && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$into.sig" "$feed/$what.sig$past" \
                 || { echo "::error::$what or its signature did not answer"; return 1; }
-              bash scripts/feed_signed.sh pair.json pair.sig "$what"
+              bash scripts/feed_signed.sh "$into" "$into.sig" "$what"
             }
-            pair release-manifest.json
+            pair release-manifest.json manifest.json
           fi
 
           said=$(jq -r '.latest // ""' manifest.json)
@@ -103,15 +104,14 @@ jobs:
                     can take"
               return 1
             fi
+            if [ "$signed" = 1 ]; then
+              pair "$what" channel.json || return 1
+            fi
             local version
             version=$(jq -r '.version // ""' channel.json)
             if [ "$version" != "$expected" ]; then
               echo "::error::$what offers «${version}» and the feed announces «${expected}»"
               return 1
-            fi
-
-            if [ "$signed" = 1 ]; then
-              pair "$what" || return 1
             fi
 
             local names

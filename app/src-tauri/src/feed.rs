@@ -321,7 +321,12 @@ pub async fn read(
             Read::Said(said) => return Read::Said(said),
             Read::Unanswered => {}
             other => {
-                crate::note::note(&format!("{url} was set aside: {other:?}"));
+                let source = if OURS.contains(&base.as_str()) {
+                    base.as_str()
+                } else {
+                    "a source of your own or one the feed announced"
+                };
+                crate::note::note(&format!("{name} from {source} was set aside: {other:?}"));
                 read = read.over(other);
             }
         }
