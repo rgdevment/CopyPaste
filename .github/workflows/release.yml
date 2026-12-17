@@ -222,7 +222,19 @@ jobs:
           unsigned for as long as it runs. Nothing was built."
             exit 1
           fi
-          echo "the feed's keys are set"
+          for name in FEED_KEY FEED_SPARE_KEY; do
+            if ! printf '%s\n' "${!name}" | grep -Eqx 'RW[A-Za-z0-9+/]{54}'; then
+              echo "::error::$name is not an Ed25519 minisign public key (the RW… line alone; a key \
+          made without -E by minisign 2 is SLH-DSA), and no copy could verify the feed with it. \
+          Nothing was built."
+              exit 1
+            fi
+          done
+          if [ "$FEED_KEY" = "$FEED_SPARE_KEY" ]; then
+            echo "::error::FEED_SPARE_KEY is the same key as FEED_KEY, so there is no spare. Nothing was built."
+            exit 1
+          fi
+          echo "the feed's keys are two distinct Ed25519 minisign keys"
 
       - name: The window has something to say about this version
         run: bash scripts/news.sh "${{ steps.resolve.outputs.version }}"

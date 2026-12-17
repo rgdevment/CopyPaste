@@ -39,7 +39,7 @@ fn feed_keys() {
         ] {
             assert!(
                 minisign_key(said),
-                "{name} is not a minisign public key (the RW… line alone), so this release would read the feed unsigned"
+                "{name} is not an Ed25519 minisign public key (the RW… line alone), so this release could not verify its feed"
             );
         }
         assert_ne!(
@@ -56,7 +56,7 @@ fn minisign_key(said: &str) -> bool {
         && said.starts_with("RW")
         && said
             .bytes()
-            .all(|one| one.is_ascii_alphanumeric() || one == b'+' || one == b'/' || one == b'=')
+            .all(|one| one.is_ascii_alphanumeric() || one == b'+' || one == b'/')
 }
 
 fn slint_version() -> String {
