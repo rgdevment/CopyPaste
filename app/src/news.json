@@ -1237,5 +1237,64 @@
         "said": "同一段文字現在無論是否帶格式都只有一張卡片；以純文字再次複製時，卡片會保留原有格式。在 Windows 上，每張卡片會顯示實際複製文字的應用程式，而不是前景視窗，在檔案總管中重新命名檔案也不會再多出一張卡片。"
       }
     ]
+  },
+  {
+    "version": "3.15.0",
+    "es": [
+      {
+        "title": "Las actualizaciones te siguen encontrando",
+        "said": "CoPanda ahora busca las versiones nuevas en copanda.app, luego en rgment.dev y al final en GitHub, así que te siguen llegando aunque el repositorio cambie de nombre o se pierda un dominio."
+      },
+      {
+        "title": "Firmadas para el futuro",
+        "said": "Cada archivo que anuncia una versión nueva va firmado con SLH-DSA, una firma pensada para resistir a las computadoras cuánticas, y CoPanda no cree en el que no la trae. El instalador conserva la firma de siempre."
+      },
+      {
+        "title": "Tú decides dónde y cuándo",
+        "said": "En Acerca de puedes desactivar «Buscar actualizaciones por mi cuenta» y poner tu propia fuente de actualizaciones. «Descargar desde la web» y «Ver todas las versiones» ahora te llevan a copanda.app."
+      }
+    ],
+    "en": [
+      {
+        "title": "Updates keep finding you",
+        "said": "CoPanda now looks for new versions on copanda.app, then on rgment.dev and last on GitHub, so they keep reaching you even if the repository is renamed or a domain is lost."
+      },
+      {
+        "title": "Signed for what is coming",
+        "said": "Every file that announces a new version is signed with SLH-DSA, a signature built to withstand quantum computers, and CoPanda trusts none that lacks it. The installer keeps the signature it always had."
+      },
+      {
+        "title": "You choose where and when",
+        "said": "In About you can turn off \"Look for updates on its own\" and set your own update source. \"Download from the website\" and \"See all versions\" now take you to copanda.app."
+      }
+    ],
+    "zh": [
+      {
+        "title": "更新总能找到你",
+        "said": "CoPanda 现在依次在 copanda.app、rgment.dev 和 GitHub 上查找新版本，即使代码仓库改名或某个域名失效，更新也能照常送达。"
+      },
+      {
+        "title": "为未来而签名",
+        "said": "每个发布新版本信息的文件都使用 SLH-DSA 签名，这种签名可以抵御量子计算机，没有签名的文件 CoPanda 一律不信任。安装程序仍保留原有的签名。"
+      },
+      {
+        "title": "由你决定在哪里、何时更新",
+        "said": "在“关于”中可以关闭自动检查更新，也可以设置你自己的更新来源。“从官网下载”和“查看所有版本”现在会打开 copanda.app。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "更新總能找到你",
+        "said": "CoPanda 現在依序在 copanda.app、rgment.dev 和 GitHub 上尋找新版本，即使程式碼儲存庫改名或某個網域失效，更新也能照常送達。"
+      },
+      {
+        "title": "為未來而簽章",
+        "said": "每個發布新版本資訊的檔案都使用 SLH-DSA 簽章，這種簽章可以抵禦量子電腦，沒有簽章的檔案 CoPanda 一律不信任。安裝程式仍保留原有的簽章。"
+      },
+      {
+        "title": "由你決定在哪裡、何時更新",
+        "said": "在「關於」中可以關閉自動檢查更新，也可以設定你自己的更新來源。「從官網下載」和「查看所有版本」現在會開啟 copanda.app。"
+      }
+    ]
   }
 ]
