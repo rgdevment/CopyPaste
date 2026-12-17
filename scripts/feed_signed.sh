@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+file=${1:-}
+sig=${2:-}
+name=${3:-}
+
+if [ -z "$file" ] || [ -z "$sig" ] || [ -z "$name" ]; then
+  echo "usage: feed_signed.sh <file> <file.sig> <name it is served as>" >&2
+  exit 64
+fi
+
+keys=()
+if [ -n "${FEED_KEY:-}" ]; then keys+=("$FEED_KEY"); fi
+if [ -n "${FEED_SPARE_KEY:-}" ]; then keys+=("$FEED_SPARE_KEY"); fi
+if [ "${#keys[@]}" -eq 0 ]; then
+  echo "::error::feed_signed: neither FEED_KEY nor FEED_SPARE_KEY is set"
+  exit 65
+fi
+
+for key in "${keys[@]}"; do
+  if said=$(minisign -V -Q -P "$key" -m "$file" -x "$sig" 2>/dev/null); then
+    words=" $(printf '%s' "$said" | tr -s '[:space:]' ' ') "
+    case "$words" in
+      *" file:$name "*) ;;
+      *) echo "::error::$name verifies, and is signed as another file: $said"; exit 1 ;;
+    esac
+    case "$words" in
+      *" copanda "*) ;;
+      *) echo "::error::$name verifies, and is signed for another app: $said"; exit 1 ;;
+    esac
+    echo "$name verifies and is signed as itself"
+    exit 0
+  fi
+done
+
+echo "::error::$name does not verify against the feed's keys, so no copy would believe it"
+exit 1

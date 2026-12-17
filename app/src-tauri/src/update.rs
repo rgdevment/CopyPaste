@@ -4,23 +4,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const APART: u64 = 24 * 60 * 60;
 
-const FROM: [&str; 2] = ["github.com", "objects.githubusercontent.com"];
-const RELEASES: [&str; 2] = [
-    "/rgdevment/CopyPaste/releases/download/",
-    "/rgdevment/CoPanda/releases/download/",
-];
+const RELEASE_HOST: &str = "github.com";
 pub const SPARE: &str = include_str!("../updater-spare.pub").trim_ascii();
-const ROOM: usize = 64 * 1024;
 const DOWNLOAD: std::time::Duration = std::time::Duration::from_secs(600);
 
-const MANIFEST: &str =
-    "https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/release-manifest.json";
-const LATEST: &str = "https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/latest.json";
-const CANDIDATE: &str =
-    "https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/candidate.json";
 static TURN: AtomicU64 = AtomicU64::new(0);
 
-const PATIENCE: std::time::Duration = std::time::Duration::from_secs(10);
 pub const CHECKING: std::time::Duration = std::time::Duration::from_secs(30);
 const FIRST_LOOK: std::time::Duration = std::time::Duration::from_secs(20);
 const LOOKS_AGAIN: std::time::Duration = std::time::Duration::from_secs(60 * 60);
@@ -108,14 +97,25 @@ pub const fn self_installs(route: Route) -> bool {
     matches!(route, Route::Download)
 }
 
-pub fn ours(url: &str) -> bool {
-    url.parse::<tauri::Url>().is_ok_and(|at| {
-        at.scheme() == "https"
-            && at.host_str() == Some(FROM[0])
-            && RELEASES.iter().any(|one| at.path().starts_with(one))
-    }) || url
-        .parse::<tauri::Url>()
-        .is_ok_and(|at| at.scheme() == "https" && at.host_str() == Some(FROM[1]))
+pub fn ours(url: &str, version: &str) -> bool {
+    let Ok(at) = url.parse::<tauri::Url>() else {
+        return false;
+    };
+    let plain = at.scheme() == "https"
+        && at.host_str() == Some(RELEASE_HOST)
+        && at.username().is_empty()
+        && at.password().is_none()
+        && at.port().is_none()
+        && at.query().is_none()
+        && at.fragment().is_none();
+    let parts: Vec<&str> = at.path().split('/').collect();
+    let tag = format!("v{version}");
+    plain
+        && matches!(
+            parts.as_slice(),
+            ["", owner, repo, "releases", "download", said, file]
+                if !owner.is_empty() && !repo.is_empty() && *said == tag && !file.is_empty()
+        )
 }
 
 pub fn due(last: Option<u64>, now: u64) -> bool {
@@ -180,6 +180,12 @@ pub fn wants() -> Option<bool> {
     cp_config::read(&path).ok()?.candidates
 }
 
+pub fn looks_alone() -> bool {
+    crate::settings::folder()
+        .and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok())
+        .is_none_or(|config| config.looks_for_updates != Some(false))
+}
+
 pub fn newer(
     here: &str,
     manifest: &str,
@@ -219,13 +225,12 @@ fn newer_in(here: &str, read: &Manifest, wants: Option<bool>) -> Option<String> 
         .map(|best| best.to_string())
 }
 
-async fn looked(
+fn restored(
     app: &tauri::AppHandle,
-    feeds: Vec<tauri::Url>,
+    channel: serde_json::Value,
     asked: String,
     target: Option<&'static str>,
     key: Option<&'static str>,
-    patience: std::time::Duration,
 ) -> Result<Option<tauri_plugin_updater::Update>, tauri_plugin_updater::Error> {
     use tauri_plugin_updater::UpdaterExt;
     let mut builder = app.updater_builder();
@@ -236,27 +241,34 @@ async fn looked(
         builder = builder.pubkey(key);
     }
     builder
-        .endpoints(feeds)?
         .version_comparator(move |_, release| release.version.to_string() == asked)
-        .timeout(patience)
         .build()?
-        .check()
-        .await
+        .restore_update(channel)
+}
+
+pub fn taken(
+    app: &tauri::AppHandle,
+    channel: &serde_json::Value,
+    want: &str,
+    key: Option<&'static str>,
+) -> Result<Option<tauri_plugin_updater::Update>, tauri_plugin_updater::Error> {
+    let native = native();
+    match restored(app, channel.clone(), want.to_owned(), native, key) {
+        Err(tauri_plugin_updater::Error::TargetNotFound(_)) if native.is_some() => {
+            restored(app, channel.clone(), want.to_owned(), None, key)
+        }
+        other => other,
+    }
 }
 
 pub async fn checked(
     app: &tauri::AppHandle,
-    feeds: &[tauri::Url],
     want: &str,
-    key: Option<&'static str>,
     patience: std::time::Duration,
 ) -> Result<Option<tauri_plugin_updater::Update>, tauri_plugin_updater::Error> {
-    let native = native();
-    match looked(app, feeds.to_vec(), want.to_owned(), native, key, patience).await {
-        Err(tauri_plugin_updater::Error::TargetNotFound(_)) if native.is_some() => {
-            looked(app, feeds.to_vec(), want.to_owned(), None, key, patience).await
-        }
-        other => other,
+    match crate::feed::channel(want, patience).await? {
+        Some(channel) => taken(app, &channel, want, None),
+        None => Ok(None),
     }
 }
 
@@ -273,7 +285,7 @@ pub fn trusted(
     mut update: tauri_plugin_updater::Update,
     want: &str,
 ) -> Result<tauri_plugin_updater::Update, String> {
-    if !ours(update.download_url.as_str()) {
+    if !ours(update.download_url.as_str(), want) {
         crate::note::note(&format!("the feed sends {want} to {}", update.download_url));
         return Err(FOREIGN.to_owned());
     }
@@ -284,7 +296,6 @@ pub fn trusted(
 pub async fn downloaded(
     app: &tauri::AppHandle,
     update: tauri_plugin_updater::Update,
-    feeds: &[tauri::Url],
     want: &str,
 ) -> Result<(tauri_plugin_updater::Update, Vec<u8>), String> {
     let update = trusted(update, want)?;
@@ -294,8 +305,7 @@ pub async fn downloaded(
             crate::note::note(&format!(
                 "{want} does not verify against the primary updater key, so the spare is tried: {why}"
             ));
-            let spare = checked(app, feeds, want, Some(SPARE), CHECKING)
-                .await
+            let spare = taken(app, &update.raw_json, want, Some(SPARE))
                 .map_err(|why| failed(want, &why))?
                 .ok_or_else(|| failed(want, &"the feed stopped offering it"))?;
             let spare = trusted(spare, want)?;
@@ -328,22 +338,15 @@ fn translated() -> bool {
     }
 }
 
-pub fn feeds_of(version: &str) -> Result<Vec<tauri::Url>, String> {
-    feeds_for(version)
-        .into_iter()
-        .map(|one| one.parse::<tauri::Url>().map_err(|why| why.to_string()))
-        .collect()
-}
-
 pub fn feeds_for(version: &str) -> Vec<&'static str> {
     if candidate(version) {
-        vec![CANDIDATE, LATEST]
+        vec![crate::feed::CANDIDATE, crate::feed::LATEST]
     } else {
-        vec![LATEST]
+        vec![crate::feed::LATEST]
     }
 }
 
-pub async fn fetched() -> Result<String, String> {
+pub fn provided() {
     if rustls::crypto::CryptoProvider::get_default().is_none() {
         #[allow(
             deprecated,
@@ -352,28 +355,10 @@ pub async fn fetched() -> Result<String, String> {
         let provider = rustls::crypto::ring::default_provider();
         let _ = provider.install_default();
     }
-    let offline = |why: &dyn std::fmt::Display| {
-        crate::note::note(&format!("the release manifest could not be read: {why}"));
-        OFFLINE.to_owned()
-    };
-    let answer = reqwest::Client::builder()
-        .timeout(PATIENCE)
-        .user_agent(concat!("copypaste/", env!("CARGO_PKG_VERSION")))
-        .build()
-        .map_err(|why| offline(&why))?
-        .get(MANIFEST)
-        .header("Cache-Control", "no-cache")
-        .send()
-        .await
-        .map_err(|why| offline(&why))?;
-    if !answer.status().is_success() {
-        return Err(offline(&answer.status()));
-    }
-    let bytes = answer.bytes().await.map_err(|why| offline(&why))?;
-    if bytes.len() > ROOM {
-        return Err(UNREADABLE.to_owned());
-    }
-    String::from_utf8(bytes.to_vec()).map_err(|_| UNREADABLE.to_owned())
+}
+
+pub async fn fetched() -> Result<String, String> {
+    crate::feed::manifest(CHECKING).await
 }
 
 pub fn mounted(running: Option<&Path>) -> bool {
@@ -486,7 +471,7 @@ async fn looked_for_download(asked: bool) -> Result<Looked, String> {
     let route = Route::Download;
     let held = kept();
     let fresh = held.from.as_deref() == Some(HERE);
-    if !asked && fresh && !due(held.checked_at, now()) {
+    if !asked && (!looks_alone() || (fresh && !due(held.checked_at, now()))) {
         return Ok(Looked {
             route,
             looked: held.checked_at.is_some(),
@@ -544,8 +529,7 @@ pub async fn update_install(
         return Err(NOTHING.to_owned());
     }
 
-    let feeds = feeds_of(&want)?;
-    let update = checked(&app, &feeds, &want, None, CHECKING)
+    let update = checked(&app, &want, CHECKING)
         .await
         .map_err(|why| failed(&want, &why))?;
 
@@ -560,7 +544,7 @@ pub async fn update_install(
         forget();
         return Err(GONE.to_owned());
     };
-    let (update, bytes) = downloaded(&app, update, &feeds, &want).await?;
+    let (update, bytes) = downloaded(&app, update, &want).await?;
 
     let waiting = app.clone();
     let _ = tauri::async_runtime::spawn_blocking(move || crate::panel::quit(&waiting)).await;

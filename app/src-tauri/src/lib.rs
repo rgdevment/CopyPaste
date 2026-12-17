@@ -4,6 +4,7 @@ mod backup;
 #[cfg(any(target_os = "macos", test))]
 mod bundle;
 mod elsewhere;
+mod feed;
 #[cfg(windows)]
 mod home;
 mod keys;

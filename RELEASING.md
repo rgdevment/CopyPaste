@@ -55,16 +55,36 @@ notarises.
 a day old or from another version (a look that fails keeps nothing, so it is
 tried again the next hour), and whenever the person asks.
 The `publish` job keeps three files on the `manifest` branch:
-`release-manifest.json` (`latest`, `latestPrerelease`), and two channels signed
-with the updater's minisign key, `latest.json` for stable and `candidate.json`
-for candidates. A copy reads the manifest to decide what to offer. The
+`release-manifest.json` (`latest`, `latestPrerelease`, `published`, `feeds`),
+and two channels whose installers are signed with the updater's minisign key,
+`latest.json` for stable and `candidate.json` for candidates. Each of the three
+carries a `.sig` made with the feed's own minisign key, whose trusted comment
+names the file and `copanda`. A copy reads the manifest to decide what to
+offer.
+
+`app/src-tauri/src/feed.rs` reads every file down one chain of base URLs: the
+person's own source (`update-source`), `www.copanda.app/update/`,
+`rgment.dev/update/copanda/`, the `manifest` branch on
+`raw.githubusercontent.com`, then the addresses the last accepted manifest
+announced in `feeds`. A source is skipped when it does not answer, its file
+does not verify against `COPANDA_FEED_KEY` or `COPANDA_FEED_SPARE` (built in
+from `vars.FEED_KEY` and `vars.FEED_SPARE_KEY`), or its manifest is older than
+the newest `published` kept in `feed.json`. The updater plugin never reads a
+channel itself: it is handed the verified JSON with `restore_update`. A build
+without the feed's keys, as in CI or locally, reads only our sources unsigned;
+a tag cannot be built that way (`COPANDA_FEED_REQUIRED` in `build.rs`).
+`looks-for-updates` turns the background look and the early download off.
+
+Before renaming the repository, the owner or a domain, publish a release whose
+`feeds` already names the new address and wait for copies to read it; never
+bring the old name back. The
 `candidates` setting («Get release candidates» in About) decides whether it
 tracks candidates, and while it is unset the copy follows its own build: on
 for a candidate, off for a stable (`tracking`). A copy that tracks them is
 offered the newest of either, one that does not only a stable, and never
 anything older than what it runs, so turning the setting off keeps a candidate
 until a stable passes it. The feed follows the version offered, not the copy
-(`feeds_for`, `feeds_of`): a candidate downloads from `candidate.json`, falling
+(`feeds_for`): a candidate downloads from `candidate.json`, falling
 back to `latest.json`, so a stable copy that opted in gets it there too; a
 stable downloads from `latest.json`. Until
 the first stable exists, `latest.json` carries the newest candidate too, so a
@@ -76,9 +96,9 @@ never offered anything; anything else, a Homebrew copy included, installs its
 own update with one click. A copy that cannot replace itself, such as one
 running from the mounted `.dmg`, is told to move to Applications first.
 
-Four things guard the install: the download address must be this repository's
-releases on `github.com` (or `objects.githubusercontent.com`) before a byte is
-fetched; the version is pinned to the one the person was shown, so a feed that
+Four things guard the install: the download address must be a release of that
+exact version on `github.com` (`/<owner>/<repo>/releases/download/v<version>/`)
+before a byte is fetched; the version is pinned to the one the person was shown, so a feed that
 moves cannot hand over another; every updater signature is bound to its
 version (`signer sign --app-version`, `requireSignedVersion`), so an older
 release cannot be served under a newer number, and a release whose signatures
@@ -156,8 +176,11 @@ and winget.
 ## Environments and variables
 
 `bundle-windows` and `bundle-macos` use the `signing` environment,
-`sign-updater` uses `updater`, behind a required reviewer, and `msstore`,
-`homebrew` and `winget` use `channels`. All three take only `v*` tags.
+`sign-updater` uses `updater`, behind a required reviewer, `publish` uses
+`feed`, which holds `FEED_SIGNING_KEY` and `FEED_SIGNING_PASSWORD`, and
+`msstore`, `homebrew` and `winget` use `channels`. All of them take only `v*`
+tags. The feed's spare private key lives outside GitHub; if the primary is lost,
+sign with the spare and rotate the primary in the next version.
 
 | Variable                                                    | Purpose                                                   |
 | ----------------------------------------------------------- | --------------------------------------------------------- |
@@ -165,6 +188,7 @@ and winget.
 | `WINGET_PUBLISH`                                            | Turns the `winget` job on.                                |
 | `HOMEBREW_PUBLISH`                                          | `false` keeps the tap as it is.                           |
 | `BRIDGE_MANIFEST`                                           | Attaches the manifest a 2.x reads to stable releases.     |
+| `FEED_KEY`, `FEED_SPARE_KEY`                                | The feed's public keys, the `RW…` line alone.             |
 | `MSIX_IDENTITY`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY` | Package identity of the Store listing.                    |
 
 ## Rolling back

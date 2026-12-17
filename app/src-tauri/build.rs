@@ -10,6 +10,7 @@ fn main() {
             "{what} still holds a placeholder where an updater public key goes"
         );
     }
+    feed_keys();
     println!("cargo:rustc-env=COPANDA_SLINT={}", slint_version());
     println!("cargo:rustc-env=COPANDA_BUILD={}", build_id());
     println!("cargo:rerun-if-changed=../../Cargo.lock");
@@ -18,6 +19,44 @@ fn main() {
         println!("cargo:rerun-if-changed={watched}");
     }
     tauri_build::build();
+}
+
+// A release built without the feed's keys would read the feed unsigned for as long as it runs.
+fn feed_keys() {
+    for name in [
+        "COPANDA_FEED_KEY",
+        "COPANDA_FEED_SPARE",
+        "COPANDA_FEED_REQUIRED",
+    ] {
+        println!("cargo:rerun-if-env-changed={name}");
+    }
+    if std::env::var("COPANDA_FEED_REQUIRED").is_ok_and(|said| !said.is_empty()) {
+        let key = |name: &str| std::env::var(name).unwrap_or_default();
+        let (primary, spare) = (key("COPANDA_FEED_KEY"), key("COPANDA_FEED_SPARE"));
+        for (name, said) in [
+            ("COPANDA_FEED_KEY", &primary),
+            ("COPANDA_FEED_SPARE", &spare),
+        ] {
+            assert!(
+                minisign_key(said),
+                "{name} is not a minisign public key (the RW… line alone), so this release would read the feed unsigned"
+            );
+        }
+        assert_ne!(
+            primary.trim(),
+            spare.trim(),
+            "the feed's spare key is the primary one"
+        );
+    }
+}
+
+fn minisign_key(said: &str) -> bool {
+    let said = said.trim();
+    said.len() == 56
+        && said.starts_with("RW")
+        && said
+            .bytes()
+            .all(|one| one.is_ascii_alphanumeric() || one == b'+' || one == b'/' || one == b'=')
 }
 
 fn slint_version() -> String {

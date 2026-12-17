@@ -74,7 +74,7 @@ pub fn to_apply(
 }
 
 pub fn stage_soon(app: &tauri::AppHandle) {
-    if !wanted() || !update::replaces_itself() {
+    if !wanted() || !update::replaces_itself() || !update::looks_alone() {
         return;
     }
     let Some(want) = worth_staging(&update::kept(), HERE, update::now(), update::wants()) else {
@@ -104,12 +104,11 @@ pub fn stage_soon(app: &tauri::AppHandle) {
 }
 
 async fn staged(app: &tauri::AppHandle, want: &str) -> Result<(), String> {
-    let feeds = update::feeds_of(want)?;
-    let update = update::checked(app, &feeds, want, None, update::CHECKING)
+    let update = update::checked(app, want, update::CHECKING)
         .await
         .map_err(|why| why.to_string())?
         .ok_or_else(|| "the feed does not offer it yet".to_owned())?;
-    let (_, bytes) = update::downloaded(app, update, &feeds, want).await?;
+    let (_, bytes) = update::downloaded(app, update, want).await?;
     let path = package().ok_or_else(crate::settings::nowhere)?;
     update::laid_down(&path, &bytes).map_err(|why| why.to_string())?;
     let mut held = update::kept();
@@ -126,6 +125,10 @@ async fn staged(app: &tauri::AppHandle, want: &str) -> Result<(), String> {
 pub fn apply_at_start(app: &tauri::AppHandle) {
     let held = update::kept();
     if held.staged.is_none() {
+        return;
+    }
+    if !update::looks_alone() {
+        drop_staged(held);
         return;
     }
     let Some(want) = to_apply(
@@ -183,8 +186,7 @@ fn drop_staged(mut held: Kept) {
 }
 
 fn installed(app: &tauri::AppHandle, want: &str, bytes: &[u8]) -> Result<(), Missed> {
-    let feeds = update::feeds_of(want).map_err(Missed::Failed)?;
-    let update = match checked_once_online(app, &feeds, want) {
+    let update = match checked_once_online(app, want) {
         Err(why) if unreachable(&why) => return Err(Missed::Offline(why.to_string())),
         Err(why) => return Err(Missed::Failed(why.to_string())),
         Ok(None) => return Err(Missed::Gone),
@@ -194,7 +196,7 @@ fn installed(app: &tauri::AppHandle, want: &str, bytes: &[u8]) -> Result<(), Mis
     held.tried = Some(want.to_owned());
     update::keep(&held);
     crate::runs::ended();
-    let went = install_either(app, &feeds, want, bytes, &update);
+    let went = install_either(app, want, bytes, &update);
     if went.is_err() {
         crate::runs::resumed();
     }
@@ -203,7 +205,6 @@ fn installed(app: &tauri::AppHandle, want: &str, bytes: &[u8]) -> Result<(), Mis
 
 fn install_either(
     app: &tauri::AppHandle,
-    feeds: &[tauri::Url],
     want: &str,
     bytes: &[u8],
     update: &tauri_plugin_updater::Update,
@@ -211,15 +212,9 @@ fn install_either(
     match update.install(bytes) {
         Ok(()) => Ok(()),
         Err(why) if update::worth_the_spare(&why) => {
-            let spare = tauri::async_runtime::block_on(update::checked(
-                app,
-                feeds,
-                want,
-                Some(update::SPARE),
-                AT_START,
-            ))
-            .map_err(|why| Missed::Failed(why.to_string()))?
-            .ok_or(Missed::Gone)?;
+            let spare = update::taken(app, &update.raw_json, want, Some(update::SPARE))
+                .map_err(|why| Missed::Failed(why.to_string()))?
+                .ok_or(Missed::Gone)?;
             let spare = update::trusted(spare, want).map_err(Missed::Failed)?;
             spare
                 .install(bytes)
@@ -231,14 +226,13 @@ fn install_either(
 
 fn checked_once_online(
     app: &tauri::AppHandle,
-    feeds: &[tauri::Url],
     want: &str,
 ) -> Result<Option<tauri_plugin_updater::Update>, tauri_plugin_updater::Error> {
     let since = std::time::Instant::now();
     loop {
         let left = NETWORK_AT_START.saturating_sub(since.elapsed());
         let patience = left.min(AT_START);
-        match tauri::async_runtime::block_on(update::checked(app, feeds, want, None, patience)) {
+        match tauri::async_runtime::block_on(update::checked(app, want, patience)) {
             Err(why) if unreachable(&why) && since.elapsed() + ONLINE_AGAIN < NETWORK_AT_START => {
                 std::thread::sleep(ONLINE_AGAIN);
             }

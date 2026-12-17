@@ -211,6 +211,19 @@ jobs:
           echo "macos=${BUILD_MACOS}" >> "$GITHUB_OUTPUT"
           echo "version $version (pre-release: $prerelease)"
 
+      - name: A release carries the feed's keys
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          FEED_KEY: ${{ vars.FEED_KEY }}
+          FEED_SPARE_KEY: ${{ vars.FEED_SPARE_KEY }}
+        run: |
+          if [ -z "$FEED_KEY" ] || [ -z "$FEED_SPARE_KEY" ]; then
+            echo "::error::FEED_KEY or FEED_SPARE_KEY is not set, so this release would read its feed \
+          unsigned for as long as it runs. Nothing was built."
+            exit 1
+          fi
+          echo "the feed's keys are set"
+
       - name: The window has something to say about this version
         run: bash scripts/news.sh "${{ steps.resolve.outputs.version }}"
 
@@ -300,6 +313,10 @@ jobs:
       - name: Bundle
         working-directory: app
         shell: bash
+        env:
+          COPANDA_FEED_KEY: ${{ vars.FEED_KEY }}
+          COPANDA_FEED_SPARE: ${{ vars.FEED_SPARE_KEY }}
+          COPANDA_FEED_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
         run: |
           packs=""
           if [ -f sign.json ]; then packs="--config sign.json"; fi
@@ -594,6 +611,10 @@ jobs:
 
       - name: Build
         working-directory: app
+        env:
+          COPANDA_FEED_KEY: ${{ vars.FEED_KEY }}
+          COPANDA_FEED_SPARE: ${{ vars.FEED_SPARE_KEY }}
+          COPANDA_FEED_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
         run: npm run tauri build -- --target "$TARGET" --no-bundle
 
       - name: Sign the settings binary
@@ -976,6 +997,7 @@ jobs:
       && needs.sign-updater.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    environment: feed
     concurrency:
       group: release-publish-${{ github.ref }}
       cancel-in-progress: false
@@ -1132,6 +1154,39 @@ jobs:
           fi
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
+      # Asked before anything is out: found after, the release would stand published with no feed.
+      - name: The feed can be signed with the key the app carries
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
+          FEED_KEY: ${{ vars.FEED_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq minisign && break
+            echo "minisign would not install (${attempt}/3)"
+            sleep $((attempt * 5))
+          done
+          command -v minisign
+          if [ -z "$FEED_SIGNING_KEY" ] || [ -z "$FEED_SIGNING_PASSWORD" ] || [ -z "$FEED_KEY" ]; then
+            echo "::error::the feed environment holds no signing key and password, or FEED_KEY is \
+          empty. Nothing was published."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/feed.key"
+          printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+          printf 'copanda\n' > "$RUNNER_TEMP/trial"
+          signed=true
+          printf '%s\n' "$FEED_SIGNING_PASSWORD" |
+            minisign -S -s "$key" -m "$RUNNER_TEMP/trial" -t "file:trial copanda" || signed=false
+          rm -f "$key"
+          if [ "$signed" != true ] ||
+             ! FEED_SPARE_KEY="" bash scripts/feed_signed.sh "$RUNNER_TEMP/trial" \
+               "$RUNNER_TEMP/trial.minisig" trial >/dev/null; then
+            echo "::error::the feed's key or password does not sign for FEED_KEY. Nothing was published."
+            exit 1
+          fi
+          echo "the feed's key signs for FEED_KEY"
+
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1200,9 +1255,16 @@ jobs:
           gh release edit "$tag" --draft=false --latest="$latest"
 
       - name: The feed
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
+          FEED_KEY: ${{ vars.FEED_KEY }}
+          REPO: ${{ github.repository }}
         run: |
           v="${{ needs.version.outputs.version }}"
-          base="https://github.com/rgdevment/CopyPaste/releases/download/${GITHUB_REF_NAME}"
+          base="https://github.com/$REPO/releases/download/${GITHUB_REF_NAME}"
+          feeds=$(jq -cn --arg raw "https://raw.githubusercontent.com/$REPO/manifest/" \
+            '["https://www.copanda.app/update/", "https://rgment.dev/update/copanda/", $raw]')
           win="copanda-installer-$v-windows-x86_64.exe"
           arm="copanda-$v-macos-aarch64.app.tar.gz"
           intel="copanda-$v-macos-x86_64.app.tar.gz"
@@ -1217,7 +1279,7 @@ jobs:
               exit 1
             fi
             jq -n --arg v "$v" \
-                  --arg n "https://github.com/rgdevment/CopyPaste/releases/tag/${GITHUB_REF_NAME}" \
+                  --arg n "https://github.com/$REPO/releases/tag/${GITHUB_REF_NAME}" \
                   --arg wu "$base/$win" --arg ws "$ws" \
                   --arg au "$base/$arm" --arg as "$as" \
                   --arg iu "$base/$intel" --arg is "$is" \
@@ -1245,6 +1307,7 @@ jobs:
               git checkout --orphan manifest
               git rm -rq --cached . 2>/dev/null || true
               rm -f release-manifest.json latest.json candidate.json
+              rm -f release-manifest.json.sig latest.json.sig candidate.json.sig
             fi
 
             if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
@@ -1269,9 +1332,13 @@ jobs:
               echo "::error::$v is a candidate for $latest or older, which is already out. Nothing was written."
               exit 1
             fi
+            was_published=$(jq -r '.published // ""' release-manifest.json 2>/dev/null || echo "")
+            was_said=$(jq -cS 'del(.published)' release-manifest.json 2>/dev/null || echo "")
+            published=$(date -u +%Y-%m-%dT%H:%M:%SZ)
             if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
-              jq -n --arg l "${latest:-0.0.0}" --arg c "$v" \
-                '{schema: 1, latest: $l, latestPrerelease: $c}' > release-manifest.json
+              jq -n --arg l "${latest:-0.0.0}" --arg c "$v" --arg p "$published" --argjson f "$feeds" \
+                '{schema: 1, latest: $l, latestPrerelease: $c, published: $p, feeds: $f}' \
+                > release-manifest.json
               cp "$RUNNER_TEMP/channel.json" candidate.json
               if [ "${latest:-0.0.0}" = "0.0.0" ]; then
                 cp "$RUNNER_TEMP/channel.json" latest.json
@@ -1283,17 +1350,49 @@ jobs:
                 keep="$ahead"
               fi
               if [ -n "$keep" ]; then
-                jq -n --arg l "$v" --arg c "$keep" \
-                  '{schema: 1, latest: $l, latestPrerelease: $c}' > release-manifest.json
+                jq -n --arg l "$v" --arg c "$keep" --arg p "$published" --argjson f "$feeds" \
+                  '{schema: 1, latest: $l, latestPrerelease: $c, published: $p, feeds: $f}' \
+                  > release-manifest.json
               else
-                jq -n --arg l "$v" '{schema: 1, latest: $l}' > release-manifest.json
-                rm -f candidate.json
+                jq -n --arg l "$v" --arg p "$published" --argjson f "$feeds" \
+                  '{schema: 1, latest: $l, published: $p, feeds: $f}' > release-manifest.json
+                rm -f candidate.json candidate.json.sig
               fi
               cp "$RUNNER_TEMP/channel.json" latest.json
             fi
+            # A rerun that changes nothing keeps its date, or every copy's accepted date moves for nothing.
+            if [ -n "$was_published" ] && [ "$(jq -cS 'del(.published)' release-manifest.json)" = "$was_said" ] \
+               && git diff --quiet -- latest.json candidate.json 2>/dev/null; then
+              jq --arg p "$was_published" '.published = $p' release-manifest.json > "$RUNNER_TEMP/kept.json"
+              mv "$RUNNER_TEMP/kept.json" release-manifest.json
+            fi
             cat release-manifest.json
 
+            # Every file the feed holds is signed again, so a channel left from an earlier run never keeps an old signature.
+            key="$RUNNER_TEMP/feed.key"
+            printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+            signed=true
             for one in release-manifest.json latest.json candidate.json; do
+              [ -f "$one" ] || continue
+              printf '%s\n' "$FEED_SIGNING_PASSWORD" |
+                minisign -S -s "$key" -m "$one" -x "$one.sig" -t "file:$one copanda feed $v" \
+                || signed=false
+            done
+            rm -f "$key"
+            if [ "$signed" != true ]; then
+              echo "::error::the feed could not be signed with the feed's key. Nothing was written."
+              exit 1
+            fi
+            for one in release-manifest.json latest.json candidate.json; do
+              [ -f "$one" ] || continue
+              if ! minisign -V -P "$FEED_KEY" -m "$one" -x "$one.sig" > /dev/null; then
+                echo "::error::$one.sig does not answer to FEED_KEY, so no copy would believe it"
+                exit 1
+              fi
+            done
+
+            for one in release-manifest.json latest.json candidate.json \
+                       release-manifest.json.sig latest.json.sig candidate.json.sig; do
               git add -A -- "$one" 2>/dev/null || true
             done
             if git diff --cached --quiet; then
@@ -1328,6 +1427,10 @@ jobs:
           persist-credentials: false
 
       - name: Take the update the way an installed copy would
+        env:
+          FEED_KEY: ${{ vars.FEED_KEY }}
+          FEED_SPARE_KEY: ${{ vars.FEED_SPARE_KEY }}
+          REPO: ${{ github.repository }}
         run: |
           for attempt in 1 2 3; do
             sudo apt-get update -qq && sudo apt-get install -y -qq minisign && break
@@ -1338,7 +1441,7 @@ jobs:
           v="${{ needs.version.outputs.version }}"
           file=latest.json
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then file=candidate.json; fi
-          feed="https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/$file"
+          feed="https://raw.githubusercontent.com/$REPO/manifest/$file"
 
           said=""
           for attempt in 1 2 3 4 5 6; do
@@ -1355,7 +1458,7 @@ jobs:
           if [ ! -s channel.json ] && [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
             ahead=$(curl -fsSL --retry 3 --retry-all-errors --retry-delay 3 \
                       -H "Cache-Control: no-cache" \
-                      "https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/latest.json" \
+                      "https://raw.githubusercontent.com/$REPO/manifest/latest.json" \
                     | jq -r .version 2>/dev/null || echo "")
           fi
 
@@ -1385,12 +1488,17 @@ jobs:
             exit 1
           fi
 
+          past="?at=$(date +%s)"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o channel.json "$feed$past"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o channel.sig "$feed.sig$past"
+          bash scripts/feed_signed.sh channel.json channel.sig "$file"
+
           for os in $(jq -r '.platforms | keys[]' channel.json); do
             url=$(jq -r --arg os "$os" '.platforms[$os].url' channel.json)
             jq -r --arg os "$os" '.platforms[$os].signature' channel.json | base64 -d > one.sig
 
             case "$url" in
-              "https://github.com/rgdevment/CopyPaste/releases/download/v$v/"*) ;;
+              "https://github.com/$REPO/releases/download/v$v/"*) ;;
               *) echo "::error::$os points at $url, which is not the v$v release"; exit 1 ;;
             esac
 

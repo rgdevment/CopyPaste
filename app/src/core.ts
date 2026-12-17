@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { adopt, t } from "./locales";
+import { adopt, currentLanguage, t } from "./locales";
 
 export const notices = (): Promise<string> => invoke<string>("notices");
 
@@ -55,6 +55,8 @@ export type Kept = {
   "updates-itself"?: boolean | null;
   "updates-itself-put-off"?: string | null;
   candidates?: boolean | null;
+  "looks-for-updates"?: boolean | null;
+  "update-source"?: string | null;
   "keeps-private-windows"?: boolean;
   "private-for"?: PrivateFor | null;
   "keeps-screenshots"?: boolean;
@@ -555,7 +557,38 @@ export function useTrust() {
   return { trust, asked, ask };
 }
 
-export const RELEASES = "https://github.com/rgdevment/CopyPaste/releases";
+export const RELEASES = "https://www.copanda.app/#download";
+export const RELEASES_ES = "https://www.copanda.app/es/#download";
+
+export function releases(language: string = currentLanguage()): string {
+  return language.startsWith("es") ? RELEASES_ES : RELEASES;
+}
+
+export const CHANGELOG = "https://www.copanda.app/changelog/";
+export const CHANGELOG_ES = "https://www.copanda.app/es/novedades/";
+
+export function changelog(language: string = currentLanguage()): string {
+  return language.startsWith("es") ? CHANGELOG_ES : CHANGELOG;
+}
+
+export const SOURCE_LONGEST = 256;
+
+export function updateBase(said: string): string | null | undefined {
+  const plain = said.trim();
+  if (plain === "") return null;
+  if (plain.length > SOURCE_LONGEST || /[?#]/.test(plain)) return undefined;
+  let at: URL;
+  try {
+    at = new URL(plain);
+  } catch {
+    return undefined;
+  }
+  if (at.protocol !== "https:" || !at.hostname || at.username || at.password || at.port) {
+    return undefined;
+  }
+  const base = at.href.endsWith("/") ? at.href : `${at.href}/`;
+  return base.length > SOURCE_LONGEST ? undefined : base;
+}
 
 export type Route = "store" | "download";
 

@@ -84,6 +84,8 @@ All of this is explained in [[Backup and migration|Backup-and-Migration]].
 
 - The version you have and, outside the Microsoft Store, whether a newer one exists: **Check now** and **Update**.
 - **Get release candidates**: **Update** also offers the test versions, which come before a version is finished. It starts on when the copy you have is a test version. Turning it off keeps the one you have until the next stable version replaces it. Not on the Microsoft Store copy.
+- **Look for updates on its own**: on by default. Turned off, CoPanda asks nothing in the background and downloads nothing ahead; **Check now** still works. Not on the Microsoft Store copy.
+- **Your own update source**: an advanced option, folded away. An https address that serves CoPanda's signed feed, asked before ours; what it says is believed only with our signature. Leave it empty to use ours. See [[Privacy|Privacy#the-only-network-request]].
 - **If something goes wrong**: **Save a report…** and **Open the log**. See [[Troubleshooting|Troubleshooting#putting-together-a-report]].
 - Links to the repository, the privacy policy, the third-party notices and the licence texts.
 - **Support**: give it a star, rate it on the Store, sponsor the project or buy me a coffee.

@@ -24,6 +24,9 @@ jobs:
       - name: Read it the way an installed copy does
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEED_KEY: ${{ vars.FEED_KEY }}
+          FEED_SPARE_KEY: ${{ vars.FEED_SPARE_KEY }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -32,7 +35,7 @@ jobs:
             sleep $((attempt * 5))
           done
           command -v minisign
-          feed="https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest"
+          feed="https://raw.githubusercontent.com/$REPO/manifest"
 
           newest=$(gh release list --limit 100 --json tagName,isPrerelease,isDraft \
             -q '.[] | select(.isPrerelease == false and .isDraft == false) | .tagName' \
@@ -48,6 +51,21 @@ jobs:
             echo "::error::the feed answered with something that is not json"
             cat manifest.json
             exit 1
+          fi
+
+          # A manifest written before the feed was signed carries no date, and nothing signed it yet.
+          signed=0
+          if jq -e '.published' manifest.json >/dev/null 2>&1; then
+            signed=1
+            pair() {
+              local what="$1" past
+              past="?at=$(date +%s)"
+              curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "pair.json" "$feed/$what$past" \
+                && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "pair.sig" "$feed/$what.sig$past" \
+                || { echo "::error::$what or its signature did not answer"; return 1; }
+              bash scripts/feed_signed.sh pair.json pair.sig "$what"
+            }
+            pair release-manifest.json
           fi
 
           said=$(jq -r '.latest // ""' manifest.json)
@@ -90,6 +108,10 @@ jobs:
             if [ "$version" != "$expected" ]; then
               echo "::error::$what offers «${version}» and the feed announces «${expected}»"
               return 1
+            fi
+
+            if [ "$signed" = 1 ]; then
+              pair "$what" || return 1
             fi
 
             local names
@@ -159,7 +181,8 @@ jobs:
         run: |
           set -euo pipefail
           held=$(gh api "repos/${{ github.repository }}/contents?ref=manifest" -q '.[].name' | sort)
-          allowed=$(printf '%s\n' candidate.json latest.json release-manifest.json | sort)
+          allowed=$(printf '%s\n' candidate.json latest.json release-manifest.json \
+            candidate.json.sig latest.json.sig release-manifest.json.sig | sort)
           extra=$(comm -23 <(echo "$held") <(echo "$allowed"))
           if [ -n "$extra" ]; then
             echo "::error::the manifest branch carries files that are not the feed: \
@@ -173,7 +196,7 @@ jobs:
           WANTED: ${{ vars.BRIDGE_MANIFEST }}
         run: |
           set -euo pipefail
-          base="https://github.com/rgdevment/CopyPaste/releases/latest/download"
+          base="https://github.com/${{ github.repository }}/releases/latest/download"
           grab() {
             curl -sSL --retry 5 --retry-all-errors --retry-delay 3 \
               -H "Cache-Control: no-cache" -o "$2" -w '%{http_code}' "$base/$1" || echo 000
