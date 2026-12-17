@@ -1,10 +1,16 @@
 name: minisign 2
-description: Puts minisign 2.0.1 from its official release, pinned by SHA-256, in MINISIGN2. It is the first that reads SLH-DSA; the one apt installs does not.
+description: Unpacks minisign 2.0.1 from its official release, pinned by SHA-256, and gives its path. It is the first that reads SLH-DSA; the one apt installs does not.
+
+outputs:
+  path:
+    description: The absolute path of the minisign 2 binary.
+    value: ${{ steps.unpack.outputs.path }}
 
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: unpack
+      shell: bash
       run: |
         set -euo pipefail
         version=2.0.1
@@ -25,4 +31,4 @@ runs:
         tar xzf "$archive" -C "$RUNNER_TEMP/minisign2" minisign-linux/x86_64/minisign 2>/dev/null
         bin="$RUNNER_TEMP/minisign2/minisign-linux/x86_64/minisign"
         "$bin" -v
-        echo "MINISIGN2=$bin" >> "$GITHUB_ENV"
+        echo "path=$bin" >> "$GITHUB_OUTPUT"

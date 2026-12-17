@@ -1166,7 +1166,8 @@ jobs:
           fi
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
-      - uses: ./.github/actions/minisign2
+      - id: minisign2
+        uses: ./.github/actions/minisign2
 
       # Asked before anything is out: found after, the release would stand published with no feed.
       - name: The feed can be signed with the key the app carries
@@ -1174,6 +1175,7 @@ jobs:
           FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
           FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
           FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
         run: |
           if [ -z "$FEED_PQ_SIGNING_KEY" ] || [ -z "$FEED_PQ_SIGNING_PASSWORD" ] \
              || [ -z "$FEED_PQ_KEY" ]; then
@@ -1270,6 +1272,7 @@ jobs:
           FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
           FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
           FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
           REPO: ${{ github.repository }}
         run: |
           v="${{ needs.version.outputs.version }}"
@@ -1437,12 +1440,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/minisign2
+      - id: minisign2
+        uses: ./.github/actions/minisign2
 
       - name: Take the update the way an installed copy would
         env:
           FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
           FEED_PQ_KEY_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
           REPO: ${{ github.repository }}
         run: |
           for attempt in 1 2 3; do

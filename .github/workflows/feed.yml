@@ -21,13 +21,15 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
 
-      - uses: ./.github/actions/minisign2
+      - id: minisign2
+        uses: ./.github/actions/minisign2
 
       - name: Read it the way an installed copy does
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
           FEED_PQ_KEY_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
