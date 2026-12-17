@@ -1166,9 +1166,9 @@ jobs:
           fi
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
-      # Asked before anything is out: found after, the release would stand published with no feed.
       - uses: ./.github/actions/minisign2
 
+      # Asked before anything is out: found after, the release would stand published with no feed.
       - name: The feed can be signed with the key the app carries
         env:
           FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
