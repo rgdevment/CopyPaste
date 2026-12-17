@@ -38,8 +38,8 @@ fn feed_keys() {
             ("COPANDA_FEED_SPARE", &spare),
         ] {
             assert!(
-                minisign_key(said),
-                "{name} is not an Ed25519 minisign public key (the RW… line alone), so this release could not verify its feed"
+                slh_dsa_key(said),
+                "{name} is not an SLH-DSA minisign public key (the U0… line alone), so this release could not verify its feed"
             );
         }
         assert_ne!(
@@ -50,10 +50,10 @@ fn feed_keys() {
     }
 }
 
-fn minisign_key(said: &str) -> bool {
+fn slh_dsa_key(said: &str) -> bool {
     let said = said.trim();
     said.len() == 56
-        && said.starts_with("RW")
+        && said.starts_with("U0")
         && said
             .bytes()
             .all(|one| one.is_ascii_alphanumeric() || one == b'+' || one == b'/')

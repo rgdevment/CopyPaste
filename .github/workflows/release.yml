@@ -214,27 +214,27 @@ jobs:
       - name: A release carries the feed's keys
         if: startsWith(github.ref, 'refs/tags/v')
         env:
-          FEED_KEY: ${{ vars.FEED_KEY }}
-          FEED_SPARE_KEY: ${{ vars.FEED_SPARE_KEY }}
+          FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
+          FEED_PQ_KEY_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
         run: |
-          if [ -z "$FEED_KEY" ] || [ -z "$FEED_SPARE_KEY" ]; then
-            echo "::error::FEED_KEY or FEED_SPARE_KEY is not set, so this release would read its feed \
-          unsigned for as long as it runs. Nothing was built."
+          if [ -z "$FEED_PQ_KEY" ] || [ -z "$FEED_PQ_KEY_SPARE" ]; then
+            echo "::error::FEED_PQ_KEY or FEED_PQ_KEY_SPARE is not set, so this release would read its \
+          feed unsigned for as long as it runs. Nothing was built."
             exit 1
           fi
-          for name in FEED_KEY FEED_SPARE_KEY; do
-            if ! printf '%s\n' "${!name}" | grep -Eqx 'RW[A-Za-z0-9+/]{54}'; then
-              echo "::error::$name is not an Ed25519 minisign public key (the RW… line alone; a key \
-          made without -E by minisign 2 is SLH-DSA), and no copy could verify the feed with it. \
-          Nothing was built."
+          for name in FEED_PQ_KEY FEED_PQ_KEY_SPARE; do
+            if ! printf '%s\n' "${!name}" | grep -Eqx 'U0[A-Za-z0-9+/]{54}'; then
+              echo "::error::$name is not an SLH-DSA minisign public key (the U0… line of the .pub \
+          alone), and no copy could verify the feed with it. Nothing was built."
               exit 1
             fi
           done
-          if [ "$FEED_KEY" = "$FEED_SPARE_KEY" ]; then
-            echo "::error::FEED_SPARE_KEY is the same key as FEED_KEY, so there is no spare. Nothing was built."
+          if [ "$FEED_PQ_KEY" = "$FEED_PQ_KEY_SPARE" ]; then
+            echo "::error::FEED_PQ_KEY_SPARE is the same key as FEED_PQ_KEY, so there is no spare. \
+          Nothing was built."
             exit 1
           fi
-          echo "the feed's keys are two distinct Ed25519 minisign keys"
+          echo "the feed's keys are two distinct SLH-DSA minisign keys"
 
       - name: The window has something to say about this version
         run: bash scripts/news.sh "${{ steps.resolve.outputs.version }}"
@@ -326,8 +326,8 @@ jobs:
         working-directory: app
         shell: bash
         env:
-          COPANDA_FEED_KEY: ${{ vars.FEED_KEY }}
-          COPANDA_FEED_SPARE: ${{ vars.FEED_SPARE_KEY }}
+          COPANDA_FEED_KEY: ${{ vars.FEED_PQ_KEY }}
+          COPANDA_FEED_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
           COPANDA_FEED_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
         run: |
           packs=""
@@ -624,8 +624,8 @@ jobs:
       - name: Build
         working-directory: app
         env:
-          COPANDA_FEED_KEY: ${{ vars.FEED_KEY }}
-          COPANDA_FEED_SPARE: ${{ vars.FEED_SPARE_KEY }}
+          COPANDA_FEED_KEY: ${{ vars.FEED_PQ_KEY }}
+          COPANDA_FEED_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
           COPANDA_FEED_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
         run: npm run tauri build -- --target "$TARGET" --no-bundle
 
@@ -1167,37 +1167,36 @@ jobs:
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
       # Asked before anything is out: found after, the release would stand published with no feed.
+      - uses: ./.github/actions/minisign2
+
       - name: The feed can be signed with the key the app carries
         env:
-          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
-          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
-          FEED_KEY: ${{ vars.FEED_KEY }}
+          FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
+          FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
+          FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
         run: |
-          for attempt in 1 2 3; do
-            sudo apt-get update -qq && sudo apt-get install -y -qq minisign && break
-            echo "minisign would not install (${attempt}/3)"
-            sleep $((attempt * 5))
-          done
-          command -v minisign
-          if [ -z "$FEED_SIGNING_KEY" ] || [ -z "$FEED_SIGNING_PASSWORD" ] || [ -z "$FEED_KEY" ]; then
-            echo "::error::the feed environment holds no signing key and password, or FEED_KEY is \
+          if [ -z "$FEED_PQ_SIGNING_KEY" ] || [ -z "$FEED_PQ_SIGNING_PASSWORD" ] \
+             || [ -z "$FEED_PQ_KEY" ]; then
+            echo "::error::the feed environment holds no signing key and password, or FEED_PQ_KEY is \
           empty. Nothing was published."
             exit 1
           fi
           key="$RUNNER_TEMP/feed.key"
-          printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+          printf '%s\n' "$FEED_PQ_SIGNING_KEY" > "$key"
           printf 'copanda\n' > "$RUNNER_TEMP/trial"
           signed=true
-          printf '%s\n' "$FEED_SIGNING_PASSWORD" |
-            minisign -S -s "$key" -m "$RUNNER_TEMP/trial" -t "file:trial copanda" || signed=false
+          printf '%s\n' "$FEED_PQ_SIGNING_PASSWORD" |
+            "$MINISIGN2" -S -s "$key" -m "$RUNNER_TEMP/trial" -x "$RUNNER_TEMP/trial.minisig2" \
+              -t "file:trial copanda" || signed=false
           rm -f "$key"
           if [ "$signed" != true ] ||
-             ! FEED_SPARE_KEY="" bash scripts/feed_signed.sh "$RUNNER_TEMP/trial" \
-               "$RUNNER_TEMP/trial.minisig" trial >/dev/null; then
-            echo "::error::the feed's key or password does not sign for FEED_KEY. Nothing was published."
+             ! FEED_PQ_KEY_SPARE="" bash scripts/feed_signed.sh "$RUNNER_TEMP/trial" \
+               "$RUNNER_TEMP/trial.minisig2" trial >/dev/null; then
+            echo "::error::the feed's key or password does not sign for FEED_PQ_KEY. Nothing was \
+          published."
             exit 1
           fi
-          echo "the feed's key signs for FEED_KEY"
+          echo "the feed's key signs for FEED_PQ_KEY"
 
       - name: Publish
         env:
@@ -1268,9 +1267,9 @@ jobs:
 
       - name: The feed
         env:
-          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
-          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
-          FEED_KEY: ${{ vars.FEED_KEY }}
+          FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
+          FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
+          FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
           REPO: ${{ github.repository }}
         run: |
           v="${{ needs.version.outputs.version }}"
@@ -1319,7 +1318,7 @@ jobs:
               git checkout --orphan manifest
               git rm -rq --cached . 2>/dev/null || true
               rm -f release-manifest.json latest.json candidate.json
-              rm -f release-manifest.json.sig latest.json.sig candidate.json.sig
+              rm -f release-manifest.json.minisig2 latest.json.minisig2 candidate.json.minisig2
             fi
 
             if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
@@ -1368,7 +1367,7 @@ jobs:
               else
                 jq -n --arg l "$v" --arg p "$published" --argjson f "$feeds" \
                   '{schema: 1, latest: $l, published: $p, feeds: $f}' > release-manifest.json
-                rm -f candidate.json candidate.json.sig
+                rm -f candidate.json candidate.json.minisig2
               fi
               cp "$RUNNER_TEMP/channel.json" latest.json
             fi
@@ -1382,12 +1381,12 @@ jobs:
 
             # Every file the feed holds is signed again, so a channel left from an earlier run never keeps an old signature.
             key="$RUNNER_TEMP/feed.key"
-            printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+            printf '%s\n' "$FEED_PQ_SIGNING_KEY" > "$key"
             signed=true
             for one in release-manifest.json latest.json candidate.json; do
               [ -f "$one" ] || continue
-              printf '%s\n' "$FEED_SIGNING_PASSWORD" |
-                minisign -S -s "$key" -m "$one" -x "$one.sig" -t "file:$one copanda feed $v" \
+              printf '%s\n' "$FEED_PQ_SIGNING_PASSWORD" |
+                "$MINISIGN2" -S -s "$key" -m "$one" -x "$one.minisig2" -t "file:$one copanda feed $v" \
                 || signed=false
             done
             rm -f "$key"
@@ -1397,14 +1396,14 @@ jobs:
             fi
             for one in release-manifest.json latest.json candidate.json; do
               [ -f "$one" ] || continue
-              if ! minisign -V -P "$FEED_KEY" -m "$one" -x "$one.sig" > /dev/null; then
-                echo "::error::$one.sig does not answer to FEED_KEY, so no copy would believe it"
+              if ! "$MINISIGN2" -V -P "$FEED_PQ_KEY" -m "$one" -x "$one.minisig2" > /dev/null; then
+                echo "::error::$one.minisig2 does not answer to FEED_PQ_KEY, so no copy would believe it"
                 exit 1
               fi
             done
 
             for one in release-manifest.json latest.json candidate.json \
-                       release-manifest.json.sig latest.json.sig candidate.json.sig; do
+                       release-manifest.json.minisig2 latest.json.minisig2 candidate.json.minisig2; do
               git add -A -- "$one" 2>/dev/null || true
             done
             if git diff --cached --quiet; then
@@ -1438,10 +1437,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: ./.github/actions/minisign2
+
       - name: Take the update the way an installed copy would
         env:
-          FEED_KEY: ${{ vars.FEED_KEY }}
-          FEED_SPARE_KEY: ${{ vars.FEED_SPARE_KEY }}
+          FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
+          FEED_PQ_KEY_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
           REPO: ${{ github.repository }}
         run: |
           for attempt in 1 2 3; do
@@ -1502,8 +1503,8 @@ jobs:
 
           past="?at=$(date +%s)"
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o channel.json "$feed$past"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o channel.sig "$feed.sig$past"
-          bash scripts/feed_signed.sh channel.json channel.sig "$file"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o channel.minisig2 "$feed.minisig2$past"
+          bash scripts/feed_signed.sh channel.json channel.minisig2 "$file"
 
           for os in $(jq -r '.platforms | keys[]' channel.json); do
             url=$(jq -r --arg os "$os" '.platforms[$os].url' channel.json)

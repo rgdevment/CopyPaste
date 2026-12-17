@@ -21,11 +21,13 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
 
+      - uses: ./.github/actions/minisign2
+
       - name: Read it the way an installed copy does
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FEED_KEY: ${{ vars.FEED_KEY }}
-          FEED_SPARE_KEY: ${{ vars.FEED_SPARE_KEY }}
+          FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
+          FEED_PQ_KEY_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -62,9 +64,9 @@ jobs:
               local what="$1" into="$2" past
               past="?at=$(date +%s)"
               curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$into" "$feed/$what$past" \
-                && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$into.sig" "$feed/$what.sig$past" \
+                && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$into.minisig2" "$feed/$what.minisig2$past" \
                 || { echo "::error::$what or its signature did not answer"; return 1; }
-              bash scripts/feed_signed.sh "$into" "$into.sig" "$what"
+              bash scripts/feed_signed.sh "$into" "$into.minisig2" "$what"
             }
             pair release-manifest.json manifest.json
           fi
@@ -182,7 +184,7 @@ jobs:
           set -euo pipefail
           held=$(gh api "repos/${{ github.repository }}/contents?ref=manifest" -q '.[].name' | sort)
           allowed=$(printf '%s\n' candidate.json latest.json release-manifest.json \
-            candidate.json.sig latest.json.sig release-manifest.json.sig | sort)
+            candidate.json.minisig2 latest.json.minisig2 release-manifest.json.minisig2 | sort)
           extra=$(comm -23 <(echo "$held") <(echo "$allowed"))
           if [ -n "$extra" ]; then
             echo "::error::the manifest branch carries files that are not the feed: \

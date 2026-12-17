@@ -85,7 +85,7 @@ CoPanda makes **one type of network request** for update checking:
 | Detail | Value |
 | :--- | :--- |
 | **Purpose** | Check whether a newer version of CoPanda is available |
-| **File** | `release-manifest.json` and its signature, `release-manifest.json.sig` |
+| **File** | `release-manifest.json` and its signature, `release-manifest.json.minisig2` |
 | **Sources, in order** | 1. Your own source, if you set one in Settings → About<br>2. `https://www.copanda.app/update/`<br>3. `https://rgment.dev/update/copanda/`<br>4. `https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/`<br>5. The addresses a signed manifest announced, at most four |
 | **Method** | `GET` (read-only) |
 | **Data sent** | Standard HTTP headers only, among them a `User-Agent` of `copypaste/` and the version you run — **no user data** |
@@ -99,7 +99,7 @@ CoPanda makes **one type of network request** for update checking:
 - This request is **read-only** — it downloads one small public file; no data is ever uploaded
 - **No clipboard content, no usage data, no personal information** is ever sent
 - The check runs **in the background**, whether Settings is open or not, on every copy except the Microsoft Store one. **Look for updates on its own** in Settings → About turns it off: then nothing is asked until you press «Check now», and nothing is downloaded ahead
-- **Everything is signed.** Every file of the feed carries a signature made with our feed key, checked against the public keys built into the app, and the signature names the file and the app. CoPanda moves to the next source when one does not answer, serves a file without a valid signature, or serves a manifest older than the newest it already accepted. A wrong or hostile source can only make a look fail; it cannot offer an old version or a file we did not sign
+- **Everything is signed.** Every file of the feed carries an SLH-DSA signature (minisign 2) made with our feed key, checked against the public keys built into the app, and the signature names the file and the app. CoPanda moves to the next source when one does not answer, serves a file without a valid signature, or serves a manifest older than the newest it already accepted. A wrong or hostile source can only make a look fail; it cannot offer an old version or a file we did not sign
 - **Your own source** (Settings → About, folded away) is an https address you trust that serves a copy of the feed, for instance if our domains ever went away. It is asked first and believed only with our signature. Leave it empty to use ours
 - Test versions are offered only to a copy that asks for them with «Get release candidates» in Settings → About, or that is already one. The request is the same either way: the switch only decides what is offered
 - Only when you press «Update», or when «Update automatically» fetches a new version ahead, does the app also read `latest.json` (or `candidate.json` for test versions), signed the same way and from the same sources in the same order, which says where the installer lives and carries its signature

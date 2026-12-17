@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 pub const MANIFEST: &str = "release-manifest.json";
 pub const LATEST: &str = "latest.json";
 pub const CANDIDATE: &str = "candidate.json";
+pub const SIGNATURE: &str = ".minisig2";
 
 pub const OURS: [&str; 3] = [
     "https://www.copanda.app/update/",
@@ -286,7 +287,7 @@ async fn from_one(
             Fetched::Down => return read,
         };
         let believed = keys.is_empty()
-            || match fetched(client, &format!("{url}.sig{past}"), until).await {
+            || match fetched(client, &format!("{url}{SIGNATURE}{past}"), until).await {
                 Fetched::Got(signature) => signed_as(&said, &signature, keys, name),
                 Fetched::Refused => false,
                 Fetched::Down => return read,
@@ -307,9 +308,24 @@ pub async fn read(
     wanted: &(dyn Fn(&[u8]) -> bool + Sync),
     patience: Duration,
 ) -> Read {
+    let (read, set_aside) = gathered(sources, name, keys, wanted, patience).await;
+    for line in set_aside {
+        crate::note::note(&line);
+    }
+    read
+}
+
+pub async fn gathered(
+    sources: &[String],
+    name: &str,
+    keys: &[&str],
+    wanted: &(dyn Fn(&[u8]) -> bool + Sync),
+    patience: Duration,
+) -> (Read, Vec<String>) {
     let until = Instant::now() + patience;
+    let mut set_aside = Vec::new();
     let Some(client) = client() else {
-        return Read::Unanswered;
+        return (Read::Unanswered, set_aside);
     };
     let mut read = Read::Unanswered;
     for base in sources {
@@ -318,7 +334,7 @@ pub async fn read(
         }
         let url = format!("{base}{name}");
         match from_one(&client, &url, name, keys, wanted, until).await {
-            Read::Said(said) => return Read::Said(said),
+            Read::Said(said) => return (Read::Said(said), set_aside),
             Read::Unanswered => {}
             other => {
                 let source = if OURS.contains(&base.as_str()) {
@@ -326,12 +342,12 @@ pub async fn read(
                 } else {
                     "a source of your own or one the feed announced"
                 };
-                crate::note::note(&format!("{name} from {source} was set aside: {other:?}"));
+                set_aside.push(format!("{name} from {source} was set aside: {other:?}"));
                 read = read.over(other);
             }
         }
     }
-    read
+    (read, set_aside)
 }
 
 fn chain() -> (Vec<String>, Vec<&'static str>) {

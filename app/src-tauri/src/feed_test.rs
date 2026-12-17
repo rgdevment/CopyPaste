@@ -7,7 +7,7 @@ struct Pair {
 }
 
 fn a_pair() -> Pair {
-    let pair = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)
+    let pair = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::SlhDsa)
         .expect("a key pair");
     Pair {
         public: pair.pk.to_base64(),
@@ -471,4 +471,189 @@ fn the_feed_files_are_asked_for_by_name() {
         assert!(one.starts_with("https://") && one.ends_with('/'), "{one}");
         assert_eq!(base(one).as_deref(), Some(one));
     }
+}
+
+#[test]
+fn an_ed25519_signature_is_not_believed_by_slh_dsa_keys() {
+    let ours = a_pair();
+    let old = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)
+        .expect("a key pair");
+    let said = b"{}";
+    let signature = minisign::sign(Some(&old.pk), &old.sk, &said[..], Some(GOOD), None)
+        .expect("signs")
+        .to_string();
+    assert!(!signed_as(
+        said,
+        signature.as_bytes(),
+        &[&ours.public],
+        NAME
+    ));
+    assert!(signed_as(
+        said,
+        signature.as_bytes(),
+        &[&old.pk.to_base64()],
+        NAME
+    ));
+}
+
+#[test]
+fn an_slh_dsa_signature_is_far_past_what_an_ed25519_one_weighs_and_still_fits() {
+    let pair = a_pair();
+    let signature = signed(&pair, b"{}", GOOD);
+    assert!(signature.len() > 7_856, "{}", signature.len());
+    assert!(signature.len() < ROOM);
+    assert!(
+        pair.public.starts_with("U0") && pair.public.len() == 56,
+        "{}",
+        pair.public
+    );
+}
+
+struct Served {
+    base: String,
+    asked: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+}
+
+fn served(files: Vec<(String, Vec<u8>)>) -> Served {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let base = format!("http://{}/", listener.local_addr().expect("an address"));
+    let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let heard = asked.clone();
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut line = String::new();
+            let mut reader = BufReader::new(&stream);
+            if reader.read_line(&mut line).is_err() {
+                continue;
+            }
+            loop {
+                let mut header = String::new();
+                if reader.read_line(&mut header).map_or(true, |read| read <= 2) {
+                    break;
+                }
+            }
+            let path = line.split_whitespace().nth(1).unwrap_or("/");
+            let path = path
+                .split('?')
+                .next()
+                .unwrap_or(path)
+                .trim_start_matches('/');
+            heard.lock().expect("a lock").push(path.to_owned());
+            let body = files
+                .iter()
+                .find(|(name, _)| name == path)
+                .map(|(_, body)| body);
+            let mut out = &stream;
+            let _ = match body {
+                Some(body) => out
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .and_then(|()| out.write_all(body)),
+                None => out.write_all(
+                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                ),
+            };
+        }
+    });
+    Served { base, asked }
+}
+
+fn feed_of(pair: &Pair, name: &str, said: &[u8], comment: &str) -> Vec<(String, Vec<u8>)> {
+    vec![
+        (name.to_owned(), said.to_vec()),
+        (format!("{name}{SIGNATURE}"), signed(pair, said, comment)),
+    ]
+}
+
+fn read_here(sources: &[String], keys: &[&str], wanted: &(dyn Fn(&[u8]) -> bool + Sync)) -> Read {
+    tauri::async_runtime::block_on(gathered(
+        sources,
+        NAME,
+        keys,
+        wanted,
+        Duration::from_secs(20),
+    ))
+    .0
+}
+
+const MANIFEST_SAID: &[u8] =
+    br#"{"schema":1,"latest":"3.5.0","published":"2026-12-17T20:00:00Z","feeds":[]}"#;
+
+#[test]
+fn a_local_feed_signed_with_slh_dsa_is_read_down_the_chain() {
+    let pair = a_pair();
+    let good = served(feed_of(&pair, NAME, MANIFEST_SAID, GOOD));
+    let read = read_here(std::slice::from_ref(&good.base), &[&pair.public], &|_| true);
+    assert_eq!(read, Read::Said(MANIFEST_SAID.to_vec()));
+    let asked = good.asked.lock().expect("a lock").clone();
+    assert_eq!(asked, vec![NAME.to_owned(), format!("{NAME}{SIGNATURE}")]);
+}
+
+#[test]
+fn a_source_that_answers_404_is_passed_over_for_the_next_one() {
+    let pair = a_pair();
+    let empty = served(Vec::new());
+    let good = served(feed_of(&pair, NAME, MANIFEST_SAID, GOOD));
+    let read = read_here(&[empty.base, good.base], &[&pair.public], &|_| true);
+    assert_eq!(read, Read::Said(MANIFEST_SAID.to_vec()));
+}
+
+#[test]
+fn a_tampered_file_is_set_aside_and_the_next_source_is_believed() {
+    let pair = a_pair();
+    let mut bent = feed_of(&pair, NAME, MANIFEST_SAID, GOOD);
+    bent[0].1 = br#"{"schema":1,"latest":"9.9.9","published":"2026-12-17T20:00:00Z"}"#.to_vec();
+    let bent = served(bent);
+    let good = served(feed_of(&pair, NAME, MANIFEST_SAID, GOOD));
+    let alone = read_here(std::slice::from_ref(&bent.base), &[&pair.public], &|_| true);
+    assert_eq!(alone, Read::Unbelieved);
+    let asked = bent.asked.lock().expect("a lock").len();
+    assert_eq!(asked, 4, "asked again past the cache before giving up");
+    let read = read_here(&[bent.base, good.base], &[&pair.public], &|_| true);
+    assert_eq!(read, Read::Said(MANIFEST_SAID.to_vec()));
+}
+
+#[test]
+fn a_manifest_older_than_the_one_kept_is_passed_over() {
+    let pair = a_pair();
+    let good = served(feed_of(&pair, NAME, MANIFEST_SAID, GOOD));
+    let floor = Heard {
+        published: Some("2026-12-18T00:00:00Z".to_owned()),
+        feeds: Vec::new(),
+    };
+    let wanted = |said: &[u8]| heard(said, &floor).is_some();
+    assert_eq!(
+        read_here(&[good.base], &[&pair.public], &wanted),
+        Read::Other
+    );
+}
+
+#[test]
+fn a_feed_signed_by_a_key_the_app_does_not_carry_is_not_believed() {
+    let ours = a_pair();
+    let theirs = a_pair();
+    let good = served(feed_of(&theirs, NAME, MANIFEST_SAID, GOOD));
+    assert_eq!(
+        read_here(&[good.base], &[&ours.public], &|_| true),
+        Read::Unbelieved
+    );
+}
+
+#[test]
+fn nobody_listening_is_no_answer() {
+    let gone = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        format!("http://{}/", listener.local_addr().expect("an address"))
+    };
+    let pair = a_pair();
+    assert_eq!(
+        read_here(&[gone], &[&pair.public], &|_| true),
+        Read::Unanswered
+    );
 }

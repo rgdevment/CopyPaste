@@ -32,7 +32,7 @@ tauri-plugin-shell.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-updater.workspace = true
 reqwest.workspace = true
-minisign-verify = "0.3"
+minisign-verify = "0.3.2"
 rustls.workspace = true
 tauri-plugin-global-shortcut.workspace = true
 

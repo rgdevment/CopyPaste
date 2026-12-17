@@ -58,7 +58,8 @@ The `publish` job keeps three files on the `manifest` branch:
 `release-manifest.json` (`latest`, `latestPrerelease`, `published`, `feeds`),
 and two channels whose installers are signed with the updater's minisign key,
 `latest.json` for stable and `candidate.json` for candidates. Each of the three
-carries a `.sig` made with the feed's own minisign key, whose trusted comment
+carries a `.minisig2` made with the feed's own SLH-DSA minisign key (minisign
+2.0.1, pinned by SHA-256 in `.github/actions/minisign2`), whose trusted comment
 names the file and `copanda`. A copy reads the manifest to decide what to
 offer.
 
@@ -68,7 +69,7 @@ person's own source (`update-source`), `www.copanda.app/update/`,
 `raw.githubusercontent.com`, then the addresses the last accepted manifest
 announced in `feeds`. A source is skipped when it does not answer, its file
 does not verify against `COPANDA_FEED_KEY` or `COPANDA_FEED_SPARE` (built in
-from `vars.FEED_KEY` and `vars.FEED_SPARE_KEY`), or its manifest is older than
+from `vars.FEED_PQ_KEY` and `vars.FEED_PQ_KEY_SPARE`), or its manifest is older than
 the newest `published` kept in `feed.json`. The updater plugin never reads a
 channel itself: it is handed the verified JSON with `restore_update`. A build
 without the feed's keys, as in CI or locally, reads only our sources unsigned;
@@ -177,7 +178,7 @@ and winget.
 
 `bundle-windows` and `bundle-macos` use the `signing` environment,
 `sign-updater` uses `updater`, behind a required reviewer, `publish` uses
-`feed`, which holds `FEED_SIGNING_KEY` and `FEED_SIGNING_PASSWORD`, and
+`feed`, which holds `FEED_PQ_SIGNING_KEY` and `FEED_PQ_SIGNING_PASSWORD`, and
 `msstore`, `homebrew` and `winget` use `channels`. All of them take only `v*`
 tags. The feed's spare private key lives outside GitHub; if the primary is lost,
 sign with the spare and rotate the primary in the next version.
@@ -188,7 +189,7 @@ sign with the spare and rotate the primary in the next version.
 | `WINGET_PUBLISH`                                            | Turns the `winget` job on.                                |
 | `HOMEBREW_PUBLISH`                                          | `false` keeps the tap as it is.                           |
 | `BRIDGE_MANIFEST`                                           | Attaches the manifest a 2.x reads to stable releases.     |
-| `FEED_KEY`, `FEED_SPARE_KEY`                                | The feed's public keys, the `RW…` line alone.             |
+| `FEED_PQ_KEY`, `FEED_PQ_KEY_SPARE`                          | The feed's SLH-DSA public keys, the `U0…` line alone.     |
 | `MSIX_IDENTITY`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY` | Package identity of the Store listing.                    |
 
 ## Rolling back
