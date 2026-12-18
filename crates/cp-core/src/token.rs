@@ -81,6 +81,16 @@ pub fn claims_of(text: &str) -> Option<Claims> {
     })
 }
 
+pub fn heads_claims(text: &str) -> bool {
+    let mut parts = text.trim().split('.');
+    let (Some(header), Some(_), Some(signature), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    !signature.is_empty() && object_of(header).is_some_and(|header| header.contains_key("alg"))
+}
+
 fn object_of(segment: &str) -> Option<serde_json::Map<String, serde_json::Value>> {
     let bytes = base64url(segment)?;
     match serde_json::from_slice(&bytes).ok()? {

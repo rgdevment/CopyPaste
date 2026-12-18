@@ -16,6 +16,7 @@ pub mod ocr_lines;
 pub mod paint;
 pub mod paste;
 pub mod paste_as;
+mod preview;
 pub mod reading;
 pub mod resting;
 pub mod search;

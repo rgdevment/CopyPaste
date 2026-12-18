@@ -2,6 +2,12 @@ use crate::kind::Kind;
 use serde_json::Value;
 use std::borrow::Cow;
 
+pub use crate::preview::{
+    PREVIEW_CHARS, cost_per_mb, cut_short, folded, preview, preview_cost_per_mb, preview_ms,
+    previews_ms, render_ms, weight,
+};
+use crate::preview::{grown, is_json_form, written};
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Content<'a> {
     pub kind: Option<Kind>,
@@ -135,6 +141,60 @@ impl Rendered {
 pub const JPEG_QUALITY: u8 = 85;
 
 pub fn forms_for(content: &Content) -> Vec<Form> {
+    offered(content, Some(&Parsed::of(content)))
+}
+
+pub fn likely_forms(content: &Content) -> Vec<Form> {
+    offered(content, None)
+}
+
+pub fn forms_and_previews(content: &Content) -> Vec<(Form, Option<Rendered>)> {
+    let parsed = Parsed::of(content);
+    offered(content, Some(&parsed))
+        .into_iter()
+        .map(|form| (form, parsed.preview(form, content)))
+        .collect()
+}
+
+struct Parsed {
+    json: Option<Value>,
+    claims: Option<crate::token::Claims>,
+}
+
+impl Parsed {
+    fn of(content: &Content) -> Self {
+        let text = content.text.as_deref().map(str::trim).unwrap_or_default();
+        Self {
+            json: (content.kind == Some(Kind::Json))
+                .then(|| json_of(text))
+                .flatten(),
+            claims: (content.kind == Some(Kind::Token))
+                .then(|| crate::token::claims_of(text))
+                .flatten(),
+        }
+    }
+
+    fn preview(&self, form: Form, content: &Content) -> Option<Rendered> {
+        match (form, &self.json, &self.claims) {
+            (Form::JsonPretty, Some(value), _) => {
+                written(|out| serde_json::to_writer_pretty(out, value))
+            }
+            (Form::JsonMinified, Some(value), _) => {
+                written(|out| serde_json::to_writer(out, value))
+            }
+            (Form::JsonKeys, Some(value), _) => json_keys(value).map(Rendered::Text),
+            (Form::JsonTable, Some(value), _) => grown(|room| json_table_within(value, room)),
+            (Form::TokenClaims, _, Some(claims)) => {
+                written(|out| serde_json::to_writer_pretty(out, &claims.payload))
+            }
+            (Form::TokenClaims, _, None) => None,
+            (other, None, _) if is_json_form(other) => None,
+            (other, _, _) => preview(other, content),
+        }
+    }
+}
+
+fn offered(content: &Content, read: Option<&Parsed>) -> Vec<Form> {
     let mut forms = Vec::new();
     if content.rich && content.text.is_some() {
         forms.push(Form::PlainText);
@@ -144,17 +204,21 @@ pub fn forms_for(content: &Content) -> Vec<Form> {
     }
     let text = content.text.as_deref().map(str::trim).unwrap_or_default();
     match content.kind {
-        Some(Kind::Json) => {
-            if let Ok(value) = serde_json::from_str::<Value>(text) {
+        Some(Kind::Json) => match read.map(|parsed| parsed.json.as_ref()) {
+            None => forms.extend([
+                Form::JsonPretty,
+                Form::JsonMinified,
+                Form::JsonKeys,
+                Form::JsonTable,
+            ]),
+            Some(Some(value)) => {
                 forms.extend([Form::JsonPretty, Form::JsonMinified]);
-                if json_keys(&value).is_some() {
-                    forms.push(Form::JsonKeys);
-                }
-                if json_table(&value).is_some() {
-                    forms.push(Form::JsonTable);
+                if json_keys(value).is_some() {
+                    forms.extend([Form::JsonKeys, Form::JsonTable]);
                 }
             }
-        }
+            Some(None) => {}
+        },
         Some(Kind::Color) => {
             if let Some(color) = parse_color(text) {
                 forms.extend([Form::ColorHex, Form::ColorRgb, Form::ColorHsl]);
@@ -177,7 +241,11 @@ pub fn forms_for(content: &Content) -> Vec<Form> {
         }
         Some(Kind::Token) => {
             forms.extend([Form::TokenHeader, Form::TokenCurl]);
-            if crate::token::claims_of(text).is_some() {
+            let claimed = match read {
+                Some(parsed) => parsed.claims.is_some(),
+                None => crate::token::heads_claims(text),
+            };
+            if claimed {
                 forms.push(Form::TokenClaims);
             }
         }
@@ -271,7 +339,7 @@ fn names_of(paths: &[String]) -> Option<String> {
     (!names.is_empty()).then(|| names.join("\n"))
 }
 
-fn quoted(text: &str) -> String {
+pub(crate) fn quoted(text: &str) -> String {
     text.lines()
         .map(|line| {
             if line.trim().is_empty() {
@@ -284,7 +352,7 @@ fn quoted(text: &str) -> String {
         .join("\n")
 }
 
-fn title_of<'a>(content: &'a Content<'_>) -> Option<&'a str> {
+pub(crate) fn title_of<'a>(content: &'a Content<'_>) -> Option<&'a str> {
     content
         .title
         .as_deref()
@@ -293,8 +361,16 @@ fn title_of<'a>(content: &'a Content<'_>) -> Option<&'a str> {
 }
 
 fn markdown_link(label: &str, url: &str) -> String {
+    markdown_link_as(label, url, angled(url))
+}
+
+pub(crate) fn angled(url: &str) -> bool {
+    url.contains([' ', '(', ')', '<', '>'])
+}
+
+pub(crate) fn markdown_link_as(label: &str, url: &str, angled: bool) -> String {
     let label = label.replace(['[', ']'], " ");
-    if url.contains([' ', '(', ')', '<', '>']) {
+    if angled {
         format!("[{}](<{}>)", label.trim(), url.replace(['<', '>'], ""))
     } else {
         format!("[{}]({url})", label.trim())
@@ -302,16 +378,28 @@ fn markdown_link(label: &str, url: &str) -> String {
 }
 
 fn fenced(text: &str) -> String {
-    let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or(0);
-    let fence = "`".repeat(longest.max(2) + 1);
+    fenced_by(text, &fence_for(text))
+}
+
+pub(crate) fn fence_for(text: &str) -> String {
+    let longest = text
+        .as_bytes()
+        .split(|c| *c != b'`')
+        .map(<[u8]>::len)
+        .max()
+        .unwrap_or(0);
+    "`".repeat(longest.max(2) + 1)
+}
+
+pub(crate) fn fenced_by(text: &str, fence: &str) -> String {
     format!("{fence}\n{text}\n{fence}")
 }
 
-fn json_of(text: &str) -> Option<Value> {
+pub(crate) fn json_of(text: &str) -> Option<Value> {
     serde_json::from_str(text).ok()
 }
 
-fn json_keys(value: &Value) -> Option<String> {
+pub(crate) fn json_keys(value: &Value) -> Option<String> {
     let keys: Vec<&str> = match value {
         Value::Object(map) => map.keys().map(String::as_str).collect(),
         Value::Array(rows) => {
@@ -334,32 +422,40 @@ fn json_keys(value: &Value) -> Option<String> {
 }
 
 fn json_table(value: &Value) -> Option<String> {
-    match value {
+    json_table_within(value, usize::MAX).map(|(table, _)| table)
+}
+
+pub(crate) fn json_table_within(value: &Value, room: usize) -> Option<(String, bool)> {
+    let mut lines: Vec<String> = Vec::new();
+    let mut used = 0;
+    let mut add = |line: String| {
+        used += line.len() + usize::from(!lines.is_empty());
+        lines.push(line);
+        used <= room
+    };
+    let whole = match value {
         Value::Object(map) => {
-            let rows: Vec<String> = map
-                .iter()
-                .map(|(key, value)| format!("{key}\t{}", cell(value)))
-                .collect();
-            (!rows.is_empty()).then(|| rows.join("\n"))
+            if map.is_empty() {
+                return None;
+            }
+            map.iter()
+                .all(|(key, value)| add(format!("{key}\t{}", cell(value))))
         }
         Value::Array(rows) => {
             let header = json_keys(value)?;
             let columns: Vec<&str> = header.lines().collect();
-            let mut lines = vec![columns.join("\t")];
-            for row in rows {
-                let Value::Object(map) = row else {
-                    return None;
-                };
-                let cells: Vec<String> = columns
-                    .iter()
-                    .map(|column| map.get(*column).map(cell).unwrap_or_default())
-                    .collect();
-                lines.push(cells.join("\t"));
-            }
-            Some(lines.join("\n"))
+            add(columns.join("\t"))
+                && rows.iter().all(|row| {
+                    let cells: Vec<String> = columns
+                        .iter()
+                        .map(|column| row.get(*column).map(cell).unwrap_or_default())
+                        .collect();
+                    add(cells.join("\t"))
+                })
         }
-        _ => None,
-    }
+        _ => return None,
+    };
+    Some((lines.join("\n"), whole))
 }
 
 fn cell(value: &Value) -> String {
@@ -734,7 +830,7 @@ fn lowercase_domain(url: &str) -> Option<String> {
     domain_of(url).map(str::to_ascii_lowercase)
 }
 
-fn one_line(text: &str) -> String {
+pub(crate) fn one_line(text: &str) -> String {
     text.lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
@@ -743,8 +839,11 @@ fn one_line(text: &str) -> String {
 }
 
 fn dedent(text: &str) -> String {
-    let common = text
-        .lines()
+    dedent_by(text, common_indent(text))
+}
+
+pub(crate) fn common_indent(text: &str) -> &str {
+    text.lines()
         .filter(|line| !line.trim().is_empty())
         .map(|line| &line[..line.len() - line.trim_start().len()])
         .reduce(|shared, next| {
@@ -756,7 +855,10 @@ fn dedent(text: &str) -> String {
                 .sum();
             &shared[..kept]
         })
-        .unwrap_or("");
+        .unwrap_or("")
+}
+
+pub(crate) fn dedent_by(text: &str, common: &str) -> String {
     let mut out = text
         .lines()
         .map(|line| {

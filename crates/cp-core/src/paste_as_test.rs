@@ -1335,3 +1335,691 @@ fn plain_from_files_is_where_they_live() {
         Some(Form::PlainText)
     );
 }
+
+fn kind_for(form: Form) -> Kind {
+    match form {
+        Form::LinkMarkdown | Form::LinkTitled => Kind::Link,
+        Form::CodeOneLine | Form::CodeBlock | Form::CodeDedented => Kind::Code,
+        Form::TokenHeader | Form::TokenCurl => Kind::Token,
+        _ => Kind::Text,
+    }
+}
+
+fn shown_of(rendered: Option<Rendered>) -> Option<String> {
+    match rendered? {
+        Rendered::Text(text) => Some(text),
+        other => panic!("wasn't text: {other:?}"),
+    }
+}
+
+fn long_content(form: Form, text: &str, title: Option<&str>) -> Content<'static> {
+    Content {
+        kind: Some(kind_for(form)),
+        text: Some(text.to_owned().into()),
+        title: title.map(|title| title.to_owned().into()),
+        rich: true,
+        ..Default::default()
+    }
+}
+
+fn assert_cut_like_render(label: &str, text: &str, title: Option<&str>) {
+    for form in Form::ALL.into_iter().filter(|form| cut_short(*form)) {
+        let content = long_content(form, text, title);
+        let whole = shown_of(render(form, &content));
+        let cut = shown_of(preview(form, &content));
+        assert_eq!(whole.is_some(), cut.is_some(), "{label}: {form:?}");
+        if let (Some(whole), Some(cut)) = (whole, cut) {
+            assert_eq!(
+                folded(&cut, 64),
+                folded(&whole, 64),
+                "{label}: {form:?} shows something else when cut"
+            );
+        }
+    }
+}
+
+fn words_of(bytes: usize) -> String {
+    let mut out = String::new();
+    while out.len() < bytes {
+        out.push_str("lorem ípsum dólar 日本語 sit 😀 ñandú amet\tconsectetur\n");
+    }
+    out
+}
+
+#[test]
+fn folding_keeps_the_first_chars_with_every_run_of_blanks_as_one_space() {
+    assert_eq!(folded("", 5), (String::new(), false));
+    assert_eq!(folded("abc", 5), ("abc".into(), false));
+    assert_eq!(folded("abcde", 5), ("abcde".into(), false));
+    assert_eq!(folded("abcdef", 5), ("abcde".into(), true));
+    assert_eq!(folded("a \t\r\n b", 10), ("a b".into(), false));
+    assert_eq!(folded("a\u{7}\u{0}b", 10), ("a b".into(), false));
+    assert_eq!(
+        folded("a\u{a0}b", 10),
+        ("a b".into(), false),
+        "a hard space is whitespace"
+    );
+}
+
+#[test]
+fn folding_never_starts_with_a_space_and_drops_the_trailing_one() {
+    assert_eq!(folded("  \n\tabc", 10), ("abc".into(), false));
+    assert_eq!(folded("abc   \n", 10), ("abc".into(), false));
+    assert_eq!(folded(" \t\n", 10), (String::new(), false));
+}
+
+#[test]
+fn folding_counts_the_folded_space_as_a_char() {
+    assert_eq!(folded("ab cd", 3), ("ab ".into(), true));
+    assert_eq!(folded("ab cd", 4), ("ab c".into(), true));
+    assert_eq!(folded("ab cd", 5), ("ab cd".into(), false));
+    assert_eq!(folded("ab   ", 3), ("ab".into(), false));
+}
+
+#[test]
+fn folding_counts_chars_and_not_bytes() {
+    assert_eq!(folded("ñandú日本語😀x", 4), ("ñand".into(), true));
+    assert_eq!(folded("日本語", 3), ("日本語".into(), false));
+    assert_eq!(folded("anything", 0), (String::new(), true));
+    assert_eq!(folded("", 0), (String::new(), false));
+    assert_eq!(folded("   ", 0), (String::new(), false));
+}
+
+#[test]
+fn only_the_forms_that_read_text_one_for_one_are_cut_short() {
+    let cut: Vec<Form> = Form::ALL
+        .into_iter()
+        .filter(|form| cut_short(*form))
+        .collect();
+    assert_eq!(cut.len(), 11);
+    for form in Form::ALL {
+        if is_json_form(form) {
+            assert!(!cut_short(form), "{form:?}");
+        }
+    }
+    assert!(!cut_short(Form::Markdown));
+    assert!(!cut_short(Form::ImageJpeg));
+    assert!(!cut_short(Form::TokenClaims));
+}
+
+#[test]
+fn a_short_text_is_previewed_exactly_as_it_is_rendered() {
+    let text = "  some words\n  and more words\n";
+    for form in Form::ALL.into_iter().filter(|form| cut_short(*form)) {
+        let content = long_content(form, text, Some("title"));
+        assert_eq!(preview(form, &content), render(form, &content), "{form:?}");
+    }
+}
+
+#[test]
+fn a_long_text_is_previewed_from_a_small_prefix_that_reads_like_the_render() {
+    let text = words_of(1 << 20);
+    for form in Form::ALL.into_iter().filter(|form| cut_short(*form)) {
+        let content = long_content(form, &text, Some("a title"));
+        let cut = shown_of(preview(form, &content)).expect("previews");
+        assert!(cut.len() < 64 * 1024, "{form:?} made {} bytes", cut.len());
+        let whole = shown_of(render(form, &content)).expect("renders");
+        assert_eq!(folded(&cut, 64), folded(&whole, 64), "{form:?}");
+    }
+}
+
+#[test]
+fn cutting_unicode_text_at_any_byte_reads_like_the_whole_render() {
+    for pad in 0..8 {
+        let text = format!("{}{}", "x".repeat(pad), words_of(70_000));
+        assert_cut_like_render("unicode", &text, Some("título"));
+        assert_cut_like_render("unicode untitled", &text, None);
+    }
+}
+
+#[test]
+fn a_greek_capital_sigma_is_lowercased_the_same_wherever_the_cut_falls() {
+    for pad in 0..80 {
+        let text = format!("{}{}", "x".repeat(pad), "ΑΣ ΟΔΟΣ ΣΟΦΟΣ ΑΣΑΣ ".repeat(6_000));
+        assert_cut_like_render("sigma", &text, None);
+    }
+    let bare = "Σ".repeat(40_000);
+    assert_cut_like_render("only sigmas", &bare, None);
+    let spaced = format!("ΑΣ{}ΑΣ", " ".repeat(30_000));
+    assert_cut_like_render("sigma then a long gap", &spaced, None);
+}
+
+#[test]
+fn text_with_windows_line_ends_previews_like_its_render() {
+    let text = "line one\r\n  line two\r\n\r\n".repeat(6_000);
+    assert_cut_like_render("crlf", &text, Some("t"));
+    let lone = "a\r".repeat(50_000);
+    assert_cut_like_render("lone returns", &lone, None);
+}
+
+#[test]
+fn many_blank_lines_and_leading_blanks_do_not_starve_the_preview() {
+    let blanks = format!("{}tail words after a lot of nothing", "\n".repeat(100_000));
+    assert_cut_like_render("blank lines", &blanks, None);
+    let leading = format!("{}{}", " \t\r\n".repeat(30_000), words_of(5_000));
+    assert_cut_like_render("leading blanks", &leading, None);
+    let content = long_content(Form::PlainText, &leading, None);
+    let cut = shown_of(preview(Form::PlainText, &content)).expect("previews");
+    assert!(
+        folded(&cut, 64).1,
+        "it reached far enough to fill the glimpse"
+    );
+}
+
+#[test]
+fn a_long_run_of_backticks_late_in_the_text_still_sets_the_fence() {
+    let text = format!(
+        "{}{}{}",
+        words_of(100_000),
+        "`".repeat(12),
+        words_of(10_000)
+    );
+    assert_cut_like_render("fence", &text, None);
+    let content = long_content(Form::CodeBlock, &text, None);
+    let cut = shown_of(preview(Form::CodeBlock, &content)).expect("previews");
+    assert!(
+        cut.starts_with(&format!("{}\n", "`".repeat(13))),
+        "{:?}",
+        &cut[..20]
+    );
+    let whole = shown_of(render(Form::CodeBlock, &content)).expect("renders");
+    assert!(whole.starts_with(&format!("{}\n", "`".repeat(13))));
+}
+
+#[test]
+fn the_fence_is_one_longer_than_the_longest_run_and_never_shorter_than_three() {
+    assert_eq!(fence_for("no ticks"), "```");
+    assert_eq!(fence_for("a ` b"), "```");
+    assert_eq!(fence_for("a ``` b ````` c"), "``````");
+    assert_eq!(fenced_by("x", "````"), "````\nx\n````");
+    assert_eq!(fenced("a ``` b"), "````\na ``` b\n````");
+}
+
+#[test]
+fn the_common_indent_comes_from_a_late_line_too() {
+    let mut text = "        let x = 1;\n".repeat(5_000);
+    text.push_str("  end\n");
+    text.push_str(&"        let y = 2;\n".repeat(5_000));
+    assert_cut_like_render("indent", &text, None);
+    let content = long_content(Form::CodeDedented, &text, None);
+    let cut = shown_of(preview(Form::CodeDedented, &content)).expect("previews");
+    let whole = shown_of(render(Form::CodeDedented, &content)).expect("renders");
+    assert!(
+        cut.starts_with("      let x = 1;\n      let x = 1;"),
+        "{:?}",
+        &cut[..40]
+    );
+    assert!(whole.starts_with(&cut[..cut.rfind('\n').expect("a line")]));
+    assert_eq!(common_indent(&text), "  ");
+}
+
+#[test]
+fn the_common_indent_is_shared_by_every_non_blank_line() {
+    assert_eq!(common_indent(""), "");
+    assert_eq!(common_indent("    a\n\n      b\n"), "    ");
+    assert_eq!(common_indent("\ta\n\tb"), "\t");
+    assert_eq!(common_indent("\ta\n  b"), "");
+    assert_eq!(dedent_by("    a\n      b\n", "    "), "a\n  b\n");
+    assert_eq!(dedent_by("  a\n    b", "    "), "a\nb");
+}
+
+#[test]
+fn a_space_late_in_a_long_link_still_wraps_it_in_angles() {
+    let spaced = format!("http://example.com/{} tail", "a".repeat(10_000));
+    for title in [Some("T"), None] {
+        assert_cut_like_render("link with a space", &spaced, title);
+    }
+    let content = long_content(Form::LinkMarkdown, &spaced, Some("T"));
+    let cut = shown_of(preview(Form::LinkMarkdown, &content)).expect("previews");
+    assert!(
+        cut.starts_with("[T](<http://example.com/"),
+        "{:?}",
+        &cut[..30]
+    );
+    let tight = format!("http://example.com/{}", "a".repeat(10_000));
+    let content = long_content(Form::LinkMarkdown, &tight, Some("T"));
+    let cut = shown_of(preview(Form::LinkMarkdown, &content)).expect("previews");
+    assert!(
+        cut.starts_with("[T](http://example.com/"),
+        "{:?}",
+        &cut[..30]
+    );
+    for text in [&spaced, &tight] {
+        assert_cut_like_render("link", text, Some("A [long] title"));
+    }
+}
+
+#[test]
+fn a_link_with_a_parenthesis_late_on_is_angled_and_without_one_is_not() {
+    assert!(angled("a b"));
+    assert!(angled("a(b"));
+    assert!(angled("a)b"));
+    assert!(angled("a<b"));
+    assert!(angled("a>b"));
+    assert!(!angled("http://a.b/c"));
+    assert_eq!(markdown_link_as("x", "u v", true), "[x](<u v>)");
+    assert_eq!(markdown_link_as("x", "u v", false), "[x](u v)");
+    assert_eq!(markdown_link("x", "u"), "[x](u)");
+}
+
+#[test]
+fn a_titled_link_is_cut_like_its_render_and_untitled_has_no_such_form() {
+    let url = format!("http://example.com/{}", "a".repeat(10_000));
+    let titled = long_content(Form::LinkTitled, &url, Some("Title"));
+    assert!(shown_of(preview(Form::LinkTitled, &titled)).is_some());
+    let untitled = long_content(Form::LinkTitled, &url, None);
+    assert_eq!(preview(Form::LinkTitled, &untitled), None);
+}
+
+#[test]
+fn the_forms_that_are_not_cut_short_are_previewed_by_rendering_them() {
+    let content = text_of(Kind::Color, "#ff0000");
+    for form in [Form::ColorHex, Form::ColorRgb, Form::ColorName] {
+        assert_eq!(preview(form, &content), render(form, &content));
+    }
+    let long = owned(Kind::Text, words_of(100_000));
+    assert_eq!(
+        preview(Form::Markdown, &long),
+        render(Form::Markdown, &long)
+    );
+}
+
+fn b64url(raw: &str) -> String {
+    const TABLE: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut out = String::new();
+    for chunk in raw.as_bytes().chunks(3) {
+        let mut buffer = 0u32;
+        for (i, b) in chunk.iter().enumerate() {
+            buffer |= u32::from(*b) << (16 - 8 * i);
+        }
+        for i in 0..=chunk.len() {
+            out.push(TABLE[((buffer >> (18 - 6 * i)) & 63) as usize] as char);
+        }
+    }
+    out
+}
+
+fn jwt_of(payload: &str) -> String {
+    format!(
+        "{}.{}.c2ln",
+        b64url(r#"{"alg":"HS256","typ":"JWT"}"#),
+        b64url(payload)
+    )
+}
+
+fn json_rows(count: usize) -> String {
+    let rows: Vec<String> = (0..count)
+        .map(|i| {
+            format!(
+                r#"{{"id":{i},"name":"usér {i}","tags":["a","b"],"on":{},"n":null}}"#,
+                i % 2 == 0
+            )
+        })
+        .collect();
+    format!("[{}]", rows.join(","))
+}
+
+fn deep_json(levels: usize) -> String {
+    format!("{}1{}", "[".repeat(levels), "]".repeat(levels))
+}
+
+fn json_content(text: &str) -> Content<'_> {
+    text_of(Kind::Json, text)
+}
+
+fn assert_previews_read_like_renders(content: &Content) {
+    let both = forms_and_previews(content);
+    let forms: Vec<Form> = both.iter().map(|(form, _)| *form).collect();
+    assert_eq!(forms, forms_for(content));
+    for (form, cut) in both {
+        let whole = shown_of(render(form, content));
+        let cut = shown_of(cut);
+        assert_eq!(whole.is_some(), cut.is_some(), "{form:?}");
+        if let (Some(whole), Some(cut)) = (whole, cut) {
+            assert_eq!(folded(&cut, 64), folded(&whole, 64), "{form:?}");
+        }
+    }
+}
+
+#[test]
+fn forms_and_previews_of_json_offer_the_forms_and_read_like_the_renders() {
+    let object = format!(
+        r#"{{"zeta":1,"alpha":"{}","list":[1,2,3],"nested":{{"k":"v"}}}}"#,
+        "x".repeat(50_000)
+    );
+    let rows = json_rows(5_000);
+    let small_rows = json_rows(3);
+    let deep = deep_json(100);
+    let big_deep = format!(
+        r#"{{"a":{},"b":"{}"}}"#,
+        deep_json(100),
+        "y ".repeat(30_000)
+    );
+    for text in [
+        r#"{"a":1}"#,
+        "[1,2,3]",
+        "42",
+        r#""just a string""#,
+        "null",
+        "true",
+        "{}",
+        "[]",
+        "[{}]",
+        r#"[{"a":1},2]"#,
+        r#"[{"":1},{"":2}]"#,
+        &object,
+        &rows,
+        &small_rows,
+        &deep,
+        &big_deep,
+        "not json at all {",
+        "",
+    ] {
+        assert_previews_read_like_renders(&json_content(text));
+    }
+}
+
+#[test]
+fn json_that_is_not_json_offers_nothing_but_likely_forms_guess_all_four() {
+    let content = json_content("{ broken");
+    assert!(forms_for(&content).is_empty());
+    assert!(forms_and_previews(&content).is_empty());
+    assert_eq!(
+        likely_forms(&content),
+        vec![
+            Form::JsonPretty,
+            Form::JsonMinified,
+            Form::JsonKeys,
+            Form::JsonTable
+        ]
+    );
+}
+
+#[test]
+fn a_json_scalar_has_a_pretty_and_a_minified_form_only() {
+    let content = json_content("42");
+    assert_eq!(
+        forms_for(&content),
+        vec![Form::JsonPretty, Form::JsonMinified]
+    );
+    let both = forms_and_previews(&content);
+    assert_eq!(
+        both,
+        vec![
+            (Form::JsonPretty, Some(Rendered::Text("42".into()))),
+            (Form::JsonMinified, Some(Rendered::Text("42".into()))),
+        ]
+    );
+}
+
+#[test]
+fn the_json_table_is_offered_exactly_when_there_are_keys() {
+    for (text, offered) in [
+        (r#"{"a":1}"#, true),
+        (r#"[{"a":1},{"b":2}]"#, true),
+        ("{}", false),
+        ("[]", false),
+        ("[{}]", false),
+        (r#"[{"a":1},3]"#, false),
+        ("[1,2]", false),
+    ] {
+        let content = json_content(text);
+        let forms = forms_for(&content);
+        assert_eq!(forms.contains(&Form::JsonTable), offered, "{text}");
+        assert_eq!(forms.contains(&Form::JsonKeys), offered, "{text}");
+        assert_eq!(
+            render(Form::JsonTable, &content).is_some(),
+            offered,
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn forms_and_previews_of_a_token_read_the_claims_once() {
+    let payload = format!(
+        r#"{{"sub":"cp","roles":[{}]}}"#,
+        r#""ñ","b","c","#.repeat(8_000) + r#""z""#
+    );
+    let token = jwt_of(&payload);
+    let content = text_of(Kind::Token, &token);
+    assert_previews_read_like_renders(&content);
+    let forms = forms_for(&content);
+    assert!(forms.contains(&Form::TokenClaims));
+    let small = owned(Kind::Token, jwt_of(r#"{"sub":"a"}"#));
+    assert_previews_read_like_renders(&small);
+    let broken = text_of(Kind::Token, "abc.def");
+    assert_previews_read_like_renders(&broken);
+    assert!(!forms_for(&broken).contains(&Form::TokenClaims));
+}
+
+#[test]
+fn forms_and_previews_agree_with_forms_for_on_every_other_kind() {
+    let link = Content {
+        kind: Some(Kind::Link),
+        text: Some("https://Example.com/a b".into()),
+        title: Some("Example".into()),
+        ..Default::default()
+    };
+    let color = text_of(Kind::Color, "rgb(255, 0, 0)");
+    let code = text_of(Kind::Code, "    fn a() {}\n    fn b() {}\n");
+    let plain = Content {
+        kind: Some(Kind::Text),
+        text: Some("a\nb".into()),
+        html: Some("<b>a</b>".into()),
+        rich: true,
+        paths: vec!["/tmp/x.txt".into()],
+        ..Default::default()
+    };
+    for content in [link, color, code, plain, Content::default()] {
+        assert_previews_read_like_renders(&content);
+    }
+}
+
+#[test]
+fn the_likely_forms_hold_every_form_that_is_really_offered() {
+    let rows = json_rows(20);
+    let jwt = jwt_of(r#"{"sub":"a"}"#);
+    let unsigned = jwt.rsplit_once('.').expect("a signature").0.to_owned();
+    for content in [
+        json_content(&rows),
+        json_content("42"),
+        json_content("{}"),
+        json_content("nope"),
+        text_of(Kind::Token, &jwt),
+        text_of(Kind::Token, &unsigned),
+        text_of(Kind::Token, "plain.looking.thing"),
+        text_of(Kind::Text, "a\nb"),
+        text_of(Kind::Code, "x"),
+        text_of(Kind::Color, "#fff"),
+    ] {
+        let likely = likely_forms(&content);
+        for form in forms_for(&content) {
+            assert!(
+                likely.contains(&form),
+                "{form:?} is offered but not guessed"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_likely_forms_of_an_array_of_objects_are_the_real_ones() {
+    let content = owned(Kind::Json, json_rows(10));
+    assert_eq!(likely_forms(&content), forms_for(&content));
+}
+
+#[test]
+fn the_likely_forms_of_a_token_ask_only_the_header_about_its_claims() {
+    let token = owned(Kind::Token, jwt_of(r#"{"sub":"a"}"#));
+    assert!(likely_forms(&token).contains(&Form::TokenClaims));
+    let junk = text_of(Kind::Token, "just-a-secret");
+    assert_eq!(
+        likely_forms(&junk),
+        vec![Form::TokenHeader, Form::TokenCurl]
+    );
+}
+
+#[test]
+fn the_json_table_stops_at_the_first_row_past_the_room_and_says_so() {
+    let value: Value = serde_json::from_str(&json_rows(500)).expect("json");
+    let (cut, whole) = json_table_within(&value, 200).expect("a table");
+    assert!(!whole);
+    assert!(cut.len() > 200 && cut.len() < 400, "{}", cut.len());
+    let full = json_table(&value).expect("a table");
+    assert!(full.starts_with(&cut));
+    assert!(full.len() > 10_000);
+    let (all, whole) = json_table_within(&value, usize::MAX).expect("a table");
+    assert!(whole);
+    assert_eq!(all, full);
+    let (roomy, whole) = json_table_within(&value, full.len()).expect("a table");
+    assert!(whole);
+    assert_eq!(roomy, full);
+}
+
+#[test]
+fn the_json_table_of_an_object_stops_early_too() {
+    let value: Value =
+        serde_json::from_str(r#"{"a":"one","b":"two","c":"three","d":"four"}"#).expect("json");
+    assert_eq!(
+        json_table(&value).expect("a table"),
+        "a\tone\nb\ttwo\nc\tthree\nd\tfour"
+    );
+    let (cut, whole) = json_table_within(&value, 8).expect("a table");
+    assert!(!whole);
+    assert_eq!(cut, "a\tone\nb\ttwo");
+    let (cut, whole) = json_table_within(&value, 0).expect("a table");
+    assert!(!whole);
+    assert_eq!(cut, "a\tone");
+}
+
+#[test]
+fn the_json_table_of_what_has_no_rows_is_nothing() {
+    for text in ["{}", "[]", "[{}]", "1", r#""s""#, "[1]", r#"[{"a":1},2]"#] {
+        let value: Value = serde_json::from_str(text).expect("json");
+        assert_eq!(json_table_within(&value, 100), None, "{text}");
+        assert_eq!(json_table(&value), None, "{text}");
+    }
+}
+
+#[test]
+fn the_json_table_cuts_a_big_clip_only_as_far_as_the_glimpse_needs() {
+    let text = json_rows(100_000);
+    let content = json_content(&text);
+    let cut = shown_of(Parsed::of(&content).preview(Form::JsonTable, &content)).expect("previews");
+    assert!(cut.len() < 64 * 1024, "{}", cut.len());
+    let pretty =
+        shown_of(Parsed::of(&content).preview(Form::JsonPretty, &content)).expect("previews");
+    assert!(pretty.len() < 64 * 1024, "{}", pretty.len());
+}
+
+fn sized(len: usize) -> String {
+    "a".repeat(len)
+}
+
+#[test]
+fn the_weight_of_a_form_is_the_bytes_it_reads() {
+    let png = vec![0u8; 300];
+    let content = Content {
+        kind: Some(Kind::Text),
+        text: Some(sized(1_000).into()),
+        html: Some(sized(2_000).into()),
+        image: Some(&png),
+        ocr: Some("four"),
+        paths: vec!["abc".into(), "de".into()],
+        ..Default::default()
+    };
+    assert_eq!(weight(Form::PlainText, &content), 1_000);
+    assert_eq!(weight(Form::JsonPretty, &content), 1_000);
+    assert_eq!(weight(Form::Markdown, &content), 2_000);
+    assert_eq!(weight(Form::ImageJpeg, &content), 300);
+    assert_eq!(weight(Form::ImageOcr, &content), 4);
+    assert_eq!(weight(Form::Path, &content), 5);
+    assert_eq!(weight(Form::FileName, &content), 5);
+    assert_eq!(weight(Form::Markdown, &Content::default()), 0);
+    assert_eq!(weight(Form::PlainText, &Content::default()), 0);
+}
+
+fn near(left: f64, right: f64) {
+    assert!((left - right).abs() < 1e-9, "{left} is not {right}");
+}
+
+#[test]
+fn the_cost_of_rendering_grows_with_the_weight() {
+    let mib = sized(1024 * 1024);
+    let content = text_of(Kind::Json, &mib);
+    near(render_ms(Form::JsonPretty, &content), 30.0);
+    near(render_ms(Form::JsonTable, &content), 36.0);
+    near(render_ms(Form::CodeBlock, &content), 8.0);
+    near(render_ms(Form::ColorHex, &content), 1.0);
+    near(preview_ms(Form::JsonPretty, &content), 24.0);
+    near(preview_ms(Form::PlainText, &content), 0.0);
+    near(preview_ms(Form::CodeBlock, &content), 2.0);
+    near(render_ms(Form::JsonPretty, &Content::default()), 0.0);
+    let double = owned(Kind::Json, sized(2 * 1024 * 1024));
+    near(
+        render_ms(Form::JsonPretty, &double),
+        2.0 * render_ms(Form::JsonPretty, &content),
+    );
+}
+
+#[test]
+fn every_form_has_a_cost_and_a_preview_never_costs_more_than_the_render() {
+    for form in Form::ALL {
+        assert!(cost_per_mb(form) > 0.0, "{form:?}");
+        assert!(preview_cost_per_mb(form) <= cost_per_mb(form), "{form:?}");
+    }
+}
+
+#[test]
+fn the_json_forms_are_parsed_once_when_their_previews_are_counted() {
+    let mib = sized(1024 * 1024);
+    let content = text_of(Kind::Json, &mib);
+    let all = [
+        Form::JsonPretty,
+        Form::JsonMinified,
+        Form::JsonKeys,
+        Form::JsonTable,
+    ];
+    near(previews_ms(&content, &all), 24.0);
+    near(previews_ms(&content, &[Form::JsonKeys]), 24.0);
+    near(previews_ms(&content, &[]), 0.0);
+}
+
+#[test]
+fn the_previews_of_other_forms_are_added_to_the_one_parse() {
+    let mib = sized(1024 * 1024);
+    let content = Content {
+        kind: Some(Kind::Code),
+        text: Some(mib.into()),
+        ..Default::default()
+    };
+    near(
+        previews_ms(
+            &content,
+            &[Form::CodeBlock, Form::CodeDedented, Form::CodeOneLine],
+        ),
+        4.0,
+    );
+    near(
+        previews_ms(
+            &content,
+            &[Form::JsonPretty, Form::JsonTable, Form::CodeBlock],
+        ),
+        26.0,
+    );
+}
+
+fn owned(kind: Kind, text: String) -> Content<'static> {
+    Content {
+        kind: Some(kind),
+        text: Some(text.into()),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_table_whose_only_column_has_an_empty_name_keeps_one_line_per_row() {
+    let content = text_of(Kind::Json, r#"[{"":1},{"":2}]"#);
+    assert_eq!(rendered(Form::JsonTable, &content), "\n\n");
+}

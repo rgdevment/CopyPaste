@@ -26,6 +26,7 @@ pub(super) fn remove_asked(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
 }
 
 pub(super) fn remove_now(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
+    crate::forming::forget(id);
     if let Err(why) = state.borrow().store.mark_deleted(id, now_ms()) {
         note(&format!("{id} could not be deleted: {why}"));
     }

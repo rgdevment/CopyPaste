@@ -1,10 +1,13 @@
 use crate::Chooser;
-use crate::handing::{PLAIN, forms_of, newest, paste_as};
+use crate::forming::{self, Making, Ticket};
+use crate::handing::{
+    Asked, Awaited, PLAIN, forms_of, newest, paste_as, paste_as_soon, paste_made,
+};
 use crate::here;
 use crate::note::note;
 use cp_store::{Listed, Store};
-use slint::{ComponentHandle, ModelRc};
-use std::cell::{Cell, OnceCell};
+use slint::{ComponentHandle, Model, ModelRc};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -33,17 +36,26 @@ pub struct Quick {
     back: Cell<usize>,
     ahead: Arc<AtomicIsize>,
     showing: Cell<Option<i64>>,
+    making: RefCell<Option<Making>>,
 }
 
 impl Quick {
     pub fn new(reach: Reach, ahead: Arc<AtomicIsize>) -> Rc<Self> {
-        Rc::new(Self {
+        let quick = Rc::new(Self {
             chooser: OnceCell::new(),
             reach,
             back: Cell::new(0),
             ahead,
             showing: Cell::new(None),
-        })
+            making: RefCell::new(None),
+        });
+        let weak = Rc::downgrade(&quick);
+        forming::listen(move |id| {
+            if let Some(quick) = weak.upgrade() {
+                quick.renew(id);
+            }
+        });
+        quick
     }
 
     pub fn plain(self: &Rc<Self>) {
@@ -90,6 +102,7 @@ impl Quick {
         let Some(chooser) = self.chooser() else {
             return;
         };
+        self.cancel(chooser);
         self.back.set(0);
         if !self.fill(chooser) {
             note("nothing to paste as: the history is empty");
@@ -124,8 +137,99 @@ impl Quick {
 
     fn hide(&self) {
         if let Some(chooser) = self.chooser.get() {
+            self.cancel(chooser);
             let _ = chooser.hide();
         }
+    }
+
+    fn renew(&self, id: i64) {
+        let Some(chooser) = self.chooser.get() else {
+            return;
+        };
+        if !chooser.window().is_visible() || self.showing.get() != Some(id) {
+            return;
+        }
+        let aim = (self.reach)();
+        let rows = forms_of(&aim.store, id);
+        if rows.is_empty() {
+            return;
+        }
+        if forming::renew_rows(&chooser.get_rows(), rows.clone()).is_none() {
+            let current = chooser
+                .get_rows()
+                .row_data(usize::try_from(chooser.get_current()).unwrap_or(0))
+                .map(|row| row.key);
+            let at = current
+                .and_then(|key| rows.iter().position(|row| row.key == key))
+                .unwrap_or(0);
+            chooser.set_rows(ModelRc::from(Rc::new(slint::VecModel::from(rows))));
+            chooser.set_current(i32::try_from(at).unwrap_or(0));
+        }
+    }
+
+    fn begin(self: &Rc<Self>, chooser: &Chooser, ticket: Ticket, id: i64, key: &str) {
+        let (weak, own) = (Rc::downgrade(self), chooser.as_weak());
+        let making = Making::new(ticket, id, key, move || {
+            if let (Some(quick), Some(chooser)) = (weak.upgrade(), own.upgrade()) {
+                quick.tick(&chooser);
+            }
+        });
+        chooser.set_cancel_said(crate::say::say(cp_core::words::panel::FORM_CANCEL).into());
+        chooser.set_making(key.into());
+        *self.making.borrow_mut() = Some(making);
+    }
+
+    fn tick(&self, chooser: &Chooser) {
+        let Some(look) = self.making.borrow().as_ref().map(Making::look) else {
+            return;
+        };
+        chooser.set_busy(look.busy);
+        chooser.set_slow(look.slow);
+        chooser.set_progress(look.progress);
+        chooser.set_wait(forming::wait_said(look.left).into());
+    }
+
+    fn ended(&self, chooser: &Chooser) -> Option<Making> {
+        let making = self.making.borrow_mut().take()?;
+        making.ticking.stop();
+        chooser.set_making(Default::default());
+        chooser.set_busy(false);
+        chooser.set_slow(false);
+        chooser.set_progress(0.0);
+        chooser.set_wait(Default::default());
+        Some(making)
+    }
+
+    fn cancel(&self, chooser: &Chooser) {
+        if let Some(making) = self.ended(chooser) {
+            forming::cancel(making.ticket);
+            note("a form that took long to make was given up before it was pasted");
+        }
+    }
+
+    fn landed(self: &Rc<Self>, made: Option<cp_core::paste_as::Rendered>) {
+        let Some(chooser) = self.chooser.get().map(ComponentHandle::clone_strong) else {
+            return;
+        };
+        let Some(making) = self.ended(&chooser) else {
+            return;
+        };
+        let ahead = self.ahead.load(Ordering::Relaxed);
+        if !chooser.window().is_visible() || self.showing.get() != Some(making.id) {
+            note("a form was made after its card had gone, so it was not pasted");
+            return;
+        }
+        let aim = (self.reach)();
+        if let Err(refused) = paste_made(
+            &aim.store,
+            aim.engine.as_deref(),
+            (making.id, making.key.as_str()),
+            made,
+        ) {
+            complain(&chooser, refused.said());
+            return;
+        }
+        self.send(&chooser, ahead);
     }
 
     fn chooser(self: &Rc<Self>) -> Option<&Chooser> {
@@ -182,13 +286,42 @@ impl Quick {
         let Some(id) = self.showing.get() else {
             return;
         };
+        if self.making.borrow().is_some() {
+            return;
+        }
         let aim = (self.reach)();
         let ahead = self.ahead.load(Ordering::Relaxed);
         let towards = here::towards(ahead);
-        if let Err(refused) = paste_as(&aim.store, aim.engine.as_deref(), id, key, towards) {
-            complain(chooser, refused.said());
-            return;
+        let (guessing, landing) = (Rc::downgrade(self), Rc::downgrade(self));
+        let awaited = Awaited {
+            guessed: Box::new(move |ms| {
+                if let Some(quick) = guessing.upgrade()
+                    && let Some(making) = quick.making.borrow_mut().as_mut()
+                {
+                    making.guessed = Some(ms);
+                }
+            }),
+            landed: Box::new(move |made| {
+                if let Some(quick) = landing.upgrade() {
+                    quick.landed(made);
+                }
+            }),
+        };
+        match paste_as_soon(
+            &aim.store,
+            aim.engine.as_deref(),
+            (id, key),
+            towards,
+            None,
+            awaited,
+        ) {
+            Asked::Done(Ok(())) => self.send(chooser, ahead),
+            Asked::Done(Err(refused)) => complain(chooser, refused.said()),
+            Asked::Aside(ticket) => self.begin(chooser, ticket, id, key),
         }
+    }
+
+    fn send(self: &Rc<Self>, chooser: &Chooser, ahead: isize) {
         self.ahead.store(0, Ordering::Relaxed);
         let hiding = chooser.as_weak();
         let hide = move || {
@@ -239,6 +372,12 @@ fn wire(quick: &Rc<Quick>, chooser: &Chooser) {
     chooser.on_step(move |by| {
         if let (Some(quick), Some(chooser)) = (weak.upgrade(), own.upgrade()) {
             quick.step(&chooser, by);
+        }
+    });
+    let (weak, own) = (Rc::downgrade(quick), chooser.as_weak());
+    chooser.on_cancel(move || {
+        if let (Some(quick), Some(chooser)) = (weak.upgrade(), own.upgrade()) {
+            quick.cancel(&chooser);
         }
     });
     let weak: Weak<Quick> = Rc::downgrade(quick);

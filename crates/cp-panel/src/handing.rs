@@ -1,8 +1,11 @@
 use crate::FormRow;
+use crate::forming::{self, Glimpse, Shown};
 use crate::here;
 use crate::landing::{Landing, Towards};
 use crate::note::note;
 use crate::view::{AS_IS, as_is_label, form_of, label_of_form, shorthand_of};
+use cp_core::kind::Kind;
+use cp_core::paste_as::{Content, Rendered};
 use cp_store::Store;
 
 pub const PLAIN: &str = "plain";
@@ -145,25 +148,146 @@ impl crate::dressing::Closet for Shelves {
     }
 }
 
-fn glimpse(rendered: Option<cp_core::paste_as::Rendered>) -> String {
-    const SHOWN: usize = 22;
-    let text = match rendered {
-        Some(cp_core::paste_as::Rendered::Text(text)) => text,
-        Some(cp_core::paste_as::Rendered::Jpeg(bytes)) => {
-            return format!("{} KB", bytes.len() / 1024);
-        }
-        None => return String::new(),
-    };
-    let flat: String = text
-        .chars()
-        .map(|one| if one.is_control() { ' ' } else { one })
-        .collect();
-    let trimmed = flat.split_whitespace().collect::<Vec<_>>().join(" ");
-    if trimmed.chars().count() <= SHOWN {
-        return trimmed;
+const SHOWN: usize = 22;
+const QUICK_ROW_MS: f64 = 2.0;
+
+pub fn glimpse_of(text: &str) -> String {
+    let (kept, more) = cp_core::paste_as::folded(text, SHOWN);
+    if more {
+        format!("{}…", kept.trim_end())
+    } else {
+        kept
     }
-    let kept: String = trimmed.chars().take(SHOWN).collect();
-    format!("{}…", kept.trim_end())
+}
+
+fn glimpse(rendered: Option<Rendered>) -> String {
+    match rendered {
+        Some(Rendered::Text(text)) => glimpse_of(&text),
+        Some(Rendered::Jpeg(bytes)) => format!("{} KB", bytes.len() / 1024),
+        None => String::new(),
+    }
+}
+
+fn as_is(content: &Content) -> Shown {
+    Shown {
+        form: None,
+        glimpse: Glimpse::Ready(glimpse_of(content.text.as_deref().unwrap_or_default())),
+    }
+}
+
+pub fn made(content: &Content) -> Vec<Shown> {
+    std::iter::once(as_is(content))
+        .chain(
+            cp_core::paste_as::forms_and_previews(content)
+                .into_iter()
+                .map(|(form, rendered)| Shown {
+                    form: Some(form),
+                    glimpse: Glimpse::Ready(glimpse(rendered)),
+                }),
+        )
+        .collect()
+}
+
+pub fn hasty(content: &Content) -> Vec<Shown> {
+    std::iter::once(as_is(content))
+        .chain(
+            cp_core::paste_as::likely_forms(content)
+                .into_iter()
+                .map(|form| Shown {
+                    form: Some(form),
+                    glimpse: if forming::paced(cp_core::paste_as::preview_ms(form, content))
+                        <= QUICK_ROW_MS
+                    {
+                        Glimpse::Ready(glimpse(cp_core::paste_as::preview(form, content)))
+                    } else {
+                        Glimpse::Later {
+                            ms: forming::paced(cp_core::paste_as::render_ms(form, content)),
+                        }
+                    },
+                }),
+        )
+        .collect()
+}
+
+pub fn shown_for(
+    store: &Store,
+    id: i64,
+    picked: Option<&[String]>,
+) -> Option<(Option<Kind>, Vec<Shown>)> {
+    let whole = picked.is_none_or(<[String]>::is_empty);
+    if whole {
+        let Some(stamp) = store.content_stamp(id).ok().flatten() else {
+            forming::forget(id);
+            return None;
+        };
+        if let Some(kept) = forming::kept(id, stamp) {
+            return Some((kept.kind, kept.shown));
+        }
+    }
+    let item = narrowed_to(store.item(id).ok().flatten()?, picked);
+    let ocr = store.ocr_text(id).ok().flatten();
+    let content = here::content_of(&item, ocr.as_deref());
+    let likely = cp_core::paste_as::likely_forms(&content);
+    let menu_ms = cp_core::paste_as::previews_ms(&content, &likely)
+        + forming::read_ms(forming::item_bytes(&item));
+    if !whole || !forming::worth_keeping(menu_ms) {
+        return Some((item.kind, made(&content)));
+    }
+    forming::ask_now(id);
+    Some((item.kind, hasty(&content)))
+}
+
+pub fn promise(ms: f64) -> String {
+    let language = crate::say::current();
+    if ms < 1_000.0 {
+        return language
+            .say(cp_core::words::panel::FORM_LATER_SOON)
+            .to_owned();
+    }
+    language.fill(
+        cp_core::words::panel::FORM_LATER,
+        &[("seconds", &seconds_of(ms))],
+    )
+}
+
+pub fn seconds_of(ms: f64) -> String {
+    ((ms / 1_000.0).round().max(1.0) as u64).to_string()
+}
+
+pub fn rows_of(kind: Option<Kind>, shown: &[Shown]) -> Vec<FormRow> {
+    shown
+        .iter()
+        .map(|one| {
+            let said = match &one.glimpse {
+                Glimpse::Ready(text) => text.clone(),
+                Glimpse::Later { ms } => promise(*ms),
+            };
+            match (one.form, shorthand_of_ready(one)) {
+                (None, _) => FormRow {
+                    key: AS_IS.into(),
+                    label: as_is_label(kind).into(),
+                    preview: said.into(),
+                },
+                (Some(form), Some(short)) => FormRow {
+                    key: form.as_str().into(),
+                    label: said.into(),
+                    preview: short.into(),
+                },
+                (Some(form), None) => FormRow {
+                    key: form.as_str().into(),
+                    label: label_of_form(form).into(),
+                    preview: said.into(),
+                },
+            }
+        })
+        .collect()
+}
+
+fn shorthand_of_ready(one: &Shown) -> Option<&'static str> {
+    match (one.form, &one.glimpse) {
+        (Some(form), Glimpse::Ready(_)) => shorthand_of(form),
+        _ => None,
+    }
 }
 
 pub fn forms_of(store: &Store, id: i64) -> Vec<FormRow> {
@@ -171,43 +295,9 @@ pub fn forms_of(store: &Store, id: i64) -> Vec<FormRow> {
 }
 
 pub fn forms_of_picked(store: &Store, id: i64, picked: Option<&[String]>) -> Vec<FormRow> {
-    let Ok(Some(item)) = store.item(id) else {
-        return Vec::new();
-    };
-    let item = narrowed_to(item, picked);
-    let ocr = store.ocr_text(id).ok().flatten();
-    let content = here::content_of(&item, ocr.as_deref());
-    let mut rows = vec![FormRow {
-        key: AS_IS.into(),
-        label: as_is_label(item.kind).into(),
-        preview: glimpse(
-            content
-                .text
-                .as_deref()
-                .map(|text| cp_core::paste_as::Rendered::Text(text.to_owned())),
-        )
-        .into(),
-    }];
-    rows.extend(
-        cp_core::paste_as::forms_for(&content)
-            .into_iter()
-            .map(|form| {
-                let shown = glimpse(cp_core::paste_as::render(form, &content));
-                match shorthand_of(form) {
-                    Some(short) => FormRow {
-                        key: form.as_str().into(),
-                        label: shown.into(),
-                        preview: short.into(),
-                    },
-                    None => FormRow {
-                        key: form.as_str().into(),
-                        label: label_of_form(form).into(),
-                        preview: shown.into(),
-                    },
-                }
-            }),
-    );
-    rows
+    shown_for(store, id, picked)
+        .map(|(kind, shown)| rows_of(kind, &shown))
+        .unwrap_or_default()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -268,7 +358,66 @@ pub fn paste_as_picked(
             Refused::Unmade
         });
     };
-    let Some(rendered) = cp_core::paste_as::render(form, &content) else {
+    paste_made(
+        store,
+        engine,
+        (id, key),
+        cp_core::paste_as::render(form, &content),
+    )
+}
+
+pub enum Asked {
+    Done(Result<(), Refused>),
+    Aside(forming::Ticket),
+}
+
+pub struct Awaited {
+    pub guessed: Box<dyn Fn(f64)>,
+    pub landed: Box<dyn FnOnce(Option<Rendered>)>,
+}
+
+pub fn paste_as_soon(
+    store: &Store,
+    engine: Option<&crate::engine::Engine>,
+    (id, key): (i64, &str),
+    towards: Towards,
+    picked: Option<&[String]>,
+    awaited: Awaited,
+) -> Asked {
+    let now = || Asked::Done(paste_as_picked(store, engine, (id, key), towards, picked));
+    let Some(form) = (key != AS_IS && key != PLAIN)
+        .then(|| form_of(key))
+        .flatten()
+    else {
+        return now();
+    };
+    let Ok(Some(item)) = store.item(id) else {
+        return now();
+    };
+    let item = narrowed_to(item, picked);
+    let ocr = store.ocr_text(id).ok().flatten();
+    if forming::item_bytes(&item) < forming::MADE_ASIDE_FROM {
+        let content = here::content_of(&item, ocr.as_deref());
+        return Asked::Done(paste_made(
+            store,
+            engine,
+            (id, key),
+            cp_core::paste_as::render(form, &content),
+        ));
+    }
+    match forming::make_aside(item, ocr, form, awaited.guessed, awaited.landed) {
+        Some(ticket) => Asked::Aside(ticket),
+        None => now(),
+    }
+}
+
+pub fn paste_made(
+    store: &Store,
+    engine: Option<&crate::engine::Engine>,
+    (id, key): (i64, &str),
+    rendered: Option<Rendered>,
+) -> Result<(), Refused> {
+    let Some(rendered) = rendered else {
         note(&format!(
             "pasting {id} as {key}: the form gave nothing back"
         ));
