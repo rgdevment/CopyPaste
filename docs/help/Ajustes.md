@@ -26,6 +26,7 @@ Ajustes tiene seis secciones.
 
 - **Tema**: *El del sistema*, *Claro* u *Oscuro*.
 - **Color de acento**: el que marca la tarjeta elegida y lo que encuentras al buscar. Índigo, Azul, Verde azulado, Verde, Ámbar o Rosa.
+- **Colores del panel**: un color tuyo para cada parte del panel (acento, fondo, texto, tarjeta, borde y resaltado), en claro y en oscuro. Lo que dejes vacío sigue el acento y el tema. Si dos colores quedan con poco contraste, un aviso te lo dice. *Restablecer los colores* los quita todos. Con *Contraste alto* activo, el panel usa sus propios colores y deja estos de lado.
 
 **Texto**
 
@@ -55,6 +56,14 @@ Si eliges una combinación que ya usa otro atajo de CoPanda, no se acepta y un m
 - **Lo que responde el panel**: la lista de teclas que funcionan con el panel abierto. Está completa en [[Atajos de teclado|Atajos-de-teclado]].
 
 ## Historial
+
+**Filtros del panel**
+
+Eliges qué tipos y cuáles de tus etiquetas aparecen como filtros sobre la lista, y en qué orden: *Por uso* o *A mano*, arrastrándolos o con las flechas. El ojo oculta un filtro; ocultarlo no borra nada y el recorte se sigue guardando. *+ Nueva* crea una etiqueta antes de ponérsela a algo, y *Restablecer* vuelve al orden y a los filtros de siempre.
+
+**Tipos que guarda CoPanda**
+
+Cada tipo de recorte tiene su interruptor, encendido por defecto. Apaga uno y CoPanda deja de guardarlo desde ese momento. El portapapeles del sistema sigue igual: lo que copias se pega donde quieras. Lo que ya estaba guardado no se borra.
 
 **Qué se guarda**
 

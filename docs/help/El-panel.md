@@ -38,6 +38,14 @@ Con el buscador vacío, **Retroceso** quita la última etiqueta.
 
 Y dos vistas rápidas: `Ctrl+1` muestra todo y `Ctrl+2` solo lo anclado (`⌘1` y `⌘2` en Mac).
 
+## Tus etiquetas
+
+Además de los tipos que reconoce CoPanda, puedes ponerle tus propias etiquetas a cualquier tarjeta. La acción **Etiquetas** (`Ctrl+T` · `⌘3`) abre una hoja: escribe para buscar entre tus etiquetas, marca o desmarca las que quieras, o presiona `Enter` en *Crear* para hacer una nueva. Abajo ves el tipo que puso CoPanda, que no cambia.
+
+Cada etiqueta se ve en la tarjeta y tiene su propio filtro, después de los tipos. También filtras con `#trabajo` en el buscador, si no es el nombre de un tipo o un color, o con `tag:trabajo`, que siempre llega a la etiqueta. Varias etiquetas juntas suman, igual que los tipos. Un nombre que ya es de un tipo o de un color no se acepta como etiqueta.
+
+En [[Ajustes|Ajustes#historial]] eliges el orden de los filtros y ocultas los que no usas.
+
 ## La lista
 
 Lo más reciente va arriba, agrupado en **Ahora**, **Hoy**, **Ayer** y **Antes**, y cada tarjeta muestra hace cuánto la copiaste.
@@ -72,6 +80,7 @@ Pasa el mouse sobre una tarjeta, o selecciónala con las flechas, y aparecen sus
 | :-- | :-- | :-- |
 | **Abrir** | `Ctrl+O` · `⌘O` | Abre el archivo, la imagen, el enlace, el correo o el teléfono con la app que ya usa tu sistema |
 | **Poner nombre** | `F2` o `Ctrl+E` · `⌘E` | Le da un nombre con el que la encuentras después |
+| **Etiquetas** | `Ctrl+T` · `⌘3` | Le pone o le quita [[tus etiquetas|El-panel#tus-etiquetas]] |
 | **Copiar sin pegar** | | La deja en el portapapeles para que la pegues tú, más tarde, donde quieras |
 | **Pegar como** | `Alt+Enter` · `⌥⏎` | Ofrece otras formas de pegarla. Es la acción destacada |
 | **Anclar** | `Ctrl+P` · `⌘P` | La fija arriba y la protege de todo borrado automático |

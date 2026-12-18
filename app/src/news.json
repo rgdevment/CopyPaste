@@ -1264,5 +1264,80 @@
         "said": "即使我們發布新版本的位置有所變動，新版本也會照常送達；每個版本都附有簽章，任何人都無法冒充我們。"
       }
     ]
+  },
+  {
+    "version": "3.15.0",
+    "es": [
+      {
+        "title": "Ordena con tus etiquetas",
+        "said": "Marca lo que copias con tus propias etiquetas y encuéntralo en un momento."
+      },
+      {
+        "title": "CoPanda con tus colores",
+        "said": "Pinta el panel a tu gusto, de día y de noche."
+      },
+      {
+        "title": "Guarda solo lo que quieres",
+        "said": "Elige qué cosas no quieres en tu historial, como las imágenes; lo que copias se sigue pegando igual."
+      },
+      {
+        "title": "Pegar sin esperas",
+        "said": "Aunque copies algo enorme, las opciones para pegarlo aparecen al instante."
+      }
+    ],
+    "en": [
+      {
+        "title": "Sort things with your tags",
+        "said": "Mark what you copy with your own tags and find it in a moment."
+      },
+      {
+        "title": "CoPanda in your colours",
+        "said": "Paint the panel the way you like it, by day and by night."
+      },
+      {
+        "title": "Keep only what you want",
+        "said": "Choose what you'd rather leave out of your history, like pictures; what you copy still pastes just the same."
+      },
+      {
+        "title": "Paste without the wait",
+        "said": "Even when you copy something huge, the ways to paste it show up right away."
+      }
+    ],
+    "zh": [
+      {
+        "title": "用你的标签整理",
+        "said": "用你自己的标签标记复制的内容，转眼就能找到。"
+      },
+      {
+        "title": "CoPanda 换上你的颜色",
+        "said": "按你的喜好为面板配色，白天黑夜都好看。"
+      },
+      {
+        "title": "只保存你想要的",
+        "said": "选择不想留在历史记录里的内容，比如图片；复制的内容照样能粘贴。"
+      },
+      {
+        "title": "粘贴无需等待",
+        "said": "即使复制了很大的内容，粘贴选项也会立即出现。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "用你的標籤整理",
+        "said": "用你自己的標籤標記複製的內容，轉眼就能找到。"
+      },
+      {
+        "title": "CoPanda 換上你的顏色",
+        "said": "依你的喜好為面板配色，白天黑夜都好看。"
+      },
+      {
+        "title": "只儲存你想要的",
+        "said": "選擇不想留在歷史紀錄裡的內容，例如圖片；複製的內容照樣能貼上。"
+      },
+      {
+        "title": "貼上不必等待",
+        "said": "即使複製了很大的內容，貼上選項也會立即出現。"
+      }
+    ]
   }
 ]
