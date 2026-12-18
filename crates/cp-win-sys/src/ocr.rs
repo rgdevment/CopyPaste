@@ -95,6 +95,7 @@ pub(crate) fn enlarging(
 }
 
 fn readers() -> Vec<Reader> {
+    crate::com::join_the_apartment();
     let mut found: Vec<Reader> = Vec::new();
     let mut scripts: Vec<String> = Vec::new();
     let mut keep = |engine: OcrEngine| {
