@@ -411,7 +411,11 @@ mod hexed {
 }
 
 pub mod forgiving {
-    use serde::de::DeserializeOwned;
+    use std::fmt;
+    use std::marker::PhantomData;
+
+    use serde::de::value::MapAccessDeserializer;
+    use serde::de::{DeserializeOwned, MapAccess, Visitor};
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
     pub fn serialize<S: Serializer, T: Serialize>(value: &T, writer: S) -> Result<S::Ok, S::Error> {
@@ -419,10 +423,32 @@ pub mod forgiving {
     }
 
     #[derive(Deserialize)]
-    #[serde(untagged)]
+    #[serde(untagged, bound = "T: DeserializeOwned")]
     enum Said<T> {
-        Kept(T),
+        Kept(TableNotArray<T>),
         Other(serde::de::IgnoredAny),
+    }
+
+    struct TableNotArray<T>(T);
+
+    impl<'de, T: DeserializeOwned> Deserialize<'de> for TableNotArray<T> {
+        fn deserialize<D: Deserializer<'de>>(reader: D) -> Result<Self, D::Error> {
+            struct Seen<T>(PhantomData<T>);
+
+            impl<'de, T: DeserializeOwned> Visitor<'de> for Seen<T> {
+                type Value = TableNotArray<T>;
+
+                fn expecting(&self, out: &mut fmt::Formatter) -> fmt::Result {
+                    out.write_str("a table")
+                }
+
+                fn visit_map<M: MapAccess<'de>>(self, map: M) -> Result<Self::Value, M::Error> {
+                    T::deserialize(MapAccessDeserializer::new(map)).map(TableNotArray)
+                }
+            }
+
+            reader.deserialize_map(Seen(PhantomData))
+        }
     }
 
     pub fn deserialize<'de, D, T>(reader: D) -> Result<T, D::Error>
@@ -431,7 +457,7 @@ pub mod forgiving {
         T: DeserializeOwned + Default,
     {
         Ok(match Said::<T>::deserialize(reader)? {
-            Said::Kept(one) => one,
+            Said::Kept(TableNotArray(one)) => one,
             Said::Other(_) => T::default(),
         })
     }

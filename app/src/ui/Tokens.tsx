@@ -44,20 +44,35 @@ export function unreadableSaid(one: Unreadable): string {
   });
 }
 
+function useShownMode(look: Look): [Mode, (mode: Mode) => void] {
+  const [mode, setMode] = useState<Mode>(() => shownMode(look));
+  useEffect(() => {
+    setMode(shownMode(look));
+    if (look !== "system" || typeof window.matchMedia !== "function") return;
+    const asked = window.matchMedia("(prefers-color-scheme: dark)");
+    const turned = (event: { matches: boolean }) => setMode(event.matches ? "dark" : "light");
+    if (typeof asked.addEventListener === "function") {
+      asked.addEventListener("change", turned);
+      return () => asked.removeEventListener("change", turned);
+    }
+    asked.addListener(turned);
+    return () => asked.removeListener(turned);
+  }, [look]);
+  return [mode, setMode];
+}
+
 export default function Tokens({
   kept,
   choices,
   change,
+  "aria-describedby": described,
 }: {
   kept: Kept;
   choices: Choices | null;
   change: (what: Partial<Kept>) => Promise<void>;
+  "aria-describedby"?: string;
 }) {
-  const look = kept.theme;
-  const [mode, setMode] = useState<Mode>(() => shownMode(look));
-  useEffect(() => {
-    setMode(shownMode(look));
-  }, [look]);
+  const [mode, setMode] = useShownMode(kept.theme);
   const own = ownOf(kept, mode);
   const plain = plainOf(kept, choices, mode);
   const strong = kept["high-contrast"] ?? false;
@@ -77,11 +92,12 @@ export default function Tokens({
       <div className="token-grid">
         {TOKENS.map((token) => (
           <Pick
-            key={`${mode}-${token}-${own[token] ?? plain[token]}`}
+            key={`${mode}-${token}`}
             token={token}
             mode={mode}
             value={own[token] ?? plain[token]}
             mine={own[token] !== undefined}
+            described={described}
             pick={(said) => put(withToken(kept, mode, token, said))}
           />
         ))}
@@ -110,24 +126,50 @@ function Pick({
   mode,
   value,
   mine,
+  described,
   pick,
 }: {
   token: Token;
   mode: Mode;
   value: string;
   mine: boolean;
+  described?: string;
   pick: (said: string | null) => void;
 }) {
   const field = useRef<HTMLInputElement>(null);
   const latest = useRef(pick);
   latest.current = pick;
+  const shown = useRef(value);
+  shown.current = value;
+  const drafting = useRef(false);
   useEffect(() => {
     const input = field.current;
     if (!input) return;
-    const chosen = () => latest.current(input.value);
+    const drafted = () => {
+      drafting.current = true;
+    };
+    const chosen = () => {
+      drafting.current = false;
+      latest.current(input.value);
+    };
+    const left = () => {
+      if (!drafting.current) input.value = shown.current.toLowerCase();
+    };
+    input.addEventListener("input", drafted);
     input.addEventListener("change", chosen);
-    return () => input.removeEventListener("change", chosen);
+    input.addEventListener("blur", left);
+    return () => {
+      input.removeEventListener("input", drafted);
+      input.removeEventListener("change", chosen);
+      input.removeEventListener("blur", left);
+    };
   }, []);
+  // a colour saved elsewhere shows here, but never under one being chosen in the dialog
+  useEffect(() => {
+    const input = field.current;
+    if (!input || drafting.current || document.activeElement === input) return;
+    input.value = value.toLowerCase();
+  }, [value]);
   const says = t(TOKEN_SAYS[token]);
   return (
     <div className={mine ? "token mine" : "token"}>
@@ -136,6 +178,7 @@ function Pick({
         type="color"
         defaultValue={value.toLowerCase()}
         aria-label={`${says} · ${t(MODE_SAYS[mode])}`}
+        aria-describedby={described}
         style={{ "--paint": value } as CSSProperties}
       />
       <span>{says}</span>
