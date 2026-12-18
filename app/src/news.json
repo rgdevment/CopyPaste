@@ -1237,5 +1237,32 @@
         "said": "同一段文字現在無論是否帶格式都只有一張卡片；以純文字再次複製時，卡片會保留原有格式。在 Windows 上，每張卡片會顯示實際複製文字的應用程式，而不是前景視窗，在檔案總管中重新命名檔案也不會再多出一張卡片。"
       }
     ]
+  },
+  {
+    "version": "3.14.4",
+    "es": [
+      {
+        "title": "Actualizaciones más confiables",
+        "said": "Las versiones nuevas te siguen llegando aunque cambie el lugar donde las publicamos, y cada una viene firmada para que nadie pueda hacerse pasar por nosotros."
+      }
+    ],
+    "en": [
+      {
+        "title": "More reliable updates",
+        "said": "New versions keep reaching you even if where we publish them changes, and each one comes signed so nobody can pass as us."
+      }
+    ],
+    "zh": [
+      {
+        "title": "更可靠的更新",
+        "said": "即使我们发布新版本的位置发生变化，新版本也会照常送达；每个版本都带有签名，任何人都无法冒充我们。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "更可靠的更新",
+        "said": "即使我們發布新版本的位置有所變動，新版本也會照常送達；每個版本都附有簽章，任何人都無法冒充我們。"
+      }
+    ]
   }
 ]
