@@ -1449,6 +1449,15 @@ fn tagged_with(store: &Store, what: &str, tags: &[&str]) -> i64 {
     id
 }
 
+fn tag_pairs(store: &Store) -> Vec<(String, i64)> {
+    store
+        .known_tags()
+        .expect("known")
+        .into_iter()
+        .map(|one| (one.tag, one.count))
+        .collect()
+}
+
 fn tags_of_text(store: &Store, what: &str) -> Vec<String> {
     let found = store.find_by_hash(&text(what)).expect("searched");
     store.tags_of(found.expect("there")).expect("tags")
@@ -1516,4 +1525,109 @@ fn what_was_kept_privately_leaves_its_tags_out_of_a_backup() {
         .map(|one| one.tag)
         .collect();
     assert_eq!(known, vec!["shown"]);
+}
+
+#[test]
+fn the_tags_of_an_item_cross_a_sealed_backup() {
+    let (there, store) = somewhere("history.db");
+    tagged_with(&store, "one", &["Work", "cmds"]);
+    tagged_with(&store, "two", &["work"]);
+    tagged_with(&store, "three", &[]);
+    let backup = sealed_backup(&there, &store, "correct horse battery");
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    bring_with(
+        &backup,
+        Some(&secret("correct horse battery")),
+        &landed,
+        5_000,
+        &quietly,
+    )
+    .expect("imported");
+    assert_eq!(tags_of_text(&landed, "one"), vec!["cmds", "Work"]);
+    assert_eq!(tags_of_text(&landed, "two"), vec!["Work"]);
+    assert!(tags_of_text(&landed, "three").is_empty());
+    let known = landed.known_tags().expect("known");
+    assert_eq!(known.len(), 2);
+    assert_eq!((known[0].tag.as_str(), known[0].count), ("Work", 2));
+}
+
+#[test]
+fn an_item_already_here_keeps_its_own_tags_and_the_copy_adds_none() {
+    let (there, store) = somewhere("history.db");
+    tagged_with(&store, "one", &["Work", "cmds"]);
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, 3_000).expect("exported");
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    tagged_with(&landed, "one", &[]);
+    let brought = bring(&backup, &landed, 5_000, &quietly).expect("imported");
+    assert_eq!(brought.added, 0);
+    assert_eq!(brought.already, 1);
+    assert!(tags_of_text(&landed, "one").is_empty());
+    assert!(landed.known_tags().expect("known").is_empty());
+}
+
+#[test]
+fn the_same_tag_in_another_spelling_is_one_tag_across_a_backup() {
+    let (there, store) = somewhere("history.db");
+    tagged_with(&store, "b", &["Work"]);
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, 3_000).expect("exported");
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    tagged_with(&landed, "a", &["work"]);
+    bring(&backup, &landed, 5_000, &quietly).expect("imported");
+    let known = landed.known_tags().expect("known");
+    assert_eq!(known.len(), 1);
+    assert_eq!(known[0].count, 2);
+    assert_eq!(tags_of_text(&landed, "a"), vec!["work"]);
+    assert_eq!(tags_of_text(&landed, "b"), vec!["Work"]);
+}
+
+#[test]
+fn a_backup_without_tags_takes_none_from_the_ones_already_here() {
+    let (there, store) = somewhere("history.db");
+    let pinned = tagged_with(&store, "old", &[]);
+    store.set_pinned(pinned, true, 2_000).expect("pinned");
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, 3_000).expect("exported");
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    tagged_with(&landed, "mine", &["Work", "cmds"]);
+    tagged_with(&landed, "also mine", &["work"]);
+    let before = tag_pairs(&landed);
+    let brought = bring(&backup, &landed, 5_000, &quietly).expect("imported");
+    assert_eq!(brought.added, 1);
+    assert!(tags_of_text(&landed, "old").is_empty());
+    assert_eq!(tags_of_text(&landed, "mine"), vec!["cmds", "Work"]);
+    assert_eq!(tags_of_text(&landed, "also mine"), vec!["Work"]);
+    assert_eq!(tag_pairs(&landed), before);
+}
+
+#[test]
+fn the_tags_in_use_are_the_same_after_a_full_round_trip() {
+    let (there, store) = somewhere("history.db");
+    tagged_with(&store, "one", &["Work", "cmds", "ideas"]);
+    tagged_with(&store, "two", &["work", "cmds"]);
+    let three = tagged_with(&store, "three", &[]);
+    store
+        .set_meta(three, &crate::key_of("WORK"), "WORK")
+        .expect("another spelling");
+    tagged_with(&store, "four", &["ideas"]);
+    let before = tag_pairs(&store);
+    assert_eq!(before.len(), 3);
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, 3_000).expect("exported");
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    bring(&backup, &landed, 5_000, &quietly).expect("imported");
+    assert_eq!(tag_pairs(&landed), before);
+    assert_eq!(tags_of_text(&landed, "two"), vec!["cmds", "Work"]);
+    assert_eq!(tags_of_text(&landed, "three"), vec!["WORK"]);
 }
