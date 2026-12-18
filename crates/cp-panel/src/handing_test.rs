@@ -617,3 +617,30 @@ fn a_large_json_clip_shows_promises_until_it_is_prepared_and_then_what_it_made()
     assert_eq!(rows[1].key.as_str(), "json-pretty");
     forming::forget(id);
 }
+
+#[cfg(windows)]
+#[test]
+fn a_large_private_clip_shows_every_preview_at_once_and_is_never_kept() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("handing.db")).expect("a store");
+    for at in 1..2_400 {
+        store
+            .insert_text(&format!("pad-{at}"), "pad", at)
+            .expect("a pad");
+    }
+    let text = json_rows(4 * 1024 * 1024 + 4_096);
+    let id = store
+        .insert_private("secret", &unicode_item(&text), "", 7, None)
+        .expect("kept");
+    forming::forget(id);
+    let (_, shown) = shown_for(&store, id, None).expect("a menu");
+    assert_eq!(shown.len(), 5);
+    assert!(
+        shown
+            .iter()
+            .all(|one| matches!(one.glimpse, Glimpse::Ready(_))),
+        "{shown:?}"
+    );
+    let stamp = store.content_stamp(id).expect("read").expect("there");
+    assert_eq!(forming::kept(id, stamp), None);
+}

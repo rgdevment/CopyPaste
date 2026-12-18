@@ -270,6 +270,7 @@ impl Quick {
     }
 
     fn step(&self, chooser: &Chooser, by: i32) {
+        self.cancel(chooser);
         let was = self.back.get();
         let Some(back) = was.checked_add_signed(by as isize) else {
             return;

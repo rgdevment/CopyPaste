@@ -230,7 +230,7 @@ pub fn shown_for(
     let likely = cp_core::paste_as::likely_forms(&content);
     let menu_ms = cp_core::paste_as::previews_ms(&content, &likely)
         + forming::read_ms(forming::item_bytes(&item));
-    if !whole || !forming::worth_keeping(menu_ms) {
+    if !whole || !forming::worth_keeping(menu_ms) || store.is_private(id).unwrap_or(true) {
         return Some((item.kind, made(&content)));
     }
     forming::ask_now(id);
@@ -405,7 +405,7 @@ pub fn paste_as_soon(
             cp_core::paste_as::render(form, &content),
         ));
     }
-    match forming::make_aside(item, ocr, form, awaited.guessed, awaited.landed) {
+    match forming::make_aside((id, item), ocr, form, awaited.guessed, awaited.landed) {
         Some(ticket) => Asked::Aside(ticket),
         None => now(),
     }

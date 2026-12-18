@@ -585,3 +585,68 @@ fn a_picture_is_prepared_only_when_its_menu_asks_for_it() {
     assert!(kept(id, stamp).is_some());
     forget(id);
 }
+
+fn running(id: i64, form: Form, ticket: Ticket) {
+    RUNNING.with(|running| {
+        running.borrow_mut().insert(
+            (id, form.as_str()),
+            Running {
+                ticket,
+                guessed: None,
+            },
+        );
+    });
+}
+
+fn quiet_waiter(landed: Rc<Cell<u32>>) -> Waiter {
+    Waiter {
+        guessed: Rc::new(|_| {}),
+        landed: Box::new(move |_| landed.set(landed.get() + 1)),
+    }
+}
+
+#[test]
+fn a_render_given_up_but_still_running_is_waited_for_again_instead_of_started_twice() {
+    let ticket = Ticket(9_001);
+    running(77, Form::JsonPretty, ticket);
+    let landed = Rc::new(Cell::new(0));
+    let again = rejoined(77, Form::JsonPretty, quiet_waiter(landed.clone()));
+    assert_eq!(again.ok(), Some(ticket));
+    landed_for(ticket, None);
+    assert_eq!(landed.get(), 1, "the new waiter hears the old render land");
+    assert!(
+        rejoined(77, Form::JsonPretty, quiet_waiter(landed.clone())).is_err(),
+        "once it landed nothing is left running to wait for"
+    );
+}
+
+#[test]
+fn a_render_someone_still_waits_for_is_not_taken_over() {
+    let ticket = Ticket(9_002);
+    running(78, Form::JsonPretty, ticket);
+    let (_, first) = waiting(ticket);
+    let landed = Rc::new(Cell::new(0));
+    assert!(rejoined(78, Form::JsonPretty, quiet_waiter(landed.clone())).is_err());
+    assert!(
+        rejoined(78, Form::JsonMinified, quiet_waiter(landed.clone())).is_err(),
+        "another form of the same clip is another render"
+    );
+    landed_for(ticket, None);
+    assert_eq!(first.get(), 1);
+    assert_eq!(landed.get(), 0);
+}
+
+#[test]
+fn a_guess_heard_while_running_is_kept_for_whoever_waits_again() {
+    let ticket = Ticket(9_003);
+    running(79, Form::TokenClaims, ticket);
+    guessed_for(ticket, 2_500.0);
+    let kept = RUNNING.with(|running| {
+        running
+            .borrow()
+            .get(&(79, Form::TokenClaims.as_str()))
+            .and_then(|one| one.guessed)
+    });
+    assert_eq!(kept, Some(2_500.0));
+    landed_for(ticket, None);
+}

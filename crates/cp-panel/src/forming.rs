@@ -375,6 +375,12 @@ type Listener = Box<dyn Fn(i64)>;
 thread_local! {
     static LISTENERS: RefCell<Vec<Listener>> = RefCell::new(Vec::new());
     static WAITING: RefCell<HashMap<u64, Waiter>> = RefCell::new(HashMap::new());
+    static RUNNING: RefCell<HashMap<(i64, &'static str), Running>> = RefCell::new(HashMap::new());
+}
+
+struct Running {
+    ticket: Ticket,
+    guessed: Option<f64>,
 }
 
 struct Waiter {
@@ -402,20 +408,29 @@ pub fn heard(id: i64) {
 pub struct Ticket(u64);
 
 pub fn make_aside(
-    item: Item,
+    (id, item): (i64, Item),
     ocr: Option<String>,
     form: Form,
     guessed: impl Fn(f64) + 'static,
     landed: impl FnOnce(Option<Rendered>) + 'static,
 ) -> Option<Ticket> {
+    let waiter = Waiter {
+        guessed: std::rc::Rc::new(guessed),
+        landed: Box::new(landed),
+    };
+    let waiter = match rejoined(id, form, waiter) {
+        Ok(ticket) => return Some(ticket),
+        Err(waiter) => waiter,
+    };
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let ticket = Ticket(NEXT.fetch_add(1, Ordering::Relaxed));
-    WAITING.with(|waiting| {
-        waiting.borrow_mut().insert(
-            ticket.0,
-            Waiter {
-                guessed: std::rc::Rc::new(guessed),
-                landed: Box::new(landed),
+    WAITING.with(|waiting| waiting.borrow_mut().insert(ticket.0, waiter));
+    RUNNING.with(|running| {
+        running.borrow_mut().insert(
+            (id, form.as_str()),
+            Running {
+                ticket,
+                guessed: None,
             },
         )
     });
@@ -438,9 +453,32 @@ pub fn make_aside(
     if let Err(why) = spawned {
         note(&format!("{} could not be made aside: {why}", form.as_str()));
         WAITING.with(|waiting| waiting.borrow_mut().remove(&ticket.0));
+        RUNNING.with(|running| running.borrow_mut().remove(&(id, form.as_str())));
         return None;
     }
     Some(ticket)
+}
+
+fn rejoined(id: i64, form: Form, waiter: Waiter) -> Result<Ticket, Waiter> {
+    let unheard = RUNNING.with(|running| {
+        running
+            .borrow()
+            .get(&(id, form.as_str()))
+            .filter(|one| !WAITING.with(|waiting| waiting.borrow().contains_key(&one.ticket.0)))
+            .map(|one| (one.ticket, one.guessed))
+    });
+    let Some((ticket, guessed)) = unheard else {
+        return Err(waiter);
+    };
+    WAITING.with(|waiting| waiting.borrow_mut().insert(ticket.0, waiter));
+    if let Some(ms) = guessed {
+        let _ = slint::invoke_from_event_loop(move || guessed_for(ticket, ms));
+    }
+    note(&format!(
+        "{} is still being made from before, so it is waited for again",
+        form.as_str()
+    ));
+    Ok(ticket)
 }
 
 pub fn cancel(ticket: Ticket) -> bool {
@@ -448,6 +486,15 @@ pub fn cancel(ticket: Ticket) -> bool {
 }
 
 pub fn guessed_for(ticket: Ticket, ms: f64) {
+    RUNNING.with(|running| {
+        if let Some(one) = running
+            .borrow_mut()
+            .values_mut()
+            .find(|one| one.ticket == ticket)
+        {
+            one.guessed = Some(ms);
+        }
+    });
     let guessed = WAITING.with(|waiting| {
         waiting
             .borrow()
@@ -460,6 +507,7 @@ pub fn guessed_for(ticket: Ticket, ms: f64) {
 }
 
 pub fn landed_for(ticket: Ticket, made: Option<Rendered>) {
+    RUNNING.with(|running| running.borrow_mut().retain(|_, one| one.ticket != ticket));
     let waiter = WAITING.with(|waiting| waiting.borrow_mut().remove(&ticket.0));
     if let Some(waiter) = waiter {
         (waiter.landed)(made);
