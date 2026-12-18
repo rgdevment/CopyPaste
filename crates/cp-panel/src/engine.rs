@@ -155,6 +155,9 @@ fn screenshots(db: &Path, waking: Arc<Rest>, fresh: Told) -> Option<crate::shots
         }
     };
     crate::shots::start(move |item| {
+        if left_out(&item, settings) {
+            return;
+        }
         if let Some(kept) = keep(&store, &item, crate::app::now_ms(), None, None) {
             waking.wake();
             fresh(kept.id, None);
@@ -814,6 +817,9 @@ fn kept(store: &Store, notice: &mut Notice) -> Option<(Kept, Option<Copied>)> {
         here::tell_the_stuck_read();
     }
     let (item, private) = taken?;
+    if left_out(&item, settings) {
+        return None;
+    }
     let window = private.and_then(|owner| here::tie(front, owner));
     let private = private.map(|_| (window.as_deref(), crate::private::span_now()));
     let kept = keep(store, &item, crate::app::now_ms(), from.as_deref(), private)?;
@@ -832,6 +838,24 @@ fn privately_if_asked(captured: Captured, keeps: fn() -> bool) -> Captured {
         Captured::Refused(Refusal::Declined(_)) if keeps() => here::capture_private(),
         other => other,
     }
+}
+
+fn settings() -> Option<cp_config::Config> {
+    here::data_dir().and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok())
+}
+
+fn left_out(item: &Item, settings: fn() -> Option<cp_config::Config>) -> bool {
+    let Some(kind) = item.kind else {
+        return false;
+    };
+    if !settings().is_some_and(|kept| kept.skips(kind.as_str())) {
+        return false;
+    }
+    note(&format!(
+        "a copy of kind {} was not stored, it is one the settings leave out",
+        kind.as_str()
+    ));
+    true
 }
 
 fn keeps_private() -> bool {

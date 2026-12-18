@@ -61,6 +61,7 @@ fn what_goes_in_comes_back() {
         chips: vec!["#work".into(), "text".into()],
         hidden_chips: vec!["image".into()],
         own_tags: vec!["Ideas".into()],
+        skipped_kinds: vec!["image".into(), "token".into()],
         revised: REVISED,
         colors: look::Colors {
             light: look::Tokens {
@@ -1644,4 +1645,73 @@ fn an_unknown_chips_order_falls_back_to_by_use() {
     assert!(config.hidden_chips.is_empty());
     assert_eq!(config.own_tags, vec!["Ideas"]);
     assert!(Config::default().own_tags.is_empty());
+}
+
+#[test]
+fn an_old_file_without_skipped_kinds_reads_as_none_skipped() {
+    let config: Config = toml::from_str("theme = \"dark\"").expect("reads");
+    assert!(config.skipped_kinds.is_empty());
+    assert!(!config.skips("image"));
+    assert!(Config::default().skipped_kinds.is_empty());
+}
+
+#[test]
+fn skipped_kinds_survive_the_file_on_disk() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let mine = Config {
+        skipped_kinds: vec!["token".into(), "image".into()],
+        ..Config::default()
+    };
+    write(&path, &mine).expect("writes");
+    let text = std::fs::read_to_string(&path).expect("reads the file");
+    assert!(text.contains("skipped-kinds"), "{text}");
+    assert_eq!(
+        read(&path).expect("reads").skipped_kinds,
+        vec!["token", "image"]
+    );
+}
+
+#[test]
+fn sane_names_each_skipped_kind_once_in_order() {
+    let config = Config {
+        skipped_kinds: vec![
+            " Image ".into(),
+            String::new(),
+            "   ".into(),
+            "TOKEN".into(),
+            "image".into(),
+            "token".into(),
+            "link".into(),
+        ],
+        ..Config::default()
+    }
+    .sane();
+    assert_eq!(config.skipped_kinds, vec!["image", "token", "link"]);
+}
+
+#[test]
+fn skips_only_the_kinds_named() {
+    let config = Config {
+        skipped_kinds: vec!["image".into(), "token".into()],
+        ..Config::default()
+    };
+    assert!(config.skips("image"));
+    assert!(config.skips("token"));
+    assert!(!config.skips("text"));
+    assert!(!config.skips(""));
+    assert!(!Config::default().skips("image"));
+}
+
+#[test]
+fn a_broken_file_keeps_the_skipped_kinds_in_its_backup() {
+    let dir = a_dir();
+    let path = at(dir.path());
+    let broken = "skipped-kinds = [\"image\", \"token\"]\ntheme = = dark";
+    std::fs::write(&path, broken).expect("writes");
+    read_or_reset(&path, BROKEN_AT_MS).expect("carries on");
+    let kept = dir.path().join("config.broken-1700000000000.toml");
+    let saved = std::fs::read_to_string(kept).expect("kept");
+    assert_eq!(saved, broken);
+    assert!(saved.contains("skipped-kinds = [\"image\", \"token\"]"));
 }
