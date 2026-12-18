@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { GridCell } from "bodies_grid.slint";
-import { Card, Chip, FormRow, Spot } from "types.slint";
+import { Card, Chip, FormRow, Spot, TagRow } from "types.slint";
 import { Theme } from "theme.slint";
 import { Words } from "words.slint";
 import { Icon, Action, Pill, Tag, CardView, Hue } from "cards.slint";
@@ -9,8 +9,9 @@ import { Chooser } from "chooser.slint";
 import { Big, BigView } from "big.slint";
 import { Bubble } from "bubble.slint";
 import { GroupHead } from "heading.slint";
+import { TagSheet } from "tagsheet.slint";
 
-export { Card, Chip, FormRow, Spot, Theme, Words, Chooser, Big, Bubble }
+export { Card, Chip, FormRow, Spot, TagRow, Theme, Words, Chooser, Big, Bubble }
 
 export component Panel inherits Window {
     width: Theme.width;
@@ -45,7 +46,22 @@ export component Panel inherits Window {
     in property <bool> sheet-narrow;
     in property <bool> sheet-empties;
     in property <bool> sheet-sure;
-    in property <bool> sheet-tags;
+    in-out property <bool> tags-open: false;
+    changed tags-open => {
+        if (!root.tags-open) {
+            input.focus();
+        }
+        root.settled();
+    }
+    in property <[TagRow]> tags-rows;
+    in property <string> tags-create;
+    in property <string> tags-subject;
+    in property <string> tags-kind;
+    in property <string> tags-made;
+    in-out property <int> tags-current: 0;
+    in-out property <string> tags-text;
+    callback tags-typed(string);
+    callback tags-picked(int);
     in-out property <length> chip-x;
     in property <string> count-text;
     in property <bool> complaining;
@@ -63,13 +79,6 @@ export component Panel inherits Window {
     in-out property <int> naming: -1;
     changed naming => {
         if (root.naming == -1) {
-            input.focus();
-        }
-        root.settled();
-    }
-    in-out property <int> tagging: -1;
-    changed tagging => {
-        if (root.tagging == -1) {
             input.focus();
         }
         root.settled();
@@ -167,7 +176,6 @@ export component Panel inherits Window {
     callback paste-clicked(int, bool);
     callback copy(int);
     callback named(int, string);
-    callback tagged(int, string);
     callback pin(int, bool);
     callback remove(int);
     callback open-asked(int);
@@ -279,8 +287,9 @@ export component Panel inherits Window {
     }
 
     function tapped(id: int, plain: bool) {
-        if (root.sheet-open) {
+        if (root.sheet-open || root.tags-open) {
             root.sheet-open = false;
+            root.tags-open = false;
         } else {
             root.paste-clicked(id, plain);
         }
@@ -532,7 +541,8 @@ export component Panel inherits Window {
                                         root.pin-filter();
                                         return accept;
                                     }
-                                    if event.text == "3" && event.modifiers.control
+                                    if ((Theme.apple && event.text == "3") || (!Theme.apple && event.text == "t"))
+                                        && event.modifiers.control && !event.modifiers.alt
                                         && root.current >= 0
                                         && (root.layout != "image" || root.way == "rows") {
                                         root.expanded = false;
@@ -751,14 +761,23 @@ export component Panel inherits Window {
                                     spacing: 6px;
                                     alignment: start;
                                     padding-right: 20px;
-                                    for chip in root.chips : Pill {
-                                        chip: chip;
-                                        chosen(key, adding) => {
-                                            root.chip-chosen(key, adding);
+                                    for chip in root.chips : HorizontalLayout {
+                                        spacing: 6px;
+                                        if chip.first-own : Rectangle {
+                                            width: 1px;
+                                            height: 16px;
+                                            y: 4px;
+                                            background: Theme.panel-border;
                                         }
-                                        asked-ways(key) => {
-                                            root.chip-x = self.absolute-position.x - panel.absolute-position.x;
-                                            root.ask-ways-for(key);
+                                        pill := Pill {
+                                            chip: chip;
+                                            chosen(key, adding) => {
+                                                root.chip-chosen(key, adding);
+                                            }
+                                            asked-ways(key) => {
+                                                root.chip-x = pill.absolute-position.x - panel.absolute-position.x;
+                                                root.ask-ways-for(key);
+                                            }
                                         }
                                     }
                                 }
@@ -1020,8 +1039,9 @@ export component Panel inherits Window {
                                 root.last-at = animation-tick();
                                 root.last-x = px;
                                 root.last-y = py;
-                                if (root.sheet-open) {
+                                if (root.sheet-open || root.tags-open) {
                                     root.sheet-open = false;
+                                    root.tags-open = false;
                                 } else if (index == root.current) {
                                     root.opened = !root.opened;
                                 } else {
@@ -1049,7 +1069,6 @@ export component Panel inherits Window {
                                 root.naming = id;
                             }
                             named(id, said) => { root.named(id, said); }
-                            tagging: root.tagging;
                             tags(id) => {
                                 if (!(index == root.current && root.spreading)) {
                                     root.opened = false;
@@ -1058,11 +1077,7 @@ export component Panel inherits Window {
                                 root.moved(index);
                                 root.ask-tags(id);
                             }
-                            tagged(id, said) => { root.tagged(id, said); }
-                            naming-dropped => {
-                                root.naming = -1;
-                                root.tagging = -1;
-                            }
+                            naming-dropped => { root.naming = -1; }
                             pin(id, on) => { root.pin(id, on); }
                             remove(id) => { root.remove(id); }
                             open-asked(id) => { root.open-asked(id); }
@@ -1204,9 +1219,9 @@ export component Panel inherits Window {
                             alignment: end;
                             Icon { source: @image-url("../assets/icons/corner-down-left.svg"); tint: Theme.muted; width: 12px; height: 12px; y: (parent.height - 12px) / 2; }
                             Text {
-                                text: root.sheet-open && root.sheet-sure ? Words.empty-sure-footer
+                                text: root.tags-open ? Words.tags-footer
+                                    : root.sheet-open && root.sheet-sure ? Words.empty-sure-footer
                                     : root.sheet-open && root.sheet-empties ? Words.empty-footer
-                                    : root.sheet-open && root.sheet-tags ? Words.tags-footer
                                     : root.sheet-open ? Words.sheet-footer
                                     : root.spreading ? Words.footer-spread
                                     : root.expanded ? Words.footer-big
@@ -1360,6 +1375,23 @@ export component Panel inherits Window {
                         }
                     }
             }
+        }
+
+        if root.tags-open : TagSheet {
+            x: 10px;
+            y: clamp(panel.sheet-top, 10px, max(10px, parent.height - self.height - 10px));
+            width: parent.width - 20px;
+            height: min(self.preferred-height, parent.height - 20px);
+            rows: root.tags-rows;
+            create: root.tags-create;
+            subject: root.tags-subject;
+            kind: root.tags-kind;
+            made: root.tags-made;
+            current <=> root.tags-current;
+            text <=> root.tags-text;
+            typed(said) => { root.tags-typed(said); }
+            picked(at) => { root.tags-picked(at); }
+            closed => { root.tags-open = false; }
         }
 
         if root.lingering : TouchArea {

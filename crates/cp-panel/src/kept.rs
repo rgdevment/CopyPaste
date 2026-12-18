@@ -11,6 +11,22 @@ pub struct Kept {
     pub private_for: cp_config::PrivateFor,
     pub thumbs: cp_config::ThumbQuality,
     pub look: Look,
+    pub chips: Chips,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Chips {
+    pub by_hand: bool,
+    pub order: Vec<String>,
+    pub hidden: Vec<String>,
+}
+
+pub fn chips_of(config: &cp_config::Config) -> Chips {
+    Chips {
+        by_hand: config.chips_order == cp_config::ChipsOrder::ByHand,
+        order: config.chips.clone(),
+        hidden: config.hidden_chips.clone(),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -137,6 +153,7 @@ pub fn resolve(config: Option<&cp_config::Config>, fonts: &cp_config::look::Choi
         private_for: crate::private::chosen(config),
         thumbs: config.map_or_else(cp_config::ThumbQuality::default, |kept| kept.thumb_quality),
         look: look_of(config.unwrap_or(&cp_config::Config::default()), fonts),
+        chips: config.map(chips_of).unwrap_or_default(),
     }
 }
 

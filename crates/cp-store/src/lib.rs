@@ -23,7 +23,7 @@ pub use store::{
     A_DAY, AppCount, Broken, Cursor, Facet, Filter, Found, FoundIn, Glance, Listed, More, Order,
     PREVIEW_CHARS, PREVIEW_UP_TO, PRIVATE, PRIVATE_FOR, PRIVATE_WINDOW, Page, Policy, REHASH,
     Restricted, Snippet, Store, Swept, TAG, TAG_ROOM, TagCount, Usage, key_of, same_tag, tag_of,
-    tags_from, tags_in,
+    tag_refused, tags_from, tags_in,
 };
 
 #[derive(Debug, thiserror::Error)]

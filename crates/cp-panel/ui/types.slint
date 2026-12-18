@@ -80,10 +80,18 @@ export struct Chip {
     count: string,
     selected: bool,
     has-ways: bool,
+    own: bool,
+    first-own: bool,
 }
 
 export struct FormRow {
     key: string,
     label: string,
     preview: string,
+}
+
+export struct TagRow {
+    name: string,
+    count: string,
+    on: bool,
 }

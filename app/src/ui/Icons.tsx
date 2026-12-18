@@ -89,3 +89,53 @@ export function CloudOff() {
     </Stroke>
   );
 }
+
+export function Eye() {
+  return (
+    <Stroke>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </Stroke>
+  );
+}
+
+export function EyeOff() {
+  return (
+    <Stroke>
+      <path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.9 3.8M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M1 1l22 22" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </Stroke>
+  );
+}
+
+export function Grip() {
+  return (
+    <Stroke>
+      <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+    </Stroke>
+  );
+}
+
+export function Up() {
+  return (
+    <Stroke>
+      <path d="M6 15l6-6 6 6" />
+    </Stroke>
+  );
+}
+
+export function Down() {
+  return (
+    <Stroke>
+      <path d="M6 9l6 6 6-6" />
+    </Stroke>
+  );
+}
+
+export function Cross() {
+  return (
+    <Stroke>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </Stroke>
+  );
+}

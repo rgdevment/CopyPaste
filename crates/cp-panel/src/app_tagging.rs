@@ -1,119 +1,118 @@
 use super::*;
-use crate::tagging::Picked;
+use crate::tagging::Pick;
 
 impl App {
     pub(super) fn wire_tagging(&self, panel: &Panel) {
         let (ui, state) = (self.ui.clone(), self.state.clone());
         panel.on_ask_tags(move |id| {
             if let Some(ui) = ui.upgrade() {
-                ask_tags(&ui, &state, i64::from(id), 0);
+                ask_tags(&ui, &state, i64::from(id));
             }
         });
         let (ui, state) = (self.ui.clone(), self.state.clone());
-        panel.on_tagged(move |id, said| {
-            if let Some(ui) = ui.upgrade() {
-                tagged(&ui, &state, i64::from(id), said.as_str());
+        panel.on_tags_typed(move |said| {
+            if let (Some(ui), Some(id)) = (ui.upgrade(), tagging_now(&state)) {
+                show_tags(&ui, &state, id, said.as_str());
+            }
+        });
+        let (ui, state) = (self.ui.clone(), self.state.clone());
+        panel.on_tags_picked(move |at| {
+            if let (Some(ui), Some(id)) = (ui.upgrade(), tagging_now(&state)) {
+                tag_picked(&ui, &state, id, usize::try_from(at).unwrap_or(0));
             }
         });
     }
 }
 
-pub(super) fn ask_tags(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, current: i32) {
-    let store = state.borrow().store.clone();
-    let mine = match store.tags_of(id) {
-        Ok(mine) => mine,
-        Err(why) => {
-            note(&format!("the tags of {id} could not be read: {why}"));
-            return;
-        }
-    };
-    let known: Vec<String> = match store.known_tags() {
-        Ok(known) => known.into_iter().map(|one| one.tag).collect(),
-        Err(why) => {
-            note(&format!("the tags kept could not be read: {why}"));
-            Vec::new()
-        }
-    };
-    let language = crate::say::current();
-    let rows = crate::tagging::rows(&mine, &known, language);
-    let last = i32::try_from(rows.len()).unwrap_or(i32::MAX) - 1;
+fn tagging_now(state: &Rc<RefCell<State>>) -> Option<i64> {
+    match state.borrow().asking {
+        Asking::Tagging(id) => Some(id),
+        _ => None,
+    }
+}
+
+pub(super) fn ask_tags(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
+    ui.set_sheet_open(false);
     state.borrow_mut().asking = Asking::Tagging(id);
     ui.set_hovered(-1);
-    let at = ui.get_current();
-    if let Some(card) = (at >= 0)
-        .then(|| ui.get_cards().row_data(at as usize))
-        .flatten()
-        .filter(|card| i64::from(card.id) == id)
-    {
-        ui.set_sheet_subject(slint::format!("{} · {}", card.title, card.source));
-        ui.set_sheet_kind(card.kind.clone());
-    }
-    open_sheet(ui, crate::tagging::title(language), rows);
-    ui.set_sheet_tags(true);
-    ui.set_sheet_current(current.clamp(0, last.max(0)));
-    arm_sheet(state, ui);
+    ui.set_expanded(false);
+    let found = state
+        .borrow()
+        .rows
+        .as_ref()
+        .and_then(|rows| rows.index_of(id))
+        .and_then(|at| ui.get_cards().row_data(at));
+    let card = found.unwrap_or_default();
+    ui.set_tags_subject(slint::format!("{} · {}", card.title, card.source));
+    ui.set_tags_kind(card.kind.clone());
+    ui.set_tags_made(card.title.clone());
+    ui.set_tags_text(Default::default());
+    ui.set_tags_current(0);
+    show_tags(ui, state, id, "");
+    ui.set_tags_open(true);
 }
 
-pub(super) fn tag_chosen(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, key: &str) {
-    let Some(picked) = crate::tagging::picked(key) else {
+fn sheet_of(state: &Rc<RefCell<State>>, id: i64, typed: &str) -> crate::tagging::Sheet {
+    let store = state.borrow().store.clone();
+    let mine = store.tags_of(id).unwrap_or_else(|why| {
+        note(&format!("the tags of {id} could not be read: {why}"));
+        Vec::new()
+    });
+    let mut known = store.known_tags().unwrap_or_else(|why| {
+        note(&format!("the tags kept could not be read: {why}"));
+        Vec::new()
+    });
+    crate::tagging::with_listed(&mut known, &state.borrow().kept.get().chips.order);
+    crate::tagging::sheet(&mine, &known, typed)
+}
+
+fn show_tags(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, typed: &str) {
+    let sheet = sheet_of(state, id, typed);
+    let language = crate::say::current();
+    ui.set_tags_create(crate::tagging::create_said(language, &sheet).into());
+    let rows = crate::tagging::rows_of(&sheet);
+    ui.set_tags_rows(ModelRc::from(Rc::new(slint::VecModel::from(rows))));
+}
+
+fn tag_picked(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, at: usize) {
+    let typed = ui.get_tags_text().to_string();
+    let sheet = sheet_of(state, id, &typed);
+    let Some(pick) = crate::tagging::pick(&sheet, at) else {
         return;
     };
-    let store = state.borrow().store.clone();
-    let done = match &picked {
-        Picked::New => {
-            ui.set_expanded(false);
-            ui.set_tagging(i32::try_from(id).unwrap_or(-1));
+    let language = crate::say::current();
+    let done = match &pick {
+        Pick::Create(tag) if crate::view::tag_refused(tag) => {
+            complain(ui, &crate::tagging::taken(language, tag));
             return;
         }
-        Picked::Drop(tag) => store.drop_tag(id, tag, now_ms()),
-        Picked::Add(tag) => store.add_tag(id, tag, now_ms()),
+        Pick::Create(tag) | Pick::Add(tag) => store_of(state).add_tag(id, tag, now_ms()),
+        Pick::Drop(tag) => store_of(state).drop_tag(id, tag, now_ms()),
     };
-    if let Err(why) = done {
-        note(&format!("the tags of {id} could not change: {why}"));
-        complain(ui, crate::tagging::failed(crate::say::current()));
-        return;
+    match done {
+        Ok(true) => {}
+        Ok(false) => complain(ui, crate::tagging::failed(language)),
+        Err(why) => {
+            note(&format!("the tags of {id} could not change: {why}"));
+            complain(ui, crate::tagging::failed(language));
+        }
     }
     retag(ui, state, id);
-    ask_tags(ui, state, id, 0);
-    let (Picked::Drop(tag) | Picked::Add(tag)) = picked else {
-        return;
+    let (Pick::Create(tag) | Pick::Add(tag) | Pick::Drop(tag)) = pick;
+    let typed = if cp_store::same_tag(&tag, &typed) {
+        ui.set_tags_text(Default::default());
+        String::new()
+    } else {
+        typed
     };
-    let shown = crate::view::tag_chip(&tag);
-    let rows = ui.get_sheet_rows();
-    if let Some(at) = (0..rows.row_count())
-        .find(|at| rows.row_data(*at).is_some_and(|row| row.label == shown))
-        .and_then(|at| i32::try_from(at).ok())
-    {
-        ui.set_sheet_current(at);
-    }
+    let shown = sheet_of(state, id, &typed);
+    show_tags(ui, state, id, &typed);
+    let at = crate::tagging::place_of(&shown, &tag).unwrap_or(0);
+    ui.set_tags_current(i32::try_from(at).unwrap_or(0));
 }
 
-pub(super) fn tagged(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, said: &str) {
-    ui.set_tagging(-1);
-    let store = state.borrow().store.clone();
-    let mut refused = None;
-    let mut failed = false;
-    for tag in cp_store::tags_in(said) {
-        if crate::view::tag_refused(&tag) {
-            refused.get_or_insert(tag);
-            continue;
-        }
-        match store.add_tag(id, &tag, now_ms()) {
-            Ok(true) => {}
-            Ok(false) => failed = true,
-            Err(why) => {
-                note(&format!("{id} could not be tagged: {why}"));
-                failed = true;
-            }
-        }
-    }
-    retag(ui, state, id);
-    let language = crate::say::current();
-    if let Some(tag) = refused {
-        complain(ui, &crate::tagging::taken(language, &tag));
-    } else if failed {
-        complain(ui, crate::tagging::failed(language));
-    }
+fn store_of(state: &Rc<RefCell<State>>) -> Rc<Store> {
+    state.borrow().store.clone()
 }
 
 fn retag(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
@@ -157,6 +156,8 @@ pub(super) fn tags_of(state: &State) -> Vec<Chip> {
             None => chip_tag(tag).map(|_| (tag, tag.clone())),
         })
         .map(|(tag, label)| Chip {
+            own: chip_tag(tag).is_some(),
+            first_own: false,
             key: tag.as_str().into(),
             label: label.into(),
             count: Default::default(),

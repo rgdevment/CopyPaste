@@ -123,6 +123,14 @@ pub enum PrivateFor {
     LikeHistory,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ChipsOrder {
+    #[default]
+    ByUse,
+    ByHand,
+}
+
 pub const PRIVATE_AT_MOST_MS: i64 = 12 * 60 * 60 * 1_000;
 
 const A_WEEK_MS: i64 = 7 * 24 * 60 * 60 * 1_000;
@@ -185,6 +193,10 @@ pub struct Config {
     pub keeps_screenshots: bool,
     #[serde(with = "maybe", skip_serializing_if = "Option::is_none")]
     pub private_for: Option<PrivateFor>,
+    #[serde(with = "look::lenient")]
+    pub chips_order: ChipsOrder,
+    pub chips: Vec<String>,
+    pub hidden_chips: Vec<String>,
     #[serde(default)]
     pub revised: u32,
 }
@@ -277,6 +289,9 @@ impl Default for Config {
             keeps_private_windows: false,
             keeps_screenshots: false,
             private_for: None,
+            chips_order: ChipsOrder::default(),
+            chips: Vec::new(),
+            hidden_chips: Vec::new(),
             revised: REVISED,
         }
     }

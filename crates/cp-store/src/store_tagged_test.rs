@@ -347,3 +347,71 @@ fn paging_through_more_tagged_items_than_a_page_loses_none() {
         wanted as i64
     );
 }
+
+#[test]
+fn a_tag_filter_marks_the_word_in_the_text_of_what_it_keeps() {
+    let store = Store::in_memory().expect("store");
+    let said = store
+        .insert_text("uuid-1", "notes about trabajo today", 100)
+        .expect("said");
+    let silent = store
+        .insert_text("uuid-2", "grep -rn", 200)
+        .expect("silent");
+    let elsewhere = store
+        .insert_text("uuid-3", "trabajo without the tag", 300)
+        .expect("elsewhere");
+    store.add_tag(said, "trabajo", 400).expect("said");
+    store.add_tag(silent, "trabajo", 400).expect("silent");
+    let filter = Filter {
+        tags: vec!["trabajo".into()],
+        ..Default::default()
+    };
+    let rows = store.list(&filter, Store::PAGE, None).expect("listed").rows;
+    let ids: Vec<i64> = rows.iter().map(|row| row.id).collect();
+    assert_eq!(ids, vec![silent, said], "only what carries the tag");
+    assert!(!ids.contains(&elsewhere));
+    let marked = rows
+        .iter()
+        .find(|row| row.id == said)
+        .and_then(|row| row.snippet.as_ref())
+        .expect("marked");
+    assert_eq!(marked.found_in, FoundIn::Text);
+    assert!(
+        marked
+            .excerpt
+            .segments
+            .iter()
+            .any(|one| one.matched && one.text.contains("trabajo"))
+    );
+    assert!(
+        rows.iter()
+            .find(|row| row.id == silent)
+            .expect("there")
+            .snippet
+            .is_none()
+    );
+}
+
+#[test]
+fn words_searched_keep_their_own_marks_over_the_tag() {
+    let store = Store::in_memory().expect("store");
+    let id = store
+        .insert_text("uuid-1", "trabajo and grep", 100)
+        .expect("text");
+    store.add_tag(id, "trabajo", 200).expect("tagged");
+    let filter = Filter {
+        query: Some("grep ".into()),
+        tags: vec!["trabajo".into()],
+        ..Default::default()
+    };
+    let rows = store.list(&filter, Store::PAGE, None).expect("listed").rows;
+    let marked = rows[0].snippet.as_ref().expect("marked");
+    assert!(
+        marked
+            .excerpt
+            .segments
+            .iter()
+            .filter(|one| one.matched)
+            .all(|one| one.text.contains("grep"))
+    );
+}

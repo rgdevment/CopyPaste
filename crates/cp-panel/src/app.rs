@@ -84,6 +84,7 @@ struct Request {
     full: Filter,
     tagless: Filter,
     keys: Vec<String>,
+    chips: crate::kept::Chips,
 }
 
 impl App {
@@ -350,7 +351,7 @@ impl App {
                         remove_now(&ui, &state, id);
                     }
                 }
-                Asking::Tagging(id) => tag_chosen(&ui, &state, id, key.as_str()),
+                Asking::Tagging(_) => {}
             }
         });
         let (ui, state) = (self.ui.clone(), self.state.clone());
@@ -990,6 +991,7 @@ fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
 fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     let started = Instant::now();
     ui.set_sheet_open(false);
+    ui.set_tags_open(false);
     let now = now_ms();
     let (store, filter, base, metrics) = {
         let state = state.borrow();
@@ -1073,6 +1075,7 @@ fn ask_counts(state: &State, base: Filter, full: Filter, tagless: Filter, keys: 
         full,
         tagless,
         keys,
+        chips: state.kept.get().chips,
     });
 }
 
@@ -1116,7 +1119,7 @@ fn spawn_counter(
                 if request.generation != generation.load(Ordering::SeqCst) {
                     continue;
                 }
-                let chips = chips_with_tags(&facets, &tags, &request.keys);
+                let chips = chips_with_tags(&facets, &tags, &request.keys, &request.chips);
                 let footer = count_text(shown);
                 let anchored = compact(pinned);
                 let only_anchored = request.full.pinned_only;
@@ -1256,7 +1259,6 @@ fn open_sheet(ui: &Panel, title: &str, rows: Vec<FormRow>) {
     ui.set_sheet_narrow(false);
     ui.set_sheet_empties(false);
     ui.set_sheet_sure(false);
-    ui.set_sheet_tags(false);
     ui.set_sheet_at(ui.get_scroll_y());
     ui.set_sheet_armed(false);
     ui.set_sheet_title(title.into());
@@ -1469,7 +1471,7 @@ use removing::{remove_asked, remove_now};
 
 #[path = "app_tagging.rs"]
 mod tagging;
-use tagging::{keys_of, known_now, tag_chosen, tagless_filter_of, tags_of};
+use tagging::{keys_of, known_now, tagless_filter_of, tags_of};
 
 #[cfg(test)]
 #[path = "app_test.rs"]

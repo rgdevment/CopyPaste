@@ -709,10 +709,7 @@ pub fn chip_tag(key: &str) -> Option<&str> {
 }
 
 pub fn tag_refused(said: &str) -> bool {
-    let Some(tag) = cp_store::tag_of(said) else {
-        return true;
-    };
-    starts_a_color(&cp_core::language::folded(&tag)) || matches!(hash_of(&tag, &[]), Hash::Kind(_))
+    cp_store::tag_refused(said)
 }
 
 fn hash_of(word: &str, known: &[String]) -> Hash {
@@ -929,21 +926,56 @@ pub fn chips_with_tags(
     facets: &[Facet],
     tags: &[cp_store::TagCount],
     selected: &[String],
+    chips: &crate::kept::Chips,
 ) -> Vec<Chip> {
-    let mut chips = chips_of(facets, selected);
-    chips.extend(tags.iter().filter(|one| one.count > 0).map(|one| {
-        let key = tag_chip(&one.tag);
-        Chip {
-            selected: selected.iter().any(|picked| {
-                chip_tag(picked).is_some_and(|tag| cp_store::same_tag(tag, &one.tag))
-            }),
-            label: key.as_str().into(),
-            key: key.into(),
-            count: compact(one.count).into(),
-            has_ways: false,
-        }
-    }));
-    chips
+    let shown = |key: &str| !chips.hidden.iter().any(|hid| same_chip(hid, key));
+    let mut kinds: Vec<Chip> = chips_of(facets, selected)
+        .into_iter()
+        .filter(|chip| shown(&chip.key))
+        .collect();
+    let mut own: Vec<Chip> = tags
+        .iter()
+        .filter(|one| one.count > 0)
+        .map(|one| {
+            let key = tag_chip(&one.tag);
+            Chip {
+                own: true,
+                first_own: false,
+                selected: selected.iter().any(|picked| same_chip(picked, &key)),
+                label: key.as_str().into(),
+                key: key.into(),
+                count: compact(one.count).into(),
+                has_ways: false,
+            }
+        })
+        .filter(|chip| shown(&chip.key))
+        .collect();
+    if chips.by_hand {
+        by_hand(&mut kinds, &chips.order);
+        by_hand(&mut own, &chips.order);
+    }
+    if let (false, Some(first)) = (kinds.is_empty(), own.first_mut()) {
+        first.first_own = true;
+    }
+    kinds.extend(own);
+    kinds
+}
+
+pub fn same_chip(one: &str, other: &str) -> bool {
+    match (chip_tag(one), chip_tag(other)) {
+        (Some(one), Some(other)) => cp_store::same_tag(one, other),
+        (None, None) => one == other,
+        _ => false,
+    }
+}
+
+fn by_hand(chips: &mut [Chip], order: &[String]) {
+    chips.sort_by_key(|chip| {
+        order
+            .iter()
+            .position(|one| same_chip(one, &chip.key))
+            .unwrap_or(usize::MAX)
+    });
 }
 
 pub fn chips_of(facets: &[Facet], selected: &[String]) -> Vec<Chip> {
@@ -977,6 +1009,8 @@ fn chip(key: &str, label: &str, count: i64, selected: bool) -> Chip {
         count: compact(count).into(),
         selected,
         has_ways: !crate::ways::ways_of(of_kind).is_empty(),
+        own: false,
+        first_own: false,
     }
 }
 
@@ -1095,6 +1129,10 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_name_room(i32::try_from(NAME_ROOM).unwrap_or(i32::MAX));
     words.set_tag_it(say(panel::TAG_IT).into());
     words.set_tags_footer(say(panel::TAGS_FOOTER).into());
+    words.set_tags_title(say(panel::TAGS_TITLE).into());
+    words.set_tags_hint(say(panel::TAGS_HINT).into());
+    words.set_tags_mine(say(panel::TAGS_MINE).into());
+    words.set_tags_made(say(panel::TAGS_MADE).into());
     words.set_update_take(say(panel::UPDATE_TAKE).into());
     words.set_update_later(say(panel::UPDATE_LATER).into());
     words.set_copy_it(say(panel::COPY_IT).into());

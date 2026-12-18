@@ -1077,6 +1077,9 @@ impl Store {
             Ok((listed, row.get::<_, f64>(18)?, key))
         })?;
         let mut keyed: Vec<(Listed, f64, String)> = rows.collect::<rusqlite::Result<_>>()?;
+        if terms.is_empty() {
+            tagged::marked(keyed.iter_mut().map(|(listed, _, _)| listed), &filter.tags);
+        }
         let more = keyed.len() > limit;
         keyed.truncate(limit);
         let next = match keyed.last() {
@@ -1395,7 +1398,9 @@ mod grouped;
 mod tagged;
 
 pub(crate) use tagged::TAGGED;
-pub use tagged::{TAG, TAG_ROOM, TagCount, key_of, same_tag, tag_of, tags_from, tags_in};
+pub use tagged::{
+    TAG, TAG_ROOM, TagCount, key_of, same_tag, tag_of, tag_refused, tags_from, tags_in,
+};
 
 #[path = "store_clauses.rs"]
 mod clauses;

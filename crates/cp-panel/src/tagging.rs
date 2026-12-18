@@ -1,59 +1,111 @@
-use crate::FormRow;
+use crate::TagRow;
 use crate::say::Language;
 use cp_core::words::panel;
+use cp_store::{TagCount, same_tag, tag_of};
 
-pub const NEW: &str = "new";
-const ON: &str = "on:";
-const OFF: &str = "off:";
-pub const ROOM: usize = 9;
-pub const WORN: &str = "✓";
+pub const SHOWN: usize = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Picked {
-    New,
+pub struct Row {
+    pub tag: String,
+    pub count: i64,
+    pub on: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Sheet {
+    pub create: Option<String>,
+    pub rows: Vec<Row>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pick {
+    Create(String),
     Drop(String),
     Add(String),
 }
 
-pub fn rows(mine: &[String], known: &[String], language: Language) -> Vec<FormRow> {
-    let mut rows = vec![FormRow {
-        key: NEW.into(),
-        label: language.say(panel::TAG_NEW).into(),
-        preview: Default::default(),
-    }];
-    rows.extend(mine.iter().map(|tag| FormRow {
-        key: format!("{ON}{tag}").into(),
-        label: crate::view::tag_chip(tag).into(),
-        preview: WORN.into(),
-    }));
-    let others = known
+pub fn sheet(mine: &[String], known: &[TagCount], typed: &str) -> Sheet {
+    let wanted = tag_of(typed);
+    let folded = wanted
+        .as_deref()
+        .map(cp_core::search::fold)
+        .unwrap_or_default();
+    let matching: Vec<Row> = known
         .iter()
-        .filter(|tag| !mine.iter().any(|one| cp_store::same_tag(one, tag)))
-        .take(ROOM.saturating_sub(rows.len()))
-        .map(|tag| FormRow {
-            key: format!("{OFF}{tag}").into(),
-            label: crate::view::tag_chip(tag).into(),
-            preview: Default::default(),
+        .filter(|one| folded.is_empty() || cp_core::search::fold(&one.tag).contains(&folded))
+        .map(|one| Row {
+            on: mine.iter().any(|had| same_tag(had, &one.tag)),
+            tag: one.tag.clone(),
+            count: one.count,
         })
-        .collect::<Vec<_>>();
-    rows.extend(others);
-    rows
+        .collect();
+    let room = SHOWN.saturating_sub(matching.iter().filter(|row| row.on).count());
+    let mut others = 0;
+    let rows = matching
+        .into_iter()
+        .filter(|row| {
+            row.on || {
+                others += 1;
+                others <= room
+            }
+        })
+        .collect();
+    let create = wanted.filter(|tag| !known.iter().any(|one| same_tag(&one.tag, tag)));
+    Sheet { create, rows }
 }
 
-pub fn picked(key: &str) -> Option<Picked> {
-    if key == NEW {
-        return Some(Picked::New);
+pub fn with_listed(known: &mut Vec<TagCount>, listed: &[String]) {
+    for tag in listed.iter().filter_map(|key| crate::view::chip_tag(key)) {
+        if let Some(tag) = tag_of(tag)
+            && !known.iter().any(|one| same_tag(&one.tag, &tag))
+        {
+            known.push(TagCount { tag, count: 0 });
+        }
     }
-    if let Some(tag) = key.strip_prefix(ON) {
-        return (!tag.is_empty()).then(|| Picked::Drop(tag.to_owned()));
-    }
-    key.strip_prefix(OFF)
-        .filter(|tag| !tag.is_empty())
-        .map(|tag| Picked::Add(tag.to_owned()))
 }
 
-pub fn title(language: Language) -> &'static str {
-    language.say(panel::TAGS_TITLE)
+pub fn pick(sheet: &Sheet, at: usize) -> Option<Pick> {
+    let at = match (&sheet.create, at) {
+        (Some(tag), 0) => return Some(Pick::Create(tag.clone())),
+        (Some(_), at) => at - 1,
+        (None, at) => at,
+    };
+    let row = sheet.rows.get(at)?;
+    Some(if row.on {
+        Pick::Drop(row.tag.clone())
+    } else {
+        Pick::Add(row.tag.clone())
+    })
+}
+
+pub fn place_of(sheet: &Sheet, tag: &str) -> Option<usize> {
+    let shift = usize::from(sheet.create.is_some());
+    sheet
+        .rows
+        .iter()
+        .position(|row| same_tag(&row.tag, tag))
+        .map(|at| at + shift)
+}
+
+pub fn rows_of(sheet: &Sheet) -> Vec<TagRow> {
+    sheet
+        .rows
+        .iter()
+        .map(|row| TagRow {
+            name: row.tag.as_str().into(),
+            count: crate::view::compact(row.count).into(),
+            on: row.on,
+        })
+        .collect()
+}
+
+pub fn create_said(language: Language, sheet: &Sheet) -> String {
+    sheet
+        .create
+        .as_deref()
+        .map(|tag| language.fill(panel::TAG_CREATE, &[("name", &crate::view::tag_chip(tag))]))
+        .unwrap_or_default()
 }
 
 pub fn taken(language: Language, tag: &str) -> String {

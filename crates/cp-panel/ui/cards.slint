@@ -89,12 +89,20 @@ export component Pill inherits Rectangle {
         padding-right: 9px;
         spacing: 5px;
         alignment: center;
-        Rectangle {
+        if !chip.own : Rectangle {
             width: 7px;
             height: 7px;
             border-radius: 2px;
             background: Hue.of(chip.key);
             y: (parent.height - 7px) / 2;
+        }
+        if chip.own : Rectangle {
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            border-width: 1.5px;
+            border-color: chip.selected ? Theme.accent : Theme.muted;
+            y: (parent.height - 8px) / 2;
         }
         Text { text: chip.label; color: chip.selected ? Theme.accent : Theme.title; font-size: Theme.fs-meta; font-weight: chip.selected ? Theme.fw-title : Theme.fw-mid; vertical-alignment: center; }
         if chip.count != "" : Text { text: chip.count; color: chip.selected ? Theme.accent-dim : Theme.muted; font-size: Theme.fs-caption; vertical-alignment: center; }
@@ -141,12 +149,20 @@ export component Tag inherits Rectangle {
         padding-right: 4px;
         spacing: 4px;
         alignment: center;
-        Rectangle {
+        if !tag.own : Rectangle {
             width: 6px;
             height: 6px;
             border-radius: 2px;
             background: Hue.of(tag.key);
             y: (parent.height - 6px) / 2;
+        }
+        if tag.own : Rectangle {
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            border-width: 1.5px;
+            border-color: Theme.accent;
+            y: (parent.height - 7px) / 2;
         }
         Text { text: tag.label; color: Theme.accent; font-size: Theme.fs-meta; font-weight: Theme.fw-title; vertical-alignment: center; }
         Rectangle {
@@ -171,7 +187,6 @@ export component Tag inherits Rectangle {
 component NameField inherits Rectangle {
     in property <string> seed;
     in property <length> words-size: Theme.fs-small;
-    in property <string> says: Words.name-it;
     property <bool> settled;
     callback done(string);
     callback gave-up();
@@ -189,7 +204,7 @@ component NameField inherits Rectangle {
     }
     field := TextInput {
         accessible-role: AccessibleRole.text-input;
-        accessible-label: root.says;
+        accessible-label: Words.name-it;
         x: 6px;
         width: parent.width - 34px;
         height: parent.height;
@@ -284,7 +299,6 @@ component CardLine inherits HorizontalLayout {
     in property <Card> card;
     in property <bool> lit;
     in property <bool> being-named;
-    in property <bool> being-tagged;
     property <bool> found: card.face == "found" || card.face == "found-thumb";
     property <bool> mono: card.face == "block" || card.face == "keys" || card.face == "paint";
     property <bool> named-thing: card.face == "thumb" || card.face == "file" || card.face == "media";
@@ -292,7 +306,6 @@ component CardLine inherits HorizontalLayout {
     property <string> thing-aside: card.folder-parent != "" ? card.folder-parent : card.media-measures != card.headline ? card.media-measures : "";
     property <string> mono-said: card.face == "keys" ? card.shape-keys : card.face == "block" ? card.line-one : card.squeezed;
     callback named(string);
-    callback tagged(string);
     callback naming-dropped();
     callback open-asked();
     callback edit();
@@ -318,34 +331,21 @@ component CardLine inherits HorizontalLayout {
         if card.has-thumb : Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: cover; }
         if !card.has-thumb && !card.paints : KindIcon { kind: card.kind; width: 12px; height: 12px; tint: Hue.of(card.kind); }
     }
-    if being-named || being-tagged : NameField {
-        seed: being-tagged ? "" : card.name;
-        room: being-tagged ? 0 : Words.name-room;
-        says: being-tagged ? Words.tag-it : Words.name-it;
+    if being-named : NameField {
+        seed: card.name;
+        room: Words.name-room;
         words-size: Theme.fs-small;
         width: 200px;
         height: 22px;
         y: (parent.height - 22px) / 2;
-        done(said) => {
-            if (root.being-tagged) {
-                root.tagged(said);
-            } else {
-                root.named(said);
-            }
-        }
+        done(said) => { root.named(said); }
         gave-up => { root.naming-dropped(); }
     }
-    if !being-named && !being-tagged && card.name != "" : LineText {
+    if !being-named && card.name != "" : LineText {
         text: card.name;
         color: Theme.body;
         font-weight: Theme.fw-title;
         max-width: 160px;
-    }
-    if !being-tagged && card.tags != "" : LineText {
-        text: card.tags;
-        color: Theme.accent-dim;
-        font-size: Theme.fs-meta;
-        max-width: 140px;
     }
     if found : HorizontalLayout {
         horizontal-stretch: 1;
@@ -408,6 +408,12 @@ component CardLine inherits HorizontalLayout {
             Text { text: card.alert; color: Theme.alert-ink; font-size: Theme.fs-caption; font-weight: Theme.fw-title; vertical-alignment: center; }
         }
     }
+    if card.tags != "" : LineText {
+        text: card.tags;
+        color: Theme.accent-dim;
+        font-size: Theme.fs-meta;
+        max-width: 140px;
+    }
     if lit : Unfold {
         open: false;
         unfold => { root.unfold(); }
@@ -451,8 +457,6 @@ export component CardView inherits Rectangle {
     in property <bool> current;
     in property <int> naming: -1;
     property <bool> being-named: root.naming == card.id;
-    in property <int> tagging: -1;
-    property <bool> being-tagged: root.tagging == card.id;
     in property <bool> open;
     in property <bool> shown-here;
     in property <bool> quiet;
@@ -478,7 +482,6 @@ export component CardView inherits Rectangle {
     callback edit(int);
     callback tags(int);
     callback named(int, string);
-    callback tagged(int, string);
     callback naming-dropped();
     callback pin(int, bool);
     callback remove(int);
@@ -547,9 +550,7 @@ export component CardView inherits Rectangle {
         card: card;
         lit: lit;
         being-named: being-named;
-        being-tagged: being-tagged;
         named(said) => { root.named(card.id, said); }
-        tagged(said) => { root.tagged(card.id, said); }
         naming-dropped => { root.naming-dropped(); }
         open-asked => { root.open-asked(card.id); }
         edit => { root.edit(card.id); }
@@ -574,22 +575,15 @@ export component CardView inherits Rectangle {
             HorizontalLayout {
                 height: 22px;
                 spacing: 5px;
-                if being-named || being-tagged : NameField {
-                    seed: being-tagged ? "" : card.name;
-                    room: being-tagged ? 0 : Words.name-room;
-                    says: being-tagged ? Words.tag-it : Words.name-it;
+                if being-named : NameField {
+                    seed: card.name;
+                    room: Words.name-room;
                     words-size: Theme.fs-small;
                     width: 200px;
-                    done(said) => {
-                        if (root.being-tagged) {
-                            root.tagged(card.id, said);
-                        } else {
-                            root.named(card.id, said);
-                        }
-                    }
+                    done(said) => { root.named(card.id, said); }
                     gave-up => { root.naming-dropped(); }
                 }
-                if !being-named && !being-tagged && card.name != "" : Text {
+                if !being-named && card.name != "" : Text {
                     text: card.name;
                     color: Theme.body;
                     font-size: Theme.fs-small;
@@ -597,16 +591,6 @@ export component CardView inherits Rectangle {
                     overflow: elide;
                     wrap: no-wrap;
                     max-width: 180px;
-                    vertical-alignment: center;
-                }
-                if !being-tagged && card.tags != "" : Text {
-                    text: card.tags;
-                    color: Theme.accent-dim;
-                    font-size: Theme.fs-meta;
-                    font-weight: Theme.fw-title;
-                    overflow: elide;
-                    wrap: no-wrap;
-                    max-width: 160px;
                     vertical-alignment: center;
                 }
                 if card.face == "paint" : Rectangle {
@@ -682,6 +666,15 @@ export component CardView inherits Rectangle {
                         padding-right: 5px;
                         Text { text: card.alert; color: Theme.alert-ink; font-size: Theme.fs-caption; font-weight: Theme.fw-title; vertical-alignment: center; }
                     }
+                }
+                if card.tags != "" : Text {
+                    text: card.tags;
+                    color: Theme.accent-dim;
+                    font-size: Theme.fs-meta;
+                    overflow: elide;
+                    wrap: no-wrap;
+                    max-width: 160px;
+                    vertical-alignment: center;
                 }
                 if card.pinned && !lit && !open : Icon {
                     source: @image-url("../assets/icons/pin.svg");
@@ -1158,22 +1151,15 @@ export component CardView inherits Rectangle {
                 background: Hue.of(card.kind);
                 y: (parent.height - 7px) / 2;
             }
-            if being-named || being-tagged : NameField {
-                seed: being-tagged ? "" : card.name;
-                room: being-tagged ? 0 : Words.name-room;
-                says: being-tagged ? Words.tag-it : Words.name-it;
+            if being-named : NameField {
+                seed: card.name;
+                room: Words.name-room;
                 words-size: 11px;
                 width: 160px;
-                done(said) => {
-                    if (root.being-tagged) {
-                        root.tagged(card.id, said);
-                    } else {
-                        root.named(card.id, said);
-                    }
-                }
+                done(said) => { root.named(card.id, said); }
                 gave-up => { root.naming-dropped(); }
             }
-            if !being-named && !being-tagged : Text {
+            if !being-named : Text {
                 text: card.name != "" ? card.name : card.title;
                 color: card.broken ? Theme.danger : Theme.title;
                 font-size: Theme.fs-meta;
@@ -1182,7 +1168,9 @@ export component CardView inherits Rectangle {
                 wrap: no-wrap;
                 vertical-alignment: center;
             }
-            if !being-tagged && card.tags != "" : Text {
+            if card.source != "" : Text { text: "· " + card.source; color: Theme.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
+            if card.times != "" : Text { text: "×" + card.times; color: Theme.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
+            if card.tags != "" : Text {
                 text: card.tags;
                 color: Theme.accent-dim;
                 font-size: Theme.fs-meta;
@@ -1191,8 +1179,6 @@ export component CardView inherits Rectangle {
                 max-width: 140px;
                 vertical-alignment: center;
             }
-            if card.source != "" : Text { text: "· " + card.source; color: Theme.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
-            if card.times != "" : Text { text: "×" + card.times; color: Theme.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
             if card.pinned : Icon { source: @image-url("../assets/icons/pin.svg"); width: 10px; height: 10px; tint: Theme.accent-dim; y: (parent.height - 10px) / 2; }
             Rectangle { horizontal-stretch: 1; }
             Unfold {

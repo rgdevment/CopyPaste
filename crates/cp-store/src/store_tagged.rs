@@ -1,4 +1,4 @@
-use super::{Clauses, Filter, Store};
+use super::{Clauses, Filter, FoundIn, Listed, Store, snippet_of};
 use crate::Result;
 use crate::enrich::MetaByItem;
 use crate::seek::terms_for;
@@ -47,6 +47,18 @@ pub fn key_of(tag: &str) -> String {
 
 pub fn same_tag(one: &str, other: &str) -> bool {
     key_of(one) == key_of(other)
+}
+
+pub fn tag_refused(said: &str) -> bool {
+    let Some(tag) = tag_of(said) else {
+        return true;
+    };
+    let folded = cp_core::language::folded(&tag);
+    let color = crate::query::COLORS
+        .iter()
+        .any(|(color, _)| color.starts_with(folded.as_str()));
+    let named = cp_core::language::kind_named(&folded).unwrap_or(&folded);
+    color || cp_core::kind::Kind::from_name(named).is_some()
 }
 
 impl Store {
@@ -176,4 +188,15 @@ pub fn tags_from(meta: &std::collections::HashMap<String, String>) -> Vec<String
         .collect();
     found.sort();
     found.into_iter().map(|(_, value)| value.clone()).collect()
+}
+
+pub(super) fn marked<'a>(rows: impl Iterator<Item = &'a mut Listed>, tags: &[String]) {
+    if tags.is_empty() {
+        return;
+    }
+    let told = cp_core::search::terms_of(&tags.join(" "));
+    for listed in rows {
+        let found = snippet_of(listed, &listed.preview, "", &told);
+        listed.snippet = found.filter(|one| one.found_in == FoundIn::Text);
+    }
 }

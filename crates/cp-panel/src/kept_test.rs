@@ -61,6 +61,7 @@ fn a_config_decides_language_theme_and_hiding_in_one_go() {
             private_for: cp_config::PrivateFor::TwelveHours,
             thumbs: cp_config::ThumbQuality::Medium,
             look: Look::default(),
+            chips: Chips::default(),
         }
     );
     assert!(
@@ -94,6 +95,11 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
         look: Look {
             accent: cp_config::Accent::Rose,
             ..Look::default()
+        },
+        chips: Chips {
+            by_hand: true,
+            order: vec!["#work".into(), "text".into()],
+            hidden: vec!["image".into()],
         },
     };
     other.set(wanted.clone());
@@ -313,4 +319,19 @@ fn private_items_last_twelve_hours_unless_a_span_is_chosen() {
         resolve(Some(&chosen), &fonts()).private_for,
         cp_config::PrivateFor::UntilClosed
     );
+}
+
+#[test]
+fn the_chips_come_from_the_settings_as_they_were_kept() {
+    let config = cp_config::Config {
+        chips_order: cp_config::ChipsOrder::ByHand,
+        chips: vec!["#work".into(), "link".into()],
+        hidden_chips: vec!["image".into()],
+        ..cp_config::Config::default()
+    };
+    let kept = resolve(Some(&config), &fonts());
+    assert!(kept.chips.by_hand);
+    assert_eq!(kept.chips.order, vec!["#work", "link"]);
+    assert_eq!(kept.chips.hidden, vec!["image"]);
+    assert_eq!(resolve(None, &fonts()).chips, Chips::default());
 }

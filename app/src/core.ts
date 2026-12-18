@@ -60,6 +60,9 @@ export type Kept = {
   "keeps-private-windows"?: boolean;
   "private-for"?: PrivateFor | null;
   "keeps-screenshots"?: boolean;
+  "chips-order"?: ChipsOrder;
+  chips?: string[];
+  "hidden-chips"?: string[];
 };
 
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
@@ -767,3 +770,93 @@ export const listenForFaults = (
     say(`a promise was turned down with ${faultOf(event.reason)}`);
   });
 };
+
+export type ChipsOrder = "by-use" | "by-hand";
+
+export const CHIPS_ORDERS: ChipsOrder[] = ["by-use", "by-hand"];
+
+export type Counted = { key: string; count: number };
+
+export type ChipsSeen = { kinds: Counted[]; tags: Counted[] };
+
+export type ChipRow = Counted & { hidden: boolean };
+
+export type ChipRows = { kinds: ChipRow[]; tags: ChipRow[] };
+
+export const chipsSeen = (): Promise<ChipsSeen> => invoke<ChipsSeen>("chips_seen");
+
+export const tagNamed = (said: string): Promise<string> => invoke<string>("tag_named", { said });
+
+export const ownChip = (key: string): boolean => key.startsWith("#");
+
+const folded = (key: string) => key.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+
+export function sameChip(one: string, other: string): boolean {
+  if (ownChip(one) && ownChip(other)) return folded(one) === folded(other);
+  return !ownChip(one) && !ownChip(other) && one === other;
+}
+
+const before = (one: string, other: string) => (one < other ? -1 : one > other ? 1 : 0);
+
+function byUse(list: Counted[]): Counted[] {
+  return [...list].sort((a, b) => b.count - a.count || before(folded(a.key), folded(b.key)));
+}
+
+function byHand(list: Counted[], order: string[]): Counted[] {
+  const at = (key: string) => {
+    const found = order.findIndex((one) => sameChip(one, key));
+    return found < 0 ? Number.MAX_SAFE_INTEGER : found;
+  };
+  return [...list].sort((a, b) => at(a.key) - at(b.key));
+}
+
+export function chipRows(seen: ChipsSeen, kept: Kept): ChipRows {
+  const order = kept.chips ?? [];
+  const hidden = kept["hidden-chips"] ?? [];
+  const tags = [...seen.tags];
+  for (const key of order) {
+    if (ownChip(key) && !tags.some((one) => sameChip(one.key, key))) tags.push({ key, count: 0 });
+  }
+  const laid = (list: Counted[]) => {
+    const used = byUse(list);
+    return (kept["chips-order"] === "by-hand" ? byHand(used, order) : used).map((one) => ({
+      ...one,
+      hidden: hidden.some((key) => sameChip(key, one.key)),
+    }));
+  };
+  return { kinds: laid(seen.kinds), tags: laid(tags) };
+}
+
+export function chipStrip(rows: ChipRows): ChipRows {
+  const shown = (one: ChipRow) => !one.hidden && one.count > 0;
+  return { kinds: rows.kinds.filter(shown), tags: rows.tags.filter(shown) };
+}
+
+export function chipsMoved(rows: ChipRows, own: boolean, from: number, to: number): string[] {
+  const group = [...(own ? rows.tags : rows.kinds)];
+  const [one] = group.splice(from, 1);
+  if (one) group.splice(Math.max(0, Math.min(to, group.length)), 0, one);
+  const kinds = own ? rows.kinds : group;
+  const tags = own ? group : rows.tags;
+  return [...kinds, ...tags].map((chip) => chip.key);
+}
+
+export function chipsHidden(kept: Kept, key: string): string[] {
+  const hidden = kept["hidden-chips"] ?? [];
+  return hidden.some((one) => sameChip(one, key))
+    ? hidden.filter((one) => !sameChip(one, key))
+    : [...hidden, key];
+}
+
+export function chipsForgotten(kept: Kept, key: string): Partial<Kept> {
+  const without = (list: string[] | undefined) => (list ?? []).filter((one) => !sameChip(one, key));
+  return { chips: without(kept.chips), "hidden-chips": without(kept["hidden-chips"]) };
+}
+
+export function chipsReset(kept: Kept): Partial<Kept> {
+  return {
+    "chips-order": "by-use",
+    "hidden-chips": [],
+    chips: (kept.chips ?? []).filter(ownChip),
+  };
+}

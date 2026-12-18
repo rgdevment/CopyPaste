@@ -2117,7 +2117,7 @@ fn the_tag_chips_come_after_the_kinds_without_the_empty_ones() {
         },
     ];
     let tags = [counted("Work", 5), counted("old", 0), counted("cmds", 1200)];
-    let chips = chips_with_tags(&facets, &tags, &[]);
+    let chips = chips_with_tags(&facets, &tags, &[], &Default::default());
     let keys: Vec<&str> = chips.iter().map(|one| one.key.as_str()).collect();
     assert_eq!(keys, ["text", "file", "#Work", "#cmds"]);
     assert_eq!(chips[2].label.as_str(), "#Work");
@@ -2131,10 +2131,10 @@ fn the_tag_chips_come_after_the_kinds_without_the_empty_ones() {
 fn a_tag_chip_is_marked_by_its_folded_key() {
     let tags = [counted("Work", 5), counted("cmds", 2)];
     let chosen = ["text".to_owned(), "#WORK".to_owned()];
-    let chips = chips_with_tags(&[], &tags, &chosen);
+    let chips = chips_with_tags(&[], &tags, &chosen, &Default::default());
     assert!(chips[0].selected);
     assert!(!chips[1].selected);
-    assert!(chips_with_tags(&[], &[], &[]).is_empty());
+    assert!(chips_with_tags(&[], &[], &[], &Default::default()).is_empty());
 }
 
 #[test]
@@ -2182,4 +2182,81 @@ fn a_hash_that_starts_only_one_tag_reaches_it() {
     let hint = kind_hint_in(Language::EN, "#wo", &known);
     assert!(hint.ready);
     assert!(hint.said.contains("#Work"), "{}", hint.said);
+}
+
+fn facet(kind: Kind, count: i64) -> Facet {
+    Facet { kind, count }
+}
+
+fn tag_count(tag: &str, count: i64) -> cp_store::TagCount {
+    cp_store::TagCount {
+        tag: tag.to_owned(),
+        count,
+    }
+}
+
+#[test]
+fn hidden_chips_leave_the_strip_and_by_hand_follows_the_order_kept() {
+    let facets = [
+        facet(Kind::Text, 9),
+        facet(Kind::Link, 4),
+        facet(Kind::Image, 2),
+    ];
+    let tags = [
+        tag_count("Work", 5),
+        tag_count("cmds", 3),
+        tag_count("home", 1),
+    ];
+    let chips = crate::kept::Chips {
+        by_hand: true,
+        order: vec![
+            "image".into(),
+            "#home".into(),
+            "text".into(),
+            "#WORK".into(),
+        ],
+        hidden: vec!["link".into(), "#Cmds".into()],
+    };
+    let made = chips_with_tags(&facets, &tags, &[], &chips);
+    let keys: Vec<String> = made.iter().map(|chip| chip.key.to_string()).collect();
+    assert_eq!(keys, vec!["image", "text", "#home", "#Work"]);
+    let firsts: Vec<bool> = made.iter().map(|chip| chip.first_own).collect();
+    assert_eq!(firsts, vec![false, false, true, false]);
+}
+
+#[test]
+fn by_use_keeps_the_counts_and_what_is_not_in_the_order_goes_last() {
+    let facets = [facet(Kind::Text, 9), facet(Kind::Link, 4)];
+    let tags = [tag_count("Work", 5), tag_count("cmds", 3)];
+    let by_use = crate::kept::Chips {
+        by_hand: false,
+        order: vec!["link".into(), "#cmds".into()],
+        hidden: Vec::new(),
+    };
+    let keys = |chips: &crate::kept::Chips| -> Vec<String> {
+        chips_with_tags(&facets, &tags, &[], chips)
+            .iter()
+            .map(|chip| chip.key.to_string())
+            .collect()
+    };
+    assert_eq!(keys(&by_use), vec!["text", "link", "#Work", "#cmds"]);
+    let by_hand = crate::kept::Chips {
+        by_hand: true,
+        ..by_use
+    };
+    assert_eq!(keys(&by_hand), vec!["link", "text", "#cmds", "#Work"]);
+}
+
+#[test]
+fn tags_alone_have_no_divider_before_them() {
+    let made = chips_with_tags(&[], &[tag_count("Work", 1)], &[], &Default::default());
+    assert!(made.iter().all(|chip| !chip.first_own && chip.own));
+}
+
+#[test]
+fn a_chip_key_matches_a_tag_in_any_spelling_but_never_a_kind() {
+    assert!(same_chip("#Work", "#work"));
+    assert!(same_chip("text", "text"));
+    assert!(!same_chip("#text", "text"));
+    assert!(!same_chip("text", "link"));
 }
