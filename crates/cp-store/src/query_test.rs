@@ -352,3 +352,37 @@ fn a_space_after_a_word_says_it_is_finished() {
         "a word followed by a filter was finished too"
     );
 }
+
+#[test]
+fn a_tag_by_key_fills_the_tags() {
+    assert_eq!(parsed("tag:work").tags, vec!["work"]);
+    assert_eq!(parsed("TAG:Work").tags, vec!["Work"]);
+    assert_eq!(parsed("tag:a,b").tags, vec!["a", "b"]);
+    assert_eq!(parsed("tag:a tag:b").tags, vec!["a", "b"]);
+    assert_eq!(parsed("tag:work").query, None);
+}
+
+#[test]
+fn tags_that_fold_to_the_same_key_collapse() {
+    assert_eq!(parsed("tag:Work,work,WORK").tags, vec!["Work"]);
+    assert_eq!(parsed("tag:Árbol tag:arbol").tags, vec!["Árbol"]);
+    assert_eq!(parsed("tag:a,b tag:B,c").tags, vec!["a", "b", "c"]);
+}
+
+#[test]
+fn a_negated_or_empty_tag_does_nothing() {
+    assert_eq!(parsed("-tag:x").query.as_deref(), Some("-tag:x"));
+    assert!(parsed("-tag:x").tags.is_empty());
+    assert!(parsed("tag:").tags.is_empty());
+    assert!(parsed("tag:,,").tags.is_empty());
+    assert!(parsed("tag:#").tags.is_empty());
+}
+
+#[test]
+fn a_tag_sits_beside_the_words_and_a_hash_is_still_a_colour() {
+    let filter = parsed("tag:cmds grep #red");
+    assert_eq!(filter.query.as_deref().map(str::trim), Some("grep"));
+    assert_eq!(filter.tags, vec!["cmds"]);
+    assert_eq!(filter.colors, vec![1]);
+    assert!(parsed("#red").tags.is_empty());
+}

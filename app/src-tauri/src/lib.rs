@@ -3,6 +3,7 @@ use tauri::Manager;
 mod backup;
 #[cfg(any(target_os = "macos", test))]
 mod bundle;
+mod chips;
 mod elsewhere;
 mod feed;
 #[cfg(windows)]
@@ -82,7 +83,9 @@ pub fn run() {
             welcome::tour,
             welcome::open_settings,
             ready::glance,
-            ready::show_panel
+            ready::show_panel,
+            chips::chips_seen,
+            chips::tag_named
         ])
         .manage(update::Installing::default())
         .manage(backup::Crossing::default())

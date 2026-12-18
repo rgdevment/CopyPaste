@@ -89,12 +89,20 @@ export component Pill inherits Rectangle {
         padding-right: 9px;
         spacing: 5px;
         alignment: center;
-        Rectangle {
+        if !chip.own : Rectangle {
             width: 7px;
             height: 7px;
             border-radius: 2px;
             background: Hue.of(chip.key);
             y: (parent.height - 7px) / 2;
+        }
+        if chip.own : Rectangle {
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            border-width: 1.5px;
+            border-color: chip.selected ? Theme.accent : Theme.muted;
+            y: (parent.height - 8px) / 2;
         }
         Text { text: chip.label; color: chip.selected ? Theme.accent : Theme.title; font-size: Theme.fs-meta; font-weight: chip.selected ? Theme.fw-title : Theme.fw-mid; vertical-alignment: center; }
         if chip.count != "" : Text { text: chip.count; color: chip.selected ? Theme.accent-dim : Theme.muted; font-size: Theme.fs-caption; vertical-alignment: center; }
@@ -141,12 +149,20 @@ export component Tag inherits Rectangle {
         padding-right: 4px;
         spacing: 4px;
         alignment: center;
-        Rectangle {
+        if !tag.own : Rectangle {
             width: 6px;
             height: 6px;
             border-radius: 2px;
             background: Hue.of(tag.key);
             y: (parent.height - 6px) / 2;
+        }
+        if tag.own : Rectangle {
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            border-width: 1.5px;
+            border-color: Theme.accent;
+            y: (parent.height - 7px) / 2;
         }
         Text { text: tag.label; color: Theme.accent; font-size: Theme.fs-meta; font-weight: Theme.fw-title; vertical-alignment: center; }
         Rectangle {
@@ -256,6 +272,7 @@ component CardActions inherits HorizontalLayout {
     in property <bool> awake: true;
     callback open-asked();
     callback edit();
+    callback tags();
     callback copy();
     callback forms();
     callback pin();
@@ -264,6 +281,7 @@ component CardActions inherits HorizontalLayout {
     alignment: center;
     if card.can-open && !card.broken : Action { icon: @image-url("../assets/icons/external-link.svg"); says: Words.open-it; awake: root.awake; pressed => { root.open-asked(); } }
     Action { icon: @image-url("../assets/icons/pencil.svg"); says: Words.name-it; awake: root.awake; pressed => { root.edit(); } }
+    Action { icon: @image-url("../assets/icons/hash.svg"); says: Words.tag-it; awake: root.awake; pressed => { root.tags(); } }
     if !card.broken : Action { icon: @image-url("../assets/icons/copy.svg"); says: Words.copy-it; awake: root.awake; pressed => { root.copy(); } }
     if !card.broken : Action { icon: @image-url("../assets/icons/arrow-right-to-line.svg"); says: Words.paste-as; awake: root.awake; marked: true; pressed => { root.forms(); } }
     Action { icon: card.pinned ? @image-url("../assets/icons/pin-off.svg") : @image-url("../assets/icons/pin.svg"); says: card.pinned ? Words.unpin : Words.pin; awake: root.awake; pressed => { root.pin(); } }
@@ -291,6 +309,7 @@ component CardLine inherits HorizontalLayout {
     callback naming-dropped();
     callback open-asked();
     callback edit();
+    callback tags();
     callback copy();
     callback forms();
     callback pin();
@@ -389,6 +408,12 @@ component CardLine inherits HorizontalLayout {
             Text { text: card.alert; color: Theme.alert-ink; font-size: Theme.fs-caption; font-weight: Theme.fw-title; vertical-alignment: center; }
         }
     }
+    if card.tags != "" : LineText {
+        text: card.tags;
+        color: Theme.accent-dim;
+        font-size: Theme.fs-meta;
+        max-width: 140px;
+    }
     if lit : Unfold {
         open: false;
         unfold => { root.unfold(); }
@@ -397,6 +422,7 @@ component CardLine inherits HorizontalLayout {
         card: card;
         open-asked => { root.open-asked(); }
         edit => { root.edit(); }
+        tags => { root.tags(); }
         copy => { root.copy(); }
         forms => { root.forms(); }
         pin => { root.pin(); }
@@ -454,6 +480,7 @@ export component CardView inherits Rectangle {
     callback paste(int);
     callback plain(int);
     callback edit(int);
+    callback tags(int);
     callback named(int, string);
     callback naming-dropped();
     callback pin(int, bool);
@@ -527,6 +554,7 @@ export component CardView inherits Rectangle {
         naming-dropped => { root.naming-dropped(); }
         open-asked => { root.open-asked(card.id); }
         edit => { root.edit(card.id); }
+        tags => { root.tags(card.id); }
         copy => { root.copy(card.id); }
         forms => { root.forms(card.id); }
         pin => { root.pin(card.id, !card.pinned); }
@@ -639,6 +667,15 @@ export component CardView inherits Rectangle {
                         Text { text: card.alert; color: Theme.alert-ink; font-size: Theme.fs-caption; font-weight: Theme.fw-title; vertical-alignment: center; }
                     }
                 }
+                if card.tags != "" : Text {
+                    text: card.tags;
+                    color: Theme.accent-dim;
+                    font-size: Theme.fs-meta;
+                    overflow: elide;
+                    wrap: no-wrap;
+                    max-width: 160px;
+                    vertical-alignment: center;
+                }
                 if card.pinned && !lit && !open : Icon {
                     source: @image-url("../assets/icons/pin.svg");
                     width: 10px;
@@ -655,6 +692,7 @@ export component CardView inherits Rectangle {
                     card: card;
                     open-asked => { root.open-asked(card.id); }
                     edit => { root.edit(card.id); }
+                    tags => { root.tags(card.id); }
                     copy => { root.copy(card.id); }
                     forms => { root.forms(card.id); }
                     pin => { root.pin(card.id, !card.pinned); }
@@ -1132,6 +1170,15 @@ export component CardView inherits Rectangle {
             }
             if card.source != "" : Text { text: "· " + card.source; color: Theme.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
             if card.times != "" : Text { text: "×" + card.times; color: Theme.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
+            if card.tags != "" : Text {
+                text: card.tags;
+                color: Theme.accent-dim;
+                font-size: Theme.fs-meta;
+                overflow: elide;
+                wrap: no-wrap;
+                max-width: 140px;
+                vertical-alignment: center;
+            }
             if card.pinned : Icon { source: @image-url("../assets/icons/pin.svg"); width: 10px; height: 10px; tint: Theme.accent-dim; y: (parent.height - 10px) / 2; }
             Rectangle { horizontal-stretch: 1; }
             Unfold {
@@ -1149,6 +1196,7 @@ export component CardView inherits Rectangle {
                 animate opacity { duration: 120ms; easing: ease-out; }
                 open-asked => { root.open-asked(card.id); }
                 edit => { root.edit(card.id); }
+                tags => { root.tags(card.id); }
                 copy => { root.copy(card.id); }
                 forms => { root.forms(card.id); }
                 pin => { root.pin(card.id, !card.pinned); }

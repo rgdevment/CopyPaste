@@ -270,3 +270,28 @@ fn what_was_read_inside_the_group_stays_searchable_until_its_first_file_goes() {
         "the first file went, and what was read in it with it"
     );
 }
+
+#[test]
+fn losing_the_first_file_keeps_the_tags_and_what_is_not_a_tag_still_goes() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    store.add_tag(id, "Work", 3).expect("tagged");
+    store.add_tag(id, "cmds", 3).expect("tagged");
+    narrow(&store, id, &files("b\nc"), "b\nc", true);
+
+    assert_eq!(store.tags_of(id).expect("read"), vec!["cmds", "Work"]);
+    assert_eq!(store.meta(id, "width").expect("read"), None);
+    assert_eq!(
+        store.meta(id, PRIVATE).expect("read"),
+        Some("1000".to_owned())
+    );
+}
+
+#[test]
+fn keeping_the_first_file_keeps_the_tags_too() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    store.add_tag(id, "work", 3).expect("tagged");
+    narrow(&store, id, &files("a\nc"), "a\nc", false);
+    assert_eq!(store.tags_of(id).expect("read"), vec!["work"]);
+}

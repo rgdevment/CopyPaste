@@ -8,7 +8,10 @@ use crate::note::note;
 use crate::opening::Reached;
 use crate::reaching::reach_for;
 use crate::showing::{NEXT_FRAME, appear, leave_when_left, linger, stop_lingering, vanish};
-use crate::view::{chips_of, compact, count_text, empty_of, harvest, kind_hint, label_of, sweeten};
+use crate::view::{
+    chip_tag, chips_with_tags, compact, count_text, empty_of, harvest_in, kind_hint, label_of,
+    sweeten_in, tag_chip,
+};
 use crate::{Chip, FormRow, Options, Panel};
 use cp_core::kind::Kind;
 use cp_core::words::panel;
@@ -39,6 +42,7 @@ struct State {
     ahead: Arc<AtomicIsize>,
     query: String,
     tags: Vec<String>,
+    known: Known,
     pinned: bool,
     keeping: bool,
     ways: std::collections::HashMap<&'static str, String>,
@@ -61,9 +65,12 @@ struct State {
     spreading: Arc<AtomicU64>,
 }
 
+type Known = Arc<std::sync::Mutex<Vec<String>>>;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Asking {
     Forms(i64),
+    Tagging(i64),
     Kinds,
     Ways,
     Emptying,
@@ -75,7 +82,9 @@ struct Request {
     generation: u64,
     base: Filter,
     full: Filter,
+    tagless: Filter,
     keys: Vec<String>,
+    chips: crate::kept::Chips,
 }
 
 impl App {
@@ -106,7 +115,13 @@ impl App {
             listed_row: theme.get_row_listed(),
         };
         let generation = Arc::new(AtomicU64::new(0));
-        let counter = spawn_counter(options.db.clone(), panel.as_weak(), generation.clone());
+        let known = Known::default();
+        let counter = spawn_counter(
+            options.db.clone(),
+            panel.as_weak(),
+            generation.clone(),
+            known.clone(),
+        );
         let state = Rc::new(RefCell::new(State {
             store: Rc::new(store),
             engine: None,
@@ -114,6 +129,7 @@ impl App {
             ahead: Arc::new(AtomicIsize::new(0)),
             query: String::new(),
             tags: Vec::new(),
+            known,
             pinned: false,
             keeping: false,
             ways: std::collections::HashMap::new(),
@@ -335,6 +351,7 @@ impl App {
                         remove_now(&ui, &state, id);
                     }
                 }
+                Asking::Tagging(_) => {}
             }
         });
         let (ui, state) = (self.ui.clone(), self.state.clone());
@@ -416,7 +433,8 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_search(move |query| {
-            let (taken, rest) = harvest(query.as_str());
+            let known = known_now(&state.borrow());
+            let (taken, rest) = harvest_in(query.as_str(), &known);
             {
                 let mut state = state.borrow_mut();
                 for tag in taken {
@@ -427,7 +445,7 @@ impl App {
                 state.query = rest.clone();
             }
             if let Some(ui) = ui.upgrade() {
-                show_kind_hint(&ui, &rest);
+                show_kind_hint(&ui, &rest, &known);
                 if rest != query.as_str() {
                     ui.set_query(rest.into());
                 }
@@ -744,6 +762,7 @@ impl App {
         self.wire_opening(panel);
         self.wire_dragging(panel);
         self.wire_naming(panel);
+        self.wire_tagging(panel);
     }
 
     fn wire_opening(&self, panel: &Panel) {
@@ -972,6 +991,7 @@ fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
 fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     let started = Instant::now();
     ui.set_sheet_open(false);
+    ui.set_tags_open(false);
     let now = now_ms();
     let (store, filter, base, metrics) = {
         let state = state.borrow();
@@ -986,6 +1006,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     crate::private::forget(&store, now, crate::private::held(), here::still_open);
     let keys = keys_of(&filter);
     let full = filter.clone();
+    let tagless = tagless_filter_of(&state.borrow());
     let layout = crate::layout::layout_for(&filter.kinds);
     let way = crate::ways::recalled(&state.borrow().ways, layout).to_owned();
     let here = crate::ways::chosen(layout, &way);
@@ -1015,7 +1036,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_expanded(false);
     {
         let state = state.borrow();
-        show_kind_hint(ui, &state.query);
+        show_kind_hint(ui, &state.query, &known_now(&state));
         ui.set_filtered(!state.query.trim().is_empty() || !state.tags.is_empty() || state.pinned);
         ui.set_tags(ModelRc::from(Rc::new(slint::VecModel::from(tags_of(
             &state,
@@ -1036,13 +1057,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     let mut state = state.borrow_mut();
     state.rows = Some(rows);
     state.last_refresh = started.elapsed();
-    let generation = state.generation.fetch_add(1, Ordering::SeqCst) + 1;
-    let _ = state.counter.send(Request {
-        generation,
-        base,
-        full,
-        keys,
-    });
+    ask_counts(&state, base, full, tagless, keys);
     if state.options.measure {
         eprintln!(
             "refresh «{}»: list {:.1} ms",
@@ -1052,10 +1067,23 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     }
 }
 
+fn ask_counts(state: &State, base: Filter, full: Filter, tagless: Filter, keys: Vec<String>) {
+    let generation = state.generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let _ = state.counter.send(Request {
+        generation,
+        base,
+        full,
+        tagless,
+        keys,
+        chips: state.kept.get().chips,
+    });
+}
+
 fn spawn_counter(
     db: std::path::PathBuf,
     ui: slint::Weak<Panel>,
     generation: Arc<AtomicU64>,
+    known: Known,
 ) -> mpsc::Sender<Request> {
     let (tx, rx) = mpsc::channel::<Request>();
     let spawned = std::thread::Builder::new()
@@ -1082,12 +1110,16 @@ fn spawn_counter(
                     })
                     .unwrap_or(0);
                 let facets = store.facets(&request.base).unwrap_or_default();
+                let tags = store.tag_counts(&request.tagless).unwrap_or_default();
+                if let (Ok(kept), Ok(mut held)) = (store.known_tags(), known.lock()) {
+                    *held = kept.into_iter().map(|one| one.tag).collect();
+                }
                 let shown = store.count_matching(&request.full).unwrap_or(0);
                 let emptiable = store.loose_and_pinned().is_ok_and(|(loose, _)| loose > 0);
                 if request.generation != generation.load(Ordering::SeqCst) {
                     continue;
                 }
-                let chips = chips_of(&facets, &request.keys);
+                let chips = chips_with_tags(&facets, &tags, &request.keys, &request.chips);
                 let footer = count_text(shown);
                 let anchored = compact(pinned);
                 let only_anchored = request.full.pinned_only;
@@ -1114,8 +1146,8 @@ fn spawn_counter(
     tx
 }
 
-fn show_kind_hint(ui: &Panel, query: &str) {
-    let hint = kind_hint(query);
+fn show_kind_hint(ui: &Panel, query: &str, known: &[String]) {
+    let hint = kind_hint(query, known);
     ui.set_kind_hint(hint.said.into());
     ui.set_kind_ready(hint.ready);
 }
@@ -1126,7 +1158,7 @@ fn written_filter(state: &State) -> Filter {
         now,
         day_start: now - now.rem_euclid(cp_store::query::DAY),
     };
-    let mut written = cp_store::parse(&sweeten(&state.query), &clock);
+    let mut written = cp_store::parse(&sweeten_in(&state.query, &known_now(state)), &clock);
     if written.broken == cp_store::Broken::Hidden {
         written.broken = cp_store::Broken::Shown;
     }
@@ -1136,6 +1168,13 @@ fn written_filter(state: &State) -> Filter {
 fn base_filter_of(state: &State) -> Filter {
     let mut filter = written_filter(state);
     filter.kinds.clear();
+    filter.tags.extend(
+        state
+            .tags
+            .iter()
+            .filter_map(|key| chip_tag(key))
+            .map(str::to_owned),
+    );
     filter
 }
 
@@ -1144,6 +1183,8 @@ fn filter_of(state: &State) -> Filter {
     for tag in &state.tags {
         if let Some(kind) = Kind::from_name(tag) {
             filter.kinds.push(kind);
+        } else if let Some(tag) = chip_tag(tag) {
+            filter.tags.push(tag.to_owned());
         }
     }
     if state.pinned {
@@ -1204,29 +1245,6 @@ fn pick_tag(state: &Rc<RefCell<State>>, key: &str, adding: bool) {
     let adding = adding || state.borrow().keeping;
     let next = crate::tags::after(&state.borrow().tags, key, adding);
     state.borrow_mut().tags = next;
-}
-
-fn tags_of(state: &State) -> Vec<Chip> {
-    state
-        .tags
-        .iter()
-        .filter_map(|tag| Kind::from_name(tag).map(|kind| (tag, kind)))
-        .map(|(tag, kind)| Chip {
-            key: tag.as_str().into(),
-            label: label_of(Some(kind)).into(),
-            count: Default::default(),
-            selected: true,
-            has_ways: false,
-        })
-        .collect()
-}
-
-fn keys_of(filter: &Filter) -> Vec<String> {
-    filter
-        .kinds
-        .iter()
-        .map(|kind| kind.as_str().to_owned())
-        .collect()
 }
 
 type Aimed = (Rc<Store>, Option<Rc<crate::engine::Engine>>, Towards);
@@ -1450,6 +1468,10 @@ use clearing::{ask_if_sure, ask_to_empty, empty_asked, empty_out};
 #[path = "app_removing.rs"]
 mod removing;
 use removing::{remove_asked, remove_now};
+
+#[path = "app_tagging.rs"]
+mod tagging;
+use tagging::{keys_of, known_now, tagless_filter_of, tags_of};
 
 #[cfg(test)]
 #[path = "app_test.rs"]

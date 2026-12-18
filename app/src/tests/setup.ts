@@ -16,6 +16,10 @@ const asked = vi.hoisted(() => ({
     unreachable: null as string | null,
   },
   glance: { items: 0, today: 0, pinned: 0, bytes: 0 },
+  chipsSeen: {
+    kinds: [] as { key: string; count: number }[],
+    tags: [] as { key: string; count: number }[],
+  },
 }));
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
@@ -170,6 +174,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (what === "greeting") return Promise.resolve(asked.greeting);
     if (what === "glance") return Promise.resolve({ ...asked.glance });
     if (what === "show_panel") return Promise.resolve(null);
+    if (what === "chips_seen") return Promise.resolve(JSON.parse(JSON.stringify(asked.chipsSeen)));
     if (what === "open_settings" || what === "tour") return Promise.resolve(null);
     return Promise.reject(new Error(`sin simular: ${what}`));
   }),
@@ -200,6 +205,7 @@ afterEach(() => {
   asked.trust = { offered: false, pastes: false, secureInput: false, clipboard: "allowed" };
   asked.usedBytes = 0;
   asked.glance = { items: 0, today: 0, pinned: 0, bytes: 0 };
+  asked.chipsSeen = { kinds: [], tags: [] };
 });
 
 export function forPanel(args: unknown) {

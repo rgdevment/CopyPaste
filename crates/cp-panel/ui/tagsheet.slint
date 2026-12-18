@@ -1,0 +1,230 @@
+import { TagRow } from "types.slint";
+import { Theme, Hue } from "theme.slint";
+import { Words } from "words.slint";
+
+component Section inherits Text {
+    height: 22px;
+    color: Theme.muted;
+    font-size: Theme.fs-caption;
+    font-weight: Theme.fw-title;
+    letter-spacing: 0.6px;
+    vertical-alignment: center;
+}
+
+component Check inherits Rectangle {
+    in property <bool> on;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border-width: 1.5px;
+    border-color: on ? Theme.accent : Theme.field-border;
+    background: on ? Theme.accent : transparent;
+    if on : Image {
+        source: @image-url("../assets/icons/check.svg");
+        width: 10px;
+        height: 10px;
+        colorize: Theme.panel;
+    }
+}
+
+export component TagSheet inherits Rectangle {
+    in property <[TagRow]> rows;
+    in property <string> create;
+    in property <string> subject;
+    in property <string> kind;
+    in property <string> made;
+    in-out property <int> current: 0;
+    in-out property <string> text;
+    property <int> shift: root.create != "" ? 1 : 0;
+    property <int> last: root.rows.length + root.shift - 1;
+    callback typed(string);
+    callback picked(int);
+    callback closed();
+    background: Theme.field;
+    border-radius: Theme.radius-card;
+    border-width: 1px;
+    border-color: Theme.selected-edge;
+    drop-shadow-blur: 20px;
+    drop-shadow-color: Theme.scrim;
+    drop-shadow-offset-y: 8px;
+    clip: true;
+
+    TouchArea {
+        scroll-event(event) => { return accept; }
+    }
+
+    box := VerticalLayout {
+        padding: 8px;
+        spacing: 2px;
+        HorizontalLayout {
+            height: 22px;
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 6px;
+            Section { text: Words.tags-title; }
+            Rectangle { horizontal-stretch: 1; }
+            if root.subject != "" : Text {
+                text: root.subject;
+                color: Theme.muted;
+                font-size: Theme.fs-caption;
+                vertical-alignment: center;
+                overflow: elide;
+                max-width: 170px;
+            }
+        }
+        Rectangle {
+            height: 30px;
+            border-radius: 7px;
+            background: Theme.tile;
+            border-width: 1px;
+            border-color: Theme.accent;
+            if field.text == "" : Text {
+                x: 10px;
+                height: parent.height;
+                text: Words.tags-hint;
+                color: Theme.muted;
+                font-size: Theme.fs-body;
+                vertical-alignment: center;
+            }
+            field := TextInput {
+                accessible-role: AccessibleRole.text-input;
+                accessible-label: Words.tags-hint;
+                x: 10px;
+                width: parent.width - 20px;
+                height: parent.height;
+                text <=> root.text;
+                color: Theme.body;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.panel;
+                font-size: Theme.fs-body;
+                single-line: true;
+                vertical-alignment: center;
+                init => {
+                    self.focus();
+                }
+                edited => {
+                    root.current = 0;
+                    root.typed(self.text);
+                }
+                key-pressed(event) => {
+                    if event.text == Key.Escape {
+                        root.closed();
+                        return accept;
+                    }
+                    if event.text == Key.DownArrow {
+                        root.current = min(root.current + 1, max(root.last, 0));
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.current = max(root.current - 1, 0);
+                        return accept;
+                    }
+                    if event.text == Key.Return {
+                        if root.last >= 0 {
+                            root.picked(root.current);
+                        }
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+        }
+        if root.create != "" : Rectangle {
+            height: 32px;
+            border-radius: 8px;
+            background: root.current == 0 ? Theme.selected : make-touch.has-hover ? Theme.row-hover : transparent;
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 8px;
+                Text {
+                    text: "+";
+                    color: Theme.accent;
+                    font-size: Theme.fs-body;
+                    font-weight: Theme.fw-title;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.create;
+                    color: root.current == 0 ? Theme.accent : Theme.body;
+                    font-size: Theme.fs-body;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: "⏎";
+                    color: Theme.muted;
+                    font-size: Theme.fs-caption;
+                    vertical-alignment: center;
+                }
+            }
+            make-touch := TouchArea {
+                clicked => { root.picked(0); }
+            }
+        }
+        if root.rows.length > 0 : HorizontalLayout {
+            padding-left: 10px;
+            Section { text: Words.tags-mine; }
+        }
+        for row[at] in root.rows : Rectangle {
+            property <bool> chosen-here: at + root.shift == root.current;
+            height: 30px;
+            border-radius: 8px;
+            background: chosen-here ? Theme.selected : row-touch.has-hover ? Theme.row-hover : transparent;
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 9px;
+                Check {
+                    on: row.on;
+                    y: (parent.height - 14px) / 2;
+                }
+                Text {
+                    text: "#" + row.name;
+                    color: chosen-here ? Theme.accent : Theme.body;
+                    font-size: Theme.fs-body;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: row.count;
+                    color: Theme.muted;
+                    font-size: Theme.fs-meta;
+                    vertical-alignment: center;
+                }
+            }
+            row-touch := TouchArea {
+                clicked => { root.picked(at + root.shift); }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.move) {
+                        root.current = at + root.shift;
+                    }
+                }
+            }
+        }
+        if root.made != "" : HorizontalLayout {
+            padding-left: 10px;
+            Section { text: Words.tags-made; }
+        }
+        if root.made != "" : HorizontalLayout {
+            height: 26px;
+            padding-left: 12px;
+            spacing: 9px;
+            Rectangle {
+                width: 7px;
+                height: 7px;
+                border-radius: 2px;
+                background: Hue.of(root.kind);
+                y: (parent.height - 7px) / 2;
+            }
+            Text {
+                text: root.made;
+                color: Theme.muted;
+                font-size: Theme.fs-body;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

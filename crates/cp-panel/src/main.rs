@@ -41,6 +41,7 @@ mod shots;
 mod showing;
 mod sizing;
 mod spread;
+mod tagging;
 mod tags;
 mod token;
 mod view;

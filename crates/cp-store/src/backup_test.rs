@@ -1438,3 +1438,82 @@ fn an_item_is_named_by_its_uuid_or_by_when_and_which_if_it_has_none() {
     assert_eq!(named(&from, 1, 0xabc), "the-uuid");
     assert_eq!(named(&from, 99, 0xabc), "abc-00000063");
 }
+
+fn tagged_with(store: &Store, what: &str, tags: &[&str]) -> i64 {
+    let id = store
+        .insert_item(what, &text(what), what, 1_000)
+        .expect("stored");
+    for tag in tags {
+        store.add_tag(id, tag, 1_100).expect("tagged");
+    }
+    id
+}
+
+fn tags_of_text(store: &Store, what: &str) -> Vec<String> {
+    let found = store.find_by_hash(&text(what)).expect("searched");
+    store.tags_of(found.expect("there")).expect("tags")
+}
+
+#[test]
+fn the_tags_of_an_item_cross_a_backup() {
+    let (there, store) = somewhere("history.db");
+    tagged_with(&store, "one", &["Work", "cmds"]);
+    tagged_with(&store, "two", &["work"]);
+    tagged_with(&store, "three", &[]);
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, 3_000).expect("exported");
+    drop(store);
+
+    let (_here, landed) = somewhere("history.db");
+    bring(&backup, &landed, 5_000, &quietly).expect("imported");
+    assert_eq!(tags_of_text(&landed, "one"), vec!["cmds", "Work"]);
+    assert_eq!(tags_of_text(&landed, "two"), vec!["Work"]);
+    assert!(tags_of_text(&landed, "three").is_empty());
+    let known = landed.known_tags().expect("known");
+    assert_eq!(known.len(), 2);
+    assert_eq!((known[0].tag.as_str(), known[0].count), ("Work", 2));
+}
+
+#[test]
+fn the_tags_of_an_item_cross_a_merge() {
+    let (_there, from) = somewhere("history.db");
+    tagged_with(&from, "one", &["Work", "cmds"]);
+    let (_here, into) = somewhere("history.db");
+    let brought = merge(&from, &into, None, 5_000, &quietly).expect("merged");
+    assert_eq!(brought.added, 1);
+    assert_eq!(tags_of_text(&into, "one"), vec!["cmds", "Work"]);
+}
+
+#[test]
+fn what_was_kept_privately_leaves_its_tags_out_of_a_backup() {
+    let (there, store) = somewhere("history.db");
+    tagged_with(&store, "open", &["shown"]);
+    let secret = store
+        .insert_private("closed", &text("closed"), "closed", 2_000, None)
+        .expect("stored");
+    store.add_tag(secret, "hidden", 2_100).expect("tagged");
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, 3_000).expect("exported");
+    drop(store);
+
+    let copy = Connection::open(&backup).expect("opened");
+    let tags: Vec<String> = copy
+        .prepare("SELECT value FROM item_meta WHERE key LIKE 'tag:%'")
+        .expect("prepared")
+        .query_map([], |row| row.get(0))
+        .expect("queried")
+        .collect::<rusqlite::Result<_>>()
+        .expect("read");
+    assert_eq!(tags, vec!["shown"]);
+    drop(copy);
+
+    let (_here, landed) = somewhere("history.db");
+    bring(&backup, &landed, 5_000, &quietly).expect("imported");
+    let known: Vec<String> = landed
+        .known_tags()
+        .expect("known")
+        .into_iter()
+        .map(|one| one.tag)
+        .collect();
+    assert_eq!(known, vec!["shown"]);
+}
