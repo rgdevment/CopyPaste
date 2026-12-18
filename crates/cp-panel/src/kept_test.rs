@@ -338,3 +338,24 @@ fn the_chips_come_from_the_settings_as_they_were_kept() {
     assert_eq!(kept.chips.own, vec!["Ideas"]);
     assert_eq!(resolve(None, &fonts()).chips, Chips::default());
 }
+
+#[test]
+fn the_look_carries_the_own_colours_of_the_config() {
+    assert!(
+        look_of(&cp_config::Config::default(), &fonts())
+            .colors
+            .is_plain()
+    );
+    let colors = cp_config::look::Colors {
+        light: cp_config::look::Tokens {
+            card: Some(0x102030),
+            ..cp_config::look::Tokens::default()
+        },
+        ..cp_config::look::Colors::default()
+    };
+    let chosen = cp_config::Config {
+        colors,
+        ..cp_config::Config::default()
+    };
+    assert_eq!(look_of(&chosen, &fonts()).colors, colors);
+}

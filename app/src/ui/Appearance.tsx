@@ -17,8 +17,10 @@ import {
   ZOOM,
 } from "../core";
 import { t } from "../locales";
+import { huesOn, MODES, ownOf, withoutAccent, wornOf } from "../tokens";
 import { Band, Knob, Line, Segments } from "./Bits";
 import FontPicker from "./FontPicker";
+import Tokens from "./Tokens";
 
 const SIZE_SAYS = {
   small: "sizeSmall",
@@ -129,7 +131,7 @@ export default function Appearance({
                 checked={accent === one.id}
                 tabIndex={accent === one.id ? 0 : -1}
                 aria-label={accentSaid(one.id, at === 0)}
-                onChange={() => change({ accent: one.id })}
+                onChange={() => change({ accent: one.id, colors: withoutAccent(kept) })}
               />
             </label>
           ))}
@@ -142,6 +144,10 @@ export default function Appearance({
           says={t("contrast")}
           onPress={() => void change({ "high-contrast": !contrast })}
         />
+      </Line>
+
+      <Line says={t("colors")} why={t("colorsWhy")} stacked>
+        <Tokens kept={kept} choices={choices} change={change} />
       </Line>
 
       <Band says={t("bandText")} />
@@ -275,19 +281,36 @@ export default function Appearance({
 export function previewStyle(kept: Kept, choices: Choices | null): CSSProperties {
   const size: TextSize = kept["text-size"] ?? "normal";
   const density: Density = kept.density ?? "normal";
-  const paint = choices?.accents.find((one) => one.id === (kept.accent ?? "indigo"));
   const font = choices?.texts.find((one) => one.id === kept.font) ?? choices?.text;
   const code = choices?.codes.find((one) => one.id === kept["code-font"]) ?? choices?.code;
-  return {
+  const style: Record<string, string | number | undefined> = {
     "--zoom": ZOOM[size],
     "--lines": SHUT_LINES[density],
-    "--light": paint?.light,
-    "--dark": paint?.dark,
-    "--light-selected": paint?.lightSelected,
-    "--dark-selected": paint?.darkSelected,
     "--look-font": font?.css,
     "--look-mono": code?.css,
-  } as CSSProperties;
+  };
+  for (const mode of MODES) {
+    const worn = wornOf(kept, choices, mode);
+    const own = kept["high-contrast"] ? {} : ownOf(kept, mode);
+    style[`--${mode}`] = worn.accent;
+    style[`--${mode}-selected`] = worn.highlight;
+    const hues = huesOn(worn);
+    style[`--${mode}-hue-text`] = hues.text;
+    style[`--${mode}-hue-code`] = hues.code;
+    const surfaces = {
+      background: own.background && worn.background,
+      card: own.card && worn.card,
+      tile: own.card && worn.tile,
+      text: own.text && worn.text,
+      muted: own.text && worn.muted,
+      placeholder: own.text && worn.placeholder,
+      border: own.border && worn.border,
+    };
+    for (const [name, value] of Object.entries(surfaces)) {
+      if (value) style[`--${mode}-${name}`] = value;
+    }
+  }
+  return style as CSSProperties;
 }
 
 function Preview({ kept, choices }: { kept: Kept; choices: Choices | null }) {

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -328,5 +328,109 @@ describe("the full-text bubble", () => {
     expect(invoke).toHaveBeenCalledWith("keep", {
       config: expect.objectContaining({ "bubble-size": "large" }),
     });
+  });
+});
+
+function lastKept(
+  invoke: ReturnType<typeof vi.mocked<typeof import("@tauri-apps/api/core").invoke>>,
+) {
+  const calls = invoke.mock.calls.filter(([what]) => what === "keep");
+  const config = calls.at(-1)?.[1] as { config: { colors?: unknown } } | undefined;
+  return config?.config.colors;
+}
+
+describe("the colours of the panel", () => {
+  beforeEach(() => {
+    adopt("es");
+    vi.clearAllMocks();
+  });
+
+  it("the preview wears only the own tokens, and none under high contrast", () => {
+    const kept: Kept = {
+      ...KEPT,
+      colors: { light: { background: "#102030" }, dark: { card: "#405060", text: "#EEEEEE" } },
+    };
+    const style = previewStyle(kept, CHOICES) as Record<string, unknown>;
+    expect(style["--light-background"]).toBe("#102030");
+    expect(style["--dark-card"]).toBe("#405060");
+    expect(style["--dark-text"]).toBe("#EEEEEE");
+    expect(style["--light-card"]).toBeUndefined();
+    expect(style["--dark-background"]).toBeUndefined();
+    expect(style["--light-border"]).toBeUndefined();
+    const strong = previewStyle({ ...kept, "high-contrast": true }, CHOICES) as Record<
+      string,
+      unknown
+    >;
+    for (const name of ["background", "card", "text", "border", "tile", "muted"]) {
+      expect(strong[`--light-${name}`]).toBeUndefined();
+      expect(strong[`--dark-${name}`]).toBeUndefined();
+    }
+  });
+
+  it("a colour picked is kept in uppercase, and the cross clears it", async () => {
+    const who = await opened();
+    const invoke = await saved();
+    const picker = screen.getByLabelText("Fondo · Claro");
+    fireEvent.change(picker, { target: { value: "#ff8800" } });
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("keep", {
+        config: expect.objectContaining({
+          colors: { light: { background: "#FF8800" }, dark: {} },
+        }),
+      }),
+    );
+    await who.click(await screen.findByRole("button", { name: "Fondo: quitar tu color" }));
+    await waitFor(() => expect(lastKept(invoke)).toEqual({ light: {}, dark: {} }));
+    expect(screen.queryByRole("button", { name: "Fondo: quitar tu color" })).toBeNull();
+  });
+
+  it("resetting the colours, or the whole look, sends no colours", async () => {
+    const who = await opened();
+    const invoke = await saved();
+    fireEvent.change(screen.getByLabelText("Texto · Claro"), { target: { value: "#112233" } });
+    await who.click(await screen.findByRole("button", { name: "Restablecer los colores" }));
+    await waitFor(() => expect(lastKept(invoke)).toEqual({}));
+    fireEvent.change(screen.getByLabelText("Borde · Claro"), { target: { value: "#445566" } });
+    await screen.findByRole("button", { name: "Restablecer los colores" });
+    await who.click(screen.getByRole("button", { name: "Restablecer la apariencia" }));
+    await waitFor(() => expect(lastKept(invoke)).toEqual({}));
+    expect(screen.queryByRole("button", { name: "Restablecer los colores" })).toBeNull();
+  });
+
+  it("an unreadable pair is warned about and the high contrast says it wins", async () => {
+    const who = await opened();
+    fireEvent.change(screen.getByLabelText("Texto · Claro"), { target: { value: "#ffffff" } });
+    const warning = await screen.findByText(/Texto sobre Tarjeta \(Claro\): 1\.0:1, se lee mal/);
+    expect(warning).toBeInTheDocument();
+    expect(screen.queryByText(/El contraste alto está activo/)).toBeNull();
+    await who.click(screen.getByRole("switch", { name: "Contraste alto" }));
+    expect(await screen.findByText(/El contraste alto está activo/)).toBeInTheDocument();
+    expect(screen.queryByText(/se lee mal/)).toBeNull();
+  });
+
+  it("picking a preset accent takes back your own accent and leaves the rest", async () => {
+    const who = await opened();
+    const invoke = await saved();
+    fireEvent.change(screen.getByLabelText("Acento · Claro"), { target: { value: "#ff8800" } });
+    await screen.findByRole("button", { name: "Acento: quitar tu color" });
+    fireEvent.change(screen.getByLabelText("Fondo · Claro"), { target: { value: "#fafafa" } });
+    await screen.findByRole("button", { name: "Fondo: quitar tu color" });
+    await who.click(screen.getByRole("radio", { name: "Verde azulado" }));
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("keep", {
+        config: expect.objectContaining({
+          accent: "teal",
+          colors: { light: { background: "#FAFAFA" }, dark: {} },
+        }),
+      }),
+    );
+  });
+
+  it("the colours edited follow the theme chosen", async () => {
+    const who = await opened();
+    const modes = screen.getByRole("radiogroup", { name: "Colores para" });
+    expect(within(modes).getByRole("radio", { name: "Claro" })).toBeChecked();
+    await who.selectOptions(screen.getByRole("combobox", { name: "Tema" }), "dark");
+    await waitFor(() => expect(within(modes).getByRole("radio", { name: "Oscuro" })).toBeChecked());
   });
 });

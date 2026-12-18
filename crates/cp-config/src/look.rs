@@ -153,6 +153,291 @@ impl Accent {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Token {
+    Accent,
+    Background,
+    Text,
+    Card,
+    Border,
+    Highlight,
+}
+
+impl Token {
+    pub const ALL: [Self; 6] = [
+        Self::Accent,
+        Self::Background,
+        Self::Text,
+        Self::Card,
+        Self::Border,
+        Self::Highlight,
+    ];
+
+    #[must_use]
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Accent => "accent",
+            Self::Background => "background",
+            Self::Text => "text",
+            Self::Card => "card",
+            Self::Border => "border",
+            Self::Highlight => "highlight",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Tokens {
+    #[serde(with = "hexed", skip_serializing_if = "Option::is_none")]
+    pub accent: Option<u32>,
+    #[serde(with = "hexed", skip_serializing_if = "Option::is_none")]
+    pub background: Option<u32>,
+    #[serde(with = "hexed", skip_serializing_if = "Option::is_none")]
+    pub text: Option<u32>,
+    #[serde(with = "hexed", skip_serializing_if = "Option::is_none")]
+    pub card: Option<u32>,
+    #[serde(with = "hexed", skip_serializing_if = "Option::is_none")]
+    pub border: Option<u32>,
+    #[serde(with = "hexed", skip_serializing_if = "Option::is_none")]
+    pub highlight: Option<u32>,
+}
+
+impl Tokens {
+    #[must_use]
+    pub fn get(&self, token: Token) -> Option<u32> {
+        match token {
+            Token::Accent => self.accent,
+            Token::Background => self.background,
+            Token::Text => self.text,
+            Token::Card => self.card,
+            Token::Border => self.border,
+            Token::Highlight => self.highlight,
+        }
+    }
+
+    #[must_use]
+    pub fn is_plain(&self) -> bool {
+        Token::ALL.iter().all(|one| self.get(*one).is_none())
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Colors {
+    #[serde(with = "forgiving", skip_serializing_if = "Tokens::is_plain")]
+    pub light: Tokens,
+    #[serde(with = "forgiving", skip_serializing_if = "Tokens::is_plain")]
+    pub dark: Tokens,
+}
+
+impl Colors {
+    #[must_use]
+    pub fn of(&self, light: bool) -> &Tokens {
+        if light { &self.light } else { &self.dark }
+    }
+
+    #[must_use]
+    pub fn is_plain(&self) -> bool {
+        self.light.is_plain() && self.dark.is_plain()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Surface {
+    pub background: u32,
+    pub text: u32,
+    pub card: u32,
+    pub border: u32,
+}
+
+pub const LIGHT_SURFACE: Surface = Surface {
+    background: 0xF7F8FB,
+    text: 0x3A3D4A,
+    card: 0xFFFFFF,
+    border: 0xDCDEE8,
+};
+
+pub const DARK_SURFACE: Surface = Surface {
+    background: 0x1A1D2B,
+    text: 0xD6D7DA,
+    card: 0x1E2132,
+    border: 0x262A3C,
+};
+
+#[must_use]
+pub fn surface(light: bool) -> Surface {
+    if light { LIGHT_SURFACE } else { DARK_SURFACE }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Palette {
+    pub accent: u32,
+    pub dim: u32,
+    pub selected: u32,
+    pub edge: u32,
+    pub background: Option<u32>,
+    pub text: Option<u32>,
+    pub card: Option<u32>,
+    pub border: Option<u32>,
+    pub light_ground: bool,
+}
+
+#[must_use]
+pub fn reads_light(rgb: u32) -> bool {
+    contrast(rgb, 0x000000) >= contrast(rgb, 0xFFFFFF)
+}
+
+#[must_use]
+pub fn mix(one: u32, other: u32, weight: f32) -> u32 {
+    let weight = weight.clamp(0.0, 1.0);
+    let at = |shift: u32| {
+        let (a, b) = (
+            ((one >> shift) & 0xFF) as f32,
+            ((other >> shift) & 0xFF) as f32,
+        );
+        ((a * weight + b * (1.0 - weight)).round() as u32) << shift
+    };
+    at(16) | at(8) | at(0)
+}
+
+fn derived(accent: u32, back: u32, light: bool) -> Swatch {
+    let (dim, selected, edge) = if light {
+        (0.88, 0.08, 0.4)
+    } else {
+        (0.7, 0.1, 0.35)
+    };
+    swatch(
+        accent,
+        mix(accent, back, dim),
+        mix(accent, back, selected),
+        mix(accent, back, edge),
+    )
+}
+
+#[must_use]
+pub fn palette(accent: Accent, colors: &Colors, light: bool, contrast: bool) -> Palette {
+    let preset = accent.swatch(light);
+    if contrast {
+        return Palette {
+            accent: preset.accent,
+            dim: preset.dim,
+            selected: preset.selected,
+            edge: preset.edge,
+            background: None,
+            text: None,
+            card: None,
+            border: None,
+            light_ground: light,
+        };
+    }
+    let own = colors.of(light);
+    let back = own.background.unwrap_or(surface(light).background);
+    let worn = own.accent.map_or(preset, |one| derived(one, back, light));
+    Palette {
+        accent: worn.accent,
+        dim: worn.dim,
+        selected: own.highlight.unwrap_or(worn.selected),
+        edge: worn.edge,
+        background: own.background,
+        text: own.text,
+        card: own.card,
+        border: own.border,
+        light_ground: own.card.map_or(light, reads_light),
+    }
+}
+
+fn channel(value: u32) -> f64 {
+    let one = f64::from(value & 0xFF) / 255.0;
+    if one <= 0.039_28 {
+        one / 12.92
+    } else {
+        ((one + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn luminance(rgb: u32) -> f64 {
+    0.2126 * channel(rgb >> 16) + 0.7152 * channel(rgb >> 8) + 0.0722 * channel(rgb)
+}
+
+pub const READABLE: f64 = 4.5;
+
+#[must_use]
+pub fn contrast(one: u32, other: u32) -> f64 {
+    let (a, b) = (luminance(one), luminance(other));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+#[must_use]
+pub fn rgb_of(said: &str) -> Option<u32> {
+    let digits = said.trim().strip_prefix('#')?;
+    if !digits.chars().all(|one| one.is_ascii_hexdigit()) {
+        return None;
+    }
+    match digits.len() {
+        6 => u32::from_str_radix(digits, 16).ok(),
+        3 => {
+            let short = u32::from_str_radix(digits, 16).ok()?;
+            let at = |shift: u32| ((short >> shift) & 0xF) * 0x11;
+            Some((at(8) << 16) | (at(4) << 8) | at(0))
+        }
+        _ => None,
+    }
+}
+
+mod hexed {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    #[allow(clippy::ref_option)]
+    pub fn serialize<S: Serializer>(value: &Option<u32>, writer: S) -> Result<S::Ok, S::Error> {
+        match value {
+            Some(rgb) => writer.serialize_str(&super::hex(*rgb)),
+            None => writer.serialize_none(),
+        }
+    }
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Said {
+        Word(String),
+        Other(serde::de::IgnoredAny),
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(reader: D) -> Result<Option<u32>, D::Error> {
+        Ok(match Said::deserialize(reader)? {
+            Said::Word(said) => super::rgb_of(&said),
+            Said::Other(_) => None,
+        })
+    }
+}
+
+pub mod forgiving {
+    use serde::de::DeserializeOwned;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S: Serializer, T: Serialize>(value: &T, writer: S) -> Result<S::Ok, S::Error> {
+        value.serialize(writer)
+    }
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Said<T> {
+        Kept(T),
+        Other(serde::de::IgnoredAny),
+    }
+
+    pub fn deserialize<'de, D, T>(reader: D) -> Result<T, D::Error>
+    where
+        D: Deserializer<'de>,
+        T: DeserializeOwned + Default,
+    {
+        Ok(match Said::<T>::deserialize(reader)? {
+            Said::Kept(one) => one,
+            Said::Other(_) => T::default(),
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Font {
     pub id: &'static str,
     pub label: &'static str,
@@ -353,6 +638,41 @@ pub struct Choices {
     pub codes: Vec<Offered>,
     pub plain_system: bool,
     pub accents: Vec<Paint>,
+    pub surfaces: Surfaces,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Ground {
+    pub background: String,
+    pub text: String,
+    pub card: String,
+    pub border: String,
+}
+
+impl Ground {
+    fn of(surface: Surface) -> Self {
+        Self {
+            background: hex(surface.background),
+            text: hex(surface.text),
+            card: hex(surface.card),
+            border: hex(surface.border),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Surfaces {
+    pub light: Ground,
+    pub dark: Ground,
+}
+
+impl Default for Surfaces {
+    fn default() -> Self {
+        Self {
+            light: Ground::of(LIGHT_SURFACE),
+            dark: Ground::of(DARK_SURFACE),
+        }
+    }
 }
 
 impl Choices {
@@ -474,6 +794,7 @@ pub fn choices(
                 dark_selected: hex(one.swatch(false).selected),
             })
             .collect(),
+        surfaces: Surfaces::default(),
     }
 }
 
