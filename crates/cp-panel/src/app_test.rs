@@ -461,6 +461,193 @@ fn removing_an_unknown_item_asks_nothing_and_deletes_nothing() {
     assert_eq!(bench.app.state.borrow().store.count().expect("a count"), 3);
 }
 
+fn refuse_writes_to(bench: &Bench, column: &str) {
+    rusqlite::Connection::open(&bench.db)
+        .expect("another hand on the store")
+        .execute_batch(&format!(
+            "CREATE TRIGGER refused_{column} BEFORE UPDATE OF {column} ON items \
+             BEGIN SELECT RAISE(ABORT, 'refused'); END;"
+        ))
+        .expect("a trigger that refuses");
+}
+
+fn pinned_in_store(bench: &Bench, id: i64) -> bool {
+    Store::open(&bench.db)
+        .expect("another hand on the store")
+        .pinned_of(id)
+        .expect("a read")
+        .expect("the item")
+}
+
+fn pinned_on_card(bench: &Bench, id: i64) -> bool {
+    let wanted = i32::try_from(id).expect("an id");
+    bench
+        .panel
+        .get_cards()
+        .iter()
+        .find(|card| card.id == wanted)
+        .expect("the card")
+        .pinned
+}
+
+#[test]
+fn a_pin_that_fails_leaves_the_item_unpinned_and_says_so() {
+    let bench = bench(3, false);
+    let id = i64::from(id_at(&bench.panel, 0));
+    refuse_writes_to(&bench, "pinned");
+    bench
+        .panel
+        .invoke_pin(i32::try_from(id).expect("an id"), true);
+    tick(300);
+    assert!(!pinned_in_store(&bench, id));
+    assert!(!pinned_on_card(&bench, id));
+    assert!(bench.panel.get_complaining());
+    assert_eq!(
+        bench.panel.get_count_text().to_string(),
+        crate::excuse::cannot_pin(true)
+    );
+}
+
+#[test]
+fn an_unpin_that_fails_keeps_the_item_pinned_and_still_asks_before_removing() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    refuse_writes_to(&bench, "pinned");
+    bench
+        .panel
+        .invoke_pin(i32::try_from(id).expect("an id"), false);
+    tick(300);
+    assert!(pinned_in_store(&bench, id));
+    assert!(pinned_on_card(&bench, id));
+    assert!(bench.panel.get_complaining());
+    assert_eq!(
+        bench.panel.get_count_text().to_string(),
+        crate::excuse::cannot_pin(false)
+    );
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    assert!(bench.panel.get_sheet_open());
+    assert!(bench.panel.get_sheet_sure());
+    assert!(alive(&bench, id));
+}
+
+#[test]
+fn removing_asks_when_the_store_says_pinned_though_the_card_does_not() {
+    let bench = bench(3, false);
+    let id = i64::from(id_at(&bench.panel, 1));
+    Store::open(&bench.db)
+        .expect("another hand on the store")
+        .set_pinned(id, true, 10_000)
+        .expect("a pin");
+    assert!(!pinned_on_card(&bench, id));
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    assert!(bench.panel.get_sheet_open());
+    assert!(alive(&bench, id));
+}
+
+#[test]
+fn removing_a_pinned_item_the_panel_has_not_loaded_asks_too() {
+    let bench = bench(3, false);
+    let other = Store::open(&bench.db).expect("another hand on the store");
+    let id = other.insert_text("u9", "clip 9", 9).expect("a new clip");
+    other.set_pinned(id, true, 10_000).expect("a pin");
+    bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    assert!(bench.panel.get_sheet_open());
+    assert!(alive(&bench, id));
+}
+
+#[test]
+fn a_delete_that_fails_keeps_the_item_and_says_so() {
+    let bench = bench(3, false);
+    let id = id_at(&bench.panel, 1);
+    refuse_writes_to(&bench, "deleted_at");
+    bench.panel.invoke_remove(id);
+    assert!(alive(&bench, i64::from(id)));
+    assert!(bench.panel.get_complaining());
+    assert_eq!(
+        bench.panel.get_count_text().to_string(),
+        crate::excuse::cannot_remove()
+    );
+}
+
+#[test]
+fn a_complaint_ending_does_not_close_a_question_opened_after_it() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    refuse_writes_to(&bench, "pinned");
+    let shown = i32::try_from(id).expect("an id");
+    bench.panel.invoke_pin(shown, false);
+    tick(300);
+    bench.panel.invoke_remove(shown);
+    assert!(bench.panel.get_sheet_open());
+    tick(2_500);
+    assert!(bench.panel.get_sheet_open());
+    assert!(!bench.panel.get_complaining());
+    assert!(alive(&bench, id));
+}
+
+#[test]
+fn a_complaint_ending_with_no_question_open_goes_quiet_and_keeps_the_cards() {
+    let bench = bench(3, false);
+    let id = pinned_card(&bench, 0);
+    refuse_writes_to(&bench, "pinned");
+    bench
+        .panel
+        .invoke_pin(i32::try_from(id).expect("an id"), false);
+    tick(300);
+    assert!(bench.panel.get_complaining());
+    tick(2_500);
+    assert!(!bench.panel.get_complaining());
+    assert_eq!(bench.panel.get_cards().row_count(), 3);
+}
+
+#[test]
+fn removing_a_pinned_item_the_search_filters_out_asks_nothing_and_deletes_nothing() {
+    let bench = bench(3, false);
+    let hidden = i64::from(id_at(&bench.panel, 0));
+    bench.panel.invoke_search("clip 1".into());
+    tick(600);
+    let shown = bench.panel.get_cards();
+    assert!(
+        shown.iter().all(|card| i64::from(card.id) != hidden),
+        "the search kept the clip"
+    );
+    Store::open(&bench.db)
+        .expect("another hand on the store")
+        .set_pinned(hidden, true, 10_000)
+        .expect("a pin");
+    bench
+        .panel
+        .invoke_remove(i32::try_from(hidden).expect("an id"));
+    assert!(!bench.panel.get_sheet_open());
+    assert!(alive(&bench, hidden));
+}
+
+#[test]
+fn a_remove_that_cannot_look_the_item_up_says_so_and_deletes_nothing() {
+    let bench = bench(3, false);
+    let id = id_at(&bench.panel, 1);
+    rusqlite::Connection::open(&bench.db)
+        .expect("another hand on the store")
+        .execute_batch("ALTER TABLE items RENAME TO items_away;")
+        .expect("a table out of reach");
+    bench.panel.invoke_remove(id);
+    assert!(!bench.panel.get_sheet_open());
+    assert!(bench.panel.get_complaining());
+    assert_eq!(
+        bench.panel.get_count_text().to_string(),
+        crate::excuse::cannot_remove()
+    );
+    let left: i64 = rusqlite::Connection::open(&bench.db)
+        .expect("another hand on the store")
+        .query_row(
+            "SELECT COUNT(*) FROM items_away WHERE id = ?1 AND deleted_at IS NULL",
+            [id],
+            |row| row.get(0),
+        )
+        .expect("a count");
+    assert_eq!(left, 1);
+}
+
 #[test]
 fn removing_a_pinned_card_that_is_not_current_moves_the_current_to_it() {
     let bench = bench(4, false);

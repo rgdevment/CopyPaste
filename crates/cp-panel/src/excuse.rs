@@ -26,6 +26,18 @@ pub fn cannot_name() -> &'static str {
     crate::say::say(panel::CANNOT_NAME)
 }
 
+pub fn cannot_pin(on: bool) -> &'static str {
+    crate::say::say(if on {
+        panel::CANNOT_PIN
+    } else {
+        panel::CANNOT_UNPIN
+    })
+}
+
+pub fn cannot_remove() -> &'static str {
+    crate::say::say(panel::CANNOT_REMOVE)
+}
+
 #[cfg(test)]
 #[path = "excuse_test.rs"]
 mod tests;
