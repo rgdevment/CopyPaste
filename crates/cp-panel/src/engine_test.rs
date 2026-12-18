@@ -1855,12 +1855,15 @@ fn a_started_engine_has_a_thread_for_its_errands() {
 #[test]
 fn the_thread_that_waits_for_late_markers_starts_and_stops_with_its_rest() {
     let dir = aside("lingering-thread");
+    let db = dir.join("history.db");
+    let panels_own = Store::open(&db).expect("the store the panel keeps open meanwhile");
     let rest = Arc::new(Rest::new());
-    let (watches, thread) = lingering(&dir.join("history.db"), rest.clone(), Arc::new(|_, _| {}));
+    let (watches, thread) = lingering(&db, rest.clone(), Arc::new(|_, _| {}));
     let (watches, thread) = (watches.expect("a way to send"), thread.expect("a thread"));
     drop(watches);
     rest.close();
     assert!(cp_core::closing::join_soon(thread));
+    drop(panels_own);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
