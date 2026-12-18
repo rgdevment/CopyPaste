@@ -1132,3 +1132,44 @@ fn the_search_index_is_there_after_the_schema_and_not_before() {
     create(&db).expect("schema");
     assert!(index_exists(&db).expect("asked"));
 }
+
+#[test]
+fn configure_leaves_a_file_in_wal_with_incremental_auto_vacuum() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let db = Connection::open(dir.path().join("history.db")).expect("opened");
+    configure(&db).expect("pragmas set");
+    let journal: String = db
+        .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+        .expect("queried");
+    let vacuum: i64 = db
+        .query_row("PRAGMA auto_vacuum", [], |row| row.get(0))
+        .expect("queried");
+    let foreign: i64 = db
+        .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+        .expect("queried");
+    assert_eq!(journal, "wal");
+    assert_eq!(vacuum, 2);
+    assert_eq!(foreign, 1);
+}
+
+#[test]
+fn joined_turns_foreign_keys_on_and_leaves_the_journal_mode_alone() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let on_file = Connection::open(dir.path().join("history.db")).expect("opened");
+    let in_memory = Connection::open_in_memory().expect("opened");
+    for db in [&on_file, &in_memory] {
+        let before: String = db
+            .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+            .expect("queried");
+        joined(db).expect("pragmas set");
+        let foreign: i64 = db
+            .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+            .expect("queried");
+        let after: String = db
+            .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+            .expect("queried");
+        assert_eq!(foreign, 1);
+        assert_eq!(after, before);
+        assert_ne!(after, "wal");
+    }
+}

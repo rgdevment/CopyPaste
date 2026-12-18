@@ -2283,3 +2283,49 @@ fn the_stamp_second_value_grows_with_the_ocr_text() {
     assert!(long.1 > short.1);
     assert_eq!(long.0, bare.0, "the text itself did not move");
 }
+
+#[test]
+fn joining_a_history_never_takes_the_write_lock_another_connection_holds() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("history.db");
+    let opener = Store::open(&path).expect("opened");
+    let id = opener
+        .insert_text("uuid-joined", "joined", 1)
+        .expect("insert");
+    let writer = Connection::open(&path).expect("a second connection");
+    writer.execute_batch("BEGIN IMMEDIATE").expect("the lock");
+
+    let joined = Store::join(&path).expect("joined while the lock was held by another");
+    assert_eq!(
+        joined.count_matching(&Filter::default()).expect("counted"),
+        1
+    );
+    assert!(joined.item(id).expect("read").is_some());
+
+    writer.execute_batch("COMMIT").expect("released");
+}
+
+#[test]
+fn joining_a_history_that_does_not_exist_fails_and_creates_nothing() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("history.db");
+
+    assert!(Store::join(&path).is_err());
+    assert!(!path.exists());
+}
+
+#[test]
+fn a_joined_store_sees_what_the_opener_writes_after_the_join() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("history.db");
+    let opener = Store::open(&path).expect("opened");
+    let joined = Store::join(&path).expect("joined");
+    assert_eq!(joined.count().expect("counted"), 0);
+
+    let id = opener
+        .insert_text("uuid-later", "later", 1)
+        .expect("insert");
+
+    assert_eq!(joined.count().expect("counted"), 1);
+    assert!(joined.item(id).expect("read").is_some());
+}
