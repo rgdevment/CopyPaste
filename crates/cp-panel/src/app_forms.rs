@@ -10,9 +10,9 @@ impl App {
                 cancel(&ui, &state);
             }
         });
-        let (ui, state) = (self.ui.clone(), self.state.clone());
+        let (ui, held) = (self.ui.clone(), Rc::downgrade(&self.state));
         forming::listen(move |id| {
-            if let Some(ui) = ui.upgrade() {
+            if let (Some(ui), Some(state)) = (ui.upgrade(), held.upgrade()) {
                 renew(&ui, &state, id);
             }
         });

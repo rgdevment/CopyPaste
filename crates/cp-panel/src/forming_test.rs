@@ -424,6 +424,7 @@ fn only_what_is_stored_in_a_clip_counts_as_its_size() {
     assert_eq!(item_bytes(&item), 15);
 }
 
+#[cfg(windows)]
 fn json_rows(size: usize) -> String {
     let mut out = String::from("[");
     let mut at = 0;
@@ -649,4 +650,24 @@ fn a_guess_heard_while_running_is_kept_for_whoever_waits_again() {
     });
     assert_eq!(kept, Some(2_500.0));
     landed_for(ticket, None);
+}
+
+#[test]
+fn closing_lets_go_of_what_the_window_thread_held_before_it_ends() {
+    let held = Rc::new(Cell::new(0_u32));
+    let counted = held.clone();
+    listen(move |_| counted.set(counted.get() + 1));
+    let landed = Rc::new(Cell::new(0));
+    WAITING.with(|waiting| {
+        waiting
+            .borrow_mut()
+            .insert(9_002, quiet_waiter(landed.clone()))
+    });
+    running(78, Form::JsonPretty, Ticket(9_002));
+    close();
+    heard(78);
+    assert_eq!(held.get(), 0);
+    assert_eq!(Rc::strong_count(&held), 1);
+    assert_eq!(Rc::strong_count(&landed), 1);
+    assert!(RUNNING.with(|running| running.borrow().is_empty()));
 }

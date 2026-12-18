@@ -313,6 +313,7 @@ fn a_glimpse_of_a_huge_text_is_the_same_as_of_its_start() {
     assert_eq!(glimpse_of(&huge), old_glimpse(&huge));
 }
 
+#[cfg(windows)]
 fn json_rows(size: usize) -> String {
     let mut out = String::from("[");
     let mut at = 0;

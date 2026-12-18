@@ -291,6 +291,10 @@ pub fn close() {
     if let Some(asking) = asking().get() {
         asking.closed.store(true, Ordering::Relaxed);
     }
+    let listeners = LISTENERS.with(|listeners| std::mem::take(&mut *listeners.borrow_mut()));
+    let waiting = WAITING.with(|waiting| std::mem::take(&mut *waiting.borrow_mut()));
+    RUNNING.with(|running| running.borrow_mut().clear());
+    drop((listeners, waiting));
 }
 
 fn closed() -> bool {
