@@ -2,6 +2,14 @@ use super::*;
 use crate::drop::drop_of;
 use crate::virtual_files::descriptor_of;
 
+static ON_THE_CLIPBOARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn take_the_clipboard() -> std::sync::MutexGuard<'static, ()> {
+    ON_THE_CLIPBOARD
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[test]
 fn the_whole_capture_has_a_ceiling_well_under_the_thirty_seconds() {
     assert!(PATIENCE < std::time::Duration::from_secs(1));
@@ -151,6 +159,7 @@ fn a_dib_of_one_colour() -> Vec<u8> {
 
 #[test]
 fn a_picture_on_the_clipboard_crosses_as_a_png_and_not_as_its_raw_bitmap() {
+    let _turn = take_the_clipboard();
     let raw = a_dib_of_one_colour();
     {
         let clipboard = Clipboard::to_write().expect("the clipboard opens to write");
@@ -184,6 +193,7 @@ const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
 #[test]
 fn a_wechat_screenshot_keeps_its_native_png_without_transcoding_the_bitmap() {
+    let _turn = take_the_clipboard();
     let png = dib::to_png(&a_dib_of_one_colour()).expect("the fixture encodes as PNG");
     let mime = clipboard::register(SYNTHETIC_IMAGE).expect("the MIME format registers");
     let status = clipboard::register("application/x-capturer-status")
@@ -250,6 +260,7 @@ fn png_bytes_of(format: &Format) -> &[u8] {
 
 #[test]
 fn a_bitmap_offered_beside_a_png_is_only_announced_without_a_size() {
+    let _turn = take_the_clipboard();
     let clipboard = Clipboard::open().expect("the clipboard opens");
     let payload = payload_for(
         &clipboard,
@@ -424,6 +435,7 @@ fn near(seen: image::Rgba<u8>, wanted: [u8; 3]) -> bool {
 
 #[test]
 fn a_jpeg_offered_only_as_jfif_gets_a_thumbnail_and_goes_back_the_same() {
+    let _turn = take_the_clipboard();
     use image::GenericImageView;
     let jpeg = a_jpeg_in_four_colours(600, 400);
     let jfif = clipboard::register("JFIF").expect("the JFIF format registers");
