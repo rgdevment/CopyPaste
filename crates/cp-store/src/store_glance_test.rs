@@ -109,3 +109,18 @@ fn loose_count_since_sees_a_recent_paste_of_an_old_item() {
     store.record_paste(old, 1_500).expect("used");
     assert_eq!(store.loose_count_since(1_000).expect("count"), 1);
 }
+
+#[test]
+fn pinned_of_says_what_the_history_holds_and_nothing_for_what_is_gone() {
+    let store = Store::in_memory().expect("store");
+    let kept = store.insert_text("uuid-1", "kept", 1).expect("kept");
+    let loose = store.insert_text("uuid-2", "loose", 2).expect("loose");
+    let gone = store.insert_text("uuid-3", "gone", 3).expect("gone");
+    store.set_pinned(kept, true, 4).expect("pinned");
+    store.set_pinned(gone, true, 4).expect("pinned");
+    store.mark_deleted(gone, 5).expect("deleted");
+    assert_eq!(store.pinned_of(kept).expect("a read"), Some(true));
+    assert_eq!(store.pinned_of(loose).expect("a read"), Some(false));
+    assert_eq!(store.pinned_of(gone).expect("a read"), None);
+    assert_eq!(store.pinned_of(9_999).expect("a read"), None);
+}

@@ -549,12 +549,8 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_pin(move |id, on| {
-            let now = now_ms();
-            if let Err(why) = state.borrow().store.set_pinned(i64::from(id), on, now) {
-                note(&format!("{id} could not be pinned: {why}"));
-            }
             if let Some(ui) = ui.upgrade() {
-                keeping_place(&ui, &state);
+                pin_now(&ui, &state, i64::from(id), on);
             }
         });
         let ui = self.ui.clone();
@@ -689,7 +685,12 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_reopened(move || {
-            if let Some(ui) = ui.upgrade() {
+            let Some(ui) = ui.upgrade() else {
+                return;
+            };
+            if ui.get_sheet_open() || ui.get_tags_open() {
+                recount(&state);
+            } else {
                 keeping_place(&ui, &state);
             }
         });
@@ -1478,11 +1479,11 @@ mod forms;
 
 #[path = "app_removing.rs"]
 mod removing;
-use removing::{remove_asked, remove_now};
+use removing::{pin_now, remove_asked, remove_now};
 
 #[path = "app_tagging.rs"]
 mod tagging;
-use tagging::{keys_of, known_now, tagless_filter_of, tags_of};
+use tagging::{keys_of, known_now, recount, tagless_filter_of, tags_of};
 
 #[cfg(test)]
 #[path = "app_test.rs"]

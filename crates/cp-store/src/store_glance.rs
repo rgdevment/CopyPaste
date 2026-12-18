@@ -1,5 +1,6 @@
 use super::Store;
 use crate::Result;
+use rusqlite::OptionalExtension;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
 pub struct Glance {
@@ -32,6 +33,17 @@ impl Store {
             [cutoff],
             |row| row.get(0),
         )?)
+    }
+
+    pub fn pinned_of(&self, id: i64) -> Result<Option<bool>> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT pinned FROM items WHERE id = ?1 AND deleted_at IS NULL",
+                [id],
+                |row| row.get(0),
+            )
+            .optional()?)
     }
 
     pub fn loose_and_pinned(&self) -> Result<(i64, i64)> {
