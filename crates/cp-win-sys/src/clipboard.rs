@@ -4,6 +4,10 @@ use windows::Win32::System::DataExchange::{
     GetClipboardSequenceNumber, GetOpenClipboardWindow, IsClipboardFormatAvailable, OpenClipboard,
 };
 use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DestroyWindow, HWND_MESSAGE, WINDOW_EX_STYLE, WINDOW_STYLE,
+};
+use windows::core::{PCWSTR, w};
 
 const BACKOFF_MS: &[u64] = &[0, 1, 2, 5, 10, 20, 50, 100, 200, 400];
 const CLEARING_MS: &[u64] = &[0, 1, 2, 5, 10, 20, 50, 100, 200, 400, 400, 400];
@@ -134,7 +138,47 @@ enum For {
     Writing,
 }
 
+struct Hand {
+    window: Option<HWND>,
+}
+
+impl Hand {
+    fn new() -> Self {
+        let window = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                w!("STATIC"),
+                PCWSTR::null(),
+                WINDOW_STYLE(0),
+                0,
+                0,
+                0,
+                0,
+                Some(HWND_MESSAGE),
+                None,
+                None,
+                None,
+            )
+        }
+        .ok();
+        Self { window }
+    }
+
+    fn open(&self) -> bool {
+        unsafe { OpenClipboard(Some(self.window.unwrap_or_default())) }.is_ok()
+    }
+}
+
+impl Drop for Hand {
+    fn drop(&mut self) {
+        if let Some(window) = self.window {
+            let _ = unsafe { DestroyWindow(window) };
+        }
+    }
+}
+
 pub struct Clipboard<'a> {
+    _hand: Hand,
     _session: MutexGuard<'static, ()>,
     _counted: Option<Reading>,
     _borrowed: Option<&'a Reading>,
@@ -144,14 +188,16 @@ pub struct Clipboard<'a> {
 
 impl Clipboard<'static> {
     pub fn open() -> Option<Self> {
+        let hand = Hand::new();
         for wait in BACKOFF_MS {
             if WRITES_COMING.load(Ordering::SeqCst) == 0 {
                 let counted = reading();
                 if WRITES_COMING.load(Ordering::SeqCst) == 0
                     && let Some(held) = session()
-                    && unsafe { OpenClipboard(Some(HWND::default())) }.is_ok()
+                    && hand.open()
                 {
                     return Some(Self {
+                        _hand: hand,
                         _session: held,
                         _counted: Some(counted),
                         _borrowed: None,
@@ -167,13 +213,15 @@ impl Clipboard<'static> {
 
     pub fn to_write() -> Option<Self> {
         let coming = coming();
+        let hand = Hand::new();
         for (turn, wait) in CLEARING_MS.iter().enumerate() {
             std::thread::sleep(std::time::Duration::from_millis(*wait));
             if READERS.load(Ordering::SeqCst) == 0
                 && let Some(held) = session()
-                && unsafe { OpenClipboard(Some(HWND::default())) }.is_ok()
+                && hand.open()
             {
                 return Some(Self {
+                    _hand: hand,
                     _session: held,
                     _counted: None,
                     _borrowed: None,
@@ -195,12 +243,14 @@ impl<'a> Clipboard<'a> {
     }
 
     pub fn within_telling(counted: &'a Reading, mut blocked: impl FnMut(Blocked)) -> Option<Self> {
+        let hand = Hand::new();
         for wait in BACKOFF_MS {
             let why = if WRITES_COMING.load(Ordering::SeqCst) != 0 {
                 Blocked::OurWrite
             } else if let Some(held) = session() {
-                if unsafe { OpenClipboard(Some(HWND::default())) }.is_ok() {
+                if hand.open() {
                     return Some(Self {
+                        _hand: hand,
                         _session: held,
                         _counted: None,
                         _borrowed: Some(counted),
