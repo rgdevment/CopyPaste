@@ -481,3 +481,220 @@ fn removing_a_pinned_card_that_is_not_current_moves_the_current_to_it() {
     assert!(bench.panel.get_sheet_open());
     assert!(alive(&bench, id));
 }
+
+fn row_names(panel: &Panel) -> Vec<String> {
+    panel
+        .get_tags_rows()
+        .iter()
+        .map(|row| row.name.to_string())
+        .collect()
+}
+
+fn row_on(panel: &Panel, name: &str) -> bool {
+    panel
+        .get_tags_rows()
+        .iter()
+        .find(|row| row.name == name)
+        .is_some_and(|row| row.on)
+}
+
+fn mine(bench: &Bench, id: i64) -> Vec<String> {
+    bench
+        .app
+        .state
+        .borrow()
+        .store
+        .tags_of(id)
+        .expect("the tags")
+}
+
+fn tagging(bench: &Bench, at: i32) -> (i32, i64) {
+    let id = id_at(&bench.panel, at);
+    bench.panel.invoke_ask_tags(id);
+    (id, i64::from(id))
+}
+
+fn type_tag(bench: &Bench, text: &str) {
+    bench.panel.set_tags_text(text.into());
+    bench.panel.invoke_tags_typed(text.into());
+}
+
+#[test]
+fn asking_for_tags_opens_the_sheet_for_that_card_with_its_own_tags_checked() {
+    let bench = bench(3, false);
+    let store = bench.app.state.borrow().store.clone();
+    let (id, key) = tagging(&bench, 0);
+    bench.panel.invoke_ask_tags(id);
+    store.add_tag(key, "work", 10).expect("a tag");
+    store
+        .add_tag(i64::from(id_at(&bench.panel, 1)), "home", 11)
+        .expect("a tag");
+    bench.panel.set_tags_text("stale".into());
+    bench.panel.invoke_ask_tags(id);
+    let card = bench.panel.get_cards().row_data(0).expect("a card");
+    assert!(bench.panel.get_tags_open());
+    assert_eq!(bench.panel.get_tags_kind(), card.kind);
+    assert_eq!(bench.panel.get_tags_made(), card.title);
+    assert!(bench.panel.get_tags_subject().contains(card.title.as_str()));
+    assert_eq!(bench.panel.get_tags_text(), "");
+    assert_eq!(bench.panel.get_tags_current(), 0);
+    assert!(row_on(&bench.panel, "work"));
+    assert!(!row_on(&bench.panel, "home"));
+    assert!(row_names(&bench.panel).contains(&"home".to_owned()));
+}
+
+#[test]
+fn asking_for_tags_of_an_unknown_card_still_opens_an_empty_sheet() {
+    let bench = bench(2, false);
+    bench.panel.invoke_ask_tags(9_999);
+    assert!(bench.panel.get_tags_open());
+    assert!(row_names(&bench.panel).is_empty());
+}
+
+#[test]
+fn typing_a_new_name_shows_the_create_row_and_picking_it_tags_the_item() {
+    let bench = bench(3, false);
+    let (_, key) = tagging(&bench, 0);
+    assert_eq!(bench.panel.get_tags_create(), "");
+    type_tag(&bench, "Fresh");
+    assert!(!bench.panel.get_tags_create().is_empty());
+    bench.panel.invoke_tags_picked(0);
+    assert_eq!(mine(&bench, key), ["Fresh"]);
+    assert_eq!(bench.panel.get_tags_text(), "");
+    assert_eq!(bench.panel.get_tags_create(), "");
+    assert!(row_on(&bench.panel, "Fresh"));
+    assert_eq!(bench.panel.get_tags_current(), 0);
+}
+
+#[test]
+fn picking_a_checked_row_removes_the_tag_and_an_unchecked_one_adds_it() {
+    let bench = bench(3, false);
+    let store = bench.app.state.borrow().store.clone();
+    let (_, key) = tagging(&bench, 0);
+    store.add_tag(key, "work", 10).expect("a tag");
+    store
+        .add_tag(i64::from(id_at(&bench.panel, 1)), "home", 11)
+        .expect("a tag");
+    bench.panel.invoke_ask_tags(id_at(&bench.panel, 0));
+    let at = i32::try_from(
+        row_names(&bench.panel)
+            .iter()
+            .position(|name| name == "work")
+            .expect("the row"),
+    )
+    .expect("an index");
+    bench.panel.invoke_tags_picked(at);
+    assert!(mine(&bench, key).is_empty());
+    assert!(!row_on(&bench.panel, "work"));
+    let at = i32::try_from(
+        row_names(&bench.panel)
+            .iter()
+            .position(|name| name == "home")
+            .expect("the row"),
+    )
+    .expect("an index");
+    bench.panel.invoke_tags_picked(at);
+    assert_eq!(mine(&bench, key), ["home"]);
+    assert!(row_on(&bench.panel, "home"));
+}
+
+#[test]
+fn the_current_row_follows_the_picked_tag_after_the_list_re_sorts() {
+    let bench = bench(3, false);
+    let store = bench.app.state.borrow().store.clone();
+    let (_, key) = tagging(&bench, 0);
+    for (at, tag) in [(10, "alpha"), (11, "beta"), (12, "gamma")] {
+        store
+            .add_tag(i64::from(id_at(&bench.panel, 1)), tag, at)
+            .expect("a tag");
+    }
+    store
+        .add_tag(i64::from(id_at(&bench.panel, 2)), "gamma", 13)
+        .expect("a tag");
+    bench.panel.invoke_ask_tags(id_at(&bench.panel, 0));
+    let before = row_names(&bench.panel);
+    let at = i32::try_from(
+        before
+            .iter()
+            .position(|name| name == "beta")
+            .expect("the row"),
+    )
+    .expect("an index");
+    bench.panel.invoke_tags_picked(at);
+    assert_eq!(mine(&bench, key), ["beta"]);
+    let after = row_names(&bench.panel);
+    let now = usize::try_from(bench.panel.get_tags_current()).expect("an index");
+    assert_eq!(after[now], "beta");
+}
+
+#[test]
+fn creating_a_tag_with_a_refused_name_adds_nothing_and_complains() {
+    for refused in ["link", "red"] {
+        let bench = bench(3, false);
+        let (_, key) = tagging(&bench, 0);
+        type_tag(&bench, refused);
+        bench.panel.invoke_tags_picked(0);
+        assert!(mine(&bench, key).is_empty(), "{refused} must not stick");
+        assert!(bench.panel.get_complaining());
+        assert!(
+            bench.panel.get_count_text().contains(refused),
+            "the complaint names {refused}"
+        );
+        assert_eq!(bench.panel.get_tags_text(), refused);
+    }
+}
+
+#[test]
+fn tag_callbacks_do_nothing_when_the_panel_is_not_asking_for_tags() {
+    let bench = bench(3, false);
+    let (_, key) = tagging(&bench, 0);
+    bench.app.state.borrow_mut().asking = Asking::Kinds;
+    type_tag(&bench, "ghost");
+    bench.panel.invoke_tags_picked(0);
+    assert!(mine(&bench, key).is_empty());
+    assert_eq!(bench.panel.get_tags_create(), "");
+    assert!(row_names(&bench.panel).is_empty());
+}
+
+#[test]
+fn picking_an_index_past_the_rows_changes_nothing() {
+    let bench = bench(3, false);
+    let (_, key) = tagging(&bench, 0);
+    bench.panel.invoke_tags_picked(40);
+    bench.panel.invoke_tags_picked(-1);
+    assert!(mine(&bench, key).is_empty());
+}
+
+#[test]
+fn a_selected_tag_chip_shows_as_an_own_chip_and_the_tagless_filter_keeps_the_kinds() {
+    let bench = bench(3, false);
+    {
+        let mut state = bench.app.state.borrow_mut();
+        state.tags = vec!["link".to_owned(), "#work".to_owned(), "bogus".to_owned()];
+    }
+    let state = bench.app.state.borrow();
+    let chips = tags_of(&state);
+    assert_eq!(chips.len(), 2);
+    assert!(!chips[0].own);
+    assert!(chips[1].own);
+    assert_eq!(chips[1].key, "#work");
+    assert_eq!(chips[1].label, "#work");
+    assert!(chips.iter().all(|chip| chip.selected));
+    let full = filter_of(&state);
+    assert_eq!(full.tags, ["work"]);
+    assert_eq!(keys_of(&full), ["link", "#work"]);
+    let bare = tagless_filter_of(&state);
+    assert!(bare.tags.is_empty());
+    assert_eq!(bare.kinds, full.kinds);
+    assert_eq!(keys_of(&bare), ["link"]);
+}
+
+#[test]
+fn tagging_an_item_while_a_tag_chip_is_selected_recounts_without_trouble() {
+    let bench = bench(3, false);
+    bench.app.state.borrow_mut().tags = vec!["#work".to_owned()];
+    let (_, key) = tagging(&bench, 0);
+    type_tag(&bench, "work");
+    bench.panel.invoke_tags_picked(0);
+    assert_eq!(mine(&bench, key), ["work"]);
+}
