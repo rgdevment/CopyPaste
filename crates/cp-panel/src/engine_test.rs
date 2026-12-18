@@ -2252,3 +2252,26 @@ fn nothing_is_left_out_without_a_kind_or_without_settings() {
     assert!(!left_out(&text("hello"), unreadable));
     assert!(!left_out(&text("hello"), default));
 }
+
+#[test]
+fn the_settings_are_the_ones_in_the_history_folder() {
+    let wanted = here::data_dir().and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok());
+    assert_eq!(settings(), wanted);
+}
+
+#[test]
+fn a_kind_left_out_is_told_in_the_log() {
+    fn skipping() -> Option<cp_config::Config> {
+        Some(cp_config::Config {
+            skipped_kinds: vec!["image".into()],
+            ..cp_config::Config::default()
+        })
+    }
+    let said = noted_during(|| assert!(left_out(&of_kind(Kind::Image), skipping)));
+    assert!(
+        said.contains("a copy of kind image was not stored"),
+        "{said}"
+    );
+    let quiet = noted_during(|| assert!(!left_out(&of_kind(Kind::Text), skipping)));
+    assert!(!quiet.contains("was not stored"), "{quiet}");
+}
