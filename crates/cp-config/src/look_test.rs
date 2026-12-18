@@ -805,3 +805,32 @@ fn a_colour_reads_light_when_dark_text_reads_better_on_it() {
     assert!(!reads_light(0x000000));
     assert!(!reads_light(DARK_SURFACE.card));
 }
+
+#[test]
+fn colors_written_as_arrays_are_refused_and_not_read_by_position() {
+    let light: crate::Config =
+        toml::from_str("theme = \"dark\"\n[colors]\nlight = [\"#FF0000\", \"#00FF00\"]\n")
+            .expect("reads");
+    assert_eq!(light.colors.light, Tokens::default());
+    assert_eq!(light.theme, crate::Theme::Dark);
+    let whole: crate::Config =
+        toml::from_str("theme = \"dark\"\ncolors = [{ accent = \"#FF0000\" }, {}]\n")
+            .expect("reads");
+    assert_eq!(whole.colors, Colors::default());
+    assert_eq!(whole.theme, crate::Theme::Dark);
+}
+
+#[test]
+fn a_colour_side_written_as_an_array_does_not_spoil_the_other_side() {
+    let colors =
+        colors_of("[colors]\nlight = [\"#FF0000\"]\n[colors.dark]\nborder = \"#654321\"\n");
+    assert_eq!(colors.light, Tokens::default());
+    assert_eq!(colors.dark.border, Some(0x654321));
+}
+
+#[test]
+fn colors_in_json_still_read_as_objects() {
+    let colors: Colors =
+        serde_json::from_str(r##"{"light":{"accent":"#FF0000"}}"##).expect("reads");
+    assert_eq!(colors.light.accent, Some(0xFF0000));
+}

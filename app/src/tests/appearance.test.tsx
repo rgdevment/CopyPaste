@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { listen } from "@tauri-apps/api/event";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { type Kept, reachable } from "../core";
 import { adopt } from "../locales";
@@ -432,5 +433,192 @@ describe("the colours of the panel", () => {
     expect(within(modes).getByRole("radio", { name: "Claro" })).toBeChecked();
     await who.selectOptions(screen.getByRole("combobox", { name: "Tema" }), "dark");
     await waitFor(() => expect(within(modes).getByRole("radio", { name: "Oscuro" })).toBeChecked());
+  });
+});
+
+const COLORS_WHY =
+  "Un color tuyo para cada parte, en claro y en oscuro; lo que dejes vacío sigue el acento y el tema";
+
+function systemDark(initial: boolean) {
+  const listeners: Array<(event: { matches: boolean }) => void> = [];
+  const state = { matches: initial };
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      get matches() {
+        return query === "(prefers-color-scheme: dark)" && state.matches;
+      },
+      media: query,
+      addEventListener: (_: string, fn: (event: { matches: boolean }) => void) => {
+        listeners.push(fn);
+      },
+      removeEventListener: (_: string, fn: (event: { matches: boolean }) => void) => {
+        const at = listeners.indexOf(fn);
+        if (at >= 0) listeners.splice(at, 1);
+      },
+      addListener: (fn: (event: { matches: boolean }) => void) => {
+        listeners.push(fn);
+      },
+      removeListener: (fn: (event: { matches: boolean }) => void) => {
+        const at = listeners.indexOf(fn);
+        if (at >= 0) listeners.splice(at, 1);
+      },
+    })),
+  );
+  return {
+    flip(matches: boolean) {
+      state.matches = matches;
+      act(() => {
+        for (const one of [...listeners]) one({ matches });
+      });
+    },
+  };
+}
+
+function keptHandler() {
+  const calls = vi.mocked(listen).mock.calls.filter(([name]) => name === "kept");
+  const handler = calls.at(-1)?.[1] as ((event: { payload: Kept }) => void) | undefined;
+  if (!handler) throw new Error("the kept event is not listened to");
+  return handler;
+}
+
+describe("the colours follow the system and the other windows", () => {
+  beforeEach(() => {
+    adopt("es");
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("with the theme on System, the colours edited follow the system going dark", async () => {
+    const system = systemDark(false);
+    await opened();
+    const modes = screen.getByRole("radiogroup", { name: "Colores para" });
+    expect(within(modes).getByRole("radio", { name: "Claro" })).toBeChecked();
+    system.flip(true);
+    await waitFor(() => expect(within(modes).getByRole("radio", { name: "Oscuro" })).toBeChecked());
+    expect(screen.getByLabelText("Fondo · Oscuro")).toBeInTheDocument();
+  });
+
+  it("with the theme set to light, the system going dark does not switch the colours edited", async () => {
+    const system = systemDark(false);
+    const who = await opened();
+    await who.selectOptions(screen.getByRole("combobox", { name: "Tema" }), "light");
+    const modes = screen.getByRole("radiogroup", { name: "Colores para" });
+    system.flip(true);
+    expect(within(modes).getByRole("radio", { name: "Claro" })).toBeChecked();
+    expect(within(modes).getByRole("radio", { name: "Oscuro" })).not.toBeChecked();
+  });
+
+  it("a colour being chosen survives another window saving a different background", async () => {
+    await opened();
+    const input = screen.getByLabelText("Fondo · Claro") as HTMLInputElement;
+    input.focus();
+    input.value = "#123456";
+    fireEvent.input(input);
+    const invoke = await saved();
+    act(() => {
+      keptHandler()({
+        payload: { ...KEPT, colors: { light: { background: "#ABCDEF" } } },
+      });
+    });
+    const after = screen.getByLabelText("Fondo · Claro") as HTMLInputElement;
+    expect(after).toBe(input);
+    expect(after.value).toBe("#123456");
+    fireEvent.change(after, { target: { value: "#123456" } });
+    await waitFor(() =>
+      expect((lastKept(invoke) as { light?: { background?: string } })?.light?.background).toBe(
+        "#123456",
+      ),
+    );
+  });
+
+  it("a colour drafted in a chooser that outlives the focus is still the one saved", async () => {
+    await opened();
+    const input = screen.getByLabelText("Fondo · Claro") as HTMLInputElement;
+    const plain = input.value;
+    input.focus();
+    input.blur();
+    expect(input.value).toBe(plain);
+    input.focus();
+    input.value = "#123456";
+    fireEvent.input(input);
+    const invoke = await saved();
+    fireEvent.blur(input);
+    expect(input.value).toBe("#123456");
+    fireEvent.change(input);
+    await waitFor(() =>
+      expect((lastKept(invoke) as { light?: { background?: string } })?.light?.background).toBe(
+        "#123456",
+      ),
+    );
+  });
+
+  it("a colour being chosen survives another window saving a different accent", async () => {
+    await opened();
+    const input = screen.getByLabelText("Acento · Claro") as HTMLInputElement;
+    input.focus();
+    input.value = "#123456";
+    fireEvent.input(input);
+    const invoke = await saved();
+    act(() => {
+      keptHandler()({ payload: { ...KEPT, accent: "teal" } });
+    });
+    const after = screen.getByLabelText("Acento · Claro") as HTMLInputElement;
+    expect(after).toBe(input);
+    expect(after.value).toBe("#123456");
+    fireEvent.change(after, { target: { value: "#123456" } });
+    await waitFor(() =>
+      expect((lastKept(invoke) as { light?: { accent?: string } })?.light?.accent).toBe("#123456"),
+    );
+  });
+
+  it("a colour not being edited follows what another window saved", async () => {
+    await opened();
+    act(() => {
+      keptHandler()({
+        payload: { ...KEPT, colors: { light: { background: "#ABCDEF" } } },
+      });
+    });
+    await waitFor(() =>
+      expect((screen.getByLabelText("Fondo · Claro") as HTMLInputElement).value).toBe("#abcdef"),
+    );
+  });
+
+  it("the cross and the reset give the plain value back to the inputs", async () => {
+    const who = await opened();
+    const plain = (screen.getByLabelText("Fondo · Claro") as HTMLInputElement).value;
+    fireEvent.change(screen.getByLabelText("Fondo · Claro"), { target: { value: "#fafafa" } });
+    fireEvent.change(screen.getByLabelText("Texto · Claro"), { target: { value: "#112233" } });
+    await who.click(await screen.findByRole("button", { name: "Fondo: quitar tu color" }));
+    await waitFor(() =>
+      expect((screen.getByLabelText("Fondo · Claro") as HTMLInputElement).value).toBe(plain),
+    );
+    const plainText = (screen.getByLabelText("Texto · Claro") as HTMLInputElement).value;
+    expect(plainText).toBe("#112233");
+    await who.click(screen.getByRole("button", { name: "Restablecer los colores" }));
+    await waitFor(() =>
+      expect((screen.getByLabelText("Texto · Claro") as HTMLInputElement).value).not.toBe(
+        "#112233",
+      ),
+    );
+  });
+
+  it("picking a preset accent shows the accent of that preset in the input", async () => {
+    const who = await opened();
+    fireEvent.change(screen.getByLabelText("Acento · Claro"), { target: { value: "#ff8800" } });
+    await screen.findByRole("button", { name: "Acento: quitar tu color" });
+    await who.click(screen.getByRole("radio", { name: "Verde azulado" }));
+    await waitFor(() =>
+      expect((screen.getByLabelText("Acento · Claro") as HTMLInputElement).value).toBe("#0f766e"),
+    );
+  });
+
+  it("every colour input is described by what the colours are for", async () => {
+    await opened();
+    for (const token of ["Acento", "Fondo", "Texto", "Tarjeta", "Borde", "Resaltado"]) {
+      expect(screen.getByLabelText(`${token} · Claro`)).toHaveAccessibleDescription(COLORS_WHY);
+    }
   });
 });
