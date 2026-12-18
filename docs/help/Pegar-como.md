@@ -18,6 +18,8 @@ En la hoja *Pegar como…*:
 - o presiona el **número** de una forma (`1` a `9`) para pegarla directo;
 - `Esc` o `Tab` cierran la hoja sin pegar.
 
+Con una tarjeta grande la hoja se abre de inmediato. Si la vista previa de una forma aún no está lista, la fila dice cuánto tardará (*≈ 3 s · se calcula al elegir*). Si al elegirla tarda, ves lo que falta y puedes cancelarla con `Esc`; el portapapeles queda como estaba.
+
 ## Sin abrir el panel
 
 Dos atajos globales pegan lo último de tu historial (lo que está arriba en el panel) desde cualquier app:

@@ -26,6 +26,7 @@ Settings has six sections.
 
 - **Theme**: *System*, *Light* or *Dark*.
 - **Accent colour**: marks the chosen card and what a search finds. Indigo, Blue, Teal, Green, Amber or Rose.
+- **Panel colours**: your own colour for each part of the panel (accent, background, text, card, border and highlight), in light and in dark. What you leave empty follows the accent and the theme. If two colours end up with too little contrast, a notice tells you. *Reset the colours* clears them all. With *High contrast* on, the panel uses its own colours and sets these aside.
 
 **Text**
 
@@ -55,6 +56,14 @@ If you pick a combination another CoPanda shortcut already uses, it isn't accept
 - **What the panel answers to**: the list of keys that work while the panel is open. The full list is in [[Keyboard shortcuts|Keyboard-Shortcuts]].
 
 ## History
+
+**Panel filters**
+
+Choose which kinds and which of your tags show up as filters above the list, and in what order: *By use* or *By hand*, dragging them or with the arrows. The eye hides a filter; hiding it deletes nothing and the clip is still saved. *+ New* creates a tag before you put it on anything, and *Reset* brings back the usual order and filters.
+
+**Kinds CoPanda saves**
+
+Each kind of clip has its own switch, on by default. Turn one off and CoPanda stops saving it from then on. Your system clipboard works as always: what you copy still pastes anywhere. What is already saved stays.
 
 **What is kept**
 

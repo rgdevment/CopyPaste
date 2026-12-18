@@ -38,6 +38,14 @@ With the search box empty, **Backspace** removes the last tag.
 
 And two quick views: `Ctrl+1` shows everything and `Ctrl+2` only what's pinned (`⌘1` and `⌘2` on a Mac).
 
+## Your tags
+
+Besides the kinds CoPanda recognises, you can put your own tags on any card. The **Tags** action (`Ctrl+T` · `⌘3`) opens a sheet: type to search your tags, tick or untick the ones you want, or press `Enter` on *Create* to make a new one. Below it you see the kind CoPanda set, which doesn't change.
+
+Each tag shows on the card and gets its own filter, after the kinds. You can also filter with `#work` in the search box, as long as it isn't the name of a kind or a colour, or with `tag:work`, which always reaches the tag. Several tags together add up, just like kinds. A name that already belongs to a kind or a colour isn't accepted as a tag.
+
+In [[Settings|Settings#history]] you choose the order of the filters and hide the ones you don't use.
+
 ## The list
 
 The newest item is on top, grouped into **Now**, **Today**, **Yesterday** and **Earlier**, and each card shows how long ago you copied it.
@@ -72,6 +80,7 @@ Hover over a card, or select it with the arrow keys, and its actions appear:
 | :-- | :-- | :-- |
 | **Open** | `Ctrl+O` · `⌘O` | Opens the file, image, link, email or phone number with the app your system already uses |
 | **Give it a name** | `F2` or `Ctrl+E` · `⌘E` | A name you can find it by later |
+| **Tags** | `Ctrl+T` · `⌘3` | Puts [[your tags|The-Panel#your-tags]] on it or takes them off |
 | **Copy without pasting** | | Puts it on the clipboard for you to paste yourself, later, wherever you like |
 | **Paste as** | `Alt+Enter` · `⌥⏎` | Offers other ways to paste it. It's the highlighted action |
 | **Pin** | `Ctrl+P` · `⌘P` | Keeps it on top and safe from every automatic cleanup |

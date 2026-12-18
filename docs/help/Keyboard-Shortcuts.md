@@ -66,6 +66,7 @@ If you had other letters in `DisabledHotkeys`, remove only the `V` instead of de
 | Double click | Double click | Paste that card |
 | `Ctrl+P` | `⌘P` | Pin or unpin |
 | `F2` · `Ctrl+E` | `F2` · `⌘E` | Give it a name |
+| `Ctrl+T` | `⌘3` | Put your tags on it or take them off |
 | `Ctrl+O` | `⌘O` | Open it outside, with its app |
 | `Delete` | `⌘⌫` | Delete it (with the search box empty). A pinned one asks first |
 | `Esc` | `Esc` | Close the panel |

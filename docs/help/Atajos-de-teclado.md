@@ -66,6 +66,7 @@ Si tenías otras letras en `DisabledHotkeys`, quita solo la `V` en vez de borrar
 | Doble clic | Doble clic | Pegar esa tarjeta |
 | `Ctrl+P` | `⌘P` | Anclar o desanclar |
 | `F2` · `Ctrl+E` | `F2` · `⌘E` | Ponerle nombre |
+| `Ctrl+T` | `⌘3` | Ponerle o quitarle tus etiquetas |
 | `Ctrl+O` | `⌘O` | Abrirla fuera, con su app |
 | `Supr` | `⌘⌫` | Borrarla (con el buscador vacío). Si está anclada, primero pregunta |
 | `Esc` | `Esc` | Cerrar el panel |

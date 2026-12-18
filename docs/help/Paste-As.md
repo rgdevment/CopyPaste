@@ -18,6 +18,8 @@ In the *Paste as…* sheet:
 - or press a form's **number** (`1` to `9`) to paste it directly;
 - `Esc` or `Tab` close the sheet without pasting.
 
+With a large card the sheet opens at once. If a form's preview isn't ready yet, its row says how long it will take (*≈ 3 s · made when you pick it*). If it takes a while once you pick it, you see how much is left, and `Esc` cancels it; the clipboard stays as it was.
+
 ## Without opening the panel
 
 Two global shortcuts paste the latest item of your history (the one at the top of the panel) from any app:
