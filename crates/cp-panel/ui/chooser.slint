@@ -21,6 +21,13 @@ export component Chooser inherits Window {
     in property <bool> older;
     in property <bool> newer;
     in-out property <int> current: 0;
+    in property <string> making;
+    in property <bool> busy;
+    in property <bool> slow;
+    in property <float> progress;
+    in property <string> wait;
+    in property <string> cancel-said;
+    callback cancel();
     out property <length> wide: root.width;
     out property <length> tall: box.preferred-height;
     callback chosen(string);
@@ -33,6 +40,12 @@ export component Chooser inherits Window {
 
     keys := FocusScope {
         key-pressed(event) => {
+            if root.making != "" {
+                if event.text == Key.Escape {
+                    root.cancel();
+                }
+                return accept;
+            }
             if event.text == Key.Escape {
                 root.dismiss();
                 return accept;
@@ -136,6 +149,7 @@ export component Chooser inherits Window {
 
             for form[at] in root.rows : Rectangle {
                 property <bool> chosen-here: at == root.current;
+                property <bool> making-here: root.making != "" && form.key == root.making;
                 height: 32px;
                 border-radius: 8px;
                 background: chosen-here ? Theme.selected : row-touch.has-hover ? Theme.row-hover : transparent;
@@ -177,7 +191,7 @@ export component Chooser inherits Window {
                         min-width: 120px;
                         overflow: elide;
                     }
-                    if form.preview != "" : Text {
+                    if form.preview != "" && !making-here : Text {
                         text: form.preview;
                         color: Theme.muted;
                         font-size: Theme.fs-meta;
@@ -188,10 +202,55 @@ export component Chooser inherits Window {
                         wrap: no-wrap;
                         horizontal-stretch: 1;
                     }
-                    if form.preview == "" : Rectangle { horizontal-stretch: 1; }
+                    if form.preview == "" && !making-here : Rectangle { horizontal-stretch: 1; }
+                    if making-here && !root.slow : Text {
+                        text: root.busy ? "• • •" : form.preview;
+                        color: root.busy ? Theme.accent : Theme.muted;
+                        opacity: root.busy ? 0.4 + 0.6 * abs(sin(animation-tick() / 1s * 180deg)) : 1;
+                        font-size: Theme.fs-meta;
+                        font-family: Theme.mono-font;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                        overflow: elide;
+                        wrap: no-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    if making-here && root.slow : Text {
+                        text: root.wait;
+                        color: Theme.muted;
+                        font-size: Theme.fs-meta;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                        overflow: elide;
+                        wrap: no-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    if making-here && root.slow : Text {
+                        text: root.cancel-said;
+                        color: cancel-touch.has-hover ? Theme.accent : Theme.body;
+                        font-size: Theme.fs-meta;
+                        font-weight: Theme.fw-title;
+                        vertical-alignment: center;
+                        cancel-touch := TouchArea {
+                            clicked => { root.cancel(); }
+                        }
+                    }
+                }
+                if making-here && root.slow : Rectangle {
+                    x: 9px;
+                    y: parent.height - 3px;
+                    width: (parent.width - 18px) * root.progress;
+                    height: 2px;
+                    border-radius: 1px;
+                    background: Theme.accent;
+                    animate width { duration: 100ms; }
                 }
                 row-touch := TouchArea {
-                    clicked => { root.chosen(form.key); }
+                    clicked => {
+                        if root.making == "" {
+                            root.chosen(form.key);
+                        }
+                    }
                     pointer-event(event) => {
                         if (event.kind == PointerEventKind.move) {
                             root.current = at;

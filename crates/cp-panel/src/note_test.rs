@@ -54,6 +54,10 @@ fn only_the_helpers_may_fall_without_taking_the_panel_down() {
         "a screenshot that cannot be read is no reason to end the panel"
     );
     assert!(
+        spared(Some(FORMING)),
+        "a form that cannot be made is no reason to end the panel"
+    );
+    assert!(
         !spared(Some("main")),
         "the window cannot go on without its loop"
     );

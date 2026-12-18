@@ -63,6 +63,7 @@ struct State {
     counter: mpsc::Sender<Request>,
     spread: Option<crate::spread::Spread>,
     spreading: Arc<AtomicU64>,
+    making: Option<crate::forming::Making>,
 }
 
 type Known = Arc<std::sync::Mutex<Vec<String>>>;
@@ -150,6 +151,7 @@ impl App {
             counter,
             spread: None,
             spreading: Arc::new(AtomicU64::new(0)),
+            making: None,
         }));
         let app = Self {
             ui: panel.as_weak(),
@@ -158,6 +160,7 @@ impl App {
         app.wire(&panel);
         app.wire_quick(&panel);
         app.wire_files(&panel);
+        app.wire_forms(&panel);
         panel.set_one_click(kept.one_click);
         dress_theme(panel.global::<crate::Theme>(), kept);
         refresh(&panel, &app.state);
@@ -173,6 +176,7 @@ impl App {
         if let Some(engine) = engine {
             engine.close();
         }
+        crate::forming::close();
     }
 
     pub fn run(&self, panel: &Panel) -> Result<(), slint::PlatformError> {
@@ -232,7 +236,9 @@ impl App {
         let drawn = ui.clone();
         let latest: crate::dressing::Latest = Arc::new(std::sync::Mutex::new(None));
         let noted = latest.clone();
-        let arrived = move |_, copied| {
+        crate::forming::start(&db);
+        let arrived = move |id, copied| {
+            crate::forming::ask(id);
             if let Ok(mut held) = noted.lock() {
                 *held = copied;
             }
@@ -310,23 +316,13 @@ impl App {
             if matches!(asking, Asking::Confirming | Asking::Removing(_)) && !ui.get_sheet_armed() {
                 return;
             }
+            if let Asking::Forms(id) = asking {
+                forms::paste_form(&ui, &state, id, key.as_str());
+                return;
+            }
             ui.set_sheet_open(false);
             match asking {
-                Asking::Forms(id) => {
-                    let (store, engine, towards) = aimed(&state);
-                    let picked = picked_now(&state, id);
-                    let asked = (id, key.as_str());
-                    match paste_as_picked(
-                        &store,
-                        engine.as_deref(),
-                        asked,
-                        towards,
-                        picked.as_deref(),
-                    ) {
-                        Ok(()) => deliver(&ui, &state, Going::AtOnce),
-                        Err(refused) => complain(&ui, refused.said()),
-                    }
-                }
+                Asking::Forms(_) => {}
                 Asking::Kinds => {
                     pick_tag(&state, key.as_str(), false);
                     blink(&ui);
@@ -1256,6 +1252,9 @@ fn aimed(state: &Rc<RefCell<State>>) -> Aimed {
 }
 
 fn open_sheet(ui: &Panel, title: &str, rows: Vec<FormRow>) {
+    if !ui.get_sheet_making().is_empty() {
+        ui.invoke_sheet_cancel();
+    }
     ui.set_sheet_narrow(false);
     ui.set_sheet_empties(false);
     ui.set_sheet_sure(false);
@@ -1473,6 +1472,9 @@ use files::{forms_now, picked_now};
 #[path = "app_clearing.rs"]
 mod clearing;
 use clearing::{ask_if_sure, ask_to_empty, empty_asked, empty_out};
+
+#[path = "app_forms.rs"]
+mod forms;
 
 #[path = "app_removing.rs"]
 mod removing;

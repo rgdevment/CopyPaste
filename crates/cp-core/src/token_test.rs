@@ -183,3 +183,51 @@ fn an_expiry_of_the_wrong_json_type_is_not_guessed_at() {
         "a fractional expiry is not read as a whole second either"
     );
 }
+
+fn raw_jwt(header: &str, payload: &str, signature: &str) -> String {
+    let real = jwt(payload);
+    let mut parts = real.split('.');
+    let _ = parts.next();
+    let body = parts.next().expect("a payload");
+    let head = jwt(header);
+    let head = head.split('.').nth(1).expect("a header").to_owned();
+    format!("{head}.{body}.{signature}")
+}
+
+#[test]
+fn a_real_token_heads_claims() {
+    let token = jwt(r#"{"sub":"cp-3"}"#);
+    assert!(heads_claims(&token));
+    assert!(heads_claims(&format!("  {token}\n")));
+    assert_eq!(heads_claims(&token), claims_of(&token).is_some());
+}
+
+#[test]
+fn a_token_without_its_signature_heads_no_claims() {
+    let token = jwt(r#"{"sub":"cp-3"}"#);
+    let unsigned = token.rsplit_once('.').expect("a signature").0.to_owned();
+    assert!(!heads_claims(&unsigned));
+    assert!(!heads_claims(&format!("{unsigned}.")));
+    assert!(!heads_claims(""));
+    assert!(!heads_claims("abc"));
+}
+
+#[test]
+fn a_token_with_an_extra_segment_heads_no_claims() {
+    let token = jwt(r#"{"sub":"cp-3"}"#);
+    assert!(!heads_claims(&format!("{token}.more")));
+}
+
+#[test]
+fn a_header_without_an_alg_heads_no_claims() {
+    let token = raw_jwt(r#"{"typ":"JWT"}"#, r#"{"sub":"x"}"#, "sig");
+    assert!(!heads_claims(&token));
+    assert!(claims_of(&token).is_none());
+}
+
+#[test]
+fn a_header_that_is_not_base64_or_not_an_object_heads_no_claims() {
+    assert!(!heads_claims("!!!!.e30.sig"));
+    let array = raw_jwt(r#"["alg"]"#, r#"{"sub":"x"}"#, "sig");
+    assert!(!heads_claims(&array));
+}

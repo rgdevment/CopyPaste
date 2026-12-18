@@ -1,6 +1,5 @@
 use windows::Services::Store::StoreContext;
 use windows::Win32::Foundation::HWND;
-use windows::Win32::System::Com::CoIncrementMTAUsage;
 use windows::Win32::System::Recovery::{
     RESTART_NO_CRASH, RESTART_NO_HANG, RESTART_NO_REBOOT, RegisterApplicationRestart,
 };
@@ -18,18 +17,11 @@ pub fn reopen_when_replaced() -> windows::core::Result<()> {
 }
 
 pub fn store_context(window: isize) -> windows::core::Result<StoreContext> {
-    join_the_apartment();
+    crate::com::join_the_apartment();
     let shop = StoreContext::GetDefault()?;
     let owner: IInitializeWithWindow = shop.cast()?;
     unsafe { owner.Initialize(HWND(window as *mut core::ffi::c_void)) }?;
     Ok(shop)
-}
-
-fn join_the_apartment() {
-    static ONCE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-    ONCE.get_or_init(|| {
-        let _ = unsafe { CoIncrementMTAUsage() };
-    });
 }
 
 #[cfg(test)]

@@ -44,9 +44,10 @@ pub const ERRANDS: &str = "errands";
 pub const COUNTER: &str = "counter";
 pub const LINGERING: &str = "lingering";
 pub const SCREENSHOTS: &str = "screenshots";
+pub const FORMING: &str = "forming";
 
 pub fn spared(thread: Option<&str>) -> bool {
-    thread.is_some_and(|name| [ERRANDS, COUNTER, LINGERING, SCREENSHOTS].contains(&name))
+    thread.is_some_and(|name| [ERRANDS, COUNTER, LINGERING, SCREENSHOTS, FORMING].contains(&name))
 }
 
 pub fn catch_panics() {

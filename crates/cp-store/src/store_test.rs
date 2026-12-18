@@ -2243,3 +2243,43 @@ fn a_savepoint_that_is_not_kept_is_undone_when_it_goes_out_of_scope() {
     assert!(table_exists(&store));
     assert!(store.raw().is_autocommit());
 }
+
+#[test]
+fn the_stamp_of_a_missing_or_deleted_item_is_nothing() {
+    let store = Store::in_memory().expect("schema");
+    assert_eq!(store.content_stamp(42).expect("read"), None);
+    let id = store.insert_text("u-stamp", "words", 1).expect("insert");
+    assert!(store.content_stamp(id).expect("read").is_some());
+    store.mark_deleted(id, 2).expect("removed");
+    assert_eq!(store.content_stamp(id).expect("read"), None);
+}
+
+#[test]
+fn the_stamp_changes_when_the_text_does() {
+    let store = Store::in_memory().expect("schema");
+    let id = store.insert_text("u-edit", "before", 1).expect("insert");
+    let before = store.content_stamp(id).expect("read").expect("there");
+    assert_eq!(
+        store.content_stamp(id).expect("read"),
+        Some(before),
+        "reading it again changes nothing"
+    );
+    store.update_text(id, "after", 2).expect("edited");
+    let after = store.content_stamp(id).expect("read").expect("there");
+    assert_ne!(after.0, before.0);
+}
+
+#[test]
+fn the_stamp_second_value_grows_with_the_ocr_text() {
+    let store = Store::in_memory().expect("schema");
+    let id = store.insert_text("u-ocr", "words", 1).expect("insert");
+    let bare = store.content_stamp(id).expect("read").expect("there");
+    assert_eq!(bare.1, 0);
+    store.set_ocr_text(id, "abc", 2).expect("read");
+    let short = store.content_stamp(id).expect("read").expect("there");
+    assert!(short.1 > bare.1);
+    store.set_ocr_text(id, "abcdefghij", 3).expect("read");
+    let long = store.content_stamp(id).expect("read").expect("there");
+    assert!(long.1 > short.1);
+    assert_eq!(long.0, bare.0, "the text itself did not move");
+}

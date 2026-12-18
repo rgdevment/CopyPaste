@@ -396,3 +396,156 @@ fn the_card_is_as_big_as_it_draws_times_the_zoom_it_keeps() {
     assert_eq!(wide, f64::from(chooser.get_wide()) * 1.25);
     assert_eq!(tall, f64::from(chooser.get_tall()) * 1.25);
 }
+
+fn large_json(bench: &Bench) -> i64 {
+    let mut text = String::from("[");
+    while text.len() < 300 * 1024 {
+        text.push_str("{\"name\":\"row\",\"count\":12},");
+    }
+    text.push_str("{\"last\":true}]");
+    let item = cp_core::item::Item {
+        kind: Some(cp_core::kind::classify_text(&text)),
+        formats: vec![cp_core::item::Format {
+            id: cp_core::item::SYNTHETIC_TEXT.into(),
+            payload: cp_core::item::Payload::Inline(text.into_bytes()),
+        }],
+    };
+    bench
+        .store
+        .insert_item("large", &item, "", 9_000)
+        .expect("the large copy is kept")
+}
+
+fn making(bench: &Bench) -> Ticket {
+    bench
+        .quick
+        .making
+        .borrow()
+        .as_ref()
+        .expect("a form is being made")
+        .ticket
+}
+
+fn formed(bench: &Bench, id: i64, moved: i64) -> forming::Formed {
+    let stamp = bench.store.content_stamp(id).expect("read").expect("there");
+    forming::Formed::of(
+        forming::What::of(
+            id,
+            cp_core::paste_as::Form::JsonPretty,
+            (stamp.0 + moved, stamp.1),
+            None,
+        ),
+        Some(cp_core::paste_as::Rendered::Text("made before".into())),
+    )
+}
+
+#[test]
+fn a_large_form_is_made_aside_while_the_card_waits_and_escape_gives_it_up() {
+    let bench = bench(&["older"]);
+    let id = large_json(&bench);
+    bench.quick.choose();
+    let chooser = card(&bench);
+    assert_eq!(bench.quick.showing.get(), Some(id));
+    press(&chooser, "2");
+    assert_eq!(chooser.get_making(), "json-pretty");
+    assert!(chooser.window().is_visible(), "the card waits for its form");
+    let first = making(&bench);
+    press(&chooser, "3");
+    press(&chooser, Key::LeftArrow);
+    assert_eq!(chooser.get_making(), "json-pretty", "one form at a time");
+    assert_eq!(bench.quick.showing.get(), Some(id));
+    std::thread::sleep(forming::SHOWS_WORK_AFTER + Duration::from_millis(80));
+    tick(150);
+    assert!(chooser.get_busy());
+    press(&chooser, Key::Escape);
+    assert_eq!(chooser.get_making(), "");
+    assert!(!chooser.get_busy());
+    assert!(bench.quick.making.borrow().is_none());
+    assert!(
+        chooser.window().is_visible(),
+        "escape gives up the form, not the card"
+    );
+    press(&chooser, "2");
+    assert_eq!(
+        making(&bench),
+        first,
+        "what is still being made is waited for again"
+    );
+    chooser.invoke_cancel();
+    assert_eq!(chooser.get_making(), "");
+}
+
+#[test]
+fn stepping_to_another_copy_gives_up_the_form_that_was_being_made() {
+    let bench = bench(&["older"]);
+    let id = large_json(&bench);
+    bench.quick.choose();
+    let chooser = card(&bench);
+    press(&chooser, "2");
+    let ticket = making(&bench);
+    chooser.invoke_step(1);
+    assert_eq!(chooser.get_making(), "");
+    assert_ne!(bench.quick.showing.get(), Some(id));
+    assert_eq!(chooser.get_subject(), "older");
+    forming::landed_for(ticket, formed(&bench, id, 0));
+    assert!(
+        chooser.window().is_visible(),
+        "nothing was pasted from the copy left behind"
+    );
+    assert_eq!(chooser.get_complaint(), "");
+}
+
+#[test]
+fn a_form_that_lands_after_its_copy_changed_is_refused_on_the_card() {
+    let bench = bench(&["older"]);
+    let id = large_json(&bench);
+    bench.quick.choose();
+    let chooser = card(&bench);
+    press(&chooser, "2");
+    forming::landed_for(making(&bench), formed(&bench, id, 1));
+    assert_eq!(chooser.get_making(), "");
+    assert!(bench.quick.making.borrow().is_none());
+    assert!(chooser.window().is_visible());
+    assert_ne!(chooser.get_complaint(), "");
+}
+
+#[test]
+fn a_form_that_lands_for_a_card_showing_another_copy_is_dropped() {
+    let bench = bench(&["older"]);
+    let id = large_json(&bench);
+    bench.quick.choose();
+    let chooser = card(&bench);
+    press(&chooser, "2");
+    let ticket = making(&bench);
+    bench.quick.showing.set(Some(id + 1));
+    forming::landed_for(ticket, formed(&bench, id, 0));
+    assert_eq!(chooser.get_making(), "");
+    assert_eq!(chooser.get_complaint(), "");
+    assert!(chooser.window().is_visible());
+}
+
+#[test]
+fn the_card_hears_that_its_copy_was_prepared_and_keeps_the_way_it_was_on() {
+    let bench = bench(&["older"]);
+    let id = large_json(&bench);
+    bench.quick.choose();
+    let chooser = card(&bench);
+    let ways = chooser.get_rows().row_count();
+    assert!(ways >= 5);
+    chooser.set_current(2);
+    forming::heard(id + 1);
+    forming::heard(id);
+    assert_eq!(chooser.get_rows().row_count(), ways);
+    assert_eq!(chooser.get_current(), 2);
+    let on = chooser.get_rows().row_data(2).expect("a way").key;
+    let fewer: Vec<crate::FormRow> = chooser.get_rows().iter().skip(1).collect();
+    chooser.set_rows(ModelRc::from(Rc::new(slint::VecModel::from(fewer))));
+    chooser.set_current(1);
+    forming::heard(id);
+    assert_eq!(chooser.get_rows().row_count(), ways);
+    assert_eq!(chooser.get_current(), 2);
+    assert_eq!(chooser.get_rows().row_data(2).expect("a way").key, on);
+    bench.quick.hide();
+    forming::heard(id);
+    assert!(!chooser.window().is_visible());
+}

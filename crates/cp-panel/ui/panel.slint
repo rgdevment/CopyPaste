@@ -120,6 +120,13 @@ export component Panel inherits Window {
     in-out property <bool> gliding: true;
     in-out property <bool> sheet-open: false;
     in-out property <int> sheet-current: 0;
+    in property <string> sheet-making;
+    in property <bool> sheet-busy;
+    in property <bool> sheet-slow;
+    in property <float> sheet-progress;
+    in property <string> sheet-wait;
+    in property <string> sheet-cancel-said;
+    callback sheet-cancel();
     in-out property <float> shown: 1.0;
     in-out property <float> fade: 1.0;
     in-out property <length> scroll-y <=> list.content-y;
@@ -200,7 +207,12 @@ export component Panel inherits Window {
     }
     changed current => { root.spread-check(); }
     changed spread => { root.spot-keyed = false; }
-    changed sheet-open => { root.settled(); }
+    changed sheet-open => {
+        root.settled();
+        if !self.sheet-open && self.sheet-making != "" {
+            root.sheet-cancel();
+        }
+    }
     changed cards => { root.settled(); }
     changed shown => { root.settled(); }
     changed lingering => { root.settled(); }
@@ -383,6 +395,12 @@ export component Panel inherits Window {
                                 single-line: true;
                                 edited => { root.search(self.text); }
                                 key-pressed(event) => {
+                                    if root.sheet-open && root.sheet-making != "" {
+                                        if event.text == Key.Escape {
+                                            root.sheet-cancel();
+                                        }
+                                        return accept;
+                                    }
                                     if root.sheet-open {
                                         if event.text == Key.Escape {
                                             root.sheet-open = false;
@@ -1311,6 +1329,7 @@ export component Panel inherits Window {
                     }
                     for form[at] in root.sheet-rows : Rectangle {
                         property <bool> chosen-here: at == root.sheet-current;
+                        property <bool> making-here: root.sheet-making != "" && form.key == root.sheet-making;
                         height: root.sheet-narrow ? 30px : 36px;
                         border-radius: 8px;
                         background: chosen-here ? Theme.selected : row-touch.has-hover ? Theme.row-hover : transparent;
@@ -1351,7 +1370,7 @@ export component Panel inherits Window {
                                 min-width: root.sheet-narrow ? 0px : 140px;
                                 overflow: elide;
                             }
-                            if form.preview != "" : Text {
+                            if form.preview != "" && !making-here : Text {
                                 text: form.preview;
                                 color: Theme.muted;
                                 font-size: Theme.fs-meta;
@@ -1361,10 +1380,53 @@ export component Panel inherits Window {
                                 wrap: no-wrap;
                                 horizontal-stretch: 1;
                             }
-                            if form.preview == "" : Rectangle { horizontal-stretch: 1; }
+                            if form.preview == "" && !making-here : Rectangle { horizontal-stretch: 1; }
+                            if making-here && !root.sheet-slow : Text {
+                                text: root.sheet-busy ? "• • •" : form.preview;
+                                color: root.sheet-busy ? Theme.accent : Theme.muted;
+                                opacity: root.sheet-busy ? 0.4 + 0.6 * abs(sin(animation-tick() / 1s * 180deg)) : 1;
+                                font-size: Theme.fs-meta;
+                                font-family: Theme.mono-font;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                wrap: no-wrap;
+                                horizontal-stretch: 1;
+                            }
+                            if making-here && root.sheet-slow : Text {
+                                text: root.sheet-wait;
+                                color: Theme.muted;
+                                font-size: Theme.fs-meta;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                wrap: no-wrap;
+                                horizontal-stretch: 1;
+                            }
+                            if making-here && root.sheet-slow : Text {
+                                text: root.sheet-cancel-said;
+                                color: cancel-touch.has-hover ? Theme.accent : Theme.body;
+                                font-size: Theme.fs-meta;
+                                font-weight: Theme.fw-title;
+                                vertical-alignment: center;
+                                cancel-touch := TouchArea {
+                                    clicked => { root.sheet-cancel(); }
+                                }
+                            }
+                        }
+                        if making-here && root.sheet-slow : Rectangle {
+                            x: 9px;
+                            y: parent.height - 3px;
+                            width: (parent.width - 18px) * root.sheet-progress;
+                            height: 2px;
+                            border-radius: 1px;
+                            background: Theme.accent;
+                            animate width { duration: 100ms; }
                         }
                         row-touch := TouchArea {
-                            clicked => { root.sheet-chosen(form.key); }
+                            clicked => {
+                                if root.sheet-making == "" {
+                                    root.sheet-chosen(form.key);
+                                }
+                            }
                             pointer-event(event) => {
                                 if (event.kind == PointerEventKind.move) {
                                     root.sheet-current = at;

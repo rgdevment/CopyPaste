@@ -380,6 +380,18 @@ impl Store {
             .filter(|text| !text.is_empty()))
     }
 
+    pub fn content_stamp(&self, id: i64) -> Result<Option<(i64, i64)>> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT content_hash, length(COALESCE(ocr_text, search_ocr, '')) FROM items
+                 WHERE id = ?1 AND deleted_at IS NULL",
+                [id],
+                |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+            )
+            .optional()?)
+    }
+
     pub fn pending_ocr(&self, round: &str, file_lists: &[&str], limit: usize) -> Result<Vec<i64>> {
         let marks = vec!["?"; file_lists.len().max(1)].join(", ");
         let sql = format!(

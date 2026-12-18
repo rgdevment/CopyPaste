@@ -1,5 +1,6 @@
 use windows::Win32::System::Com::{
-    COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
+    COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoIncrementMTAUsage, CoInitializeEx,
+    CoUninitialize,
 };
 
 const VERBATIM: &str = r"\\?\";
@@ -24,6 +25,13 @@ impl Drop for Apartment {
             unsafe { CoUninitialize() };
         }
     }
+}
+
+pub fn join_the_apartment() {
+    static ONCE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+    ONCE.get_or_init(|| {
+        let _ = unsafe { CoIncrementMTAUsage() };
+    });
 }
 
 pub fn shell_path(path: &std::path::Path) -> Option<std::path::PathBuf> {

@@ -146,3 +146,24 @@ fn an_image_taller_than_the_engine_allows_is_still_read() {
         "faltó la segunda línea: {read}"
     );
 }
+
+#[test]
+fn the_engine_is_still_there_after_the_thread_that_first_asked_left_its_apartment() {
+    let first = std::thread::spawn(|| {
+        let _apartment = crate::com::Apartment::enter();
+        is_available()
+    })
+    .join()
+    .expect("the first thread ends");
+    let later = std::thread::spawn(is_available)
+        .join()
+        .expect("the second thread ends");
+    assert_eq!(first, later);
+    let again = std::thread::spawn(|| {
+        let _apartment = crate::com::Apartment::enter();
+        is_available()
+    })
+    .join()
+    .expect("the third thread ends");
+    assert_eq!(first, again);
+}
