@@ -1085,7 +1085,7 @@ fn spawn_counter(
     let spawned = std::thread::Builder::new()
         .name(crate::note::COUNTER.to_owned())
         .spawn(move || {
-            let store = match Store::open(&db) {
+            let store = match Store::join(&db) {
                 Ok(store) => store,
                 Err(why) => {
                     note(&format!("the counter could not open the store: {why}"));

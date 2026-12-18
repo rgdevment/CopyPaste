@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -109,7 +109,7 @@ impl Sandbox {
     pub fn start_over(&self, db: &Path) -> Panel {
         let mut command = self.command();
         command.arg("--serve").arg("--db").arg(db);
-        let mut panel = Panel::spawn(command, db);
+        let mut panel = Panel::spawn(command, db, self.log());
         panel.ready();
         panel
     }
@@ -135,17 +135,12 @@ impl Drop for Sandbox {
     }
 }
 
-const NOTED_AT: &str = "anything worth noting is written to ";
 const NOTED_LINES: usize = 20;
 
-fn noted(said: &[String]) -> String {
-    let Some(log) = said
-        .iter()
-        .find_map(|line| line.split_once(NOTED_AT).map(|(_, path)| path.trim()))
-    else {
-        return "(the panel never said where it notes)".to_owned();
+fn noted(log: &Path) -> String {
+    let Ok(text) = std::fs::read_to_string(log) else {
+        return format!("(nothing was noted at {})", log.display());
     };
-    let text = std::fs::read_to_string(log).unwrap_or_default();
     let lines: Vec<&str> = text.lines().collect();
     lines[lines.len().saturating_sub(NOTED_LINES)..].join(
         "
@@ -157,20 +152,29 @@ pub struct Panel {
     child: Child,
     stdin: Option<ChildStdin>,
     said: Arc<Mutex<Vec<String>>>,
+    closed: Arc<AtomicUsize>,
     db: PathBuf,
+    log: PathBuf,
 }
 
-fn drain(from: impl std::io::Read + Send + 'static, into: Arc<Mutex<Vec<String>>>) {
+const STREAMS: usize = 2;
+
+fn drain(
+    from: impl std::io::Read + Send + 'static,
+    into: Arc<Mutex<Vec<String>>>,
+    closed: Arc<AtomicUsize>,
+) {
     std::thread::spawn(move || {
         use std::io::BufRead;
         for line in std::io::BufReader::new(from).lines().map_while(Result::ok) {
             into.lock().expect("the lines").push(line);
         }
+        closed.fetch_add(1, Ordering::SeqCst);
     });
 }
 
 impl Panel {
-    pub fn spawn(mut command: Command, db: &Path) -> Self {
+    pub fn spawn(mut command: Command, db: &Path, log: PathBuf) -> Self {
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -178,14 +182,29 @@ impl Panel {
             .spawn()
             .expect("cp-panel starts");
         let said = Arc::new(Mutex::new(Vec::new()));
-        drain(child.stdout.take().expect("stdout"), said.clone());
-        drain(child.stderr.take().expect("stderr"), said.clone());
+        let closed = Arc::new(AtomicUsize::new(0));
+        drain(
+            child.stdout.take().expect("stdout"),
+            said.clone(),
+            closed.clone(),
+        );
+        drain(
+            child.stderr.take().expect("stderr"),
+            said.clone(),
+            closed.clone(),
+        );
         Self {
             stdin: child.stdin.take(),
             child,
             said,
+            closed,
             db: db.to_path_buf(),
+            log,
         }
+    }
+
+    fn gone(&self) -> bool {
+        self.closed.load(Ordering::SeqCst) >= STREAMS
     }
 
     fn ready(&mut self) {
@@ -226,14 +245,24 @@ impl Panel {
     }
 
     pub fn wait_for(&self, what: &str, mut ask: impl FnMut(&[Copy]) -> bool) -> Vec<Copy> {
+        let mut ended = false;
         poll(WAIT, || {
             let copies = self.copies();
-            ask(&copies).then_some(copies)
+            if ask(&copies) {
+                return Some(Some(copies));
+            }
+            ended = self.gone();
+            ended.then_some(None)
         })
+        .flatten()
         .unwrap_or_else(|| {
-            let said = self.said();
+            let why = if ended {
+                "the panel ended while waiting"
+            } else {
+                "gave up waiting"
+            };
             panic!(
-                "gave up waiting for {what}
+                "{why} for {what}
 kept:
 {}
 said:
@@ -241,11 +270,11 @@ said:
 noted:
 {}",
                 described(&self.copies()),
-                said.join(
+                self.said().join(
                     "
 "
                 ),
-                noted(&said)
+                noted(&self.log)
             )
         })
     }
@@ -428,13 +457,17 @@ impl Sandbox {
     pub fn start_without_db(&self) -> Panel {
         let mut command = self.command();
         command.arg("--serve");
-        Panel::spawn(command, &self.path().join("none").join("history.db"))
+        Panel::spawn(
+            command,
+            &self.path().join("none").join("history.db"),
+            self.log(),
+        )
     }
 
     pub fn start_where(&self, dir: &Path) -> Panel {
         let mut command = self.command();
         command.arg("--serve");
-        let mut panel = Panel::spawn(command, &dir.join("history.db"));
+        let mut panel = Panel::spawn(command, &dir.join("history.db"), self.log());
         panel.ready();
         panel
     }

@@ -7,7 +7,8 @@ use cp_core::search::{Excerpt, Term, fold, searchable};
 use cp_core::stem::{Language, Stems};
 use rusqlite::types::ToSql;
 use rusqlite::{
-    Connection, OptionalExtension, Transaction, TransactionBehavior, params, params_from_iter,
+    Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
+    params_from_iter,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,6 +236,29 @@ impl Store {
                 restrict(&side, 0o600)?;
             }
         }
+        let blobs = path
+            .parent()
+            .map(|parent| crate::Blobs::at(&parent.join("blobs")))
+            .transpose()?;
+        Ok(Self {
+            db,
+            blobs,
+            exposure,
+            vocabulary: Vocabulary::default(),
+        })
+    }
+
+    pub fn join(path: &std::path::Path) -> Result<Self> {
+        let db = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_WRITE
+                | OpenFlags::SQLITE_OPEN_URI
+                | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        crate::schema::refuse_future(&db)?;
+        crate::schema::joined(&db)?;
+        teach(&db)?;
+        let exposure = restrict(path, 0o600)?;
         let blobs = path
             .parent()
             .map(|parent| crate::Blobs::at(&parent.join("blobs")))

@@ -1775,12 +1775,7 @@ fn an_image_never_read_is_queued_once_at_launch_and_not_again_after() {
 }
 
 fn noted_during(work: impl FnOnce()) -> String {
-    let log = crate::note::where_to();
-    let before = std::fs::read(&log).map_or(0, |bytes| bytes.len());
-    work();
-    let bytes = std::fs::read(&log).unwrap_or_default();
-    let from = if bytes.len() >= before { before } else { 0 };
-    String::from_utf8_lossy(&bytes[from..]).into_owned()
+    crate::note::heard_during(work)
 }
 
 fn by_hand() -> Engine {

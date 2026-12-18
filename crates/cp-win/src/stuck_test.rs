@@ -116,10 +116,10 @@ fn a_slow_format_is_told_by_its_name() {
 }
 
 #[test]
-fn a_holder_without_a_window_could_be_us() {
+fn a_holder_without_a_window_is_told_as_nobody_or_some_windowless_program() {
     assert_eq!(
         holder_named(Holder::NoWindow, |_| None),
-        "nobody by now, or a program without a window (ourselves included)"
+        "nobody by now, or a program without a window"
     );
     assert_eq!(holder_named(Holder::Window(Some(7)), |_| None), "process 7");
 }

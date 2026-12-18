@@ -317,6 +317,14 @@ pub fn configure(db: &Connection) -> Result<()> {
         r#"
         PRAGMA auto_vacuum = INCREMENTAL;
         PRAGMA journal_mode = WAL;
+        "#,
+    )?;
+    joined(db)
+}
+
+pub fn joined(db: &Connection) -> Result<()> {
+    db.execute_batch(
+        r#"
         PRAGMA synchronous = NORMAL;
         PRAGMA cache_size = -2000;
         PRAGMA foreign_keys = ON;

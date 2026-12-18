@@ -15,8 +15,81 @@ fn folder() -> std::path::PathBuf {
 }
 
 #[cfg(test)]
+const STALE_AFTER: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+#[cfg(test)]
 fn folder() -> std::path::PathBuf {
-    std::env::temp_dir().join("cp-panel-tests")
+    static OURS: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    OURS.get_or_init(|| {
+        let all = std::env::temp_dir().join("cp-panel-tests");
+        sweep_stale(&all, STALE_AFTER);
+        all.join(std::process::id().to_string())
+    })
+    .clone()
+}
+
+#[cfg(test)]
+fn sweep_stale(all: &Path, after: std::time::Duration) {
+    let Ok(entries) = std::fs::read_dir(all) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let old = entry
+            .metadata()
+            .and_then(|meta| meta.modified())
+            .is_ok_and(|at| at.elapsed().is_ok_and(|gone| gone > after));
+        if !old {
+            continue;
+        }
+        let path = entry.path();
+        let _ = if path.is_dir() {
+            std::fs::remove_dir_all(&path)
+        } else {
+            std::fs::remove_file(&path)
+        };
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static HEARD: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+struct Listening {
+    before: Option<Option<Vec<String>>>,
+}
+
+#[cfg(test)]
+impl Listening {
+    fn start() -> Self {
+        Self {
+            before: Some(HEARD.with(|heard| heard.borrow_mut().replace(Vec::new()))),
+        }
+    }
+
+    fn put_back(&mut self) -> Vec<String> {
+        let Some(before) = self.before.take() else {
+            return Vec::new();
+        };
+        HEARD
+            .with(|heard| std::mem::replace(&mut *heard.borrow_mut(), before))
+            .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+impl Drop for Listening {
+    fn drop(&mut self) {
+        self.put_back();
+    }
+}
+
+#[cfg(test)]
+pub fn heard_during(work: impl FnOnce()) -> String {
+    let mut listening = Listening::start();
+    work();
+    listening.put_back().join("\n")
 }
 
 fn guard(at: &Path, mode: u32) {
@@ -24,6 +97,12 @@ fn guard(at: &Path, mode: u32) {
 }
 
 pub fn note(what: &str) {
+    #[cfg(test)]
+    HEARD.with(|heard| {
+        if let Some(lines) = heard.borrow_mut().as_mut() {
+            lines.push(what.to_owned());
+        }
+    });
     cp_core::note::note_to(&where_to(), what, &guard);
 }
 

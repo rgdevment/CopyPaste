@@ -214,9 +214,7 @@ pub fn told(stuck: &Stuck, format: impl Fn(u32) -> String, holder: Option<String
 
 pub fn holder_named(holder: Holder, name: impl Fn(u32) -> Option<String>) -> String {
     match holder {
-        Holder::NoWindow => {
-            "nobody by now, or a program without a window (ourselves included)".to_owned()
-        }
+        Holder::NoWindow => "nobody by now, or a program without a window".to_owned(),
         Holder::Window(Some(pid)) => match name(pid) {
             Some(named) => format!("{named} (process {pid})"),
             None => format!("process {pid}"),
