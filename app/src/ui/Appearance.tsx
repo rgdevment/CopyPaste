@@ -17,7 +17,7 @@ import {
   ZOOM,
 } from "../core";
 import { t } from "../locales";
-import { Band, Knob, Line } from "./Bits";
+import { Band, Knob, Line, Segments } from "./Bits";
 import FontPicker from "./FontPicker";
 
 const SIZE_SAYS = {
@@ -269,40 +269,6 @@ export default function Appearance({
         </button>
       </div>
     </>
-  );
-}
-
-function Segments<T extends string>({
-  name,
-  says,
-  all,
-  chosen,
-  label,
-  pick,
-}: {
-  name: string;
-  says: string;
-  all: T[];
-  chosen: T;
-  label: (one: T) => string;
-  pick: (one: T) => void;
-}) {
-  return (
-    <div className="segments" role="radiogroup" aria-label={says}>
-      {all.map((one) => (
-        <label key={one} className={one === chosen ? "segment on" : "segment"}>
-          <input
-            type="radio"
-            name={name}
-            value={one}
-            checked={one === chosen}
-            tabIndex={one === chosen ? 0 : -1}
-            onChange={() => pick(one)}
-          />
-          {label(one)}
-        </label>
-      ))}
-    </div>
   );
 }
 

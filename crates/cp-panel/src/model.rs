@@ -89,6 +89,18 @@ pub fn with_private(keys: &[&'static str]) -> Vec<&'static str> {
         .collect()
 }
 
+pub fn gathered(
+    store: &Store,
+    ids: &[i64],
+    keys: &[&str],
+) -> cp_store::Result<cp_store::MetaByItem> {
+    let mut found = store.meta_for(ids, keys)?;
+    for (id, tags) in store.tags_for(ids)? {
+        found.entry(id).or_default().extend(tags);
+    }
+    Ok(found)
+}
+
 pub fn shut_height_for(filter: &Filter, metrics: &Metrics, plain_way: bool) -> f32 {
     if metrics.listed {
         return metrics.listed_row;
@@ -362,8 +374,12 @@ impl Rows {
             }
         };
         let keys = with_private(meta_keys_for(&self.filter));
-        match self.store.meta_for(&[id], &keys) {
-            Ok(found) => self.meta.borrow_mut().extend(found),
+        match gathered(&self.store, &[id], &keys) {
+            Ok(found) => {
+                let mut meta = self.meta.borrow_mut();
+                meta.remove(&id);
+                meta.extend(found);
+            }
             Err(why) => crate::note::note(&format!("{id} kept its old measures: {why}")),
         }
         if let Some(row) = self.rows.borrow_mut().get_mut(index) {
@@ -580,7 +596,7 @@ impl Rows {
         self.cards.borrow_mut().extend((0..added).map(|_| None));
         let keys = with_private(meta_keys_for(&self.filter));
         let ids: Vec<i64> = page.rows.iter().map(|one| one.id).collect();
-        match self.store.meta_for(&ids, &keys) {
+        match gathered(&self.store, &ids, &keys) {
             Ok(found) => self.meta.borrow_mut().extend(found),
             Err(why) => crate::note::note(&format!("los metadatos no se pudieron leer: {why}")),
         }

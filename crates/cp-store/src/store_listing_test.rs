@@ -910,9 +910,11 @@ fn every_filter_at_once_narrows_to_the_one_row() {
         .expect("labelled");
     store.set_color(target.id, 2, 61).expect("color");
     store.set_pinned(target.id, true, 62).expect("pinned");
+    store.add_tag(target.id, "chosen", 63).expect("tagged");
     let filter = Filter {
         query: Some("note".into()),
         label_query: Some("key".into()),
+        tags: vec!["chosen".into()],
         kinds: vec![Kind::Text, Kind::Code],
         exclude_kinds: vec![Kind::Email],
         apps: vec!["Code".into(), "Safari".into()],

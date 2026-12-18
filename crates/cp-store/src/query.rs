@@ -41,6 +41,13 @@ pub fn parse(input: &str, clock: &Clock) -> Filter {
             Some(Op::Pinned) => filter.pinned_only = true,
             Some(Op::OnlyBroken) => filter.broken = Broken::Only,
             Some(Op::Label(text)) => label.push(text),
+            Some(Op::Tags(tags)) => {
+                for tag in tags {
+                    if !filter.tags.iter().any(|had| crate::same_tag(had, &tag)) {
+                        filter.tags.push(tag);
+                    }
+                }
+            }
             Some(Op::Order(order)) => filter.order = order,
             None if token.chars().any(char::is_alphanumeric) => {
                 typing = at + 1 == count && !input.ends_with(char::is_whitespace);
@@ -68,6 +75,7 @@ enum Op {
     Pinned,
     OnlyBroken,
     Label(String),
+    Tags(Vec<String>),
     Order(Order),
 }
 
@@ -108,6 +116,10 @@ fn operator(token: &str, clock: &Clock) -> Option<Op> {
             _ => None,
         },
         "l" | "label" if !negated => Some(Op::Label(value.to_owned())),
+        "tag" if !negated => {
+            let tags: Vec<String> = values.iter().filter_map(|one| crate::tag_of(one)).collect();
+            (!tags.is_empty()).then_some(Op::Tags(tags))
+        }
         "sort" | "order" if !negated => match value.to_ascii_lowercase().as_str() {
             "recent" => Some(Op::Order(Order::Recent)),
             "pasted" => Some(Op::Order(Order::MostPasted)),

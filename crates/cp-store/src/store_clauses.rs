@@ -78,6 +78,16 @@ impl Clauses {
             clauses.apps("IN", &filter.apps);
         }
         clauses.apps("NOT IN", &filter.exclude_apps);
+        if !filter.tags.is_empty() {
+            let marks = vec!["?"; filter.tags.len()].join(", ");
+            clauses.conditions.push(format!(
+                "EXISTS (SELECT 1 FROM item_meta
+                         WHERE item_meta.item_id = items.id AND item_meta.key IN ({marks}))"
+            ));
+            for tag in &filter.tags {
+                clauses.bound.push(Box::new(super::key_of(tag)));
+            }
+        }
         if !filter.colors.is_empty() {
             let list = filter
                 .colors
