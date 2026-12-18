@@ -2215,3 +2215,40 @@ fn private_windows_are_kept_only_where_the_settings_say_so() {
         .is_some_and(|kept| kept.keeps_private_windows);
     assert_eq!(keeps_private(), here::KEEPS_PRIVATE && wanted);
 }
+
+#[test]
+fn a_kind_the_settings_skip_is_left_out() {
+    fn skipping() -> Option<cp_config::Config> {
+        Some(cp_config::Config {
+            skipped_kinds: vec!["image".into(), "token".into()],
+            ..cp_config::Config::default()
+        })
+    }
+    assert!(left_out(&of_kind(Kind::Image), skipping));
+    assert!(left_out(&of_kind(Kind::Token), skipping));
+    assert!(!left_out(&of_kind(Kind::Text), skipping));
+    assert!(!left_out(&text("hello"), skipping));
+}
+
+#[test]
+fn nothing_is_left_out_without_a_kind_or_without_settings() {
+    fn skipping() -> Option<cp_config::Config> {
+        Some(cp_config::Config {
+            skipped_kinds: vec!["text".into()],
+            ..cp_config::Config::default()
+        })
+    }
+    fn unreadable() -> Option<cp_config::Config> {
+        None
+    }
+    fn default() -> Option<cp_config::Config> {
+        Some(cp_config::Config::default())
+    }
+    let unknown = Item {
+        kind: None,
+        formats: Vec::new(),
+    };
+    assert!(!left_out(&unknown, skipping));
+    assert!(!left_out(&text("hello"), unreadable));
+    assert!(!left_out(&text("hello"), default));
+}

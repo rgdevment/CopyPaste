@@ -81,7 +81,7 @@ function hue(key: string): CSSProperties {
   return { "--light": light, "--dark": dark } as CSSProperties;
 }
 
-function Mark({ chip }: { chip: string }) {
+export function Mark({ chip }: { chip: string }) {
   return ownChip(chip) ? (
     <span className="chip-ring" />
   ) : (

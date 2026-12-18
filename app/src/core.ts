@@ -64,6 +64,7 @@ export type Kept = {
   chips?: string[];
   "hidden-chips"?: string[];
   "own-tags"?: string[];
+  "skipped-kinds"?: string[];
 };
 
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
@@ -862,4 +863,31 @@ export function chipsForgotten(kept: Kept, key: string): Partial<Kept> {
 
 export function chipsReset(): Partial<Kept> {
   return { "chips-order": "by-use", "hidden-chips": [], chips: [] };
+}
+
+export const KINDS = [
+  "text",
+  "code",
+  "json",
+  "link",
+  "email",
+  "phone",
+  "color",
+  "ip",
+  "uuid",
+  "image",
+  "file",
+  "folder",
+  "audio",
+  "video",
+  "token",
+] as const;
+
+export function kindSkipped(kept: Kept, kind: string): boolean {
+  return (kept["skipped-kinds"] ?? []).includes(kind);
+}
+
+export function kindsSkipping(kept: Kept, kind: string, skip: boolean): string[] {
+  const skipped = (kept["skipped-kinds"] ?? []).filter((one) => one !== kind);
+  return skip ? [...skipped, kind] : skipped;
 }

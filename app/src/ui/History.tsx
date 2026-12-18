@@ -26,6 +26,7 @@ import {
 import { sized, t } from "../locales";
 import { Band, Knob, Line, wentWrong } from "./Bits";
 import Filters from "./Filters";
+import Skips from "./Skips";
 
 const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
@@ -128,6 +129,8 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
       {kept && <Keeping kept={kept} change={change} used={used} />}
 
       {kept && <Filters kept={kept} change={change} />}
+
+      {kept && <Skips kept={kept} change={change} />}
 
       <Band says={t("bandWhere")} />
 
