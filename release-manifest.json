@@ -1,4 +1,10 @@
 {
   "schema": 1,
-  "latest": "3.14.3"
+  "latest": "3.14.4",
+  "published": "2026-12-18T01:24:17Z",
+  "feeds": [
+    "https://www.copanda.app/update/",
+    "https://rgment.dev/update/copanda/",
+    "https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/"
+  ]
 }
