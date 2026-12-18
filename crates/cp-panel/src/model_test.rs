@@ -1728,3 +1728,70 @@ fn the_room_a_heading_row_gets_before_it_is_drawn_is_the_room_it_keeps() {
         .collect();
     assert_eq!(before, after);
 }
+
+fn only_videos(store: Rc<Store>) -> Rc<Rows> {
+    let filter = Filter {
+        kinds: vec![cp_core::kind::Kind::Video],
+        ..Default::default()
+    };
+    Rows::open(store, filter, 10, SIZES, false, None)
+}
+
+#[test]
+fn a_tag_added_after_opening_shows_in_the_card_once_it_is_renewed() {
+    let store = store_with(2);
+    let rows = open(store.clone(), 10);
+    let id = store
+        .list(&Filter::default(), 1, None)
+        .expect("listed")
+        .rows[0]
+        .id;
+    let at = rows.index_of(id).expect("listed");
+    assert_eq!(rows.row_data(at).expect("a card").tags.as_str(), "");
+    store.add_tag(id, "Work", 20).expect("tagged");
+    assert!(rows.renew(id));
+    assert_eq!(rows.row_data(at).expect("a card").tags.as_str(), "#Work");
+    store.add_tag(id, "cmds", 21).expect("tagged");
+    store.drop_tag(id, "work", 22).expect("dropped");
+    assert!(rows.renew(id));
+    assert_eq!(rows.row_data(at).expect("a card").tags.as_str(), "#cmds");
+}
+
+#[test]
+fn renewing_a_tagged_card_keeps_the_other_meta_it_had() {
+    let store = store_of_videos(1);
+    let id = store
+        .list(&Filter::default(), 1, None)
+        .expect("listed")
+        .rows[0]
+        .id;
+    store
+        .set_meta(id, crate::media::DURATION, "83000")
+        .expect("meta");
+    let rows = only_videos(store.clone());
+    let card = rows.row_data(0).expect("a card");
+    assert_eq!(card.media_clock.as_str(), "1:23");
+    assert_eq!(card.tags.as_str(), "");
+    store.add_tag(id, "clip", 20).expect("tagged");
+    assert!(rows.renew(id));
+    let card = rows.row_data(0).expect("a card");
+    assert_eq!(card.tags.as_str(), "#clip");
+    assert_eq!(card.media_clock.as_str(), "1:23");
+}
+
+#[test]
+fn the_tags_of_what_was_listed_are_on_its_cards_from_the_start() {
+    let store = store_with(3);
+    let rows_for = |filter: Filter| Rows::open(store.clone(), filter, 10, SIZES, false, None);
+    let first = store
+        .list(&Filter::default(), 3, None)
+        .expect("listed")
+        .rows[1]
+        .id;
+    store.add_tag(first, "kept", 20).expect("tagged");
+    let rows = rows_for(Filter::default());
+    let tagged: Vec<String> = (0..3)
+        .map(|at| rows.row_data(at).expect("a card").tags.to_string())
+        .collect();
+    assert_eq!(tagged, ["", "#kept", ""]);
+}

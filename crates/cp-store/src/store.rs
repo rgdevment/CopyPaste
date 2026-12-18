@@ -148,6 +148,7 @@ pub enum Broken {
 pub struct Filter {
     pub query: Option<String>,
     pub label_query: Option<String>,
+    pub tags: Vec<String>,
     pub kinds: Vec<Kind>,
     pub exclude_kinds: Vec<Kind>,
     pub apps: Vec<String>,
@@ -816,7 +817,10 @@ impl Store {
         self.db
             .execute("DELETE FROM item_formats WHERE item_id = ?1", [id])?;
         self.db.execute(
-            "DELETE FROM item_meta WHERE item_id = ?1 AND key NOT IN (?2, ?3)",
+            &format!(
+                "DELETE FROM item_meta WHERE item_id = ?1 AND key NOT IN (?2, ?3)
+                 AND NOT {TAGGED}"
+            ),
             params![id, PRIVATE, PRIVATE_WINDOW],
         )?;
         self.db
@@ -1387,6 +1391,12 @@ pub use rehash::REHASH;
 #[path = "store_grouped.rs"]
 mod grouped;
 
+#[path = "store_tagged.rs"]
+mod tagged;
+
+pub(crate) use tagged::TAGGED;
+pub use tagged::{TAG, TAG_ROOM, TagCount, key_of, same_tag, tag_of, tags_from, tags_in};
+
 #[path = "store_clauses.rs"]
 mod clauses;
 
@@ -1426,3 +1436,7 @@ mod housekeeping;
 #[cfg(test)]
 #[path = "store_glance_test.rs"]
 mod glancing;
+
+#[cfg(test)]
+#[path = "store_tagged_test.rs"]
+mod tagging;

@@ -45,6 +45,7 @@ export component Panel inherits Window {
     in property <bool> sheet-narrow;
     in property <bool> sheet-empties;
     in property <bool> sheet-sure;
+    in property <bool> sheet-tags;
     in-out property <length> chip-x;
     in property <string> count-text;
     in property <bool> complaining;
@@ -62,6 +63,13 @@ export component Panel inherits Window {
     in-out property <int> naming: -1;
     changed naming => {
         if (root.naming == -1) {
+            input.focus();
+        }
+        root.settled();
+    }
+    in-out property <int> tagging: -1;
+    changed tagging => {
+        if (root.tagging == -1) {
             input.focus();
         }
         root.settled();
@@ -121,6 +129,7 @@ export component Panel inherits Window {
     callback drop-tag(string);
     callback clear-filters();
     callback ask-forms(int);
+    callback ask-tags(int);
     callback ask-kinds();
     callback ask-settings();
     in property <string> update-line;
@@ -158,6 +167,7 @@ export component Panel inherits Window {
     callback paste-clicked(int, bool);
     callback copy(int);
     callback named(int, string);
+    callback tagged(int, string);
     callback pin(int, bool);
     callback remove(int);
     callback open-asked(int);
@@ -520,6 +530,13 @@ export component Panel inherits Window {
                                     }
                                     if event.text == "2" && event.modifiers.control {
                                         root.pin-filter();
+                                        return accept;
+                                    }
+                                    if event.text == "3" && event.modifiers.control
+                                        && root.current >= 0
+                                        && (root.layout != "image" || root.way == "rows") {
+                                        root.expanded = false;
+                                        root.ask-tags(root.cards[root.current].id);
                                         return accept;
                                     }
                                     if event.text == "1" && event.modifiers.control {
@@ -1032,7 +1049,20 @@ export component Panel inherits Window {
                                 root.naming = id;
                             }
                             named(id, said) => { root.named(id, said); }
-                            naming-dropped => { root.naming = -1; }
+                            tagging: root.tagging;
+                            tags(id) => {
+                                if (!(index == root.current && root.spreading)) {
+                                    root.opened = false;
+                                }
+                                root.current = index;
+                                root.moved(index);
+                                root.ask-tags(id);
+                            }
+                            tagged(id, said) => { root.tagged(id, said); }
+                            naming-dropped => {
+                                root.naming = -1;
+                                root.tagging = -1;
+                            }
                             pin(id, on) => { root.pin(id, on); }
                             remove(id) => { root.remove(id); }
                             open-asked(id) => { root.open-asked(id); }
@@ -1176,6 +1206,7 @@ export component Panel inherits Window {
                             Text {
                                 text: root.sheet-open && root.sheet-sure ? Words.empty-sure-footer
                                     : root.sheet-open && root.sheet-empties ? Words.empty-footer
+                                    : root.sheet-open && root.sheet-tags ? Words.tags-footer
                                     : root.sheet-open ? Words.sheet-footer
                                     : root.spreading ? Words.footer-spread
                                     : root.expanded ? Words.footer-big

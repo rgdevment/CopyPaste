@@ -228,6 +228,7 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         under_named: under_line(&headline, &source, &times).into(),
         headline: headline.into(),
         name: row.label.clone().unwrap_or_default().into(),
+        tags: tags_said(meta).into(),
         claims: !token.names.is_empty(),
         claim_names: token.names.into(),
         claim_values: token.values.into(),
@@ -526,6 +527,15 @@ pub fn name_worth_keeping(said: &str) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
+pub fn tags_said(meta: Option<&MetaOfOne>) -> String {
+    meta.map(cp_store::tags_from)
+        .unwrap_or_default()
+        .iter()
+        .map(|tag| format!("#{tag}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 pub fn paths_of(row: &Listed) -> Vec<String> {
     row.preview
         .lines()
@@ -650,21 +660,62 @@ fn kind_text(kind: Option<Kind>) -> Text {
 
 #[cfg(test)]
 pub fn kind_from_word(word: &str) -> Option<Kind> {
-    match hash_of(word) {
+    match hash_of(word, &[]) {
         Hash::Kind(kind) => Some(kind),
-        Hash::Kept | Hash::Dropped | Hash::Unknown => None,
+        Hash::Tag(_) | Hash::Kept | Hash::Dropped | Hash::Unknown => None,
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Hash {
     Kind(Kind),
+    Tag(String),
     Kept,
     Dropped,
     Unknown,
 }
 
-fn hash_of(word: &str) -> Hash {
+fn tag_named(word: &str, known: &[String]) -> Option<String> {
+    if let Some(tag) = known.iter().find(|one| cp_store::same_tag(one, word)) {
+        return Some(tag.clone());
+    }
+    let mut starting = starting_with(word, known);
+    match (starting.next(), starting.next()) {
+        (Some(only), None) => Some(only.clone()),
+        _ => None,
+    }
+}
+
+fn starting_with<'a>(word: &str, known: &'a [String]) -> impl Iterator<Item = &'a String> {
+    let wanted = cp_store::key_of(word);
+    let some = wanted.len() > cp_store::TAG.len();
+    known
+        .iter()
+        .filter(move |one| some && cp_store::key_of(one).starts_with(&wanted))
+}
+
+fn tags_starting(word: &str, known: &[String]) -> usize {
+    starting_with(word, known).count()
+}
+
+pub const TAG_CHIP: char = '#';
+
+pub fn tag_chip(tag: &str) -> String {
+    format!("{TAG_CHIP}{tag}")
+}
+
+pub fn chip_tag(key: &str) -> Option<&str> {
+    key.strip_prefix(TAG_CHIP)
+}
+
+pub fn tag_refused(said: &str) -> bool {
+    let Some(tag) = cp_store::tag_of(said) else {
+        return true;
+    };
+    starts_a_color(&cp_core::language::folded(&tag)) || matches!(hash_of(&tag, &[]), Hash::Kind(_))
+}
+
+fn hash_of(word: &str, known: &[String]) -> Hash {
     let folded = cp_core::language::folded(word);
     if starts_a_color(&folded) {
         return Hash::Kept;
@@ -676,6 +727,12 @@ fn hash_of(word: &str) -> Hash {
     };
     if let Some(kind) = named {
         return Hash::Kind(kind);
+    }
+    if let Some(tag) = tag_named(word, known) {
+        return Hash::Tag(tag);
+    }
+    if tags_starting(word, known) > 1 {
+        return Hash::Dropped;
     }
     if !folded.chars().all(char::is_alphabetic) || not_a_kind(&folded) {
         return Hash::Kept;
@@ -697,22 +754,28 @@ fn starts_a_color(folded: &str) -> bool {
         .any(|(color, _)| color.starts_with(folded))
 }
 
-fn hashed(token: &str) -> Option<(&str, Hash)> {
+fn hashed<'a>(token: &'a str, known: &[String]) -> Option<(&'a str, Hash)> {
     let word = token.strip_prefix('#')?;
-    (!word.is_empty()).then(|| (word, hash_of(word)))
+    (!word.is_empty()).then(|| (word, hash_of(word, known)))
 }
 
+#[cfg(test)]
 pub fn harvest(query: &str) -> (Vec<String>, String) {
+    harvest_in(query, &[])
+}
+
+pub fn harvest_in(query: &str, known: &[String]) -> (Vec<String>, String) {
     let still_typing = !query.ends_with(char::is_whitespace);
     let tokens: Vec<&str> = query.split_whitespace().collect();
     let mut taken = Vec::new();
     let mut kept = Vec::new();
     for (at, token) in tokens.iter().enumerate() {
         let last = at + 1 == tokens.len();
-        match hashed(token) {
+        match hashed(token, known) {
             Some((_, Hash::Kind(kind))) if !(last && still_typing) => {
                 taken.push(kind.as_str().to_owned());
             }
+            Some((_, Hash::Tag(tag))) if !(last && still_typing) => taken.push(tag_chip(&tag)),
             _ => kept.push(*token),
         }
     }
@@ -723,7 +786,12 @@ pub fn harvest(query: &str) -> (Vec<String>, String) {
     (taken, rest)
 }
 
+#[cfg(test)]
 pub fn sweeten(query: &str) -> String {
+    sweeten_in(query, &[])
+}
+
+pub fn sweeten_in(query: &str, known: &[String]) -> String {
     let spaced = query.ends_with(char::is_whitespace);
     let sweet = query
         .split_whitespace()
@@ -732,8 +800,10 @@ pub fn sweeten(query: &str) -> String {
                 Some(rest) => ("-", rest),
                 None => ("", token),
             };
-            match hashed(rest) {
+            match hashed(rest, known) {
                 Some((_, Hash::Kind(kind))) => Some(format!("{sign}k:{}", kind.as_str())),
+                Some((_, Hash::Tag(tag))) if sign.is_empty() => Some(format!("tag:{tag}")),
+                Some((_, Hash::Tag(_))) => None,
                 Some((_, Hash::Dropped | Hash::Unknown)) => None,
                 Some((_, Hash::Kept)) | None => Some(token.to_owned()),
             }
@@ -753,22 +823,34 @@ pub struct KindHint {
     pub ready: bool,
 }
 
-pub fn kind_hint(query: &str) -> KindHint {
-    kind_hint_in(crate::say::current(), query)
+pub fn kind_hint(query: &str, known: &[String]) -> KindHint {
+    kind_hint_in(crate::say::current(), query, known)
 }
 
-fn kind_hint_in(language: Language, query: &str) -> KindHint {
+fn kind_hint_in(language: Language, query: &str, known: &[String]) -> KindHint {
     let typing = !query.ends_with(char::is_whitespace);
-    if typing && let Some((_, Hash::Kind(kind))) = query.split_whitespace().last().and_then(hashed)
-    {
-        let label = language.say(kind_text(Some(kind)));
-        return KindHint {
-            said: language.fill(panel::KIND_SUGGEST, &[("kind", &label)]),
-            ready: true,
-        };
+    let last = query
+        .split_whitespace()
+        .last()
+        .and_then(|token| hashed(token, known));
+    match last {
+        Some((_, Hash::Kind(kind))) if typing => {
+            let label = language.say(kind_text(Some(kind)));
+            return KindHint {
+                said: language.fill(panel::KIND_SUGGEST, &[("kind", &label)]),
+                ready: true,
+            };
+        }
+        Some((_, Hash::Tag(tag))) if typing => {
+            return KindHint {
+                said: language.fill(panel::KIND_SUGGEST, &[("kind", &tag_chip(&tag))]),
+                ready: true,
+            };
+        }
+        _ => {}
     }
     let unknown = query.split_whitespace().find_map(|token| {
-        match hashed(token.strip_prefix('-').unwrap_or(token)) {
+        match hashed(token.strip_prefix('-').unwrap_or(token), known) {
             Some((word, Hash::Unknown)) => Some(word),
             _ => None,
         }
@@ -841,6 +923,27 @@ pub fn as_is_label(kind: Option<Kind>) -> &'static str {
 
 pub fn form_of(key: &str) -> Option<Form> {
     Form::ALL.into_iter().find(|form| form.as_str() == key)
+}
+
+pub fn chips_with_tags(
+    facets: &[Facet],
+    tags: &[cp_store::TagCount],
+    selected: &[String],
+) -> Vec<Chip> {
+    let mut chips = chips_of(facets, selected);
+    chips.extend(tags.iter().filter(|one| one.count > 0).map(|one| {
+        let key = tag_chip(&one.tag);
+        Chip {
+            selected: selected.iter().any(|picked| {
+                chip_tag(picked).is_some_and(|tag| cp_store::same_tag(tag, &one.tag))
+            }),
+            label: key.as_str().into(),
+            key: key.into(),
+            count: compact(one.count).into(),
+            has_ways: false,
+        }
+    }));
+    chips
 }
 
 pub fn chips_of(facets: &[Facet], selected: &[String]) -> Vec<Chip> {
@@ -990,6 +1093,8 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_open_it(say(panel::OPEN_IT).into());
     words.set_name_it(say(panel::NAME_IT).into());
     words.set_name_room(i32::try_from(NAME_ROOM).unwrap_or(i32::MAX));
+    words.set_tag_it(say(panel::TAG_IT).into());
+    words.set_tags_footer(say(panel::TAGS_FOOTER).into());
     words.set_update_take(say(panel::UPDATE_TAKE).into());
     words.set_update_later(say(panel::UPDATE_LATER).into());
     words.set_copy_it(say(panel::COPY_IT).into());

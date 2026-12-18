@@ -1439,28 +1439,35 @@ fn a_finished_hash_word_is_harvested_as_a_chip() {
 
 #[test]
 fn a_hash_being_typed_suggests_the_kind_it_starts() {
-    let hint = kind_hint_in(Language::for_locale("es"), "#en");
+    let hint = kind_hint_in(Language::for_locale("es"), "#en", &[]);
     assert!(hint.ready);
     assert!(hint.said.contains("Enlace"), "{}", hint.said);
-    let english = kind_hint_in(Language::EN, "jira #enl");
+    let english = kind_hint_in(Language::EN, "jira #enl", &[]);
     assert!(english.ready);
     assert!(english.said.contains("Link"), "{}", english.said);
-    assert_eq!(kind_hint_in(Language::EN, "#enlace "), KindHint::default());
-    assert_eq!(kind_hint_in(Language::EN, "jira"), KindHint::default());
-    assert_eq!(kind_hint_in(Language::EN, "#c"), KindHint::default());
+    assert_eq!(
+        kind_hint_in(Language::EN, "#enlace ", &[]),
+        KindHint::default()
+    );
+    assert_eq!(kind_hint_in(Language::EN, "jira", &[]), KindHint::default());
+    assert_eq!(kind_hint_in(Language::EN, "#c", &[]), KindHint::default());
 }
 
 #[test]
 fn an_unknown_hash_word_says_so_without_offering_anything() {
-    let hint = kind_hint_in(Language::for_locale("es"), "#loquesea jira");
+    let hint = kind_hint_in(Language::for_locale("es"), "#loquesea jira", &[]);
     assert!(!hint.ready);
     assert!(hint.said.contains("loquesea"), "{}", hint.said);
     assert_eq!(
         hint.said,
         Language::for_locale("es").fill(panel::KIND_UNKNOWN, &[("name", &"loquesea")])
     );
-    assert!(!kind_hint_in(Language::EN, "-#loquesea").ready);
-    assert!(!kind_hint_in(Language::EN, "-#loquesea").said.is_empty());
+    assert!(!kind_hint_in(Language::EN, "-#loquesea", &[]).ready);
+    assert!(
+        !kind_hint_in(Language::EN, "-#loquesea", &[])
+            .said
+            .is_empty()
+    );
 }
 
 fn files_row(kind: Kind, files: Option<i64>) -> Listed {
@@ -1955,9 +1962,12 @@ fn pasting_as_it_is_says_what_each_kind_is() {
 
 #[test]
 fn the_kind_hint_speaks_the_tongue_in_use() {
-    let hint = kind_hint("#nosuchkind");
+    let hint = kind_hint("#nosuchkind", &[]);
     assert_ne!(hint, KindHint::default());
-    assert_eq!(hint, kind_hint_in(crate::say::current(), "#nosuchkind"));
+    assert_eq!(
+        hint,
+        kind_hint_in(crate::say::current(), "#nosuchkind", &[])
+    );
 }
 
 #[test]
@@ -1980,4 +1990,196 @@ fn a_json_card_whose_keys_do_not_fit_one_line_takes_two() {
         .join(", ");
     json.preview = format!("{{{}}}", json.preview);
     assert_eq!(face_for(&json, false, 2), crate::face::Face::Keys(2));
+}
+
+fn known(tags: &[&str]) -> Vec<String> {
+    tags.iter().map(|one| (*one).to_owned()).collect()
+}
+
+#[test]
+fn a_finished_known_tag_is_harvested_as_a_chip() {
+    let tags = known(&["search_cmds", "Work"]);
+    assert_eq!(
+        harvest_in("#search_cmds ", &tags),
+        (vec!["#search_cmds".to_owned()], String::new())
+    );
+    assert_eq!(
+        harvest_in("#work jira", &tags),
+        (vec!["#Work".to_owned()], "jira".to_owned())
+    );
+    assert_eq!(
+        harvest_in("#imagen #WORK playa", &tags),
+        (
+            vec!["image".to_owned(), "#Work".to_owned()],
+            "playa".to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_known_tag_still_being_typed_stays_in_the_box() {
+    let tags = known(&["search_cmds", "Work"]);
+    assert_eq!(
+        harvest_in("#search_cmds", &tags),
+        (Vec::new(), "#search_cmds".to_owned())
+    );
+    assert_eq!(
+        harvest_in("jira #work", &tags),
+        (Vec::new(), "jira #work".to_owned())
+    );
+}
+
+#[test]
+fn an_unknown_hash_word_behaves_as_before_with_tags_around() {
+    let tags = known(&["search_cmds", "Work"]);
+    assert_eq!(
+        harvest_in("#nope ", &tags),
+        (Vec::new(), "#nope ".to_owned())
+    );
+    assert_eq!(sweeten_in("#nope jira", &tags), "jira");
+    assert_eq!(harvest_in("#enlaces ", &tags), harvest("#enlaces "));
+    assert_eq!(sweeten_in("#imagen playa", &tags), sweeten("#imagen playa"));
+}
+
+#[test]
+fn a_known_tag_is_sweetened_into_its_operator_with_its_spelling() {
+    let tags = known(&["search_cmds", "Work"]);
+    assert_eq!(sweeten_in("#work jira", &tags), "tag:Work jira");
+    assert_eq!(sweeten_in("-#WORK jira", &tags), "jira");
+    assert_eq!(
+        sweeten_in("#search_cmds #imagen", &tags),
+        "tag:search_cmds k:image"
+    );
+    assert_eq!(sweeten_in("jira #work ", &tags), "jira tag:Work ");
+}
+
+#[test]
+fn kinds_and_colours_win_over_a_known_tag_with_the_same_word() {
+    let tags = known(&["red", "link"]);
+    assert_eq!(sweeten_in("#red", &tags), "#red");
+    assert_eq!(sweeten_in("#link", &tags), "k:link");
+    assert_eq!(
+        harvest_in("#link ", &tags),
+        (vec!["link".to_owned()], String::new())
+    );
+    assert_eq!(harvest_in("#red ", &tags), (Vec::new(), "#red ".to_owned()));
+}
+
+#[test]
+fn a_known_tag_being_typed_is_a_ready_hint_that_names_it() {
+    let tags = known(&["search_cmds", "Work"]);
+    let hint = kind_hint_in(Language::EN, "jira #work", &tags);
+    assert!(hint.ready);
+    assert!(hint.said.contains("#Work"), "{}", hint.said);
+    assert_eq!(
+        kind_hint_in(Language::EN, "#work ", &tags),
+        KindHint::default()
+    );
+    let unknown = kind_hint_in(Language::EN, "#nope", &tags);
+    assert!(!unknown.ready);
+    assert!(unknown.said.contains("nope"), "{}", unknown.said);
+}
+
+#[test]
+fn a_tag_that_would_be_a_kind_or_a_colour_is_refused() {
+    for said in ["red", "link", "enlace", "", "#", " - ", "#RED", "image"] {
+        assert!(tag_refused(said), "{said:?}");
+    }
+    for said in ["search_cmds", "cafe", "2024", "#Work", "my notes"] {
+        assert!(!tag_refused(said), "{said:?}");
+    }
+}
+
+#[test]
+fn a_tag_chip_is_its_hash_and_reads_back_as_the_tag() {
+    assert_eq!(tag_chip("Work"), "#Work");
+    assert_eq!(chip_tag("#Work"), Some("Work"));
+    assert_eq!(chip_tag("link"), None);
+}
+
+fn counted(tag: &str, count: i64) -> cp_store::TagCount {
+    cp_store::TagCount {
+        tag: tag.into(),
+        count,
+    }
+}
+
+#[test]
+fn the_tag_chips_come_after_the_kinds_without_the_empty_ones() {
+    let facets = [
+        Facet {
+            kind: Kind::Text,
+            count: 3,
+        },
+        Facet {
+            kind: Kind::File,
+            count: 2,
+        },
+    ];
+    let tags = [counted("Work", 5), counted("old", 0), counted("cmds", 1200)];
+    let chips = chips_with_tags(&facets, &tags, &[]);
+    let keys: Vec<&str> = chips.iter().map(|one| one.key.as_str()).collect();
+    assert_eq!(keys, ["text", "file", "#Work", "#cmds"]);
+    assert_eq!(chips[2].label.as_str(), "#Work");
+    assert_eq!(chips[2].count.as_str(), "5");
+    assert_eq!(chips[3].count.as_str(), compact(1200));
+    assert!(chips.iter().all(|one| !one.selected));
+    assert!(chips[2..].iter().all(|one| !one.has_ways));
+}
+
+#[test]
+fn a_tag_chip_is_marked_by_its_folded_key() {
+    let tags = [counted("Work", 5), counted("cmds", 2)];
+    let chosen = ["text".to_owned(), "#WORK".to_owned()];
+    let chips = chips_with_tags(&[], &tags, &chosen);
+    assert!(chips[0].selected);
+    assert!(!chips[1].selected);
+    assert!(chips_with_tags(&[], &[], &[]).is_empty());
+}
+
+#[test]
+fn the_tags_of_an_item_are_said_in_order_with_their_hash() {
+    let meta = MetaOfOne::from([
+        ("tag:zeta".to_owned(), "Zeta".to_owned()),
+        ("tag:alpha".to_owned(), "alpha".to_owned()),
+        ("duration".to_owned(), "12".to_owned()),
+    ]);
+    assert_eq!(tags_said(Some(&meta)), "#alpha #Zeta");
+    assert_eq!(tags_said(Some(&MetaOfOne::new())), "");
+    assert_eq!(tags_said(None), "");
+}
+
+#[test]
+fn the_card_shows_the_tags_of_its_item() {
+    let meta = MetaOfOne::from([("tag:work".to_owned(), "Work".to_owned())]);
+    let card = card_of(&row(Some(Kind::Text)), 1_000_000, Some(&meta), 2);
+    assert_eq!(card.tags.as_str(), "#Work");
+    let bare = card_of(&row(Some(Kind::Text)), 1_000_000, None, 2);
+    assert_eq!(bare.tags.as_str(), "");
+}
+
+#[test]
+fn a_hash_that_starts_only_one_tag_reaches_it() {
+    let known = vec![
+        "Work".to_owned(),
+        "search_cmds".to_owned(),
+        "seattle".to_owned(),
+    ];
+    assert_eq!(sweeten_in("#wo", &known), "tag:Work");
+    assert_eq!(sweeten_in("#se", &known), "", "two tags start the same way");
+    assert_eq!(
+        kind_hint_in(Language::EN, "#se", &known),
+        KindHint::default(),
+        "two tags that start alike are no unknown word"
+    );
+    assert_eq!(
+        sweeten_in("-#work jira", &known),
+        "jira",
+        "a tag is never left out"
+    );
+    assert_eq!(sweeten_in("#sea", &known), "", "still two");
+    assert_eq!(sweeten_in("#searc jira", &known), "tag:search_cmds jira");
+    let hint = kind_hint_in(Language::EN, "#wo", &known);
+    assert!(hint.ready);
+    assert!(hint.said.contains("#Work"), "{}", hint.said);
 }
