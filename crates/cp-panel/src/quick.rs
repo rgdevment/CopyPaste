@@ -1,7 +1,7 @@
 use crate::Chooser;
 use crate::forming::{self, Making, Ticket};
 use crate::handing::{
-    Asked, Awaited, PLAIN, forms_of, newest, paste_as, paste_as_soon, paste_made,
+    Asked, Awaited, PLAIN, forms_answered, forms_of, newest, paste_as, paste_as_soon, paste_formed,
 };
 use crate::here;
 use crate::note::note;
@@ -150,7 +150,7 @@ impl Quick {
             return;
         }
         let aim = (self.reach)();
-        let rows = forms_of(&aim.store, id);
+        let rows = forms_answered(&aim.store, id, None);
         if rows.is_empty() {
             return;
         }
@@ -207,7 +207,7 @@ impl Quick {
         }
     }
 
-    fn landed(self: &Rc<Self>, made: Option<cp_core::paste_as::Rendered>) {
+    fn landed(self: &Rc<Self>, formed: forming::Formed) {
         let Some(chooser) = self.chooser.get().map(ComponentHandle::clone_strong) else {
             return;
         };
@@ -220,11 +220,11 @@ impl Quick {
             return;
         }
         let aim = (self.reach)();
-        if let Err(refused) = paste_made(
+        if let Err(refused) = paste_formed(
             &aim.store,
             aim.engine.as_deref(),
-            (making.id, making.key.as_str()),
-            made,
+            making.key.as_str(),
+            formed,
         ) {
             complain(&chooser, refused.said());
             return;

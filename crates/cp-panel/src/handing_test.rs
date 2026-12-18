@@ -460,9 +460,10 @@ fn a_menu_made_for_a_small_json_has_every_json_form_ready() {
 #[test]
 fn a_clip_taken_out_of_the_store_has_no_menu() {
     let (store, id) = stored(&Item::plain("some words"));
-    assert!(shown_for(&store, id, None).is_some());
+    assert!(shown_for(&store, id, None, Menu::Opening).is_some());
     store.mark_deleted(id, 9).expect("removed");
-    assert_eq!(shown_for(&store, id, None), None);
+    assert_eq!(shown_for(&store, id, None, Menu::Opening), None);
+    assert_eq!(shown_for(&store, id, None, Menu::Answered), None);
     assert!(forms_of(&store, id).is_empty());
 }
 
@@ -470,7 +471,7 @@ fn a_clip_taken_out_of_the_store_has_no_menu() {
 fn a_small_clip_is_shown_whole_at_once_and_is_never_kept() {
     let (store, id) = stored(&Item::plain("a few words"));
     let stamp = store.content_stamp(id).expect("read").expect("there");
-    let (kind, shown) = shown_for(&store, id, None).expect("a menu");
+    let (kind, shown) = shown_for(&store, id, None, Menu::Opening).expect("a menu");
     assert_eq!(kind, store.item(id).expect("read").expect("there").kind);
     assert!(
         shown
@@ -583,7 +584,13 @@ fn a_large_json_clip_shows_promises_until_it_is_prepared_and_then_what_it_made()
         .expect("kept");
     assert!(id >= 2_300);
     forming::forget(id);
-    let (kind, shown) = shown_for(&store, id, None).expect("a menu");
+    let asked = std::cell::Cell::new(None);
+    let (kind, shown) = shown_if(&store, id, None, Menu::Opening, |id| {
+        asked.set(Some(id));
+        true
+    })
+    .expect("a menu");
+    assert_eq!(asked.get(), Some(id));
     assert_eq!(kind, Some(cp_core::kind::Kind::Json));
     assert_eq!(shown.len(), 5);
     assert!(matches!(shown[0].glimpse, Glimpse::Ready(_)));
@@ -602,7 +609,10 @@ fn a_large_json_clip_shows_promises_until_it_is_prepared_and_then_what_it_made()
         assert_eq!(row.preview.as_str(), promise(ms));
     }
     assert!(forming::prepared(&store, id, true));
-    let (kind, cached) = shown_for(&store, id, None).expect("a menu");
+    let (kind, cached) = shown_if(&store, id, None, Menu::Opening, |_| {
+        panic!("what is on the shelf is not asked for again")
+    })
+    .expect("a menu");
     assert_eq!(kind, Some(cp_core::kind::Kind::Json));
     assert_eq!(cached.len(), 5);
     assert!(
@@ -634,7 +644,10 @@ fn a_large_private_clip_shows_every_preview_at_once_and_is_never_kept() {
         .insert_private("secret", &unicode_item(&text), "", 7, None)
         .expect("kept");
     forming::forget(id);
-    let (_, shown) = shown_for(&store, id, None).expect("a menu");
+    let (_, shown) = shown_if(&store, id, None, Menu::Opening, |_| {
+        panic!("a private clip is never asked for aside")
+    })
+    .expect("a menu");
     assert_eq!(shown.len(), 5);
     assert!(
         shown
@@ -644,4 +657,105 @@ fn a_large_private_clip_shows_every_preview_at_once_and_is_never_kept() {
     );
     let stamp = store.content_stamp(id).expect("read").expect("there");
     assert_eq!(forming::kept(id, stamp), None);
+}
+
+#[cfg(windows)]
+fn large_json(store: &Store, pads: i64) -> i64 {
+    for at in 1..pads {
+        store
+            .insert_text(&format!("pad-{at}"), "pad", at)
+            .expect("a pad");
+    }
+    let text = json_rows(4 * 1024 * 1024 + 4_096);
+    let id = store
+        .insert_item("big", &unicode_item(&text), "", 7)
+        .expect("kept");
+    forming::forget(id);
+    id
+}
+
+#[cfg(windows)]
+fn all_ready(shown: &[Shown]) -> bool {
+    shown
+        .iter()
+        .all(|one| matches!(one.glimpse, Glimpse::Ready(_)))
+}
+
+#[cfg(windows)]
+#[test]
+fn a_large_clip_nobody_can_prepare_is_made_whole_as_its_menu_opens() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("handing.db")).expect("a store");
+    let id = large_json(&store, 2_500);
+    let (_, unheard) = shown_if(&store, id, None, Menu::Opening, |_| false).expect("a menu");
+    assert_eq!(unheard.len(), 5);
+    assert!(all_ready(&unheard), "{unheard:?}");
+    let (_, alone) = shown_for(&store, id, None, Menu::Opening).expect("a menu");
+    assert_eq!(
+        alone, unheard,
+        "no worker runs here, so nothing is promised"
+    );
+    let rows = forms_of(&store, id);
+    assert!(
+        rows.iter().all(|row| !row.preview.contains('≈')),
+        "{rows:?}"
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn a_menu_that_was_answered_never_promises_again() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("handing.db")).expect("a store");
+    let id = large_json(&store, 2_600);
+    let (_, promised) = shown_if(&store, id, None, Menu::Opening, |_| true).expect("a menu");
+    assert!(!all_ready(&promised), "{promised:?}");
+    let (_, answered) = shown_if(&store, id, None, Menu::Answered, |_| {
+        panic!("an answered menu asks nobody")
+    })
+    .expect("a menu");
+    assert!(all_ready(&answered), "{answered:?}");
+    assert_eq!(answered.len(), promised.len());
+    assert!(
+        forms_answered(&store, id, None)
+            .iter()
+            .all(|row| !row.preview.contains('≈'))
+    );
+}
+
+#[test]
+fn a_form_made_from_what_the_clip_no_longer_holds_is_refused_and_not_pasted() {
+    let (store, id) = stored(&Item::plain("{\"a\": 1}"));
+    let stamp = store.content_stamp(id).expect("read").expect("there");
+    let made = || Some(Rendered::Text("made before".into()));
+    let form = cp_core::paste_as::Form::JsonPretty;
+    let edited = forming::Formed::of(
+        forming::What::of(id, form, (stamp.0 + 1, stamp.1), None),
+        made(),
+    );
+    assert_eq!(
+        paste_formed(&store, None, "json-pretty", edited),
+        Err(Refused::Unmade)
+    );
+    let read_since = forming::Formed::of(
+        forming::What::of(id, form, (stamp.0, stamp.1 + 9), None),
+        made(),
+    );
+    assert_eq!(
+        paste_formed(&store, None, "json-pretty", read_since),
+        Err(Refused::Unmade)
+    );
+    let current = || forming::Formed::of(forming::What::of(id, form, stamp, None), None);
+    assert_eq!(
+        paste_formed(&store, None, "json-pretty", current()),
+        Err(Refused::Unmade),
+        "it still holds, and the form gave nothing"
+    );
+    store.mark_deleted(id, 9).expect("removed");
+    let gone = forming::Formed::of(forming::What::of(id, form, stamp, None), made());
+    assert_eq!(
+        paste_formed(&store, None, "json-pretty", gone),
+        Err(Refused::Unmade)
+    );
+    assert_eq!(store.item(id).expect("read").map(|_| ()), None);
 }

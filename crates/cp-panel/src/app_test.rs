@@ -481,3 +481,148 @@ fn removing_a_pinned_card_that_is_not_current_moves_the_current_to_it() {
     assert!(bench.panel.get_sheet_open());
     assert!(alive(&bench, id));
 }
+
+fn large_json(bench: &Bench) -> i64 {
+    let mut text = String::from("[");
+    while text.len() < 300 * 1024 {
+        text.push_str("{\"name\":\"row\",\"count\":12},");
+    }
+    text.push_str("{\"last\":true}]");
+    let item = cp_core::item::Item {
+        kind: Some(cp_core::kind::classify_text(&text)),
+        formats: vec![cp_core::item::Format {
+            id: cp_core::item::SYNTHETIC_TEXT.into(),
+            payload: cp_core::item::Payload::Inline(text.into_bytes()),
+        }],
+    };
+    let id = Store::open(&bench.db)
+        .expect("another hand on the store")
+        .insert_item("large", &item, "", 9_000)
+        .expect("a large clip");
+    bench.panel.invoke_arrived();
+    tick(100);
+    bench
+        .panel
+        .invoke_ask_forms(i32::try_from(id).expect("a small id"));
+    assert!(bench.panel.get_sheet_open());
+    id
+}
+
+fn making(bench: &Bench) -> crate::forming::Ticket {
+    bench
+        .app
+        .state
+        .borrow()
+        .making
+        .as_ref()
+        .expect("a form is being made")
+        .ticket
+}
+
+fn formed(bench: &Bench, id: i64, moved: i64) -> crate::forming::Formed {
+    let stamp = bench
+        .app
+        .state
+        .borrow()
+        .store
+        .content_stamp(id)
+        .expect("read")
+        .expect("there");
+    crate::forming::Formed::of(
+        crate::forming::What::of(
+            id,
+            cp_core::paste_as::Form::JsonPretty,
+            (stamp.0 + moved, stamp.1),
+            None,
+        ),
+        Some(cp_core::paste_as::Rendered::Text("made before".into())),
+    )
+}
+
+#[test]
+fn a_large_form_is_made_aside_while_its_menu_waits_and_can_be_given_up() {
+    let bench = bench(2, false);
+    large_json(&bench);
+    bench.panel.invoke_sheet_chosen("json-pretty".into());
+    assert_eq!(bench.panel.get_sheet_making(), "json-pretty");
+    assert!(bench.panel.get_sheet_open(), "the menu waits for its form");
+    let first = making(&bench);
+    bench.panel.invoke_sheet_chosen("json-minified".into());
+    assert_eq!(bench.panel.get_sheet_making(), "json-pretty");
+    assert_eq!(making(&bench), first, "one form at a time");
+    std::thread::sleep(crate::forming::SHOWS_WORK_AFTER + Duration::from_millis(80));
+    tick(150);
+    assert!(bench.panel.get_sheet_busy());
+    bench.panel.invoke_sheet_cancel();
+    assert_eq!(bench.panel.get_sheet_making(), "");
+    assert!(!bench.panel.get_sheet_busy());
+    assert!(bench.app.state.borrow().making.is_none());
+    assert!(
+        bench.panel.get_sheet_open(),
+        "giving up the form keeps the menu"
+    );
+    bench.panel.invoke_sheet_chosen("json-pretty".into());
+    assert_eq!(
+        making(&bench),
+        first,
+        "what is still being made is waited for again"
+    );
+    open_sheet(&bench.panel, "other", Vec::new());
+    assert_eq!(bench.panel.get_sheet_making(), "");
+    assert!(bench.app.state.borrow().making.is_none());
+}
+
+#[test]
+fn a_form_that_lands_after_its_clip_changed_closes_the_menu_and_says_it_was_not_made() {
+    let bench = bench(2, false);
+    let id = large_json(&bench);
+    bench.panel.invoke_sheet_chosen("json-pretty".into());
+    crate::forming::landed_for(making(&bench), formed(&bench, id, 1));
+    assert_eq!(bench.panel.get_sheet_making(), "");
+    assert!(bench.app.state.borrow().making.is_none());
+    assert!(!bench.panel.get_sheet_open());
+    assert!(bench.panel.get_complaining());
+}
+
+#[test]
+fn a_form_that_lands_after_its_menu_turned_to_something_else_is_dropped() {
+    let bench = bench(2, false);
+    let id = large_json(&bench);
+    bench.panel.invoke_sheet_chosen("json-pretty".into());
+    let ticket = making(&bench);
+    bench.app.state.borrow_mut().asking = Asking::Kinds;
+    crate::forming::landed_for(ticket, formed(&bench, id, 0));
+    assert_eq!(bench.panel.get_sheet_making(), "");
+    assert!(bench.app.state.borrow().making.is_none());
+    assert!(bench.panel.get_sheet_open());
+    assert!(!bench.panel.get_complaining());
+}
+
+#[test]
+fn the_menu_hears_that_its_clip_was_prepared_and_keeps_the_way_it_was_on() {
+    let bench = bench(2, false);
+    let id = large_json(&bench);
+    let ways = bench.panel.get_sheet_rows().row_count();
+    assert!(ways >= 5);
+    bench.panel.set_sheet_current(2);
+    crate::forming::heard(id + 1);
+    crate::forming::heard(id);
+    assert_eq!(bench.panel.get_sheet_rows().row_count(), ways);
+    assert_eq!(bench.panel.get_sheet_current(), 2);
+    let on = bench.panel.get_sheet_rows().row_data(2).expect("a way").key;
+    let fewer: Vec<FormRow> = bench.panel.get_sheet_rows().iter().skip(1).collect();
+    bench
+        .panel
+        .set_sheet_rows(ModelRc::from(Rc::new(slint::VecModel::from(fewer))));
+    bench.panel.set_sheet_current(1);
+    crate::forming::heard(id);
+    assert_eq!(bench.panel.get_sheet_rows().row_count(), ways);
+    assert_eq!(bench.panel.get_sheet_current(), 2);
+    assert_eq!(
+        bench.panel.get_sheet_rows().row_data(2).expect("a way").key,
+        on
+    );
+    bench.panel.set_sheet_open(false);
+    crate::forming::heard(id);
+    assert_eq!(bench.panel.get_sheet_rows().row_count(), ways);
+}

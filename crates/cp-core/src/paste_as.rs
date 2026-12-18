@@ -20,7 +20,7 @@ pub struct Content<'a> {
     pub ocr: Option<&'a str>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Form {
     PlainText,
     Markdown,

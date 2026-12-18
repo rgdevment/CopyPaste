@@ -209,10 +209,27 @@ pub fn hasty(content: &Content) -> Vec<Shown> {
         .collect()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Menu {
+    Opening,
+    Answered,
+}
+
 pub fn shown_for(
     store: &Store,
     id: i64,
     picked: Option<&[String]>,
+    menu: Menu,
+) -> Option<(Option<Kind>, Vec<Shown>)> {
+    shown_if(store, id, picked, menu, forming::ask_now)
+}
+
+pub fn shown_if(
+    store: &Store,
+    id: i64,
+    picked: Option<&[String]>,
+    menu: Menu,
+    taken: impl FnOnce(i64) -> bool,
 ) -> Option<(Option<Kind>, Vec<Shown>)> {
     let whole = picked.is_none_or(<[String]>::is_empty);
     if whole {
@@ -230,11 +247,16 @@ pub fn shown_for(
     let likely = cp_core::paste_as::likely_forms(&content);
     let menu_ms = cp_core::paste_as::previews_ms(&content, &likely)
         + forming::read_ms(forming::item_bytes(&item));
-    if !whole || !forming::worth_keeping(menu_ms) || store.is_private(id).unwrap_or(true) {
-        return Some((item.kind, made(&content)));
+    let promised = whole
+        && menu == Menu::Opening
+        && forming::worth_keeping(menu_ms)
+        && !store.is_private(id).unwrap_or(true)
+        && taken(id);
+    if promised {
+        Some((item.kind, hasty(&content)))
+    } else {
+        Some((item.kind, made(&content)))
     }
-    forming::ask_now(id);
-    Some((item.kind, hasty(&content)))
 }
 
 pub fn promise(ms: f64) -> String {
@@ -295,7 +317,15 @@ pub fn forms_of(store: &Store, id: i64) -> Vec<FormRow> {
 }
 
 pub fn forms_of_picked(store: &Store, id: i64, picked: Option<&[String]>) -> Vec<FormRow> {
-    shown_for(store, id, picked)
+    forms_for(store, id, picked, Menu::Opening)
+}
+
+pub fn forms_answered(store: &Store, id: i64, picked: Option<&[String]>) -> Vec<FormRow> {
+    forms_for(store, id, picked, Menu::Answered)
+}
+
+fn forms_for(store: &Store, id: i64, picked: Option<&[String]>, menu: Menu) -> Vec<FormRow> {
+    shown_for(store, id, picked, menu)
         .map(|(kind, shown)| rows_of(kind, &shown))
         .unwrap_or_default()
 }
@@ -373,7 +403,7 @@ pub enum Asked {
 
 pub struct Awaited {
     pub guessed: Box<dyn Fn(f64)>,
-    pub landed: Box<dyn FnOnce(Option<Rendered>)>,
+    pub landed: Box<dyn FnOnce(forming::Formed)>,
 }
 
 pub fn paste_as_soon(
@@ -391,6 +421,9 @@ pub fn paste_as_soon(
     else {
         return now();
     };
+    let Some(stamp) = store.content_stamp(id).ok().flatten() else {
+        return now();
+    };
     let Ok(Some(item)) = store.item(id) else {
         return now();
     };
@@ -405,10 +438,27 @@ pub fn paste_as_soon(
             cp_core::paste_as::render(form, &content),
         ));
     }
-    match forming::make_aside((id, item), ocr, form, awaited.guessed, awaited.landed) {
+    let what = forming::What::of(id, form, stamp, picked);
+    match forming::make_aside(what, item, ocr, awaited.guessed, awaited.landed) {
         Some(ticket) => Asked::Aside(ticket),
         None => now(),
     }
+}
+
+pub fn paste_formed(
+    store: &Store,
+    engine: Option<&crate::engine::Engine>,
+    key: &str,
+    formed: forming::Formed,
+) -> Result<(), Refused> {
+    let id = formed.id();
+    let Some(made) = formed.while_it_holds(store.content_stamp(id).ok().flatten()) else {
+        note(&format!(
+            "pasting {id} as {key}: the clip changed while its form was made, so it is not pasted"
+        ));
+        return Err(Refused::Unmade);
+    };
+    paste_made(store, engine, (id, key), made)
 }
 
 pub fn paste_made(

@@ -1,6 +1,6 @@
 use super::*;
 use crate::forming::{self, Making, Ticket};
-use crate::handing::{Asked, Awaited, paste_as_soon, paste_made};
+use crate::handing::{Asked, Awaited, paste_as_soon, paste_formed};
 
 impl App {
     pub(super) fn wire_forms(&self, panel: &Panel) {
@@ -104,7 +104,7 @@ fn cancel(ui: &Panel, state: &Rc<RefCell<State>>) {
     }
 }
 
-fn landed(ui: &Panel, state: &Rc<RefCell<State>>, made: Option<cp_core::paste_as::Rendered>) {
+fn landed(ui: &Panel, state: &Rc<RefCell<State>>, formed: forming::Formed) {
     let Some(making) = ended(ui, state) else {
         return;
     };
@@ -117,12 +117,7 @@ fn landed(ui: &Panel, state: &Rc<RefCell<State>>, made: Option<cp_core::paste_as
     }
     let store = state.borrow().store.clone();
     let engine = state.borrow().engine.clone();
-    let done = paste_made(
-        &store,
-        engine.as_deref(),
-        (making.id, making.key.as_str()),
-        made,
-    );
+    let done = paste_formed(&store, engine.as_deref(), making.key.as_str(), formed);
     ui.set_sheet_open(false);
     match done {
         Ok(()) => deliver(ui, state, Going::AtOnce),
@@ -134,7 +129,8 @@ fn renew(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
     if !ui.get_sheet_open() || state.borrow().asking != Asking::Forms(id) {
         return;
     }
-    let rows = forms_now(state, id);
+    let picked = picked_now(state, id);
+    let rows = crate::handing::forms_answered(&state.borrow().store, id, picked.as_deref());
     if rows.is_empty() {
         return;
     }

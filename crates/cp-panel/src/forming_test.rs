@@ -339,7 +339,7 @@ fn rows_with_other_keys_or_another_count_are_not_renewed() {
 fn a_ticket_nobody_waits_for_cannot_be_cancelled() {
     assert!(!cancel(Ticket(u64::MAX)));
     guessed_for(Ticket(u64::MAX), 5.0);
-    landed_for(Ticket(u64::MAX), None);
+    landed_for(Ticket(u64::MAX), nothing(1, Form::JsonPretty));
 }
 
 fn waiting(ticket: Ticket) -> (Rc<Cell<f64>>, Rc<Cell<u32>>) {
@@ -365,9 +365,12 @@ fn a_waiting_ticket_hears_the_guess_and_lands_once() {
     guessed_for(ticket, 42.0);
     near(guessed.get(), 42.0);
     assert_eq!(landed.get(), 0);
-    landed_for(ticket, Some(Rendered::Text("x".into())));
+    landed_for(
+        ticket,
+        Formed::of(what(1, Form::JsonPretty), Some(Rendered::Text("x".into()))),
+    );
     assert_eq!(landed.get(), 1);
-    landed_for(ticket, None);
+    landed_for(ticket, nothing(1, Form::JsonPretty));
     assert_eq!(landed.get(), 1, "a ticket lands only once");
     assert!(!cancel(ticket));
 }
@@ -379,7 +382,7 @@ fn a_cancelled_ticket_hears_nothing_when_its_form_lands_late() {
     assert!(cancel(ticket));
     assert!(!cancel(ticket));
     guessed_for(ticket, 9.0);
-    landed_for(ticket, None);
+    landed_for(ticket, nothing(1, Form::JsonPretty));
     near(guessed.get(), 0.0);
     assert_eq!(landed.get(), 0);
 }
@@ -587,10 +590,22 @@ fn a_picture_is_prepared_only_when_its_menu_asks_for_it() {
     forget(id);
 }
 
+fn what(id: i64, form: Form) -> What {
+    What::of(id, form, (11, 0), None)
+}
+
+fn nothing(id: i64, form: Form) -> Formed {
+    Formed::of(what(id, form), None)
+}
+
 fn running(id: i64, form: Form, ticket: Ticket) {
+    running_what(what(id, form), ticket);
+}
+
+fn running_what(what: What, ticket: Ticket) {
     RUNNING.with(|running| {
         running.borrow_mut().insert(
-            (id, form.as_str()),
+            what,
             Running {
                 ticket,
                 guessed: None,
@@ -611,12 +626,12 @@ fn a_render_given_up_but_still_running_is_waited_for_again_instead_of_started_tw
     let ticket = Ticket(9_001);
     running(77, Form::JsonPretty, ticket);
     let landed = Rc::new(Cell::new(0));
-    let again = rejoined(77, Form::JsonPretty, quiet_waiter(landed.clone()));
+    let again = rejoined(&what(77, Form::JsonPretty), quiet_waiter(landed.clone()));
     assert_eq!(again.ok(), Some(ticket));
-    landed_for(ticket, None);
+    landed_for(ticket, nothing(77, Form::JsonPretty));
     assert_eq!(landed.get(), 1, "the new waiter hears the old render land");
     assert!(
-        rejoined(77, Form::JsonPretty, quiet_waiter(landed.clone())).is_err(),
+        rejoined(&what(77, Form::JsonPretty), quiet_waiter(landed.clone())).is_err(),
         "once it landed nothing is left running to wait for"
     );
 }
@@ -627,12 +642,12 @@ fn a_render_someone_still_waits_for_is_not_taken_over() {
     running(78, Form::JsonPretty, ticket);
     let (_, first) = waiting(ticket);
     let landed = Rc::new(Cell::new(0));
-    assert!(rejoined(78, Form::JsonPretty, quiet_waiter(landed.clone())).is_err());
+    assert!(rejoined(&what(78, Form::JsonPretty), quiet_waiter(landed.clone())).is_err());
     assert!(
-        rejoined(78, Form::JsonMinified, quiet_waiter(landed.clone())).is_err(),
+        rejoined(&what(78, Form::JsonMinified), quiet_waiter(landed.clone())).is_err(),
         "another form of the same clip is another render"
     );
-    landed_for(ticket, None);
+    landed_for(ticket, nothing(78, Form::JsonPretty));
     assert_eq!(first.get(), 1);
     assert_eq!(landed.get(), 0);
 }
@@ -645,11 +660,11 @@ fn a_guess_heard_while_running_is_kept_for_whoever_waits_again() {
     let kept = RUNNING.with(|running| {
         running
             .borrow()
-            .get(&(79, Form::TokenClaims.as_str()))
+            .get(&what(79, Form::TokenClaims))
             .and_then(|one| one.guessed)
     });
     assert_eq!(kept, Some(2_500.0));
-    landed_for(ticket, None);
+    landed_for(ticket, nothing(79, Form::TokenClaims));
 }
 
 #[test]
@@ -670,4 +685,239 @@ fn closing_lets_go_of_what_the_window_thread_held_before_it_ends() {
     assert_eq!(Rc::strong_count(&held), 1);
     assert_eq!(Rc::strong_count(&landed), 1);
     assert!(RUNNING.with(|running| running.borrow().is_empty()));
+}
+
+#[test]
+fn a_render_of_what_the_clip_held_before_is_not_waited_for_again() {
+    let ticket = Ticket(9_004);
+    running_what(What::of(80, Form::JsonPretty, (11, 0), None), ticket);
+    let landed = Rc::new(Cell::new(0));
+    assert!(
+        rejoined(
+            &What::of(80, Form::JsonPretty, (12, 0), None),
+            quiet_waiter(landed.clone())
+        )
+        .is_err(),
+        "the clip was edited, so the old render is not what was picked"
+    );
+    assert!(
+        rejoined(
+            &What::of(80, Form::JsonPretty, (11, 40), None),
+            quiet_waiter(landed.clone())
+        )
+        .is_err(),
+        "the text read in the picture arrived since"
+    );
+    let some = ["a.txt".to_owned()];
+    assert!(
+        rejoined(
+            &What::of(80, Form::JsonPretty, (11, 0), Some(&some)),
+            quiet_waiter(landed.clone())
+        )
+        .is_err(),
+        "only some of its files were picked this time"
+    );
+    assert_eq!(
+        rejoined(
+            &What::of(80, Form::JsonPretty, (11, 0), None),
+            quiet_waiter(landed.clone())
+        )
+        .ok(),
+        Some(ticket)
+    );
+    landed_for(ticket, nothing(80, Form::JsonPretty));
+    assert_eq!(landed.get(), 1);
+}
+
+#[test]
+fn a_form_is_handed_over_only_while_the_clip_still_holds_what_it_was_made_from() {
+    let formed = || {
+        Formed::of(
+            What::of(81, Form::JsonPretty, (11, 0), None),
+            Some(Rendered::Text("made".into())),
+        )
+    };
+    assert_eq!(formed().id(), 81);
+    assert_eq!(
+        formed().while_it_holds(Some((11, 0))),
+        Some(Some(Rendered::Text("made".into())))
+    );
+    assert_eq!(formed().while_it_holds(Some((12, 0))), None, "edited");
+    assert_eq!(formed().while_it_holds(Some((11, 40))), None, "read since");
+    assert_eq!(formed().while_it_holds(None), None, "taken out");
+    assert_eq!(
+        Formed::of(What::of(81, Form::JsonPretty, (11, 0), None), None)
+            .while_it_holds(Some((11, 0))),
+        Some(None),
+        "a form that gave nothing is still said to have given nothing"
+    );
+}
+
+#[test]
+fn a_jpeg_holds_when_only_the_text_read_in_its_picture_arrived() {
+    let jpeg = What::of(82, Form::ImageJpeg, (11, 0), None);
+    assert!(jpeg.holds(Some((11, 40))));
+    assert!(!jpeg.holds(Some((12, 40))), "another picture");
+    assert_eq!(jpeg, What::of(82, Form::ImageJpeg, (11, 40), None));
+    let read = What::of(82, Form::ImageOcr, (11, 0), None);
+    assert!(!read.holds(Some((11, 40))));
+}
+
+#[test]
+fn a_menu_is_owed_an_answer_from_when_it_is_taken_until_it_is_settled() {
+    let mut owed = Owed::default();
+    assert!(!owed.taken(5, || false), "nobody took the question");
+    assert!(!owed.settled(5));
+    assert!(owed.taken(5, || true));
+    assert!(owed.taken(5, || true), "asked again while still owed");
+    assert!(owed.settled(5));
+    assert!(!owed.settled(5), "it is answered once");
+    assert!(!owed.gone());
+}
+
+#[test]
+fn whoever_leaves_says_which_menus_were_left_without_an_answer_and_takes_no_more() {
+    let mut owed = Owed::default();
+    assert!(owed.taken(5, || true));
+    assert!(owed.taken(6, || true));
+    assert!(owed.settled(6));
+    assert_eq!(owed.left(), vec![5]);
+    assert!(owed.gone());
+    let asked = Cell::new(false);
+    assert!(!owed.taken(7, || {
+        asked.set(true);
+        true
+    }));
+    assert!(!asked.get(), "nobody is there to be asked");
+    assert!(owed.left().is_empty());
+}
+
+#[test]
+fn a_question_nobody_hears_is_not_taken() {
+    let (asking, heard) = Asking::new();
+    drop(heard);
+    assert!(!asking.ask_now(5));
+    asking.ask(5);
+    assert!(asking.left().is_empty());
+}
+
+#[test]
+fn a_closed_worker_takes_no_more_questions() {
+    let (asking, heard) = Asking::new();
+    assert!(asking.ask_now(5));
+    asking.close();
+    assert!(!asking.ask_now(6));
+    assert_eq!(heard.try_iter().collect::<Vec<_>>(), vec![(5, true)]);
+}
+
+#[test]
+fn a_menu_that_was_taken_is_answered_even_when_its_clip_cannot_be_prepared() {
+    let (store, _dir) = store_at(1);
+    let (asking, _heard) = Asking::new();
+    assert!(asking.ask_now(4_243));
+    assert!(
+        asking.answered(&store, 4_243, true),
+        "the clip is gone, and its menu still hears so"
+    );
+    assert!(!asking.answered(&store, 4_243, true), "it was answered");
+    assert!(!asking.answered(&store, 4_244, false), "nobody asked");
+}
+
+#[test]
+fn a_worker_answers_what_it_is_asked_and_takes_no_more_once_it_left() {
+    let (store, _dir) = store_at(1_600);
+    let id = store.insert_text("asked", "hello there", 5).expect("kept");
+    let stamp = store.content_stamp(id).expect("read").expect("there");
+    forget(id);
+    let (asking, heard) = Asking::new();
+    assert!(asking.ask_now(id));
+    let told = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        let (asked, heard_of) = (&asking, &told);
+        scope.spawn(move || {
+            let tell = |id| heard_of.lock().expect("told").push(id);
+            work(asked, &store, &heard, &tell);
+        });
+        let began = Instant::now();
+        while told.lock().expect("told").is_empty() && began.elapsed() < Duration::from_secs(20) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(asking.ask_now(9_999_001), "it is still there to be asked");
+        asking.close();
+    });
+    let told = told.into_inner().expect("told");
+    assert_eq!(told.first(), Some(&id));
+    assert!(kept(id, stamp).is_some());
+    forget(id);
+    assert!(!asking.ask_now(id), "it left");
+    assert!(asking.left().is_empty(), "nothing is owed twice");
+}
+
+#[test]
+fn a_worker_that_dies_answers_every_menu_it_owed_and_takes_no_more() {
+    let (asking, _heard) = Asking::new();
+    assert!(asking.ask_now(5));
+    assert!(asking.ask_now(6));
+    let told = std::sync::Mutex::new(Vec::new());
+    let died = std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .name(crate::note::FORMING.to_owned())
+            .spawn_scoped(scope, || {
+                let tell = |id| told.lock().expect("told").push(id);
+                let _leaving = Leaving {
+                    asking: &asking,
+                    tell: &tell,
+                };
+                panic!("a worker broke on purpose");
+            })
+            .expect("a thread")
+            .join()
+    });
+    assert!(died.is_err());
+    let mut told = told.into_inner().expect("told");
+    told.sort_unstable();
+    assert_eq!(told, vec![5, 6]);
+    assert!(!asking.ask_now(7), "the next menu is made as it opens");
+}
+
+#[test]
+fn a_clip_that_changes_while_it_is_prepared_is_read_again_and_kept_as_it_is_now() {
+    let (store, _dir) = store_at(1_700);
+    let id = store.insert_text("moving", "hello there", 5).expect("kept");
+    forget(id);
+    let now = store.content_stamp(id).expect("read").expect("there");
+    let before = (now.0 + 1, now.1);
+    let mut reads = 0;
+    let mut stamped = || {
+        reads += 1;
+        Some(if reads == 1 { before } else { now })
+    };
+    assert!(prepared_as(&store, id, true, &mut stamped));
+    assert_eq!(reads, 4, "read before and after, twice");
+    assert_eq!(kept(id, now).map(|made| made.stamp), Some(now));
+    assert_eq!(
+        kept(id, before),
+        None,
+        "what it held before is not answered"
+    );
+    assert_eq!(kept(id, now), None, "and asking so lets go of it");
+}
+
+#[test]
+fn a_clip_that_never_stops_changing_is_given_up_and_never_kept() {
+    let (store, _dir) = store_at(1_800);
+    let id = store
+        .insert_text("restless", "hello there", 5)
+        .expect("kept");
+    forget(id);
+    let now = store.content_stamp(id).expect("read").expect("there");
+    let mut reads = 0;
+    let mut stamped = || {
+        reads += 1;
+        Some((now.0 + reads, now.1))
+    };
+    assert!(!prepared_as(&store, id, true, &mut stamped));
+    assert_eq!(reads, 6);
+    assert_eq!(kept(id, now), None);
+    assert_eq!(kept(id, (now.0 + 6, now.1)), None);
 }

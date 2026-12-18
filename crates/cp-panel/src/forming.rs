@@ -4,7 +4,7 @@ use cp_core::kind::Kind;
 use cp_core::paste_as::{Form, Rendered};
 use cp_store::Store;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, mpsc};
@@ -200,39 +200,60 @@ pub fn worth_keeping(menu_ms: f64) -> bool {
     paced(menu_ms) > INSTANT_MS
 }
 
+const READ_AT_MOST: usize = 3;
+
 pub fn prepared(store: &Store, id: i64, asked: bool) -> bool {
-    let Ok(Some(stamp)) = store.content_stamp(id) else {
-        forget(id);
-        return false;
-    };
-    if kept(id, stamp).is_some() || store.is_private(id).unwrap_or(true) {
-        return false;
+    prepared_as(store, id, asked, &mut || {
+        store.content_stamp(id).ok().flatten()
+    })
+}
+
+pub fn prepared_as(
+    store: &Store,
+    id: i64,
+    asked: bool,
+    stamped: &mut dyn FnMut() -> Option<Stamp>,
+) -> bool {
+    for _ in 0..READ_AT_MOST {
+        let Some(stamp) = stamped() else {
+            forget(id);
+            return false;
+        };
+        if kept(id, stamp).is_some() || store.is_private(id).unwrap_or(true) {
+            return false;
+        }
+        let Ok(Some(item)) = store.item(id) else {
+            return false;
+        };
+        let ocr = store.ocr_text(id).ok().flatten();
+        let content = crate::here::content_of(&item, ocr.as_deref());
+        if !asked && content.image.is_some() {
+            return false;
+        }
+        let guessed =
+            cp_core::paste_as::previews_ms(&content, &cp_core::paste_as::likely_forms(&content));
+        if !asked && !worth_keeping(guessed + read_ms(item_bytes(&item))) {
+            return false;
+        }
+        let began = Instant::now();
+        let shown = crate::handing::made(&content);
+        learn(guessed, began.elapsed());
+        if stamped() == Some(stamp) {
+            keep(
+                id,
+                Made {
+                    stamp,
+                    kind: item.kind,
+                    shown,
+                },
+            );
+            return true;
+        }
     }
-    let Ok(Some(item)) = store.item(id) else {
-        return false;
-    };
-    let ocr = store.ocr_text(id).ok().flatten();
-    let content = crate::here::content_of(&item, ocr.as_deref());
-    if !asked && content.image.is_some() {
-        return false;
-    }
-    let guessed =
-        cp_core::paste_as::previews_ms(&content, &cp_core::paste_as::likely_forms(&content));
-    if !asked && !worth_keeping(guessed + read_ms(item_bytes(&item))) {
-        return false;
-    }
-    let began = Instant::now();
-    let shown = crate::handing::made(&content);
-    learn(guessed, began.elapsed());
-    keep(
-        id,
-        Made {
-            stamp,
-            kind: item.kind,
-            shown,
-        },
-    );
-    true
+    note(&format!(
+        "{id} kept changing while its forms were prepared, so they are made as its menu opens"
+    ));
+    false
 }
 
 pub fn item_bytes(item: &Item) -> usize {
@@ -247,9 +268,123 @@ pub fn item_bytes(item: &Item) -> usize {
         .sum()
 }
 
-struct Asking {
+#[derive(Debug, Default)]
+pub struct Owed {
+    gone: bool,
+    menus: HashSet<i64>,
+}
+
+impl Owed {
+    pub fn taken(&mut self, id: i64, sent: impl FnOnce() -> bool) -> bool {
+        let taken = !self.gone && sent();
+        if taken {
+            self.menus.insert(id);
+        }
+        taken
+    }
+
+    pub fn settled(&mut self, id: i64) -> bool {
+        self.menus.remove(&id)
+    }
+
+    pub fn left(&mut self) -> Vec<i64> {
+        self.gone = true;
+        self.menus.drain().collect()
+    }
+
+    pub fn gone(&self) -> bool {
+        self.gone
+    }
+}
+
+pub struct Asking {
     sender: Mutex<mpsc::Sender<(i64, bool)>>,
     closed: AtomicBool,
+    owed: Mutex<Owed>,
+}
+
+impl Asking {
+    pub fn new() -> (Self, mpsc::Receiver<(i64, bool)>) {
+        let (sender, heard) = mpsc::channel();
+        let asking = Self {
+            sender: Mutex::new(sender),
+            closed: AtomicBool::new(false),
+            owed: Mutex::new(Owed::default()),
+        };
+        (asking, heard)
+    }
+
+    pub fn close(&self) {
+        self.closed.store(true, Ordering::Relaxed);
+    }
+
+    fn closed(&self) -> bool {
+        self.closed.load(Ordering::Relaxed)
+    }
+
+    fn sent(&self, id: i64, asked: bool) -> bool {
+        self.sender
+            .lock()
+            .is_ok_and(|sender| sender.send((id, asked)).is_ok())
+    }
+
+    pub fn ask(&self, id: i64) {
+        if self.owed.lock().is_ok_and(|owed| !owed.gone()) {
+            self.sent(id, false);
+        }
+    }
+
+    pub fn ask_now(&self, id: i64) -> bool {
+        !self.closed()
+            && self
+                .owed
+                .lock()
+                .is_ok_and(|mut owed| owed.taken(id, || self.sent(id, true)))
+    }
+
+    fn answered(&self, store: &Store, id: i64, asked: bool) -> bool {
+        let kept = prepared(store, id, asked);
+        let owed = asked && self.owed.lock().is_ok_and(|mut owed| owed.settled(id));
+        kept || owed
+    }
+
+    fn left(&self) -> Vec<i64> {
+        let owed = self
+            .owed
+            .lock()
+            .map(|mut owed| owed.left())
+            .unwrap_or_default();
+        if !self.closed() {
+            note(
+                "nobody prepares the forms of large clips any more: each is made as its menu opens",
+            );
+        }
+        owed
+    }
+}
+
+struct Leaving<'a> {
+    asking: &'a Asking,
+    tell: &'a dyn Fn(i64),
+}
+
+impl Drop for Leaving<'_> {
+    fn drop(&mut self) {
+        for id in self.asking.left() {
+            (self.tell)(id);
+        }
+    }
+}
+
+pub fn work(
+    asking: &Asking,
+    store: &Store,
+    heard: &mpsc::Receiver<(i64, bool)>,
+    tell: &dyn Fn(i64),
+) {
+    let _leaving = Leaving { asking, tell };
+    warm(asking, store, tell);
+    serve(asking, store, heard, tell);
 }
 
 fn asking() -> &'static OnceLock<Asking> {
@@ -268,28 +403,27 @@ pub fn start(db: &Path) -> bool {
             return false;
         }
     };
-    let (sender, heard) = mpsc::channel();
+    let (made, heard) = Asking::new();
+    if asking().set(made).is_err() {
+        return true;
+    }
+    let Some(asking) = asking().get() else {
+        return false;
+    };
     let spawned = std::thread::Builder::new()
         .name(crate::note::FORMING.to_owned())
-        .spawn(move || {
-            warm(&store);
-            serve(&store, &heard);
-        });
+        .spawn(move || work(asking, &store, &heard, &told));
     if let Err(why) = spawned {
         note(&format!("nobody prepares the forms of large clips: {why}"));
+        asking.left();
         return false;
     }
-    asking()
-        .set(Asking {
-            sender: Mutex::new(sender),
-            closed: AtomicBool::new(false),
-        })
-        .is_ok()
+    true
 }
 
 pub fn close() {
     if let Some(asking) = asking().get() {
-        asking.closed.store(true, Ordering::Relaxed);
+        asking.close();
     }
     let listeners = LISTENERS.with(|listeners| std::mem::take(&mut *listeners.borrow_mut()));
     let waiting = WAITING.with(|waiting| std::mem::take(&mut *waiting.borrow_mut()));
@@ -297,40 +431,25 @@ pub fn close() {
     drop((listeners, waiting));
 }
 
-fn closed() -> bool {
-    asking()
-        .get()
-        .is_none_or(|asking| asking.closed.load(Ordering::Relaxed))
-}
-
 pub fn ask(id: i64) {
-    send(id, false);
-}
-
-pub fn ask_now(id: i64) {
-    send(id, true);
-}
-
-fn send(id: i64, asked: bool) {
-    let Some(asking) = asking().get() else {
-        return;
-    };
-    if let Ok(sender) = asking.sender.lock()
-        && sender.send((id, asked)).is_err()
-    {
-        note("the forms of a large clip could not be asked for: nobody prepares them");
+    if let Some(asking) = asking().get() {
+        asking.ask(id);
     }
 }
 
-fn warm(store: &Store) {
+pub fn ask_now(id: i64) -> bool {
+    asking().get().is_some_and(|asking| asking.ask_now(id))
+}
+
+fn warm(asking: &Asking, store: &Store, tell: &dyn Fn(i64)) {
     match store.list(&cp_store::Filter::default(), WARMED, None) {
         Ok(page) => {
             for row in page.rows {
-                if closed() {
+                if asking.closed() {
                     return;
                 }
-                if prepared(store, row.id, false) {
-                    told(row.id);
+                if asking.answered(store, row.id, false) {
+                    tell(row.id);
                 }
             }
         }
@@ -340,19 +459,19 @@ fn warm(store: &Store) {
     }
 }
 
-fn serve(store: &Store, heard: &mpsc::Receiver<(i64, bool)>) {
-    while !closed() {
+fn serve(asking: &Asking, store: &Store, heard: &mpsc::Receiver<(i64, bool)>, tell: &dyn Fn(i64)) {
+    while !asking.closed() {
         let first = match heard.recv_timeout(LISTENS_FOR) {
             Ok(id) => id,
             Err(mpsc::RecvTimeoutError::Timeout) => continue,
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         };
         for (id, asked) in newest_first(first, heard.try_iter()) {
-            if closed() {
+            if asking.closed() {
                 return;
             }
-            if prepared(store, id, asked) {
-                told(id);
+            if asking.answered(store, id, asked) {
+                tell(id);
             }
         }
     }
@@ -379,7 +498,59 @@ type Listener = Box<dyn Fn(i64)>;
 thread_local! {
     static LISTENERS: RefCell<Vec<Listener>> = RefCell::new(Vec::new());
     static WAITING: RefCell<HashMap<u64, Waiter>> = RefCell::new(HashMap::new());
-    static RUNNING: RefCell<HashMap<(i64, &'static str), Running>> = RefCell::new(HashMap::new());
+    static RUNNING: RefCell<HashMap<What, Running>> = RefCell::new(HashMap::new());
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct What {
+    id: i64,
+    form: Form,
+    stamp: Stamp,
+    picked: Vec<String>,
+}
+
+fn sealed(form: Form, stamp: Stamp) -> Stamp {
+    if form == Form::ImageJpeg {
+        (stamp.0, 0)
+    } else {
+        stamp
+    }
+}
+
+impl What {
+    pub fn of(id: i64, form: Form, stamp: Stamp, picked: Option<&[String]>) -> Self {
+        Self {
+            id,
+            form,
+            stamp: sealed(form, stamp),
+            picked: picked.unwrap_or_default().to_vec(),
+        }
+    }
+
+    pub fn holds(&self, now: Option<Stamp>) -> bool {
+        now.is_some_and(|now| sealed(self.form, now) == self.stamp)
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Formed {
+    what: What,
+    made: Option<Rendered>,
+}
+
+impl Formed {
+    #[cfg(test)]
+    pub fn of(what: What, made: Option<Rendered>) -> Self {
+        Self { what, made }
+    }
+
+    pub fn id(&self) -> i64 {
+        self.what.id
+    }
+
+    pub fn while_it_holds(self, now: Option<Stamp>) -> Option<Option<Rendered>> {
+        self.what.holds(now).then_some(self.made)
+    }
 }
 
 struct Running {
@@ -389,7 +560,7 @@ struct Running {
 
 struct Waiter {
     guessed: std::rc::Rc<dyn Fn(f64)>,
-    landed: Box<dyn FnOnce(Option<Rendered>)>,
+    landed: Box<dyn FnOnce(Formed)>,
 }
 
 pub fn listen(heard: impl Fn(i64) + 'static) {
@@ -412,17 +583,17 @@ pub fn heard(id: i64) {
 pub struct Ticket(u64);
 
 pub fn make_aside(
-    (id, item): (i64, Item),
+    what: What,
+    item: Item,
     ocr: Option<String>,
-    form: Form,
     guessed: impl Fn(f64) + 'static,
-    landed: impl FnOnce(Option<Rendered>) + 'static,
+    landed: impl FnOnce(Formed) + 'static,
 ) -> Option<Ticket> {
     let waiter = Waiter {
         guessed: std::rc::Rc::new(guessed),
         landed: Box::new(landed),
     };
-    let waiter = match rejoined(id, form, waiter) {
+    let waiter = match rejoined(&what, waiter) {
         Ok(ticket) => return Some(ticket),
         Err(waiter) => waiter,
     };
@@ -431,13 +602,14 @@ pub fn make_aside(
     WAITING.with(|waiting| waiting.borrow_mut().insert(ticket.0, waiter));
     RUNNING.with(|running| {
         running.borrow_mut().insert(
-            (id, form.as_str()),
+            what.clone(),
             Running {
                 ticket,
                 guessed: None,
             },
         )
     });
+    let (form, made_of) = (what.form, what.clone());
     let spawned = std::thread::Builder::new()
         .name(crate::note::FORMING.to_owned())
         .spawn(move || {
@@ -452,22 +624,26 @@ pub fn make_aside(
             .ok()
             .flatten();
             learn(guess, began.elapsed());
-            let _ = slint::invoke_from_event_loop(move || landed_for(ticket, made));
+            let formed = Formed {
+                what: made_of,
+                made,
+            };
+            let _ = slint::invoke_from_event_loop(move || landed_for(ticket, formed));
         });
     if let Err(why) = spawned {
         note(&format!("{} could not be made aside: {why}", form.as_str()));
         WAITING.with(|waiting| waiting.borrow_mut().remove(&ticket.0));
-        RUNNING.with(|running| running.borrow_mut().remove(&(id, form.as_str())));
+        RUNNING.with(|running| running.borrow_mut().remove(&what));
         return None;
     }
     Some(ticket)
 }
 
-fn rejoined(id: i64, form: Form, waiter: Waiter) -> Result<Ticket, Waiter> {
+fn rejoined(what: &What, waiter: Waiter) -> Result<Ticket, Waiter> {
     let unheard = RUNNING.with(|running| {
         running
             .borrow()
-            .get(&(id, form.as_str()))
+            .get(what)
             .filter(|one| !WAITING.with(|waiting| waiting.borrow().contains_key(&one.ticket.0)))
             .map(|one| (one.ticket, one.guessed))
     });
@@ -480,7 +656,7 @@ fn rejoined(id: i64, form: Form, waiter: Waiter) -> Result<Ticket, Waiter> {
     }
     note(&format!(
         "{} is still being made from before, so it is waited for again",
-        form.as_str()
+        what.form.as_str()
     ));
     Ok(ticket)
 }
@@ -510,11 +686,11 @@ pub fn guessed_for(ticket: Ticket, ms: f64) {
     }
 }
 
-pub fn landed_for(ticket: Ticket, made: Option<Rendered>) {
+pub fn landed_for(ticket: Ticket, formed: Formed) {
     RUNNING.with(|running| running.borrow_mut().retain(|_, one| one.ticket != ticket));
     let waiter = WAITING.with(|waiting| waiting.borrow_mut().remove(&ticket.0));
     if let Some(waiter) = waiter {
-        (waiter.landed)(made);
+        (waiter.landed)(formed);
     }
 }
 
