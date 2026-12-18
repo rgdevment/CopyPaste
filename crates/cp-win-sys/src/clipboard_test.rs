@@ -100,6 +100,19 @@ fn asking_who_owns_the_clipboard_does_not_need_it_open() {
     let _ = has_owner();
 }
 
+fn once_free<T>(open: impl Fn() -> Option<T>) -> T {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        if let Some(held) = open() {
+            return held;
+        }
+        assert!(
+            std::time::Instant::now() < until,
+            "the clipboard never came free"
+        );
+    }
+}
+
 fn another_thread_opens_with_no_window() -> bool {
     std::thread::spawn(|| {
         let opened = unsafe { OpenClipboard(Some(HWND::default())) }.is_ok();
@@ -114,7 +127,7 @@ fn another_thread_opens_with_no_window() -> bool {
 
 #[test]
 fn a_clipboard_held_to_write_refuses_whoever_opens_it_with_no_window() {
-    let writing = Clipboard::to_write().expect("the clipboard opens to write");
+    let writing = once_free(Clipboard::to_write);
     assert!(
         !another_thread_opens_with_no_window(),
         "a window-less open elsewhere took the clipboard from the writer"
@@ -132,7 +145,7 @@ fn a_clipboard_held_to_write_refuses_whoever_opens_it_with_no_window() {
 
 #[test]
 fn a_clipboard_held_to_read_refuses_whoever_opens_it_with_no_window() {
-    let reading = Clipboard::open().expect("the clipboard opens to read");
+    let reading = once_free(Clipboard::open);
     assert!(
         !another_thread_opens_with_no_window(),
         "a window-less open elsewhere took the clipboard from the reader"
@@ -142,7 +155,7 @@ fn a_clipboard_held_to_read_refuses_whoever_opens_it_with_no_window() {
 
 #[test]
 fn a_clipboard_written_and_closed_is_left_with_no_owner_window() {
-    let writing = Clipboard::to_write().expect("the clipboard opens to write");
+    let writing = once_free(Clipboard::to_write);
     let text: Vec<u8> = "gone"
         .encode_utf16()
         .chain([0])
