@@ -200,6 +200,11 @@ pub struct Config {
     pub own_tags: Vec<String>,
     #[serde(default)]
     pub revised: u32,
+    #[serde(
+        with = "look::forgiving",
+        skip_serializing_if = "look::Colors::is_plain"
+    )]
+    pub colors: look::Colors,
 }
 
 mod maybe {
@@ -295,6 +300,7 @@ impl Default for Config {
             hidden_chips: Vec::new(),
             own_tags: Vec::new(),
             revised: REVISED,
+            colors: look::Colors::default(),
         }
     }
 }

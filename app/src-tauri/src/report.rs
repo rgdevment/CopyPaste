@@ -233,7 +233,7 @@ pub fn size_said(bytes: i64) -> String {
 
 const SETTINGS_LEFT_OUT: [&str; 3] = ["welcomed", "updates-itself-put-off", "revised"];
 
-const SETTINGS_NAMED: [&str; 2] = ["font", "code-font"];
+const SETTINGS_NAMED: [&str; 3] = ["font", "code-font", "colors"];
 
 pub fn settings_said(kept: &cp_config::Config) -> Vec<(String, String)> {
     let Ok(serde_json::Value::Object(fields)) = serde_json::to_value(kept) else {

@@ -580,6 +580,33 @@ fn the_settings_say_whether_the_fonts_are_own_or_the_systems_and_never_which() {
 }
 
 #[test]
+fn the_settings_say_the_colours_are_own_and_never_which() {
+    let find = |kept: &cp_config::Config| {
+        settings_said(kept)
+            .into_iter()
+            .find(|(key, _)| key == "colors")
+            .map(|(_, value)| value)
+    };
+    assert_eq!(find(&cp_config::Config::default()), None);
+    let chosen = cp_config::Config {
+        colors: cp_config::look::Colors {
+            dark: cp_config::look::Tokens {
+                accent: Some(0xFF8800),
+                ..cp_config::look::Tokens::default()
+            },
+            ..cp_config::look::Colors::default()
+        },
+        ..cp_config::Config::default()
+    };
+    assert_eq!(find(&chosen), Some("own".to_owned()));
+    let all = format!("{:?}", settings_said(&chosen)).to_lowercase();
+    assert!(
+        !all.contains("ff8800") && !all.contains("16746496"),
+        "{all}"
+    );
+}
+
+#[test]
 fn the_settings_leave_out_what_says_nothing_about_a_problem() {
     let kept = cp_config::Config {
         welcomed: Some("3.0.0".to_owned()),
