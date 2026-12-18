@@ -698,3 +698,127 @@ fn tagging_an_item_while_a_tag_chip_is_selected_recounts_without_trouble() {
     bench.panel.invoke_tags_picked(0);
     assert_eq!(mine(&bench, key), ["work"]);
 }
+
+fn click_at(panel: &Panel, x: f32, y: f32) {
+    let at = slint::LogicalPosition::new(x, y);
+    let window = panel.window();
+    window.dispatch_event(slint::platform::WindowEvent::PointerMoved { position: at });
+    window.dispatch_event(slint::platform::WindowEvent::PointerPressed {
+        position: at,
+        button: slint::platform::PointerEventButton::Left,
+    });
+    tick(30);
+    window.dispatch_event(slint::platform::WindowEvent::PointerReleased {
+        position: at,
+        button: slint::platform::PointerEventButton::Left,
+    });
+    window.dispatch_event(slint::platform::WindowEvent::PointerExited);
+    tick(300);
+}
+
+fn sheet_top(panel: &Panel) -> f32 {
+    let raw = panel.get_list_top()
+        + panel.get_sheet_anchor()
+        + panel.get_sheet_span()
+        + panel.get_scroll_y()
+        + 4.0;
+    raw.max(10.0)
+}
+
+fn watching_pastes(panel: &Panel) -> std::rc::Rc<std::cell::RefCell<Vec<i32>>> {
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let tapped = seen.clone();
+    panel.on_paste_clicked(move |id, _| tapped.borrow_mut().push(id));
+    let keyed = seen.clone();
+    panel.on_paste(move |id| keyed.borrow_mut().push(id));
+    seen
+}
+
+fn card_middle(bench: &Bench, at: usize) -> f32 {
+    let state = bench.app.state.borrow();
+    let rows = state.rows.as_ref().expect("rows");
+    let (top, height) = rows.span_of(at).expect("a span");
+    bench.panel.get_list_top() + bench.panel.get_scroll_y() + top + height / 2.0
+}
+
+fn wheel_over(panel: &Panel, at: slint::LogicalPosition, notches: usize) {
+    let window = panel.window();
+    window.dispatch_event(slint::platform::WindowEvent::PointerMoved { position: at });
+    for _ in 0..notches {
+        window.dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+            position: at,
+            delta_x: 0.0,
+            delta_y: -120.0,
+        });
+        tick(30);
+    }
+    window.dispatch_event(slint::platform::WindowEvent::PointerExited);
+    tick(600);
+}
+
+#[test]
+fn clicking_a_blank_part_of_the_tag_sheet_keeps_it_open_and_pastes_nothing() {
+    let bench = bench(3, false);
+    let seen = watching_pastes(&bench.panel);
+    let id = id_at(&bench.panel, 0);
+    bench.panel.invoke_ask_tags(id);
+    tick(600);
+    let current = bench.panel.get_current();
+    click_at(&bench.panel, 240.0, sheet_top(&bench.panel) + 8.0);
+    assert!(bench.panel.get_tags_open());
+    assert!(seen.borrow().is_empty());
+    assert_eq!(bench.panel.get_current(), current);
+}
+
+#[test]
+fn clicking_a_card_outside_the_tag_sheet_closes_it_without_pasting() {
+    let bench = bench(3, false);
+    let seen = watching_pastes(&bench.panel);
+    let id = id_at(&bench.panel, 0);
+    bench.panel.invoke_ask_tags(id);
+    tick(600);
+    let current = bench.panel.get_current();
+    assert!(card_middle(&bench, 0) < sheet_top(&bench.panel));
+    click_at(&bench.panel, 240.0, card_middle(&bench, 0));
+    assert!(!bench.panel.get_tags_open());
+    assert!(seen.borrow().is_empty());
+    assert_eq!(bench.panel.get_current(), current);
+}
+
+#[test]
+fn clicking_the_empty_panel_outside_the_tag_sheet_closes_it_without_pasting() {
+    let bench = bench(3, false);
+    let seen = watching_pastes(&bench.panel);
+    let id = id_at(&bench.panel, 0);
+    bench.panel.invoke_ask_tags(id);
+    tick(600);
+    let current = bench.panel.get_current();
+    click_at(&bench.panel, 240.0, 600.0);
+    assert!(!bench.panel.get_tags_open());
+    assert!(seen.borrow().is_empty());
+    assert_eq!(bench.panel.get_current(), current);
+}
+
+#[test]
+fn scrolling_over_or_around_the_open_tag_sheet_does_not_move_the_list() {
+    let bench = bench(200, false);
+    let id = id_at(&bench.panel, 0);
+    bench.panel.invoke_ask_tags(id);
+    tick(600);
+    let before = bench.panel.get_scroll_y();
+    let over = slint::LogicalPosition::new(240.0, sheet_top(&bench.panel) + 8.0);
+    wheel_over(&bench.panel, over, 12);
+    assert!(bench.panel.get_tags_open());
+    assert_eq!(bench.panel.get_scroll_y(), before);
+    let list_top = bench.panel.get_list_top();
+    let above = slint::LogicalPosition::new(240.0, list_top + 20.0);
+    let below = slint::LogicalPosition::new(240.0, list_top + 300.0);
+    for around in [above, below] {
+        wheel_over(&bench.panel, around, 12);
+        assert!(bench.panel.get_tags_open());
+        assert_eq!(bench.panel.get_scroll_y(), before);
+    }
+    bench.panel.set_tags_open(false);
+    wheel_over(&bench.panel, below, 12);
+    assert_ne!(bench.panel.get_scroll_y(), before);
+}

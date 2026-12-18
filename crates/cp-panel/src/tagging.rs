@@ -55,11 +55,9 @@ pub fn sheet(mine: &[String], known: &[TagCount], typed: &str) -> Sheet {
     Sheet { create, rows }
 }
 
-pub fn with_listed(known: &mut Vec<TagCount>, listed: &[String]) {
-    for tag in listed.iter().filter_map(|key| crate::view::chip_tag(key)) {
-        if let Some(tag) = tag_of(tag)
-            && !known.iter().any(|one| same_tag(&one.tag, &tag))
-        {
+pub fn with_own(known: &mut Vec<TagCount>, own: &[String]) {
+    for tag in own.iter().filter_map(|said| tag_of(said)) {
+        if !known.iter().any(|one| same_tag(&one.tag, &tag)) {
             known.push(TagCount { tag, count: 0 });
         }
     }

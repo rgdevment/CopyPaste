@@ -60,6 +60,7 @@ fn what_goes_in_comes_back() {
         chips_order: ChipsOrder::ByHand,
         chips: vec!["#work".into(), "text".into()],
         hidden_chips: vec!["image".into()],
+        own_tags: vec!["Ideas".into()],
         revised: REVISED,
     };
     write(&path, &mine).expect("writes");
@@ -1624,8 +1625,11 @@ fn a_double_click_chosen_in_the_first_revision_stays_and_only_the_one_before_it_
 #[test]
 fn an_unknown_chips_order_falls_back_to_by_use() {
     let config: Config =
-        toml::from_str("chips-order = \"sideways\"\nchips = [\"#work\"]").expect("reads");
+        toml::from_str("chips-order = \"sideways\"\nchips = [\"#work\"]\nown-tags = [\"Ideas\"]")
+            .expect("reads");
     assert_eq!(config.chips_order, ChipsOrder::ByUse);
     assert_eq!(config.chips, vec!["#work"]);
     assert!(config.hidden_chips.is_empty());
+    assert_eq!(config.own_tags, vec!["Ideas"]);
+    assert!(Config::default().own_tags.is_empty());
 }

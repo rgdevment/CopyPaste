@@ -287,9 +287,8 @@ export component Panel inherits Window {
     }
 
     function tapped(id: int, plain: bool) {
-        if (root.sheet-open || root.tags-open) {
+        if (root.sheet-open) {
             root.sheet-open = false;
-            root.tags-open = false;
         } else {
             root.paste-clicked(id, plain);
         }
@@ -1039,9 +1038,8 @@ export component Panel inherits Window {
                                 root.last-at = animation-tick();
                                 root.last-x = px;
                                 root.last-y = py;
-                                if (root.sheet-open || root.tags-open) {
+                                if (root.sheet-open) {
                                     root.sheet-open = false;
-                                    root.tags-open = false;
                                 } else if (index == root.current) {
                                     root.opened = !root.opened;
                                 } else {
@@ -1375,6 +1373,15 @@ export component Panel inherits Window {
                         }
                     }
             }
+        }
+
+        if root.tags-open : TouchArea {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            clicked => { root.tags-open = false; }
+            scroll-event(event) => { return accept; }
         }
 
         if root.tags-open : TagSheet {

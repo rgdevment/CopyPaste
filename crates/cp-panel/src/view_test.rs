@@ -2216,6 +2216,7 @@ fn hidden_chips_leave_the_strip_and_by_hand_follows_the_order_kept() {
             "#WORK".into(),
         ],
         hidden: vec!["link".into(), "#Cmds".into()],
+        own: Vec::new(),
     };
     let made = chips_with_tags(&facets, &tags, &[], &chips);
     let keys: Vec<String> = made.iter().map(|chip| chip.key.to_string()).collect();
@@ -2232,6 +2233,7 @@ fn by_use_keeps_the_counts_and_what_is_not_in_the_order_goes_last() {
         by_hand: false,
         order: vec!["link".into(), "#cmds".into()],
         hidden: Vec::new(),
+        own: Vec::new(),
     };
     let keys = |chips: &crate::kept::Chips| -> Vec<String> {
         chips_with_tags(&facets, &tags, &[], chips)

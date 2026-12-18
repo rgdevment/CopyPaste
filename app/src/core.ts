@@ -63,6 +63,7 @@ export type Kept = {
   "chips-order"?: ChipsOrder;
   chips?: string[];
   "hidden-chips"?: string[];
+  "own-tags"?: string[];
 };
 
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
@@ -789,6 +790,8 @@ export const tagNamed = (said: string): Promise<string> => invoke<string>("tag_n
 
 export const ownChip = (key: string): boolean => key.startsWith("#");
 
+export const chipOf = (tag: string): string => (ownChip(tag) ? tag : `#${tag}`);
+
 const folded = (key: string) => key.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function sameChip(one: string, other: string): boolean {
@@ -814,8 +817,8 @@ export function chipRows(seen: ChipsSeen, kept: Kept): ChipRows {
   const order = kept.chips ?? [];
   const hidden = kept["hidden-chips"] ?? [];
   const tags = [...seen.tags];
-  for (const key of order) {
-    if (ownChip(key) && !tags.some((one) => sameChip(one.key, key))) tags.push({ key, count: 0 });
+  for (const key of (kept["own-tags"] ?? []).map(chipOf)) {
+    if (!tags.some((one) => sameChip(one.key, key))) tags.push({ key, count: 0 });
   }
   const laid = (list: Counted[]) => {
     const used = byUse(list);
@@ -850,13 +853,13 @@ export function chipsHidden(kept: Kept, key: string): string[] {
 
 export function chipsForgotten(kept: Kept, key: string): Partial<Kept> {
   const without = (list: string[] | undefined) => (list ?? []).filter((one) => !sameChip(one, key));
-  return { chips: without(kept.chips), "hidden-chips": without(kept["hidden-chips"]) };
+  return {
+    chips: without(kept.chips),
+    "hidden-chips": without(kept["hidden-chips"]),
+    "own-tags": (kept["own-tags"] ?? []).filter((one) => !sameChip(chipOf(one), key)),
+  };
 }
 
-export function chipsReset(kept: Kept): Partial<Kept> {
-  return {
-    "chips-order": "by-use",
-    "hidden-chips": [],
-    chips: (kept.chips ?? []).filter(ownChip),
-  };
+export function chipsReset(): Partial<Kept> {
+  return { "chips-order": "by-use", "hidden-chips": [], chips: [] };
 }

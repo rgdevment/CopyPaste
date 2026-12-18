@@ -49,6 +49,10 @@ export component TagSheet inherits Rectangle {
     drop-shadow-offset-y: 8px;
     clip: true;
 
+    TouchArea {
+        scroll-event(event) => { return accept; }
+    }
+
     box := VerticalLayout {
         padding: 8px;
         spacing: 2px;

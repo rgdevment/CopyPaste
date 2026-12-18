@@ -48,12 +48,18 @@ describe("the order of the chips", () => {
   });
 
   it("brings in the tags made from here even when nothing carries them", () => {
-    const rows = chipRows(seen, { ...base, chips: ["#Ideas", "#work"] });
+    const rows = chipRows(seen, { ...base, "own-tags": ["Ideas", "work", "#Notas"] });
     expect(rows.tags).toEqual([
       { key: "#Work", count: 4, hidden: false },
       { key: "#casa", count: 1, hidden: false },
       { key: "#Ideas", count: 0, hidden: false },
+      { key: "#Notas", count: 0, hidden: false },
     ]);
+  });
+
+  it("forgets a tag that only the order kept once nothing carries it", () => {
+    const kept: Kept = { ...base, "chips-order": "by-hand", chips: ["#Vieja", "#casa", "text"] };
+    expect(keys(chipRows(seen, kept).tags)).toEqual(["#casa", "#Work"]);
   });
 
   it("by hand follows the order kept and leaves what it does not list at the end", () => {
@@ -78,14 +84,18 @@ describe("the order of the chips", () => {
   });
 
   it("leaves out of the strip what is hidden and what holds nothing", () => {
-    const rows = chipRows(seen, { ...base, chips: ["#Ideas"], "hidden-chips": ["code", "#casa"] });
+    const rows = chipRows(seen, {
+      ...base,
+      "own-tags": ["Ideas"],
+      "hidden-chips": ["code", "#casa"],
+    });
     const strip = chipStrip(rows);
     expect(keys(strip.kinds)).toEqual(["link", "text"]);
     expect(keys(strip.tags)).toEqual(["#Work"]);
   });
 
   it("writes the whole order on a move, kinds first and tags after", () => {
-    const rows = chipRows(seen, { ...base, chips: ["#Ideas"] });
+    const rows = chipRows(seen, { ...base, "own-tags": ["Ideas"] });
     expect(chipsMoved(rows, false, 2, 0)).toEqual([
       "text",
       "link",
@@ -111,26 +121,23 @@ describe("the order of the chips", () => {
     expect(chipsHidden({ ...base, "hidden-chips": ["#work", "code"] }, "#Work")).toEqual(["code"]);
   });
 
-  it("forgets a tag in the order and in the hidden list alike", () => {
-    const kept: Kept = { ...base, chips: ["text", "#Ideas", "#casa"], "hidden-chips": ["#ideas"] };
+  it("forgets a tag in the order, in the hidden list and among the ones made here", () => {
+    const kept: Kept = {
+      ...base,
+      chips: ["text", "#Ideas", "#casa"],
+      "hidden-chips": ["#ideas"],
+      "own-tags": ["IDEAS", "Notas"],
+    };
     expect(chipsForgotten(kept, "#Ideas")).toEqual({
       chips: ["text", "#casa"],
       "hidden-chips": [],
+      "own-tags": ["Notas"],
     });
   });
 
-  it("returns to the factory order without losing the tags made here", () => {
-    const kept: Kept = {
-      ...base,
-      "chips-order": "by-hand",
-      chips: ["text", "#Ideas", "link"],
-      "hidden-chips": ["code"],
-    };
-    expect(chipsReset(kept)).toEqual({
-      "chips-order": "by-use",
-      "hidden-chips": [],
-      chips: ["#Ideas"],
-    });
+  it("returns to the factory order and leaves the tags made here alone", () => {
+    expect(chipsReset()).toEqual({ "chips-order": "by-use", "hidden-chips": [], chips: [] });
+    expect(Object.hasOwn(chipsReset(), "own-tags")).toBe(false);
   });
 });
 
@@ -189,11 +196,16 @@ describe("the panel filters in Settings", () => {
   });
 
   it("offers to remove only a tag that no item carries", async () => {
-    const { change } = await shown({ ...base, chips: ["#Ideas"], "hidden-chips": ["#Ideas"] });
+    const { change } = await shown({
+      ...base,
+      chips: ["#Ideas"],
+      "hidden-chips": ["#Ideas"],
+      "own-tags": ["Ideas"],
+    });
     expect(screen.queryByRole("button", { name: /^Quitar #Work/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Quitar Enlace/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /^Quitar #Ideas/ }));
-    expect(change).toHaveBeenCalledWith({ chips: [], "hidden-chips": [] });
+    expect(change).toHaveBeenCalledWith({ chips: [], "hidden-chips": [], "own-tags": [] });
   });
 
   it("moves nothing by use, and offers the arrows by hand", async () => {
@@ -274,7 +286,7 @@ describe("the panel filters in Settings", () => {
       }
       return real ? real(what, args) : Promise.reject(new Error(what));
     });
-    const { change } = await shown({ ...base, chips: ["text"] });
+    const { change } = await shown({ ...base, chips: ["text"], "own-tags": ["Ideas"] });
 
     await userEvent.click(screen.getByRole("button", { name: "+ Nueva" }));
     const field = screen.getByRole("textbox", { name: "Nombre de la etiqueta" });
@@ -288,7 +300,9 @@ describe("the panel filters in Settings", () => {
     await userEvent.clear(field);
     await userEvent.type(field, "mi proyecto");
     await userEvent.click(screen.getByRole("button", { name: "Crear" }));
-    await waitFor(() => expect(change).toHaveBeenCalledWith({ chips: ["text", "#mi-proyecto"] }));
+    await waitFor(() =>
+      expect(change).toHaveBeenCalledWith({ "own-tags": ["Ideas", "mi-proyecto"] }),
+    );
     expect(screen.queryByRole("textbox")).toBeNull();
     vi.mocked(invoke).mockImplementation(real ?? (() => Promise.resolve()));
   });
@@ -311,19 +325,20 @@ describe("the panel filters in Settings", () => {
     vi.mocked(invoke).mockImplementation(real ?? (() => Promise.resolve()));
   });
 
-  it("resets order and visibility but keeps the tags made here", async () => {
+  it("resets order and visibility, and drops what only a move had kept", async () => {
     const { change } = await shown({
       ...base,
       "chips-order": "by-hand",
-      chips: ["text", "#Ideas"],
+      chips: ["text", "#Ideas", "#Vieja"],
       "hidden-chips": ["link"],
+      "own-tags": ["Ideas"],
     });
+    const tags = within(screen.getByRole("list", { name: "Tus etiquetas" })).getAllByRole(
+      "listitem",
+    );
+    expect(tags.map((one) => one.textContent)).toEqual(["#Ideas0", "#Work4", "#casa1"]);
     await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
-    expect(change).toHaveBeenCalledWith({
-      "chips-order": "by-use",
-      "hidden-chips": [],
-      chips: ["#Ideas"],
-    });
+    expect(change).toHaveBeenCalledWith({ "chips-order": "by-use", "hidden-chips": [], chips: [] });
   });
 
   it("says there are no tags yet when there are none", async () => {

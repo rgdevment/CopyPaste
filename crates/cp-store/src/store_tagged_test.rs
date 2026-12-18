@@ -415,3 +415,43 @@ fn words_searched_keep_their_own_marks_over_the_tag() {
             .all(|one| one.text.contains("grep"))
     );
 }
+
+#[test]
+fn a_tag_of_several_words_marks_them_together_and_never_apart() {
+    let store = Store::in_memory().expect("store");
+    let joined = store
+        .insert_text("uuid-1", "mi casa y el proyecto de mi-proyecto hoy", 100)
+        .expect("joined");
+    let spaced = store
+        .insert_text("uuid-2", "notas de Mi Proyecto nuevo", 200)
+        .expect("spaced");
+    let apart = store
+        .insert_text("uuid-3", "mi casa y el proyecto", 300)
+        .expect("apart");
+    for id in [joined, spaced, apart] {
+        store.add_tag(id, "mi-proyecto", 400).expect("tagged");
+    }
+    let filter = Filter {
+        tags: vec!["mi-proyecto".into()],
+        ..Default::default()
+    };
+    let rows = store.list(&filter, Store::PAGE, None).expect("listed").rows;
+    let marks = |id: i64| -> Vec<String> {
+        rows.iter()
+            .find(|row| row.id == id)
+            .and_then(|row| row.snippet.as_ref())
+            .map(|found| {
+                found
+                    .excerpt
+                    .segments
+                    .iter()
+                    .filter(|one| one.matched)
+                    .map(|one| one.text.clone())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    assert_eq!(marks(joined), ["mi-proyecto"]);
+    assert_eq!(marks(spaced), ["Mi Proyecto"]);
+    assert!(marks(apart).is_empty(), "{:?}", marks(apart));
+}

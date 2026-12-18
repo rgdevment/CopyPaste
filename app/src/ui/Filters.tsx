@@ -13,6 +13,7 @@ import {
   type ChipRows,
   type ChipsOrder,
   type ChipsSeen,
+  chipOf,
   chipRows,
   chipStrip,
   chipsForgotten,
@@ -208,9 +209,8 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
   const create = () => {
     tagNamed(name)
       .then((tag) => {
-        const key = `#${tag}`;
-        if (!rows.tags.some((one) => sameChip(one.key, key))) {
-          change({ chips: [...(kept.chips ?? []), key] });
+        if (!rows.tags.some((one) => sameChip(one.key, chipOf(tag)))) {
+          change({ "own-tags": [...(kept["own-tags"] ?? []), tag] });
         }
         stopNaming();
       })
@@ -320,7 +320,7 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
           label={(one) => t(ORDER_SAID[one])}
           pick={(one) => change({ "chips-order": one })}
         />
-        <button type="button" className="mild" onClick={() => change(chipsReset(kept))}>
+        <button type="button" className="mild" onClick={() => change(chipsReset())}>
           {t("chipsReset")}
         </button>
       </Line>

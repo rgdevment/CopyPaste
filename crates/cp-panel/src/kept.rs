@@ -19,6 +19,7 @@ pub struct Chips {
     pub by_hand: bool,
     pub order: Vec<String>,
     pub hidden: Vec<String>,
+    pub own: Vec<String>,
 }
 
 pub fn chips_of(config: &cp_config::Config) -> Chips {
@@ -26,6 +27,7 @@ pub fn chips_of(config: &cp_config::Config) -> Chips {
         by_hand: config.chips_order == cp_config::ChipsOrder::ByHand,
         order: config.chips.clone(),
         hidden: config.hidden_chips.clone(),
+        own: config.own_tags.clone(),
     }
 }
 

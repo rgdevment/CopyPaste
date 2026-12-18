@@ -62,7 +62,7 @@ fn sheet_of(state: &Rc<RefCell<State>>, id: i64, typed: &str) -> crate::tagging:
         note(&format!("the tags kept could not be read: {why}"));
         Vec::new()
     });
-    crate::tagging::with_listed(&mut known, &state.borrow().kept.get().chips.order);
+    crate::tagging::with_own(&mut known, &state.borrow().kept.get().chips.own);
     crate::tagging::sheet(&mine, &known, typed)
 }
 

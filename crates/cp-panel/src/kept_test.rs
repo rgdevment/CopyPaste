@@ -100,6 +100,7 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
             by_hand: true,
             order: vec!["#work".into(), "text".into()],
             hidden: vec!["image".into()],
+            own: vec!["Ideas".into()],
         },
     };
     other.set(wanted.clone());
@@ -327,11 +328,13 @@ fn the_chips_come_from_the_settings_as_they_were_kept() {
         chips_order: cp_config::ChipsOrder::ByHand,
         chips: vec!["#work".into(), "link".into()],
         hidden_chips: vec!["image".into()],
+        own_tags: vec!["Ideas".into()],
         ..cp_config::Config::default()
     };
     let kept = resolve(Some(&config), &fonts());
     assert!(kept.chips.by_hand);
     assert_eq!(kept.chips.order, vec!["#work", "link"]);
     assert_eq!(kept.chips.hidden, vec!["image"]);
+    assert_eq!(kept.chips.own, vec!["Ideas"]);
     assert_eq!(resolve(None, &fonts()).chips, Chips::default());
 }

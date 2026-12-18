@@ -197,6 +197,7 @@ pub struct Config {
     pub chips_order: ChipsOrder,
     pub chips: Vec<String>,
     pub hidden_chips: Vec<String>,
+    pub own_tags: Vec<String>,
     #[serde(default)]
     pub revised: u32,
 }
@@ -292,6 +293,7 @@ impl Default for Config {
             chips_order: ChipsOrder::default(),
             chips: Vec::new(),
             hidden_chips: Vec::new(),
+            own_tags: Vec::new(),
             revised: REVISED,
         }
     }

@@ -102,10 +102,7 @@ fn creating_and_refusing_are_said_in_every_tongue() {
 #[test]
 fn tags_made_in_the_settings_join_the_list_with_no_items() {
     let mut known = counted(&[("work", 2)]);
-    with_listed(
-        &mut known,
-        &owned(&["text", "#WORK", "#deploy", "#", "#deploy"]),
-    );
+    with_own(&mut known, &owned(&["WORK", "deploy", "#", "#deploy", " "]));
     assert_eq!(known, counted(&[("work", 2), ("deploy", 0)]));
     let made = sheet(&[], &known, "Deploy");
     assert_eq!(made.create, None, "a listed tag is picked, not made again");
