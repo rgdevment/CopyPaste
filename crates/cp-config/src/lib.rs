@@ -198,6 +198,7 @@ pub struct Config {
     pub chips: Vec<String>,
     pub hidden_chips: Vec<String>,
     pub own_tags: Vec<String>,
+    pub skipped_kinds: Vec<String>,
     #[serde(default)]
     pub revised: u32,
     #[serde(
@@ -299,6 +300,7 @@ impl Default for Config {
             chips: Vec::new(),
             hidden_chips: Vec::new(),
             own_tags: Vec::new(),
+            skipped_kinds: Vec::new(),
             revised: REVISED,
             colors: look::Colors::default(),
         }
@@ -369,7 +371,13 @@ impl Config {
         self.font = trimmed(self.font.take());
         self.code_font = trimmed(self.code_font.take());
         self.updates_itself_put_off = trimmed(self.updates_itself_put_off.take());
+        self.skipped_kinds = named_once(std::mem::take(&mut self.skipped_kinds));
         self
+    }
+
+    #[must_use]
+    pub fn skips(&self, kind: &str) -> bool {
+        self.skipped_kinds.iter().any(|one| one == kind)
     }
 }
 
@@ -416,6 +424,17 @@ fn canonical(key: &str) -> String {
 #[must_use]
 pub fn the_systems(said: &str) -> bool {
     THE_SYSTEMS.iter().any(|one| same_keys(one, said))
+}
+
+fn named_once(said: Vec<String>) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::with_capacity(said.len());
+    for one in said {
+        let one = one.trim().to_ascii_lowercase();
+        if !one.is_empty() && !kept.contains(&one) {
+            kept.push(one);
+        }
+    }
+    kept
 }
 
 fn trimmed(said: Option<String>) -> Option<String> {
