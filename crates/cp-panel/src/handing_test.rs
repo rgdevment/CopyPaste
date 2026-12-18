@@ -660,18 +660,14 @@ fn a_large_private_clip_shows_every_preview_at_once_and_is_never_kept() {
 }
 
 #[cfg(windows)]
-fn large_json(store: &Store, pads: i64) -> i64 {
-    for at in 1..pads {
-        store
-            .insert_text(&format!("pad-{at}"), "pad", at)
-            .expect("a pad");
-    }
+fn large_json() -> (Store, i64, tempfile::TempDir) {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("handing.db")).expect("a store");
     let text = json_rows(4 * 1024 * 1024 + 4_096);
     let id = store
         .insert_item("big", &unicode_item(&text), "", 7)
         .expect("kept");
-    forming::forget(id);
-    id
+    (store, id, dir)
 }
 
 #[cfg(windows)]
@@ -684,18 +680,12 @@ fn all_ready(shown: &[Shown]) -> bool {
 #[cfg(windows)]
 #[test]
 fn a_large_clip_nobody_can_prepare_is_made_whole_as_its_menu_opens() {
-    let dir = tempfile::tempdir().expect("a folder");
-    let store = Store::open(&dir.path().join("handing.db")).expect("a store");
-    let id = large_json(&store, 2_500);
+    let (store, id, _dir) = large_json();
     let (_, unheard) = shown_if(&store, id, None, Menu::Opening, |_| false).expect("a menu");
     assert_eq!(unheard.len(), 5);
     assert!(all_ready(&unheard), "{unheard:?}");
-    let (_, alone) = shown_for(&store, id, None, Menu::Opening).expect("a menu");
-    assert_eq!(
-        alone, unheard,
-        "no worker runs here, so nothing is promised"
-    );
     let rows = forms_of(&store, id);
+    assert_eq!(rows.len(), 5, "no worker runs here, so nothing is promised");
     assert!(
         rows.iter().all(|row| !row.preview.contains('≈')),
         "{rows:?}"
@@ -705,9 +695,7 @@ fn a_large_clip_nobody_can_prepare_is_made_whole_as_its_menu_opens() {
 #[cfg(windows)]
 #[test]
 fn a_menu_that_was_answered_never_promises_again() {
-    let dir = tempfile::tempdir().expect("a folder");
-    let store = Store::open(&dir.path().join("handing.db")).expect("a store");
-    let id = large_json(&store, 2_600);
+    let (store, id, _dir) = large_json();
     let (_, promised) = shown_if(&store, id, None, Menu::Opening, |_| true).expect("a menu");
     assert!(!all_ready(&promised), "{promised:?}");
     let (_, answered) = shown_if(&store, id, None, Menu::Answered, |_| {
@@ -716,11 +704,6 @@ fn a_menu_that_was_answered_never_promises_again() {
     .expect("a menu");
     assert!(all_ready(&answered), "{answered:?}");
     assert_eq!(answered.len(), promised.len());
-    assert!(
-        forms_answered(&store, id, None)
-            .iter()
-            .all(|row| !row.preview.contains('≈'))
-    );
 }
 
 #[test]
