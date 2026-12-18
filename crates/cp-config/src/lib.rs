@@ -201,6 +201,11 @@ pub struct Config {
     pub skipped_kinds: Vec<String>,
     #[serde(default)]
     pub revised: u32,
+    #[serde(
+        with = "look::forgiving",
+        skip_serializing_if = "look::Colors::is_plain"
+    )]
+    pub colors: look::Colors,
 }
 
 mod maybe {
@@ -297,6 +302,7 @@ impl Default for Config {
             own_tags: Vec::new(),
             skipped_kinds: Vec::new(),
             revised: REVISED,
+            colors: look::Colors::default(),
         }
     }
 }

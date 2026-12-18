@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adopt, currentLanguage, t } from "./locales";
+import type { Colors } from "./tokens";
 
 export const notices = (): Promise<string> => invoke<string>("notices");
 
@@ -65,6 +66,7 @@ export type Kept = {
   "hidden-chips"?: string[];
   "own-tags"?: string[];
   "skipped-kinds"?: string[];
+  colors?: Colors | null;
 };
 
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
@@ -97,7 +99,10 @@ export type Choices = {
   codes: Offered[];
   plainSystem: boolean;
   accents: Paint[];
+  surfaces?: Record<"light" | "dark", Ground>;
 };
+
+export type Ground = { background: string; text: string; card: string; border: string };
 
 export const SIZES: TextSize[] = ["small", "normal", "large", "larger"];
 
@@ -133,6 +138,7 @@ export const PLAIN_LOOK: Partial<Kept> = {
   accent: "indigo",
   "panel-size": "normal",
   "high-contrast": false,
+  colors: {},
 };
 
 export function useChoices() {

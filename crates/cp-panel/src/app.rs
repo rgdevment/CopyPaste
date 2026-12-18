@@ -1428,13 +1428,18 @@ pub fn dress_theme(theme: crate::Theme<'_>, kept: crate::kept::Kept) {
     crate::pictures::hold_at_most(kept.thumbs.held_bytes());
     let (light, look) = (kept.light(here::system_is_light()), kept.look);
     theme.set_light(light);
-    let swatch = look.accent.swatch(light);
-    theme.set_accent(opaque(swatch.accent));
-    theme.set_accent_dim(opaque(swatch.dim));
-    theme.set_focus(opaque(swatch.dim));
-    theme.set_selected(opaque(swatch.selected));
-    theme.set_selected_edge(opaque(swatch.edge));
-    theme.set_grip(opaque(swatch.edge));
+    let worn = cp_config::look::palette(look.accent, &look.colors, light, look.contrast);
+    theme.set_accent(opaque(worn.accent));
+    theme.set_accent_dim(opaque(worn.dim));
+    theme.set_focus(opaque(worn.dim));
+    theme.set_selected(opaque(worn.selected));
+    theme.set_selected_edge(opaque(worn.edge));
+    theme.set_grip(opaque(worn.edge));
+    theme.set_own_background(own(worn.background));
+    theme.set_own_text(own(worn.text));
+    theme.set_own_card(own(worn.card));
+    theme.set_own_border(own(worn.border));
+    theme.set_light_ground(worn.light_ground);
     theme.set_font(look.font.as_str().into());
     theme.set_mono_font(look.mono.as_str().into());
     theme.set_zoom(look.size.zoom());
@@ -1447,6 +1452,10 @@ pub fn dress_theme(theme: crate::Theme<'_>, kept: crate::kept::Kept) {
 
 fn opaque(rgb: u32) -> slint::Color {
     slint::Color::from_argb_encoded(0xFF00_0000 | rgb)
+}
+
+fn own(rgb: Option<u32>) -> slint::Color {
+    rgb.map_or(slint::Color::from_argb_encoded(0), opaque)
 }
 
 fn watch_leaving(ui: &Panel, state: &Rc<RefCell<State>>) {

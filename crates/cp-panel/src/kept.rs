@@ -40,6 +40,7 @@ pub struct Look {
     pub mono: String,
     pub panel_size: cp_config::PanelSize,
     pub contrast: bool,
+    pub colors: cp_config::look::Colors,
     pub bubble: Bubble,
 }
 
@@ -77,6 +78,7 @@ impl Default for Look {
             mono: fonts.code.family.to_owned(),
             panel_size: cp_config::PanelSize::default(),
             contrast: false,
+            colors: cp_config::look::Colors::default(),
             bubble: Bubble::default(),
         }
     }
@@ -91,6 +93,7 @@ pub fn look_of(config: &cp_config::Config, fonts: &cp_config::look::Choices) -> 
         mono: fonts.code_family(config.code_font.as_deref()).to_owned(),
         panel_size: config.panel_size,
         contrast: config.high_contrast,
+        colors: config.colors,
         bubble: bubble_of(config),
     }
 }
