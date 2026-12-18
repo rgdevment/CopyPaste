@@ -62,6 +62,18 @@ fn what_goes_in_comes_back() {
         hidden_chips: vec!["image".into()],
         own_tags: vec!["Ideas".into()],
         revised: REVISED,
+        colors: look::Colors {
+            light: look::Tokens {
+                accent: Some(0x0A84FF),
+                highlight: Some(0xFFF4CC),
+                ..look::Tokens::default()
+            },
+            dark: look::Tokens {
+                background: Some(0x101010),
+                text: Some(0xF0F0F0),
+                ..look::Tokens::default()
+            },
+        },
     };
     write(&path, &mine).expect("writes");
     assert_eq!(read(&path).expect("reads"), mine);
