@@ -9,7 +9,8 @@ export function wentWrong(
     | "failedCross"
     | "failedDrop"
     | "failedEmpty"
-    | "failedMove",
+    | "failedMove"
+    | "failedRules",
   why: unknown,
 ): string {
   console.error(key, why);

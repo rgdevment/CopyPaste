@@ -431,7 +431,13 @@ fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) {
 }
 
 fn policy_of(kept: &cp_config::Config) -> cp_store::Policy {
-    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb)
+    let rules = kept.keep_rules();
+    let booted_at = rules
+        .iter()
+        .any(|rule| rule.lasts == cp_core::keeping::Lasts::Restart)
+        .then(here::booted_at)
+        .flatten();
+    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb).ruled_by(rules, booted_at)
 }
 
 fn thumb_side() -> u32 {
@@ -817,7 +823,7 @@ fn kept(store: &Store, notice: &mut Notice) -> Option<(Kept, Option<Copied>)> {
         here::tell_the_stuck_read();
     }
     let (item, private) = taken?;
-    if left_out(&item, settings) {
+    if left_out_from(&item, from.as_deref(), settings) {
         return None;
     }
     let window = private.and_then(|owner| here::tie(front, owner));
@@ -845,17 +851,31 @@ fn settings() -> Option<cp_config::Config> {
 }
 
 fn left_out(item: &Item, settings: fn() -> Option<cp_config::Config>) -> bool {
-    let Some(kind) = item.kind else {
+    left_out_from(item, None, settings)
+}
+
+fn left_out_from(
+    item: &Item,
+    from: Option<&str>,
+    settings: fn() -> Option<cp_config::Config>,
+) -> bool {
+    let Some(kept) = settings() else {
         return false;
     };
-    if !settings().is_some_and(|kept| kept.skips(kind.as_str())) {
-        return false;
+    if let Some(kind) = item.kind
+        && kept.skips(kind.as_str())
+    {
+        note(&format!(
+            "a copy of kind {} was not stored, it is one the settings leave out",
+            kind.as_str()
+        ));
+        return true;
     }
-    note(&format!(
-        "a copy of kind {} was not stored, it is one the settings leave out",
-        kind.as_str()
-    ));
-    true
+    if from.is_some() && cp_core::keeping::left_out(&kept.keep_rules(), from, item.kind) {
+        note("a copy was not stored, its app is one a rule leaves out");
+        return true;
+    }
+    false
 }
 
 fn keeps_private() -> bool {

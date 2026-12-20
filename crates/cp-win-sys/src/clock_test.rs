@@ -38,3 +38,14 @@ fn the_short_time_picture_of_the_user_names_an_hour() {
     let picture = user_locale_said(LOCALE_SSHORTTIME);
     assert!(picture.contains(['h', 'H']), "{picture}");
 }
+
+#[test]
+fn the_boot_was_in_the_past_and_after_the_first_windows_with_this_api() {
+    let booted = booted_at().expect("booted");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("now")
+        .as_millis() as i64;
+    assert!(booted < now, "{booted} {now}");
+    assert!(booted > 1_167_609_600_000, "after 2007: {booted}");
+}

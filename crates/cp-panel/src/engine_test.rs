@@ -2273,3 +2273,90 @@ fn a_kind_left_out_is_told_in_the_log() {
     let quiet = noted_during(|| assert!(!left_out(&of_kind(Kind::Text), skipping)));
     assert!(!quiet.contains("was not stored"), "{quiet}");
 }
+
+fn ruled(rules: Vec<cp_config::rules::KeepRule>) -> cp_config::Config {
+    cp_config::Config {
+        rules,
+        ..cp_config::Config::default()
+    }
+}
+
+fn keep_rule(app: Option<&str>, kind: Option<&str>, keep: &str) -> cp_config::rules::KeepRule {
+    cp_config::rules::KeepRule {
+        app: app.map(str::to_owned),
+        kind: kind.map(str::to_owned),
+        keep: keep.to_owned(),
+    }
+}
+
+#[test]
+fn an_app_a_rule_skips_is_left_out_and_told_without_its_name() {
+    fn skipping_sharex() -> Option<cp_config::Config> {
+        Some(ruled(vec![keep_rule(Some("ShareX"), None, "skip")]))
+    }
+    let said = noted_during(|| {
+        assert!(left_out_from(
+            &of_kind(Kind::Image),
+            Some("sharex"),
+            skipping_sharex
+        ));
+    });
+    assert!(said.contains("its app is one a rule leaves out"), "{said}");
+    assert!(!said.to_lowercase().contains("sharex"), "{said}");
+    assert!(!left_out_from(
+        &of_kind(Kind::Image),
+        Some("Vivaldi"),
+        skipping_sharex
+    ));
+    assert!(!left_out_from(&of_kind(Kind::Image), None, skipping_sharex));
+    assert!(!left_out(&of_kind(Kind::Image), skipping_sharex));
+}
+
+#[test]
+fn an_app_rule_for_one_kind_lets_its_other_kinds_through() {
+    fn skipping_images() -> Option<cp_config::Config> {
+        Some(ruled(vec![keep_rule(
+            Some("Vivaldi"),
+            Some("image"),
+            "skip",
+        )]))
+    }
+    assert!(left_out_from(
+        &of_kind(Kind::Image),
+        Some("Vivaldi"),
+        skipping_images
+    ));
+    assert!(!left_out_from(
+        &text("hello"),
+        Some("Vivaldi"),
+        skipping_images
+    ));
+}
+
+#[test]
+fn the_rules_reach_the_sweep_and_the_boot_is_asked_only_when_one_needs_it() {
+    let spans = ruled(vec![keep_rule(None, Some("image"), "72h")]);
+    let policy = policy_of(&spans);
+    assert_eq!(policy.rules, spans.keep_rules());
+    assert_eq!(policy.booted_at, None);
+    let restart = ruled(vec![keep_rule(None, Some("image"), "restart")]);
+    assert_eq!(
+        policy_of(&restart).booted_at.is_some(),
+        here::booted_at().is_some()
+    );
+}
+
+#[test]
+fn an_image_rule_takes_old_images_at_the_sweep_and_leaves_the_text() {
+    let store = Store::in_memory().expect("schema");
+    store
+        .insert_item("uuid-image", &image(), "", 1)
+        .expect("image");
+    store.insert_text("uuid-text", "hello", 1).expect("text");
+    let kept = ruled(vec![keep_rule(None, Some("image"), "1h")]);
+    let swept = store
+        .sweep(&policy_of(&kept), 3 * cp_core::keeping::AN_HOUR_MS)
+        .expect("swept");
+    assert_eq!(swept.expired, 1);
+    assert_eq!(store.count().expect("counted"), 1);
+}

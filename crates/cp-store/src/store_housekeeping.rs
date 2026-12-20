@@ -70,7 +70,9 @@ impl Store {
         if let Some(grace) = policy.broken_for {
             swept.broken = self.purge_broken_before(now - grace)?;
         }
-        if let Some(age) = policy.keep_for {
+        if !policy.rules.is_empty() {
+            swept.expired = self.expire_by_rules(policy, now)?;
+        } else if let Some(age) = policy.keep_for {
             swept.expired = self.expire(now - age, now)?;
         }
         if let Some(keep) = policy.keep_at_most {
@@ -88,6 +90,74 @@ impl Store {
             swept.over_bytes = self.evict_until_under(limit, now)?;
         }
         Ok(swept)
+    }
+
+    fn expire_by_rules(&self, policy: &Policy, now: i64) -> Result<usize> {
+        if self.past_their_rule(policy, now)?.is_empty() {
+            return Ok(0);
+        }
+        let transaction = self.writing()?;
+        let doomed = self.past_their_rule(policy, now)?;
+        let gone = self.erase_each(&doomed, now)?;
+        transaction.commit()?;
+        self.forget(&gone)?;
+        Ok(doomed.len())
+    }
+
+    pub fn held(&self) -> Result<Vec<Held>> {
+        let mut stmt = self.db.prepare(&format!(
+            "SELECT items.kind, NULLIF(items.app_source, ''), COUNT(*), COALESCE(SUM({ITEM_BYTES}), 0)
+             FROM items WHERE items.deleted_at IS NULL AND items.broken_since IS NULL
+             GROUP BY items.kind, items.search_app"
+        ))?;
+        let rows = stmt.query_map([], |row| {
+            Ok(Held {
+                kind: row.get(0)?,
+                app: row.get(1)?,
+                items: row.get(2)?,
+                bytes: row.get(3)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn would_expire(&self, policy: &Policy, now: i64) -> Result<Held> {
+        let doomed = self.past_their_rule(policy, now)?;
+        let mut held = Held::default();
+        let mut stmt = self.db.prepare(&format!(
+            "SELECT {ITEM_BYTES} FROM items WHERE items.id = ?1"
+        ))?;
+        for id in doomed {
+            held.items += 1;
+            held.bytes += stmt.query_row([id], |row| row.get::<_, i64>(0))?;
+        }
+        Ok(held)
+    }
+
+    fn past_their_rule(&self, policy: &Policy, now: i64) -> Result<Vec<i64>> {
+        let mut stmt = self.db.prepare(
+            "SELECT id, NULLIF(app_source, ''), kind, MAX(modified_at, COALESCE(last_used_at, 0))
+             FROM items WHERE pinned = 0 AND deleted_at IS NULL",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, Option<String>>(2)?,
+                row.get::<_, i64>(3)?,
+            ))
+        })?;
+        let mut doomed = Vec::new();
+        for row in rows {
+            let (id, app, kind, touched) = row?;
+            let kind = kind.as_deref().and_then(cp_core::kind::Kind::from_name);
+            let lasts = cp_core::keeping::keeping(&policy.rules, app.as_deref(), kind);
+            let cut = cp_core::keeping::cutoff(lasts, now, policy.keep_for, policy.booted_at);
+            if cut.is_some_and(|cut| touched < cut) {
+                doomed.push(id);
+            }
+        }
+        Ok(doomed)
     }
 
     fn evict_until_under(&self, limit: i64, at: i64) -> Result<usize> {
@@ -141,12 +211,27 @@ impl Store {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Policy {
     pub keep_for: Option<i64>,
     pub keep_at_most: Option<i64>,
     pub bytes_at_most: Option<i64>,
     pub broken_for: Option<i64>,
+    pub rules: Vec<cp_core::keeping::Rule>,
+    pub booted_at: Option<i64>,
+}
+
+const ITEM_BYTES: &str =
+    "(SELECT COALESCE(SUM(COALESCE(LENGTH(f.inline_data), f.size_bytes, 0)), 0)
+     FROM item_formats f WHERE f.item_id = items.id
+       AND (f.inline_data IS NOT NULL OR f.digest IS NOT NULL))";
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Held {
+    pub kind: Option<String>,
+    pub app: Option<String>,
+    pub items: i64,
+    pub bytes: i64,
 }
 
 pub const A_DAY: i64 = 24 * 60 * 60 * 1_000;
@@ -166,6 +251,17 @@ impl Policy {
                 .filter(|mb| *mb > 0)
                 .map(|mb| i64::from(mb) * 1024 * 1024),
             broken_for: None,
+            rules: Vec::new(),
+            booted_at: None,
+        }
+    }
+
+    #[must_use]
+    pub fn ruled_by(self, rules: Vec<cp_core::keeping::Rule>, booted_at: Option<i64>) -> Self {
+        Self {
+            rules,
+            booted_at,
+            ..self
         }
     }
 }

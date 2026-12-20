@@ -101,7 +101,31 @@ pub fn policy() -> cp_store::Policy {
     let Ok(kept) = cp_config::read(&path) else {
         return cp_store::Policy::default();
     };
-    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb)
+    policy_of(&kept, kept.keep_rules())
+}
+
+pub fn policy_of(kept: &Config, rules: Vec<cp_core::keeping::Rule>) -> cp_store::Policy {
+    let booted_at = rules
+        .iter()
+        .any(|rule| rule.lasts == cp_core::keeping::Lasts::Restart)
+        .then(booted_at)
+        .flatten();
+    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb).ruled_by(rules, booted_at)
+}
+
+fn booted_at() -> Option<i64> {
+    #[cfg(windows)]
+    {
+        cp_win_sys::clock::booted_at()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        cp_mac_sys::clock::booted_at()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        None
+    }
 }
 
 pub fn nowhere() -> String {

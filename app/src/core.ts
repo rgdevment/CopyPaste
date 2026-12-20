@@ -66,8 +66,48 @@ export type Kept = {
   "hidden-chips"?: string[];
   "own-tags"?: string[];
   "skipped-kinds"?: string[];
+  rules?: KeepRule[];
   colors?: Colors | null;
 };
+
+export type KeepRule = { app?: string; kind?: string; keep: string };
+
+export type Held = { kind: string | null; app: string | null; items: number; bytes: number };
+
+export type Taking = { items: number; bytes: number };
+
+export function held() {
+  return invoke<Held[]>("held");
+}
+
+export function wouldTake(rules: KeepRule[]) {
+  return invoke<Taking>("would_take", { rules });
+}
+
+export const KEEP_PRESETS = [
+  "restart",
+  "1h",
+  "24h",
+  "72h",
+  "168h",
+  "720h",
+  "2160h",
+  "forever",
+] as const;
+
+export function hoursOf(keep: string): number | null {
+  const found = /^(\d+)h$/.exec(keep);
+  return found ? Number(found[1]) : null;
+}
+
+export function keepOfKind(kept: Kept, kind: string): string {
+  return (kept.rules ?? []).find((rule) => !rule.app && rule.kind === kind)?.keep ?? "history";
+}
+
+export function keepingKind(kept: Kept, kind: string, keep: string): KeepRule[] {
+  const others = (kept.rules ?? []).filter((rule) => rule.app || rule.kind !== kind);
+  return keep === "history" ? others : [...others, { kind, keep }];
+}
 
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
 

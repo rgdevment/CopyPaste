@@ -24,6 +24,7 @@
   "failedDrop": "The CopyPaste 2 data could not be deleted",
   "failedEmpty": "The history could not be emptied",
   "failedMove": "Your data could not be moved",
+  "failedRules": "The rules could not be weighed",
   "inTheLog": "the log says why",
   "betaTake": "Get test versions",
   "betaWarns": "They arrive before anyone else's and they can break. You can leave whenever you like.",

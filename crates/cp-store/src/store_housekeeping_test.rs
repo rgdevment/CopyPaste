@@ -321,6 +321,7 @@ fn everything_at_once_reports_each_count() {
         keep_at_most: Some(2),
         bytes_at_most: Some(i64::MAX),
         broken_for: Some(1),
+        ..Default::default()
     };
     let swept = store.sweep(&policy, 10).expect("swept");
     assert_eq!(
@@ -725,6 +726,7 @@ fn every_quota_set_to_zero_with_everything_pinned_sweeps_nothing_and_does_not_lo
         keep_at_most: Some(0),
         bytes_at_most: Some(0),
         broken_for: Some(0),
+        ..Default::default()
     };
     let swept = store.sweep(&policy, 1_000).expect("swept");
     assert_eq!(
@@ -1037,6 +1039,7 @@ fn the_settings_in_days_and_megabytes_become_the_policy_in_milliseconds_and_byte
             keep_at_most: None,
             bytes_at_most: Some(10 * 1024 * 1024),
             broken_for: None,
+            ..Default::default()
         }
     );
     assert_eq!(
@@ -1046,6 +1049,7 @@ fn the_settings_in_days_and_megabytes_become_the_policy_in_milliseconds_and_byte
             keep_at_most: None,
             bytes_at_most: Some(1_048_576),
             broken_for: None,
+            ..Default::default()
         }
     );
 }
@@ -1068,4 +1072,113 @@ fn a_setting_of_zero_or_nothing_is_no_limit_at_all() {
             ..Policy::default()
         }
     );
+}
+
+fn rule(
+    app: Option<&str>,
+    kind: Option<cp_core::kind::Kind>,
+    lasts: cp_core::keeping::Lasts,
+) -> cp_core::keeping::Rule {
+    cp_core::keeping::Rule {
+        app: app.map(str::to_owned),
+        kind,
+        lasts,
+    }
+}
+
+const HOUR: i64 = cp_core::keeping::AN_HOUR_MS;
+
+#[test]
+fn a_rule_for_an_app_shortens_its_items_and_leaves_the_rest_to_the_history() {
+    use cp_core::keeping::Lasts;
+    let store = Store::in_memory().expect("schema");
+    let ids = fill(&store, 4);
+    store.set_source(ids[0], "ShareX", 1).expect("source");
+    store.set_source(ids[1], "sharex", 2).expect("source");
+    store.set_source(ids[2], "Vivaldi", 3).expect("source");
+    let policy = Policy::keeping(None, None)
+        .ruled_by(vec![rule(Some("ShareX"), None, Lasts::Hours(1))], None);
+    let swept = store.sweep(&policy, 2 * HOUR).expect("swept");
+    assert_eq!(
+        swept.expired, 2,
+        "both spellings of ShareX, older than an hour"
+    );
+    assert_eq!(alive(&store), vec![ids[3], ids[2]]);
+}
+
+#[test]
+fn forever_shields_from_the_history_and_pins_shield_from_every_rule() {
+    use cp_core::keeping::Lasts;
+    let store = Store::in_memory().expect("schema");
+    let ids = fill(&store, 3);
+    store.set_source(ids[0], "Keeper", 1).expect("source");
+    store.set_source(ids[1], "Dropper", 2).expect("source");
+    store.set_pinned(ids[2], true, 3).expect("pinned");
+    let policy = Policy::keeping(Some(1), None).ruled_by(
+        vec![
+            rule(Some("Keeper"), None, Lasts::Forever),
+            rule(None, Some(Kind::Text), Lasts::Hours(1)),
+        ],
+        None,
+    );
+    let swept = store.sweep(&policy, 5 * A_DAY).expect("swept");
+    assert_eq!(swept.expired, 1);
+    assert_eq!(alive(&store), vec![ids[2], ids[0]]);
+}
+
+#[test]
+fn until_restart_takes_what_came_before_the_boot_and_nothing_without_one() {
+    use cp_core::keeping::Lasts;
+    let store = Store::in_memory().expect("schema");
+    let ids = fill(&store, 4);
+    let rules = vec![rule(None, Some(Kind::Text), Lasts::Restart)];
+    let unknown = Policy::default().ruled_by(rules.clone(), None);
+    assert_eq!(store.sweep(&unknown, 10).expect("swept").expired, 0);
+    let booted = Policy::default().ruled_by(rules, Some(3));
+    assert_eq!(store.sweep(&booted, 10).expect("swept").expired, 2);
+    assert_eq!(alive(&store), vec![ids[3], ids[2]]);
+}
+
+#[test]
+fn skipping_an_app_does_not_reach_what_is_already_kept() {
+    use cp_core::keeping::Lasts;
+    let store = Store::in_memory().expect("schema");
+    let ids = fill(&store, 2);
+    store.set_source(ids[0], "ShareX", 1).expect("source");
+    let policy = Policy::default().ruled_by(vec![rule(Some("ShareX"), None, Lasts::Skip)], None);
+    assert_eq!(store.sweep(&policy, 10 * A_DAY).expect("swept").expired, 0);
+}
+
+#[test]
+fn what_a_rule_would_take_is_counted_without_taking_it() {
+    use cp_core::keeping::Lasts;
+    let (_dir, store) = on_disk();
+    let first = store
+        .insert_item("uuid-a", &image(1, 200_000), "", 1)
+        .expect("a");
+    let second = store
+        .insert_item("uuid-b", &image(2, 100_000), "", 2)
+        .expect("b");
+    store.insert_text("uuid-t", "hello", 3).expect("text");
+    let policy =
+        Policy::default().ruled_by(vec![rule(None, Some(Kind::Image), Lasts::Hours(1))], None);
+    let would = store.would_expire(&policy, 2 * HOUR).expect("counted");
+    assert_eq!((would.items, would.bytes), (2, 300_000));
+    assert_eq!(alive(&store).len(), 3);
+    assert!(alive(&store).contains(&first) && alive(&store).contains(&second));
+}
+
+#[test]
+fn what_is_held_is_told_by_kind_and_app() {
+    let store = Store::in_memory().expect("schema");
+    let ids = fill(&store, 3);
+    store.set_source(ids[0], "ShareX", 1).expect("source");
+    store.set_source(ids[1], "sharex", 2).expect("source");
+    let mut held = store.held().expect("held");
+    held.sort_by(|one, other| one.app.cmp(&other.app));
+    assert_eq!(held.len(), 2);
+    assert_eq!(held[0].app, None);
+    assert_eq!(held[0].items, 1);
+    assert_eq!(held[1].items, 2, "one app whatever its spelling");
+    assert_eq!(held[1].kind.as_deref(), Some("text"));
 }

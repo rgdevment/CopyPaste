@@ -1408,7 +1408,7 @@ fn search(store: &Store, query: &str) -> Vec<String> {
 #[path = "store_housekeeping.rs"]
 mod upkeep;
 
-pub use upkeep::{A_DAY, Policy, Swept};
+pub use upkeep::{A_DAY, Held, Policy, Swept};
 
 #[path = "store_glance.rs"]
 mod glance;

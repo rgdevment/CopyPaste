@@ -16,6 +16,7 @@ mod panel;
 mod ready;
 mod report;
 mod reviving;
+mod rules;
 mod runs;
 mod settings;
 mod shop;
@@ -52,6 +53,8 @@ pub fn run() {
             elsewhere::where_it_lives,
             elsewhere::move_data,
             settings::storage_used,
+            rules::held,
+            rules::would_take,
             settings::former,
             settings::notices,
             settings::licences,

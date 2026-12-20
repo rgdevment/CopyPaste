@@ -3,6 +3,7 @@ use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows::Win32::Globalization::{
     GetLocaleInfoEx, LOCALE_S1159, LOCALE_S2359, LOCALE_SSHORTTIME,
 };
+use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::System::Time::{
     FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTime,
 };
@@ -50,6 +51,15 @@ fn user_locale_said(kind: u32) -> String {
         .saturating_sub(1)
         .min(said.len());
     String::from_utf16_lossy(&said[..length])
+}
+
+pub fn booted_at() -> Option<i64> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_millis();
+    let up = u128::from(unsafe { GetTickCount64() });
+    i64::try_from(now.checked_sub(up)?).ok()
 }
 
 pub fn hours() -> Hours {

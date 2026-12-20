@@ -65,6 +65,12 @@ Choose which kinds and which of your tags show up as filters above the list, and
 
 Each kind of clip has its own switch, on by default. Turn one off and CoPanda stops saving it from then on. Your system clipboard works as always: what you copy still pastes anywhere. What is already saved stays.
 
+**How long each kind is kept**
+
+Each kind you save can have its own time instead of the history's: *Until the computer restarts*, 1 hour, 1 day, 3 days, 1 week, 30 days, 90 days, *Forever*, *Like the history* (default) or *Other…* for a number of hours, days or weeks. Next to each kind you see how many items it holds and how much space they take. Pinned items never go, and the history size limit still applies.
+
+*By app* adds a rule for one app, for all its kinds or just one, and wins over the rule for the kind. An app rule can also be *Don't save*. The app is the one that put the copy on the clipboard; when it does not say, the window in front is used, so a screenshot tool can show up under the game you were playing. When a shorter time would delete items right away, CoPanda tells you how many and how much space first, and asks.
+
 **What is kept**
 
 - **Keep**: 7 days, 30 days (default), 90 days or Forever. Older items are deleted automatically. Pinned items never expire.

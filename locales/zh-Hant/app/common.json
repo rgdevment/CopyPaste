@@ -24,6 +24,7 @@
   "failedDrop": "無法刪除 CopyPaste 2 資料",
   "failedEmpty": "無法清空歷史紀錄",
   "failedMove": "無法移動資料",
+  "failedRules": "無法計算規則",
   "inTheLog": "詳情見日誌",
   "betaTake": "接收測試版本",
   "betaWarns": "提前體驗新功能，但可能遇到問題。你可以隨時停止接收測試版本。",
