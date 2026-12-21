@@ -31,7 +31,7 @@ I'm not protecting a brand or business. I'm protecting _you_ and everyone using 
 - **Written in Rust** — One workspace, with `unsafe` confined to the two crates that talk to the operating system and denied everywhere else by the compiler.
 - **Dependencies Audited on Every Change** — `cargo-deny` checks advisories and licences in CI, and the build fails on a warning.
 - **Dependency Updates** — We regularly update dependencies to patch known vulnerabilities.
-- **Code Reviews** — All contributions go through review before merging.
+- **Code Reviews** — A maintainer reads every outside contribution before merging it.
 
 ---
 

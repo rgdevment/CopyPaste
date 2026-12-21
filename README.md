@@ -122,7 +122,7 @@ Each of these is better than CoPanda at something: CopyQ is unmatched for script
 
 ## Contributing & Translating
 
-Bug reports, feature ideas, and pull requests are always welcome — start by [opening an issue](https://github.com/rgdevment/CopyPaste/issues) or reading [CONTRIBUTING.md](CONTRIBUTING.md) for local build setup.
+Bug reports, feature ideas, and pull requests are always welcome. Every pull request starts from an [issue](https://github.com/rgdevment/CopyPaste/issues/new/choose): open one or pick one that is open, then read [CONTRIBUTING.md](CONTRIBUTING.md) to build, test and send the change. Coding agents follow [AGENTS.md](AGENTS.md).
 
 CoPanda currently ships in English, Spanish, and Simplified and Traditional Chinese — the Chinese translations by [@omiyilove](https://github.com/omiyilove). Translations live as plain text files in `locales/` and require no code changes — see [TRANSLATING.md](TRANSLATING.md) to add or refine a language.
 
@@ -157,7 +157,7 @@ CoPanda currently ships in English, Spanish, and Simplified and Traditional Chin
   </a>
 </p>
 
-CI builds on Windows and macOS, runs tests four times over on both to catch flakes, and tracks mutation score to verify the tests catch real regressions.
+CI builds on Windows and macOS, runs the core's tests twenty times a night on both to catch flakes, and tracks mutation score to verify the tests catch real regressions.
 
 ## License
 

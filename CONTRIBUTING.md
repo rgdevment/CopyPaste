@@ -1,146 +1,118 @@
 # Contributing to CoPanda
 
-Thank you for considering contributing to **CoPanda**!
+Thank you for considering a contribution to **CoPanda**. Whether it is your first
+one or your hundredth, you are welcome here, in English or in Spanish.
 
-This project exists thanks to people like you. Whether it's your first open source contribution or you're an experienced developer—**everyone is welcome here**.
+## Before you open a pull request
 
----
+1. **Start from an issue.** Open one, or pick one that is already open.
+2. **Branch** from the latest `main`, named `kind/what`.
+3. **Make the change**, and nothing beside it, with a test where it can have one.
+4. **Run what CI runs**, as [Build and check](#build-and-check) lists it.
+5. **Open the pull request**, fill in the template and write `Refs #123` in the
+   description.
+6. **Sign the [CLA](#license-and-cla)** the first time, with the comment the bot
+   asks for.
 
-## Our Philosophy
+### Issue first
 
-**CoPanda** is a personal project that grew into something bigger—a community effort. It was created by an individual developer ([@rgdevment](https://github.com/rgdevment)) with a simple idea: build the clipboard tool he always wanted to use.
+Every pull request starts from an open issue, translations and documentation
+included, and a check looks for the link. For anything large, wait for a
+maintainer's answer before you write code, so nobody builds what would not be
+merged. Only the maintainer's own pull requests and the ones a bot opens are
+exempt.
 
-We believe in:
+Link it by writing `Refs #123` in the description. The check does not read links
+made from the sidebar. Do not write `Closes` or `Fixes` before the number: the
+issue stays open until the release that ships the change.
 
-- **Simplicity and minimalism** — Features that matter, no bloat
-- **Performance and stability** — Every millisecond counts
-- **Absolute privacy** — Your data is yours, always
-- **Collaborative community** — We build together, not in silos
-- **Valuable feedback** — Your opinion matters as much as code
+### Using AI
 
-**There is no premium version and no feature is ever held back** — what you install is the whole application. CoPanda is free software, created by and for the community.
+AI tools are welcome. The person who opens the pull request answers for it.
 
-It is also dual licensed: anyone who wants to redistribute it inside a product of their own needs [separate terms](COMMERCIAL.md). Using it, deploying it across a company, or packaging it for a distribution never does.
+- Understand every line you send, and be able to explain it in your own words.
+- Run it for real. Never invent output, logs, steps or measurements.
+- Read and edit what a tool wrote before you post it, in an issue as much as in a
+  pull request, and answer the review yourself.
+- No agent opens issues, pull requests or comments that a person did not read
+  first.
+- You do not need to say which tool you used. Leave its name out of the branch,
+  the commits and the pull request, and drop any trailer it adds.
+- Coding agents follow [AGENTS.md](AGENTS.md). Only the maintainer edits that
+  file: propose a change to it in an issue.
 
-> **Maintainers:** the full release process (tagging, manifest and store publication) lives in [RELEASING.md](RELEASING.md).
+A pull request that skips this may be closed without a review.
 
----
+## Build and check
 
-## How Can I Contribute?
+You need Rust through rustup, which reads `rust-toolchain.toml`,
+[cargo-nextest](https://nexte.st), Node 24, Python 3 with `pyyaml` reachable as
+`python3`, and Bash (Git Bash on Windows). Windows also needs the C++ tools of
+Visual Studio with their redistributable files, and Developer Mode on, because one
+test creates a symlink; the `python3` alias of the Microsoft Store does not count.
 
-In many ways! Code is just one of them:
+Fork the repository, add this one beside it and branch from its `main`:
 
-### Share Your Feedback
+```sh
+git remote add upstream https://github.com/rgdevment/CopyPaste.git
+git fetch upstream && git checkout --no-track -b feat/my-improvement upstream/main
+```
 
-- **Use the app** — The most valuable feedback comes from real users
-- **Report issues** — If something doesn't work, [let us know](https://github.com/rgdevment/CopyPaste/issues)
-- **Suggest improvements** — Have an idea? [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new)
-- **Ask anything** — [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose): questions, ideas and bugs all live there
+Then run what CI runs:
 
-### Report Bugs
+```sh
+npm ci && npm run lint:md                 # the root: installs the hooks, lints the prose
+bash scripts/rules.sh
+bash scripts/commits.sh upstream/main..HEAD
+python3 scripts/sidecar.py --debug        # the app carries the panel; build it first
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo nextest run --workspace             # not cargo test: some tests share the clipboard
+cd app && npm ci && npm run lint && npm run build && npm test
+```
 
-1. First search [Issues](https://github.com/rgdevment/CopyPaste/issues) to see if it was already reported
-2. If it doesn't exist, open a new one with:
-   - Clear description of the problem
-   - Steps to reproduce
-   - CoPanda version and OS (with version)
-   - Screenshots if applicable
+`npm run tauri dev`, from `app` and with the panel built, opens the app. It uses
+the same data folder as an installed CoPanda, so close that one first. After a
+change to a lockfile, run `npm run notices` at the root and commit what it writes.
 
-### Contribute Code
+CoPanda runs on Windows and macOS. If you have only one, say so in the pull
+request and CI covers the other.
 
-**Before you start.** You need the Rust toolchain (rustup reads
-`rust-toolchain.toml`), Node 24, Python 3 with `pyyaml` reachable as `python3`,
-and Bash (Git Bash on Windows). On Windows, the Microsoft Store alias does not
-count as `python3`, and Developer Mode has to be on: one test creates a symlink.
+## What the checks do
 
-**Something large?** Open an issue first, so nobody builds what would not be
-merged.
+The checks of a pull request from a fork wait for a maintainer to start them,
+after every push, so they show as waiting until then. Leave **Allow edits by
+maintainers** ticked: a maintainer can then add a test or tidy a detail on top,
+without rewriting your commits or your authorship.
 
-1. **Fork** the repository, and add this one beside it as `upstream`
-   (`git remote add upstream https://github.com/rgdevment/CopyPaste.git`)
-2. **Create a branch** from its `main`
-   (`git fetch upstream && git checkout --no-track -b feat/my-improvement upstream/main`)
-3. **Make your changes** following the [Style Guide](#style-guide), with tests
-   when appropriate, each in [a file of its own](#where-a-test-goes)
-4. **Run what CI runs:**
+A pull request from a fork that changes `.github/`, `scripts/`, a `package.json` or
+a `package-lock.json` also waits for a maintainer to read those files and label it
+`ci: read`, again after every push. One that changes `AGENTS.md` is refused.
 
-   ```sh
-   npm ci && npm run lint:md                 # the root: installs the hooks, lints the prose
-   bash scripts/rules.sh
-   bash scripts/commits.sh upstream/main..HEAD
-   python3 scripts/sidecar.py --debug        # the app carries the panel; build it first
-   cargo fmt --all --check
-   cargo clippy --workspace --all-targets -- -D warnings
-   cargo test --workspace
-   cd app && npm ci && npm run lint && npm test
-   ```
+- **Blocks the merge:** the conventions, the commits and the title, the CLA, clippy
+  and the tests on macOS and Windows, formatting, the window, the markdown, the
+  notices, licences, latency, the installer, and 85% of line coverage in Rust. The
+  window has no threshold.
+- **Only informs:** a new security advisory in a dependency, and Mentions, which
+  comments when a tool's name or a personal file slipped in.
+- **Not on your pull request:** SonarCloud skips forks, and mutation testing runs
+  twice a week on `main`.
 
-5. **Push the branch** to your fork: the branch starts with no upstream, so the
-   first push names it (`git push -u origin feat/my-improvement`)
-6. **Open a Pull Request** to `main`. Say what changes for the person using the
-   app, how you tested it and on which system, and what you could not test.
-   CoPanda runs on Windows and macOS: if you have only one, say so and CI covers
-   the other.
+## Style and tests
 
-   When you open the pull request, leave **Allow edits by maintainers** ticked
-   so a maintainer can add a test or tidy small details with a new commit on
-   top, without rewriting your commits or touching your authorship, sparing you
-   another round over minor things.
+- **Rust 2024**, with the toolchain that `rust-toolchain.toml` pins.
+- **No comments in the Rust.** CI rejects any `//`, `///` or `/*` under `crates`
+  and `app/src-tauri/src`: a name that needs a comment is the wrong name.
+- **`unsafe` only in the `-sys` crates.** `cp-core` neither prints to a terminal nor
+  reaches for a platform or the interface.
+- **Code, identifiers and test names in English.** Spanish that a person reads is
+  neutral: «tú», no voseo, nothing peninsular. `.github/not-this-spanish.txt` lists
+  the words CI refuses.
+- **The interface** feels native on each system, follows its light or dark theme and
+  stays minimal.
 
-   The checks wait for a maintainer to start them, on every pull request and
-   after every push to it. A pull request that changes `.github/`, `scripts/`,
-   a `package.json` or a `package-lock.json` also waits for a maintainer to
-   read those files and label it `ci: read`, again after every push. Line
-   coverage stays at 85% or more, and the lines you change go through mutation
-   testing.
-
-### Translate
-
-Translations live inside the application itself — follow
-[TRANSLATING.md](TRANSLATING.md) to bring CoPanda to another language.
-Repository documentation stays in English only, without translated copies such
-as `README.<lang>.md`.
-
-### Improve Documentation
-
-Found something confusing? Missing information? Documentation is also code—PRs welcome!
-
-### Share the Project
-
-- Give us a star on GitHub
-- Tell your friends and colleagues
-- Share it on social media
-
----
-
-## Style Guide
-
-We keep the code simple and consistent:
-
-- **Rust 2024, and the toolchain the repository pins** — `rust-toolchain.toml` decides, not your machine
-- **Code and identifiers in English** — Spanish in an identifier fails CI
-- **Neutral Spanish where a person reads it** — the app and the docs say «tú», with no voseo and nothing peninsular; `.github/not-this-spanish.txt` lists the words CI refuses
-- **Descriptive names** — Code should read like prose
-- **`unsafe` only in the `-sys` crates** — and the core neither prints to a
-  terminal nor reaches for a platform or the interface
-- **No comments in the Rust** — CI rejects any `//` or `/*` under `crates` and
-  `app/src-tauri/src`: a name that needs a comment is the wrong name, and
-  whatever needs explaining goes on the record
-- **`cargo fmt`, `cargo clippy` and `biome` all clean** — CI runs them on macOS and on Windows
-- **KISS** — Keep It Simple, Stupid
-- **DRY** — Don't Repeat Yourself
-
-**UI/UX:**
-
-- Native look and feel on each platform (Windows, macOS)
-- Functional minimalism
-- Smooth and fluid transitions
-- Respect for system Light/Dark themes
-
-### Where a test goes
-
-Never inside the file it tests. Each file keeps its tests in a sibling,
-declared at the bottom of the file under test:
+**A test never goes inside the Rust file it tests.** It goes in a sibling, declared
+last in the file under test:
 
 ```rust
 #[cfg(test)]
@@ -148,120 +120,82 @@ declared at the bottom of the file under test:
 mod tests;
 ```
 
-The sibling lives in the same directory, holds the body without the
-`mod tests { }` wrapper, and is still a child module — `use super::*` and
-access to private items work exactly as if it were inline. Its name is the
-file plus `_test.rs`; when one file has several test modules, the name says
-which one it is and still ends in `_test.rs`: `store_listing_test.rs`,
-`kind_borders_test.rs`, `waking_windows_test.rs`. The suffix is not decorative:
-the ceiling refuses a declaration pointing at a name without it, so a sibling
-named anything else is measured as production code and fails at 1500 lines.
-The declaration goes **last** in the file, after the code — clippy asked for
-that while the module was inline and cannot see it any more, so
-`scripts/oversized.py --inline` does. A test module written inside the file
-fails CI, as does a `*_test.rs` that nothing declares.
+The sibling lives in the same directory, holds the body without the `mod tests { }`
+wrapper, and still reaches private items through `use super::*`. Its name always
+ends in `_test.rs`; when one file has several test modules, the name says which one
+it is, as in `store_listing_test.rs`. CI refuses a test module written inside the
+file, a `*_test.rs` that nothing declares, and a file past 1500 lines.
 
-### What stays out of the repository
+## Commits, branches and titles
 
-A pull request carries the change and nothing about how it was made:
-
-- No configuration for your own tools: editor or IDE settings, instruction
-  files or folders that your tools read, local server settings.
-- No working notes: plans, audits, task lists, migration write-ups.
-
-Keep them out with your global gitignore or `.git/info/exclude`, not with this
-repository's `.gitignore`. What the project shares on purpose
-(`.editorconfig`, `rust-toolchain.toml`, `hooks/`) is already here.
-
-### Run the conventions before CI does
-
-`scripts/rules.sh` holds the conventions a person can break in a second, from a
-comment in the Rust to a file grown past what anybody reads through, and
-`scripts/commits.sh` holds the commit convention below. Both say every rule that
-broke rather than stopping at the first. `npm ci` at the root points git at
-`hooks/`, unless `core.hooksPath` is already set, in this clone or globally: it
-leaves that alone, so run `git config --local core.hooksPath hooks` here to use
-these. `pre-commit` runs the conventions, the branch's name, `cargo fmt` and
-biome, `commit-msg` weighs the message while the fix is still an `--amend`, and
-`pre-push` checks the conventions, the branch and every message you are about to
-send. The suite, the build and the markdown lint take minutes, and they belong
-to CI.
-
-### Commit messages
-
-One line, in English, and nothing else:
+One line in English and nothing under it:
 
 ```text
 type(scope): the concrete change
 ```
 
-- **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
-  `build`, `ci`, `chore`, `revert`. The scope is optional.
-- **At most 112 characters**, and 120 for the title with its `(#123)`.
-- **No body and no trailers** — no `Co-authored-by`, no `Signed-off-by`. The
-  CLA below is signed once on the pull request, not on each commit.
-- **No links**, except `#123` for an issue or pull request of this repository.
-- Say what changed, not how it was found.
+- **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
+  `ci`, `chore` or `revert`. The scope is optional.
+- **At most 112 characters.** The pull request's title follows the same rule,
+  because the squash keeps it as the subject on `main`, and GitHub adds its
+  number after it: 120 with that.
+- **No body and no trailers**: no `Co-authored-by`, no `Signed-off-by`.
+- **Branches** are `kind/what`, in lowercase, where the kind is one of the types
+  above, `hotfix` or `release`.
 
-**Signing commits (optional).** Signing commits with an SSH, GPG or S/MIME
-key is optional on pull requests — GitHub signs the squash commit when it
-lands on `main`. If you like your commits to show as **Verified** on your
-profile, use a key signature (`-S`), never a `Signed-off-by` or
-`Co-authored-by` trailer (commits carry no trailers and nothing under the
-subject line).
+The pull request's description is yours: the squash leaves it out of the history.
 
-To sign with the SSH key you already push with, add it to GitHub once more as a
-**Signing key** (**Settings → SSH and GPG keys**) and tell git to use it, or
-use GPG or S/MIME as described in
-[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits):
+**Signing commits is optional.** GitHub signs the squash when it lands on `main`.
+To see yours as **Verified**, follow
+[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
 
-```sh
-git config --global gpg.format ssh
-git config --global user.signingkey ~/.ssh/id_ed25519.pub
-git config --global commit.gpgsign true
-```
+`npm ci` at the root points git at `hooks/`, unless `core.hooksPath` is already set;
+then run `git config --local core.hooksPath hooks`. `pre-commit` runs
+`scripts/rules.sh`, the branch's name, `cargo fmt` and biome; `commit-msg` checks the
+message, which may link only to a `#123` of this repository; `pre-push` checks the
+conventions, the branch and every message you send. The tests, the build and the
+markdown lint are left to CI.
 
-A pull request's title follows the same rule, because the squash keeps it as
-the subject on `main`, and GitHub adds a space and `(#123)` after it: a commit's
-subject stops eight characters short so the title still fits. Its description
-is yours: the squash leaves it out of the history.
+## What stays out of the repository
 
-A branch says the same thing before its first commit: `kind/what`, in lowercase,
-where the kind is one of the types above or `hotfix` or `release`, as in
-`feat/search-ranking` or `fix/tokio-yanked`. `scripts/branches.sh` holds that
-shape.
+A pull request carries the change and nothing about how it was made:
 
----
+- No configuration for your own tools: editor or IDE settings, instruction files
+  or folders that your tools read, local server settings.
+- No working notes: plans, audits, task lists, migration write-ups.
 
-## License and Rights
+Keep them out with your global gitignore or `.git/info/exclude`, not with this
+repository's `.gitignore`. What the project shares on purpose (`AGENTS.md`,
+`.editorconfig`, `rust-toolchain.toml`, `hooks/`) is already here.
 
-CoPanda is released under the **GNU General Public License v3.0 (GPL-3.0)**
-and offered under separate [commercial terms](COMMERCIAL.md) to organisations
-that cannot comply with it. Your contributions are licensed the same way.
+## Translations
 
-### Contributor License Agreement
+A language is a folder of text files, and you can translate from the browser without
+programming: [TRANSLATING.md](TRANSLATING.md) has the steps. The documentation of the
+repository stays in English, without copies such as `README.<lang>.md`.
 
-Because of that dual model, every contributor signs a one-time [CLA](CLA.md)
-before their code can be merged. Offering commercial terms requires the right
-to license the whole codebase that way, and that right has to come from each
-author explicitly.
+## License and CLA
+
+CoPanda is released under the GPL-3.0 and offered under separate [commercial
+terms](COMMERCIAL.md) to organisations that cannot comply with it. Because of that dual
+model, every contributor signs the [CLA](CLA.md) once before their work can be
+merged.
 
 **You keep the copyright on your work.** The CLA is a licence you grant, not a
 transfer of ownership.
 
-The first time you open a Pull Request, a bot asks you to sign. Reply on that
-Pull Request with exactly:
+The first time you open a pull request, a bot asks you to sign. Reply there,
+yourself, with exactly:
 
 ```text
 I have read the CLA Document and I hereby sign the CLA
 ```
 
-That is it — every later Pull Request from the same account is covered.
+Every later pull request from the same account is covered, unless a later version
+of the CLA needs a new signature; the bot asks for it then.
 
-**Tools are welcome; the author answers for the result.** Write with whatever
-helps you: section 4 of the CLA puts the responsibility for what you submit on
-you. Commits still carry no trailers, so if a tool adds one, drop it before you
-push.
+If what you send includes something you did not write, or something a tool
+reproduced from someone else's work, say what it is and under what licence.
 
 **In return, the project commits that:**
 
@@ -271,37 +205,19 @@ push.
 - Your authorship is preserved; history is not rewritten to erase it.
 - No release already published is ever retroactively withdrawn.
 
-Read [CLA.md](CLA.md) for the full text — it is short, and worth the two
-minutes before you sign it.
+If you would rather not sign, you can still use CoPanda, report bugs, request
+features, discuss design, package it and fork it under the GPL-3.0. Only merging
+into this repository requires the agreement.
 
-If you would rather not sign, you can still use CoPanda, report bugs,
-request features, discuss design, package it for your distribution, and fork
-the project under the GPL-3.0. Only merging code into this repository requires
-the agreement.
+**Packaging CoPanda for a distribution or package manager needs no agreement and no
+commercial licence**: that is ordinary GPL redistribution. See
+[COMMERCIAL.md](COMMERCIAL.md).
 
-**Packaging CoPanda for a distribution or package manager needs no agreement
-and no commercial licence** — that is ordinary GPL redistribution, and
-packagers are welcome. See [COMMERCIAL.md](COMMERCIAL.md).
+## Code of Conduct, security and questions
 
----
-
-## Code of Conduct
-
-We want this to be a safe and welcoming space for everyone. Everyone
-participating follows the [Code of Conduct](CODE_OF_CONDUCT.md).
-
----
-
-## Security
-
-Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
-
----
-
-## Questions?
-
-- **[Issues](https://github.com/rgdevment/CopyPaste/issues/new/choose)** — For
-  questions, ideas, suggestions and bugs.
-- **Email** — <rgdevment@tisty.app> for sensitive matters.
-
-There are no stupid questions. If you have doubts, ask. We're here to help.
+- Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Do not open a public issue for a vulnerability: see [SECURITY.md](SECURITY.md).
+- Questions, ideas and bugs all go in the
+  [issues](https://github.com/rgdevment/CopyPaste/issues/new/choose).
+- For sensitive matters, write to <rgdevment@tisty.app>.
+- Maintainers: the release process is in [RELEASING.md](RELEASING.md).
