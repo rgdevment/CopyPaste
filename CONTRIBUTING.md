@@ -89,10 +89,10 @@ A pull request from a fork that changes `.github/`, `scripts/`, a `package.json`
 a `package-lock.json` also waits for a maintainer to read those files and label it
 `ci: read`, again after every push. One that changes `AGENTS.md` is refused.
 
-- **Blocks the merge:** the conventions, the commits and the title, the CLA, clippy
-  and the tests on macOS and Windows, formatting, the window, the markdown, the
-  notices, licences, latency, the installer, and 85% of line coverage in Rust. The
-  window has no threshold.
+- **Blocks the merge:** the open issue, the conventions, the commits and the title,
+  the CLA, clippy and the tests on macOS and Windows, formatting, the window, the
+  markdown, the notices, licences, latency, the installer, and 85% of line coverage
+  in Rust. The window has no threshold.
 - **Only informs:** a new security advisory in a dependency, and Mentions, which
   comments when a tool's name or a personal file slipped in.
 - **Not on your pull request:** SonarCloud skips forks, and mutation testing runs
