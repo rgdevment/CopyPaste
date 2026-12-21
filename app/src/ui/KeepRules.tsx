@@ -26,7 +26,7 @@ type Change = (what: Partial<Kept>) => void;
 
 type Edit = (rules: KeepRule[]) => KeepRule[];
 
-type Question = { edit: Edit; taking: Taking };
+type Question = { edit: Edit; taking: Taking; typed: string };
 
 const UNITS = { hours: 1, days: 24, weeks: 168 } as const;
 type Unit = keyof typeof UNITS;
@@ -243,12 +243,17 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
       });
   };
 
-  const propose = (edit: Edit) =>
+  const propose = (edit: Edit, typed = "", granted = 0) =>
     inTurn(async () => {
       const taking = await wouldTake(edit(latest.current));
-      if (taking.items > 0) ask({ edit, taking });
+      if (taking.items > granted) ask({ edit, taking, typed });
       else apply(edit);
     });
+
+  const cancel = ({ typed }: Question) => {
+    ask(null);
+    setAdding((now) => now || typed);
+  };
 
   const apps = new Map<string, { items: number; bytes: number }>();
   for (const row of rows) {
@@ -284,7 +289,7 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
       taken(adding.trim());
       return;
     }
-    propose((now) => addingApp(now, adding) ?? now);
+    propose((now) => addingApp(now, adding) ?? now, adding);
     setAdding("");
   };
 
@@ -309,11 +314,11 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
               <button
                 type="button"
                 className="grave"
-                onClick={() => inTurn(() => apply(pending.edit))}
+                onClick={() => propose(pending.edit, pending.typed, pending.taking.items)}
               >
                 {t("rulesApply")}
               </button>
-              <button type="button" className="mild" onClick={() => ask(null)}>
+              <button type="button" className="mild" onClick={() => cancel(pending)}>
                 {t("rulesCancel")}
               </button>
             </div>

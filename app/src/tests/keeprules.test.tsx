@@ -427,6 +427,130 @@ describe("the keep rules in Settings", () => {
     );
   });
 
+  const guarded: Kept = {
+    ...base,
+    rules: [
+      { app: "ShareX", keep: "forever" },
+      { kind: "image", keep: "forever" },
+    ],
+  };
+  const removing = [
+    {
+      what: "the time of a kind",
+      act: () => userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h"),
+      next: [
+        { app: "ShareX", keep: "forever" },
+        { kind: "image", keep: "1h" },
+      ],
+    },
+    {
+      what: "the time of an app",
+      act: () => userEvent.selectOptions(screen.getByLabelText("What to do with ShareX"), "1h"),
+      next: [
+        { app: "ShareX", keep: "1h" },
+        { kind: "image", keep: "forever" },
+      ],
+    },
+    {
+      what: "the kind of an app rule",
+      act: () => userEvent.selectOptions(screen.getByLabelText("Which kind from ShareX"), "text"),
+      next: [
+        { app: "ShareX", kind: "text", keep: "forever" },
+        { kind: "image", keep: "forever" },
+      ],
+    },
+    {
+      what: "the name of an app rule",
+      act: async () => {
+        await userEvent.clear(screen.getAllByLabelText("App")[0]);
+        await userEvent.type(screen.getAllByLabelText("App")[0], "Greenshot{Enter}");
+      },
+      next: [
+        { app: "Greenshot", keep: "forever" },
+        { kind: "image", keep: "forever" },
+      ],
+    },
+    {
+      what: "an app rule that goes",
+      act: () =>
+        userEvent.click(screen.getByRole("button", { name: "Remove the rule for ShareX" })),
+      next: [{ kind: "image", keep: "forever" }],
+    },
+    {
+      what: "an app added with the button",
+      act: async () => {
+        await userEvent.type(newApp(), "Vivaldi");
+        await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
+      },
+      next: [
+        { app: "ShareX", keep: "forever" },
+        { kind: "image", keep: "forever" },
+        { app: "Vivaldi", keep: "history" },
+      ],
+      typed: "Vivaldi",
+    },
+    {
+      what: "an app added with Enter",
+      act: () => userEvent.type(newApp(), "Vivaldi{Enter}"),
+      next: [
+        { app: "ShareX", keep: "forever" },
+        { kind: "image", keep: "forever" },
+        { app: "Vivaldi", keep: "history" },
+      ],
+      typed: "Vivaldi",
+    },
+  ];
+
+  it.each(removing)("removes nothing over $what until it is confirmed", async (one) => {
+    asked.taking = { items: 3, bytes: 0 };
+    const written = living(guarded);
+    await one.act();
+    await screen.findByText(/This removes 3 items/);
+    expect(written).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(written).toEqual([]);
+    expect(screen.getByLabelText("Keep Image")).toHaveValue("forever");
+    expect(screen.getByLabelText("What to do with ShareX")).toHaveValue("forever");
+    expect(screen.getByLabelText("Which kind from ShareX")).toHaveValue("");
+    expect(screen.getAllByLabelText("App")[0]).toHaveValue("ShareX");
+    expect(newApp()).toHaveValue(one.typed ?? "");
+    if (one.typed) await userEvent.clear(newApp());
+    await one.act();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove and apply" }));
+    await waitFor(() => expect(written).toEqual([one.next]));
+    expect(newApp()).toHaveValue("");
+  });
+
+  it("confirms only the last of two changes that remove something", async () => {
+    asked.taking = { items: 3, bytes: 0 };
+    const written = living(guarded);
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
+    await screen.findByRole("alert");
+    asked.taking = { items: 8, bytes: 0 };
+    await userEvent.selectOptions(screen.getByLabelText("Keep Text"), "1h");
+    await screen.findByText(/This removes 8 items/);
+    expect(written).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Remove and apply" }));
+    await waitFor(() =>
+      expect(written).toEqual([[...(guarded.rules ?? []), { kind: "text", keep: "1h" }]]),
+    );
+  });
+
+  it("asks again when what was confirmed would by now remove more", async () => {
+    asked.taking = { items: 3, bytes: 0 };
+    const written = living(guarded);
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
+    const confirm = await screen.findByRole("button", { name: "Remove and apply" });
+    asked.taking = { items: 9, bytes: 0 };
+    await userEvent.click(confirm);
+    expect(await screen.findByText(/This removes 9 items/)).toBeInTheDocument();
+    expect(written).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Remove and apply" }));
+    await waitFor(() => expect(written).toHaveLength(1));
+  });
+
   it("asks once about a rename made with Enter, and cancelling puts the name back", async () => {
     asked.taking = { items: 12, bytes: 0 };
     const written = living({ ...base, rules: [{ app: "ShareX", keep: "forever" }] });
