@@ -104,6 +104,13 @@ describe("an app that already has rules", () => {
     ]);
   });
 
+  it("is the same app whatever the shape of its last sigma", () => {
+    expect(addingApp([{ app: "ΟΔΟΣ", keep: "skip" }], "οδοσ")).toEqual([
+      { app: "ΟΔΟΣ", keep: "skip" },
+      { app: "ΟΔΟΣ", kind: "text", keep: "skip" },
+    ]);
+  });
+
   it("gets the rule for any kind when it has only rules for kinds", () => {
     const rules = [{ app: "ShareX", kind: "image", keep: "1h" }];
     expect(addingApp(rules, " sharex ")).toEqual([

@@ -860,7 +860,8 @@ export const ownChip = (key: string): boolean => key.startsWith("#");
 
 export const chipOf = (tag: string): string => (ownChip(tag) ? tag : `#${tag}`);
 
-const folded = (key: string) => key.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+const folded = (key: string) =>
+  [...key.normalize("NFKD").replace(/\p{M}/gu, "")].map((one) => one.toLowerCase()).join("");
 
 export function sameChip(one: string, other: string): boolean {
   if (ownChip(one) && ownChip(other)) return folded(one) === folded(other);
