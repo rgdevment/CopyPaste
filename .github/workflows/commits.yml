@@ -63,7 +63,8 @@ jobs:
         run: |
           if [ "$FORK" = "true" ]; then
             # GitHub's website writes the subjects of a translation, and the squash drops them
-            changed=$(git diff --name-only --no-renames "$BASE...$HEAD")
+            # and the base this event names stays behind once main is merged into the branch
+            changed=$(git -c core.quotepath=false diff --no-renames --name-only "origin/$GITHUB_BASE_REF...$HEAD")
             if [ -n "$changed" ] && ! grep -qv '^locales/' <<< "$changed"; then
               echo "only translations changed, so the title alone is read"
               exit 0
