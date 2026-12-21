@@ -1631,3 +1631,136 @@ fn the_tags_in_use_are_the_same_after_a_full_round_trip() {
     assert_eq!(tags_of_text(&landed, "two"), vec!["cmds", "Work"]);
     assert_eq!(tags_of_text(&landed, "three"), vec!["WORK"]);
 }
+
+const TRACE: &str = "trace-of-it.example";
+
+fn holds(path: &Path, what: &str) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| {
+        bytes
+            .windows(what.len())
+            .any(|some| some == what.as_bytes())
+    })
+}
+
+fn with_an_emptied_row() -> (tempfile::TempDir, Store) {
+    let (there, store) = kept_text("history.db", "something to keep");
+    let id = store
+        .insert_item("gone", &text("short lived"), "short lived", 1_500)
+        .expect("stored");
+    store.mark_deleted(id, 1_600).expect("deleted");
+    store
+        .raw()
+        .execute(
+            "UPDATE items SET group_key = ?2 WHERE id = ?1",
+            rusqlite::params![id, TRACE],
+        )
+        .expect("as an earlier version left it");
+    (there, store)
+}
+
+#[test]
+fn a_copy_carries_only_the_rows_that_are_still_kept() {
+    let (there, store) = with_an_emptied_row();
+    let plain = there.path().join("plain.cpbackup");
+    assert_eq!(write(&store, &plain, 2_000).expect("written").items, 1);
+    assert!(!holds(&plain, TRACE));
+    assert_eq!(
+        std::fs::read(&plain).expect("read")[18..20],
+        [1, 1],
+        "a copy is one file that needs no log beside it"
+    );
+    assert!(leftovers_in(there.path()).is_empty());
+    let rows: i64 = Connection::open(&plain)
+        .expect("opened")
+        .query_row("SELECT COUNT(*) FROM items", [], |row| row.get(0))
+        .expect("counted");
+    assert_eq!(rows, 1);
+}
+
+#[test]
+fn an_earlier_copy_with_an_emptied_row_still_comes_back_without_it() {
+    let (there, store) = with_an_emptied_row();
+    let earlier = there.path().join("earlier.cpbackup");
+    store
+        .raw()
+        .execute("VACUUM INTO ?1", [&earlier.to_string_lossy()])
+        .expect("copied");
+    Connection::open(&earlier)
+        .expect("opened")
+        .execute_batch(
+            "CREATE TABLE backup_blobs (digest TEXT PRIMARY KEY, bytes BLOB NOT NULL);
+             CREATE TABLE backup_note (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+             INSERT INTO backup_note VALUES ('format', '1'), ('schema', '10'), ('items', '2');",
+        )
+        .expect("as an earlier version wrote it");
+    drop(store);
+    let (here, landed) = somewhere("history.db");
+    let brought = bring(&earlier, &landed, 3_000, &quietly).expect("restored");
+    assert_eq!((brought.added, brought.refused), (1, 0));
+    landed.checkpoint().expect("written");
+    assert!(!holds(&here.path().join("history.db"), TRACE));
+}
+
+const NO_ROOM: &str = "CP_BACKUP_WITH_NO_TEMPORARY_FOLDER";
+
+#[test]
+fn a_sealed_copy_never_asks_for_the_shared_temporary_folder() {
+    let room = tempfile::tempdir().expect("a folder");
+    let nowhere = room.path().join("not-there");
+    let said = std::process::Command::new(std::env::current_exe().expect("this very program"))
+        .args([
+            "--exact",
+            "backup::tests::sealed_with_no_temporary_folder",
+            "--nocapture",
+        ])
+        .env(NO_ROOM, room.path())
+        .envs(["TMP", "TEMP", "TMPDIR", "SQLITE_TMPDIR"].map(|name| (name, &nowhere)))
+        .output()
+        .expect("ran");
+    assert!(
+        said.status.success() && room.path().join("mine.cpbackup").exists(),
+        "{}{}",
+        String::from_utf8_lossy(&said.stdout),
+        String::from_utf8_lossy(&said.stderr)
+    );
+}
+
+#[test]
+fn sealed_with_no_temporary_folder() {
+    let Some(room) = std::env::var_os(NO_ROOM).map(PathBuf::from) else {
+        return;
+    };
+    let store = Store::open(&room.join("history.db")).expect("opened");
+    for turn in 0..6_u8 {
+        let mut large = heavy();
+        large.formats[0].payload = Payload::Blob(vec![turn + 1; 2 * 1024 * 1024]);
+        store
+            .insert_item(&format!("picture-{turn}"), &large, "", 1_000)
+            .expect("stored");
+    }
+    let password = secret("correct horse battery");
+    let backup = room.join("mine.cpbackup");
+    sealed_at(&store, &backup, 2_000, &password, SOME_WORK).expect("sealed");
+    let landed = Store::open(&room.join("landed").join("history.db")).expect("opened");
+    let brought = bring_with(&backup, Some(&password), &landed, 3_000, &quietly).expect("restored");
+    assert_eq!((brought.added, brought.blobs), (6, 6));
+}
+
+#[test]
+fn a_scratch_folder_is_overwritten_before_it_goes() {
+    let base = tempfile::tempdir().expect("a folder");
+    let crib = Crib::within(base.path()).expect("made");
+    let inside = crib.dir.join("blobs").join("ab");
+    std::fs::create_dir_all(&inside).expect("made");
+    let deep = inside.join("deep");
+    std::fs::write(&deep, TRACE).expect("written");
+    let twin = base.path().join("twin");
+    std::fs::hard_link(&deep, &twin).expect("a second name for the same bytes");
+    drop(crib);
+    assert!(!deep.exists());
+    assert_eq!(
+        std::fs::read(&twin).expect("read"),
+        vec![0_u8; TRACE.len()],
+        "the bytes were zeroed, not only unlinked"
+    );
+}

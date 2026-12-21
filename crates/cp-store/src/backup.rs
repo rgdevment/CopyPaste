@@ -51,7 +51,8 @@ pub fn write(store: &Store, to: &Path, at: i64) -> Result<Made> {
     for path in alongside(&landing) {
         remove(&path)?;
     }
-    let made = written_at(store, &landing, at);
+    let made = Crib::within(&beside_the_history(store))
+        .and_then(|crib| written_at(store, &crib, &landing, at));
     if made.is_err() {
         for path in alongside(&landing) {
             let _ = remove(&path);
@@ -94,7 +95,7 @@ fn sealed_at(store: &Store, to: &Path, at: i64, password: &SecretString, work: u
     }
     let crib = Crib::within(&beside_the_history(store))?;
     let plain = crib.dir.join("history.db");
-    let made = written_at(store, &plain, at)?;
+    let made = written_at(store, &crib, &plain, at)?;
     let landing = sidecar(to, ".part");
     remove(&landing)?;
     let sealed = sealed_into(&plain, &landing, password, work);
@@ -240,6 +241,7 @@ impl Crib {
 
 impl Drop for Crib {
     fn drop(&mut self) {
+        overwritten(&self.dir);
         for attempt in 0..5_u64 {
             match std::fs::remove_dir_all(&self.dir) {
                 Ok(()) => return,
@@ -247,6 +249,12 @@ impl Drop for Crib {
                 Err(_) => std::thread::sleep(std::time::Duration::from_millis(40 * (attempt + 1))),
             }
         }
+    }
+}
+
+fn overwritten(dir: &Path) {
+    for path in crate::blobs::files_under(dir) {
+        let _ = crate::blobs::remove_at(&path);
     }
 }
 
@@ -262,6 +270,7 @@ fn sweep_left_behind(base: &Path) {
         let name = entry.file_name();
         let name = name.to_string_lossy();
         if name.starts_with(CRIB) && !name.starts_with(&ours) && entry.path().is_dir() {
+            overwritten(&entry.path());
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
@@ -276,19 +285,23 @@ fn alongside(path: &Path) -> [PathBuf; 4] {
     ]
 }
 
-fn written_at(store: &Store, to: &Path, at: i64) -> Result<Made> {
+fn written_at(store: &Store, crib: &Crib, to: &Path, at: i64) -> Result<Made> {
+    let whole = crib.dir.join("whole.db");
     store
         .raw()
-        .execute("VACUUM INTO ?1", [&to.to_string_lossy()])?;
-    crate::store::restrict(to, 0o600)?;
+        .execute("VACUUM INTO ?1", [&whole.to_string_lossy()])?;
+    crate::store::restrict(&whole, 0o600)?;
 
-    let copy = Connection::open(to)?;
+    let copy = Connection::open(&whole)?;
     copy.execute_batch(
-        "PRAGMA secure_delete = ON;
+        "PRAGMA temp_store = MEMORY;
+         PRAGMA journal_mode = MEMORY;
+         PRAGMA secure_delete = ON;
          CREATE TABLE backup_blobs (digest TEXT PRIMARY KEY, bytes BLOB NOT NULL);
          CREATE TABLE backup_note (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
     )?;
     leave_private_out(&copy)?;
+    leave_emptied_out(&copy)?;
 
     let blobs = store.blobs();
     let mut kept = 0;
@@ -320,11 +333,8 @@ fn written_at(store: &Store, to: &Path, at: i64) -> Result<Made> {
             rusqlite::params![key, value],
         )?;
     }
-    copy.execute_batch("PRAGMA journal_mode = DELETE; VACUUM;")?;
-    drop(copy);
-    for side in [sidecar(to, "-wal"), sidecar(to, "-shm")] {
-        remove(&side)?;
-    }
+    copy.execute("VACUUM INTO ?1", [&to.to_string_lossy()])?;
+    crate::store::restrict(to, 0o600)?;
 
     Ok(Made {
         items,
@@ -350,6 +360,20 @@ fn leave_private_out(copy: &Connection) -> Result<()> {
         "DELETE FROM item_meta WHERE item_id NOT IN (SELECT id FROM items)",
         [],
     )?;
+    Ok(())
+}
+
+fn leave_emptied_out(copy: &Connection) -> Result<()> {
+    for table in ["item_formats", "item_meta", "pending_work"] {
+        copy.execute(
+            &format!(
+                "DELETE FROM {table}
+                 WHERE item_id IN (SELECT id FROM items WHERE deleted_at IS NOT NULL)"
+            ),
+            [],
+        )?;
+    }
+    copy.execute("DELETE FROM items WHERE deleted_at IS NOT NULL", [])?;
     Ok(())
 }
 
@@ -584,6 +608,7 @@ impl Opened {
         };
         let blobs = Blobs::at(&opened.crib.dir.join("blobs"))?;
         let coming = Connection::open(&opened.db)?;
+        coming.execute_batch("PRAGMA temp_store = MEMORY;")?;
         let mut kept = 0;
         {
             let mut stmt = coming.prepare("SELECT digest, bytes FROM backup_blobs")?;
