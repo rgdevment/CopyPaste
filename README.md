@@ -139,7 +139,7 @@ CoPanda currently ships in English, Spanish, and Simplified and Traditional Chin
     <td width="96" align="center">
       <a href="https://www.tabear.app/"><img src="app/src/tabear.svg" alt="TaBear the bear" width="72"/></a>
     </td>
-    <td><b><a href="https://www.tabear.app/">TaBear</a></b> — A browser picker that opens every link in the right browser, by your rules or from a small picker by the cursor. Windows and macOS.</td>
+    <td><b><a href="https://www.tabear.app/">TaBear</a></b> — A browser picker that opens every link in the right browser, by your rules or from a small picker by the cursor. Windows and macOS, and Linux in beta.</td>
   </tr>
 </table>
 
