@@ -329,6 +329,7 @@ pub fn joined(db: &Connection) -> Result<()> {
         PRAGMA cache_size = -2000;
         PRAGMA foreign_keys = ON;
         PRAGMA secure_delete = ON;
+        PRAGMA temp_store = MEMORY;
         "#,
     )
 }

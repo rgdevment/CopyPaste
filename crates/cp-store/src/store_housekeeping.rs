@@ -9,6 +9,7 @@ impl Store {
     }
 
     pub fn sweep(&self, policy: &Policy, now: i64) -> Result<Swept> {
+        self.empty_the_half_full()?;
         let mut swept = self.enforce(policy, now)?;
         swept.orphans = self.collect_orphans()?;
         swept.truncated = self.checkpoint()?;
