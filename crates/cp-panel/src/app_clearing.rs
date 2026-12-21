@@ -9,9 +9,6 @@ impl App {
             };
             let ui = ui.clone();
             engine.sweep_now(move |gone| {
-                if gone == 0 {
-                    return;
-                }
                 crate::note::tell(&format!("emptied {gone}"));
                 let _ = ui.upgrade_in_event_loop(|panel| {
                     if panel.window().is_visible() && !panel.get_sheet_open() {
