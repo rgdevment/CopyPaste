@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -193,6 +194,18 @@ describe("the keep rules in Settings", () => {
     await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "24h");
     await userEvent.click(await screen.findByRole("button", { name: "Remove and apply" }));
     expect(change).toHaveBeenCalledWith({ rules: [{ kind: "image", keep: "24h" }] });
+  });
+
+  it("holds the warning in view however far down the list was, and announces it", async () => {
+    asked.taking = { items: 4, bytes: 0 };
+    shown({ ...base, rules: [{ app: "ShareX", keep: "forever" }] });
+    await userEvent.selectOptions(screen.getByLabelText("What to do with ShareX"), "1h");
+    const warning = await screen.findByRole("alert");
+    expect(warning).toHaveTextContent("This removes 4 items");
+    expect(warning).toHaveClass("keep-said");
+    const sheet = readFileSync("src/index.css", "utf8").replaceAll("\r\n", "\n");
+    const held = sheet.slice(sheet.indexOf("\n.keep-said {"));
+    expect(held.slice(0, held.indexOf("}"))).toContain("position: sticky");
   });
 
   it("sets another span in the unit chosen", async () => {

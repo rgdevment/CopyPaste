@@ -295,20 +295,31 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
     <>
       <Band says={t("rulesBand")} />
       <p className="chips-why">{t("rulesWhy")}</p>
-      {pending && (
-        <div className="keep-pending" role="alert">
-          <span>
-            {t("rulesTakes", { count: pending.taking.items, size: sized(pending.taking.bytes) })}
-          </span>
-          <button type="button" className="grave" onClick={() => inTurn(() => apply(pending.edit))}>
-            {t("rulesApply")}
-          </button>
-          <button type="button" className="mild" onClick={() => ask(null)}>
-            {t("rulesCancel")}
-          </button>
+      {(pending || said) && (
+        <div className="keep-said" role="alert">
+          {pending && (
+            <div className="keep-pending">
+              <span>
+                {t("rulesTakes", {
+                  count: pending.taking.items,
+                  size: sized(pending.taking.bytes),
+                })}
+              </span>
+              <button
+                type="button"
+                className="grave"
+                onClick={() => inTurn(() => apply(pending.edit))}
+              >
+                {t("rulesApply")}
+              </button>
+              <button type="button" className="mild" onClick={() => ask(null)}>
+                {t("rulesCancel")}
+              </button>
+            </div>
+          )}
+          {said && <div className="alarm">{said}</div>}
         </div>
       )}
-      {said && <div className="alarm">{said}</div>}
       <div className="chips-group">
         <ul className="chips-rows" aria-label={t("rulesBand")}>
           {listed.map((kind) => {

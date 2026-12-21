@@ -1909,7 +1909,8 @@ button:disabled {
   outline-offset: 1px;
 }
 
-.preview {
+.preview,
+.keep-said {
   position: sticky;
   top: -10px;
   z-index: 1;
