@@ -1783,3 +1783,37 @@ fn a_scratch_folder_another_process_is_using_is_left_alone() {
     drop(Crib::within(base.path(), Secrecy::AsGiven).expect("made"));
     assert!(!theirs.exists(), "nobody uses it any more");
 }
+
+#[test]
+fn a_start_clears_what_an_interrupted_copy_left_but_not_one_under_way() {
+    let base = tempfile::tempdir().expect("a folder");
+    let mut cut = Vec::new();
+    for pid in [std::process::id(), std::process::id() + 1] {
+        let dir = base.path().join(format!("{CRIB}{pid}-9-dead"));
+        std::fs::create_dir_all(dir.join("blobs").join("ab")).expect("made");
+        std::fs::write(dir.join("whole.db"), TRACE).expect("written");
+        std::fs::write(dir.join(IN_USE), b"").expect("nobody holds it");
+        cut.push(dir);
+    }
+    let history = base.path().join("history.db");
+    std::fs::write(&history, b"the history").expect("written");
+    let under_way = Crib::within(&base.path().join("."), Secrecy::Sealed).expect("made");
+    std::fs::write(under_way.dir.join("whole.db"), TRACE).expect("written");
+    std::fs::create_dir_all(&cut[1]).expect("left again");
+    assert_eq!(sweep_unfinished(base.path()), 2);
+    assert!(cut.iter().all(|dir| !dir.exists()));
+    assert!(holds(&under_way.dir.join("whole.db"), TRACE));
+    assert!(history.exists());
+}
+
+#[test]
+fn a_sealed_copy_that_cannot_land_leaves_nothing_behind() {
+    let (there, store) = kept_text("history.db", "something");
+    let out = there.path().join("out");
+    let taken = out.join("mine.cpbackup");
+    std::fs::create_dir_all(taken.join("in the way")).expect("a folder where the file goes");
+    let password = secret("correct horse battery");
+    assert!(sealed_at(&store, &taken, 2_000, &password, SOME_WORK).is_err());
+    assert!(leftovers_in(there.path()).is_empty());
+    assert!(leftovers_in(&out).is_empty());
+}

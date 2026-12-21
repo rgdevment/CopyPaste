@@ -55,6 +55,20 @@ fn told(why: &cp_store::Error) -> String {
     }
 }
 
+pub fn sweep_unfinished() {
+    let Some(dir) = crate::settings::folder() else {
+        return;
+    };
+    std::thread::spawn(move || {
+        let gone = cp_store::backup::sweep_unfinished(&dir);
+        if gone > 0 {
+            crate::note::note(&format!(
+                "{gone} backups or restores that never finished were cleared away"
+            ));
+        }
+    });
+}
+
 #[tauri::command(async)]
 pub fn save_backup(path: String, at: i64, password: Option<String>) -> Result<Saved, String> {
     let password = password.map(cp_store::backup::password);

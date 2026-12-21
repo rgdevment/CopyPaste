@@ -285,25 +285,34 @@ fn is_in_use(dir: &Path) -> bool {
 }
 
 fn sweep_left_behind(base: &Path) {
+    let ours = format!("{CRIB}{}-", std::process::id());
+    let_go_in(base, |name| !name.starts_with(&ours));
+}
+
+pub fn sweep_unfinished(beside: &Path) -> usize {
+    let_go_in(beside, |_| true)
+}
+
+fn let_go_in(base: &Path, may_go: impl Fn(&str) -> bool) -> usize {
     if base == std::env::temp_dir() {
-        return;
+        return 0;
     }
     let Ok(found) = std::fs::read_dir(base) else {
-        return;
+        return 0;
     };
-    let ours = format!("{CRIB}{}-", std::process::id());
+    let mut gone = 0;
     for entry in found.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with(CRIB)
-            && !name.starts_with(&ours)
-            && entry.path().is_dir()
-            && !is_in_use(&entry.path())
-        {
-            overwritten(&entry.path());
-            let _ = std::fs::remove_dir_all(entry.path());
+        let at = entry.path();
+        if name.starts_with(CRIB) && may_go(&name) && at.is_dir() && !is_in_use(&at) {
+            overwritten(&at);
+            if std::fs::remove_dir_all(&at).is_ok() {
+                gone += 1;
+            }
         }
     }
+    gone
 }
 
 fn alongside(path: &Path) -> [PathBuf; 4] {
