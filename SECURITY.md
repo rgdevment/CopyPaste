@@ -1,247 +1,161 @@
-# Security Policy
+# Security policy
 
-## Security Matters
+CoPanda keeps what you copy, and what you copy can be personal or confidential.
 
-**CoPanda** handles your clipboard history—that can include sensitive stuff. I take security seriously because you're trusting this tool with content that might be personal or confidential.
+This document explains how to report a problem, which versions get fixes, what
+CoPanda protects and what it does not. For what is stored and what reaches the
+network, see [PRIVACY.md](PRIVACY.md).
 
-**This isn't corporate security theater.** This is a personal project shared with the community. It's built on trust—transparency in the code, responsibility when issues come up, and treating security researchers as partners.
+## Reporting a vulnerability
 
-I'm not protecting a brand or business. I'm protecting _you_ and everyone using this tool.
+**Do not open a public issue or pull request.** Use either private channel:
 
----
+1. **A private advisory on GitHub**, the preferred one:
+   [open it here](https://github.com/rgdevment/CopyPaste/security/advisories/new).
+   Only you and the maintainer see it.
+2. **Email** <rgdevment@tisty.app>, subject `[SECURITY] short description`.
 
-## 🔒 What We Do to Keep You Safe
+If you are not sure that something is a security problem, report it this way
+too.
 
-### Privacy by Design
+### What to include
 
-- **100% Local Storage** — Your clipboard history never leaves your machine. No cloud sync, no telemetry, no remote servers.
-- **Sensitive Data Exclusion** — Content the source app marks as secret or concealed is never read, so it never reaches the history. Most password managers (1Password, Bitwarden, etc.) mark what they copy; content without that mark is stored like any other copy.
-- **No Tracking** — I don't collect anything. No analytics, no usage data, nothing.
+- What an attacker could do, and to whom.
+- The steps to reproduce it.
+- The version of CoPanda, your operating system and its version, and where your
+  copy came from.
+- A proof of concept or a suggested fix helps, but is not required.
 
-### Security Features
+**Reproduce it before you report it.** Run it for real, on a version that gets
+fixes or on the current `main`, and say which one. Never invent output, logs,
+steps or measurements. If you worked out a part from the code and could not run
+it, say which part.
 
-- **Local SQLite Database** — Your clipboard history is stored in a local database on your machine, not in the cloud.
-- **Configurable Retention** — Automatically delete old clipboard items based on your retention settings.
-- **Open Source** — Every line of code is public. You can inspect, audit, and verify what we're doing.
-- **Signed Updates** — Every installer the updater offers is signed with minisign, and the public key is compiled into the application. The signature is checked before anything is installed, so a compromised mirror cannot hand you a different binary: an update that does not verify is refused rather than installed. Each signature is bound to its exact version, so an older release cannot be served under a newer number, and the download address is checked against this repository's releases before a single byte is downloaded.
-- **Nothing That Locks You Out** — CoPanda never blocks a version you already have. An update is an offer; your history is yours and stays reachable whether you take it or not.
+AI tools are welcome, as in [CONTRIBUTING.md](CONTRIBUTING.md): read and check
+what a tool wrote before you send it, and answer the questions yourself.
 
-### Development Practices
+### What to expect
 
-- **Written in Rust** — One workspace, with `unsafe` confined to the two crates that talk to the operating system and denied everywhere else by the compiler.
-- **Dependencies Audited on Every Change** — `cargo-deny` checks advisories and licences in CI, and the build fails on a warning.
-- **Dependency Updates** — We regularly update dependencies to patch known vulnerabilities.
-- **Code Reviews** — A maintainer reads every outside contribution before merging it.
+One person maintains CoPanda.
 
----
+- You will hear back within 7 days.
+- Serious and critical reports come first, and are worked on as soon as they are
+  confirmed. The rest ship in a regular release.
+- There is no fixed date for a fix, but you will be told when it is out.
+- You will be credited in the release notes unless you prefer otherwise.
+- Good-faith security research will never be met with legal threats, and a
+  report will never be dismissed for being inconvenient.
 
-## 🚨 Supported Versions
+Please give a reasonable time to fix the problem before you publish it.
 
-Security updates are provided for:
+## Supported versions
 
 | Version | Supported |
-| :--- | :--- |
-| 3.x (latest release) | ✅ Actively Supported |
-| Pre-releases (`-rc`, `-beta`) | ✅ Actively Supported |
-| 2.x and older | ❌ Not Supported (please update) |
+| :-- | :-- |
+| 3.x (latest release) | Yes |
+| Pre-releases (`-rc`, `-beta`) | Yes |
+| 2.x and older | No |
+
+Fixes, security ones included, land on `main` and ship in the next release; an
+earlier release does not receive them. Always use the
+[latest version](https://github.com/rgdevment/CopyPaste/releases/latest).
+
+## What counts as a vulnerability
+
+**In scope:**
+
+- Reading, changing or deleting the clipboard history without permission.
+- Running something, or gaining privileges, through CoPanda.
+- Content marked as secret that is kept where this document or
+  [PRIVACY.md](PRIVACY.md) says it is not.
+- Clipboard content written to the log, to a report or outside the places
+  [PRIVACY.md](PRIVACY.md) names.
+- An injection of SQL, of commands or of a path.
+- An update accepted without a signature that holds.
+- A flaw that loses or corrupts the history.
+
+**Out of scope:**
+
+- Ideas and bugs with no effect on security. Open
+  [an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) for those.
+- A flaw in a dependency that CoPanda does not expose. Report it to its project.
+- What the section
+  [What it deliberately does not protect](#what-it-deliberately-does-not-protect)
+  already says.
+- The SmartScreen warning on Windows. The installers are signed with the
+  project's own certificate, which Windows does not know. The
+  [installation guide](https://www.copanda.app/docs/installation/) explains it.
+
+## What the design protects
+
+- **Your history stays on your computer.** No account, no sync, no telemetry and
+  no server that receives what you copy. What reaches the network is written out
+  in [PRIVACY.md](PRIVACY.md).
+- **What an application marks as secret is left out.** Most password managers
+  mark what they copy, and CoPanda looks for that mark before it reads anything.
+  On macOS, some add the mark a moment after the text: that copy can be kept and
+  shown for about two seconds before it is taken back. [PRIVACY.md](PRIVACY.md)
+  gives the marks and the limits.
+- **The history's folder is yours alone.** On Windows, the usual folder is
+  closed to every account but yours and the system's. On macOS, the folder and
+  the files in it open only for your user.
+- **An update is verified before it is installed.** The feed that announces
+  versions carries SLH-DSA signatures (minisign), and the installer an Ed25519
+  one that names its version, so an older release cannot pass as a newer one.
+  Both are checked against public keys built into your copy. The download has to
+  be a GitHub release of that very version, and it is the signature that says
+  whose it is. A Microsoft Store copy is updated by the Store.
+- **No version locks you out.** An update is an offer. Your history stays within
+  reach whether you take it or not.
+- **It is written in Rust**, with `unsafe` kept to the two crates that speak to
+  the operating system and refused everywhere else by the compiler.
+- **The code is public**, under the [GPL-3.0](LICENSE). Continuous integration
+  checks the dependencies for known vulnerabilities, and a maintainer reads
+  every outside contribution before merging it. What ships is listed in
+  [THIRD-PARTY-BUNDLED.md](THIRD-PARTY-BUNDLED.md).
+
+## What it deliberately does not protect
+
+- **The history is not encrypted on your computer.** It is a plain SQLite
+  database with its files beside it. CoPanda runs as your user, so a key would
+  have to sit where your user can reach it, and anything running as you could
+  read it, as it can read the history today. Against the theft of the computer,
+  turn on full-disk encryption: BitLocker on Windows, FileVault on macOS.
+- **Whoever uses your user account can read your history**, change the settings
+  or listen to the clipboard with another tool.
+- **A secret without a mark is stored like any other text.** A password typed
+  into a text file and copied from there carries no mark. Check your password
+  manager once: copy a password and see that no card appears.
+- **A folder you choose yourself is yours to protect.** On Windows, CoPanda does
+  not change its permissions.
+- **A backup without a password can be read by whoever holds it.**
+
+## A backup with a password
+
+A backup is the copy of the history that leaves the computer, so it can be
+encrypted when you export it.
+
+- **Format:** [age](https://age-encryption.org/v1) with a passphrase. The
+  standard `age` tool opens it without CoPanda:
+  `age -d -o history.db backup.cpbackup`
+- **Key:** drawn from the password with scrypt. The work factor is measured on
+  the computer that exports, to take about a second there, and stays between
+  2^18 and 2^20 (256 MiB to 1 GiB of memory). A restore refuses anything above
+  2^20.
+- **Cipher:** ChaCha20-Poly1305 in authenticated chunks, under a random 128-bit
+  key for each file. A wrong password, or a file changed after it was made, is
+  refused.
+- **No public-key cryptography**, so attacks on it, quantum ones included, do
+  not apply.
+- **The password is the weak point.** CoPanda asks for at least 12 characters,
+  twice, and never writes it to the log or the settings.
+- **There is no recovery.** If you forget the password, nobody can open the
+  backup, CoPanda included.
+- **An unencrypted copy** is made on the way. It is deleted once it has been
+  encrypted, also when something fails.
 
-**We strongly recommend always using the latest version** from the [Releases Page](https://github.com/rgdevment/CopyPaste/releases/latest).
+## Questions
 
----
-
-## 🐛 Reporting a Vulnerability
-
-If you discover a security vulnerability in **CoPanda**, please help us protect our users by reporting it responsibly.
-
-### What Qualifies as a Security Vulnerability?
-
-**Please report:**
-
-- ✅ Unauthorized access to clipboard history
-- ✅ Privilege escalation issues
-- ✅ Data leakage or unintended storage of sensitive information
-- ✅ Injection attacks (SQL, command, etc.)
-- ✅ Bypass of sensitive data exclusion mechanisms
-- ✅ Critical bugs that could lead to data loss or corruption
-
-**Not security issues:**
-
-- ❌ Feature requests or enhancements
-- ❌ General bugs that don't have security implications
-- ❌ Issues with third-party dependencies (report those upstream)
-- ❌ Windows SmartScreen warnings (see the [installation guide](https://www.copanda.app/docs/installation/) for explanation)
-
-### How to Report Securely
-
-**DO NOT** open a public GitHub issue for security vulnerabilities. Instead, use one of these private channels:
-
-#### 📧 Email (Simplest & Direct)
-
-Send an email to: **<rgdevment@tisty.app>**
-
-**Subject:** `[SECURITY] Brief description of the issue`
-
-This is the fastest way to reach us. We check email daily and will respond within 48 hours.
-
-#### 🔒 GitHub Security Advisory (Alternative)
-
-1. Go to the [Security tab](https://github.com/rgdevment/CopyPaste/security) in the repository
-2. Click **"Report a vulnerability"**
-3. Fill in the details using the template provided
-4. Submit privately — only maintainers will see it
-
-**Choose whichever method is most comfortable for you.** What matters is that we hear from you.
-
-**Include in your report:**
-
-- **Description** — Clear explanation of the vulnerability
-- **Impact** — What could an attacker do? Who is affected?
-- **Steps to Reproduce** — How can we reproduce the issue?
-- **CoPanda Version** — Which version is affected?
-- **OS and version** — e.g., Windows 11 23H2, macOS Sequoia 15.1
-- **Proof of Concept** (optional) — Code or screenshots demonstrating the issue
-- **Suggested Fix** (optional) — If you have ideas on how to fix it
-
-### What Happens Next?
-
-1. **Acknowledgment (Within 48 Hours)**
-   - I'll confirm I received your report
-   - I'll let you know if I need more information
-
-2. **Investigation (1-7 Days)**
-   - I'll reproduce and analyze the issue
-   - Assess severity and impact
-   - Develop a fix
-
-3. **Resolution**
-   - Create a patch and test it thoroughly
-   - Coordinate a release timeline with you
-   - Credit you in the release notes (if you want)
-
-4. **Disclosure (After Fix is Released)**
-   - Publish a security advisory
-   - Notify users to update
-   - You can publicly disclose (coordinated disclosure)
-
-### Response Time Expectations
-
-| Severity | Response Time | Fix Target |
-| :--- | :---: | :---: |
-| **Critical** (Remote code execution, data breach) | 24 hours | 1-3 days |
-| **High** (Privilege escalation, significant data leak) | 48 hours | 3-7 days |
-| **Medium** (Limited scope, requires user interaction) | 3 days | 1-2 weeks |
-| **Low** (Minimal impact, edge cases) | 1 week | Next release |
-
-**I'm one person** (with community help), but I take security seriously. If you don't hear back within the expected timeframe, please follow up—things might've gotten lost.
-
----
-
-## 🤝 Responsible Disclosure
-
-I believe in **coordinated disclosure** to protect users:
-
-- **Please give me reasonable time to fix the issue** before publicly disclosing it
-- I aim to release fixes within 7 days for critical issues
-- I'll work with you on a disclosure timeline that protects users
-- I'll credit you in the release notes (unless you prefer to remain anonymous)
-
-### My Promise to Security Researchers
-
-**I WILL:**
-
-- ✅ Treat you with respect and gratitude—you're helping protect users
-- ✅ Respond promptly to your report (within 48 hours)
-- ✅ Keep you updated throughout the investigation and fix process
-- ✅ Credit your work publicly (if you want)
-- ✅ Be transparent about the timeline and progress
-
-**I will NEVER:**
-
-- ❌ Threaten legal action against good-faith security researchers
-- ❌ Ignore or dismiss legitimate reports
-- ❌ Retaliate against reporters in any way
-- ❌ Use intimidation tactics or silence critics
-- ❌ Blame you for finding vulnerabilities in the code
-
-**Security research makes everyone safer.** I'm grateful for your work and will treat you as a valued partner in protecting the community.
-
----
-
-## 🏆 Security Researchers Hall of Fame
-
-We're grateful to the security researchers who help make **CoPanda** safer:
-
-<!-- This section will be updated as we receive and resolve security reports -->
-
-- _No security issues reported yet. Help us stay secure!_
-
-**Want to be listed here?** Report a verified security vulnerability and choose to be credited. We'll add your name (or handle) and a link to your profile if you'd like.
-
----
-
-## 📚 Additional Security Resources
-
-### For Users
-
-- **Keep CoPanda Updated** — Nothing updates without your say: Settings → About offers a new version and installs it when you press Update, or, once you turn on Update automatically, downloads it on its own and installs it the next time CoPanda starts. The Microsoft Store copy updates through the Store; a Homebrew or winget copy updates itself the same way
-- **Review Clipboard History** — Periodically check what's being stored and delete sensitive items
-- **Configure Retention** — Set shorter retention periods if you handle highly sensitive data
-- **Use Password Managers** — Most mark what they copy as secret, and CoPanda never reads content marked that way. Check yours once: copy a credential and make sure no entry appears
-
-### For Developers
-
-- **Read the Code** — The entire codebase is open source: [CoPanda Repository](https://github.com/rgdevment/CopyPaste)
-- **Review Dependencies** — Every package and crate that ships is listed in [THIRD-PARTY-BUNDLED.md](THIRD-PARTY-BUNDLED.md), with its licence text in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)
-- **Security Best Practices** — Follow secure coding guidelines when contributing
-
----
-
-## 🔐 Cryptographic Disclosure
-
-**CoPanda does not encrypt the history on your machine. It can encrypt a backup with a password.**
-
-### The history on your machine
-
-- Clipboard history is stored in **plaintext** in a local SQLite database
-- Database files are protected by **OS-level file system permissions** (Windows and macOS)
-- No encryption is applied to stored clipboard data
-
-**Why?**
-
-- CoPanda runs as your user, so a key would have to live where your user can reach it (DPAPI on Windows, the Keychain on macOS). Anything running as you could read it, just as it can read the history today
-- Theft of the machine is what full-disk encryption covers: **BitLocker** on Windows, **FileVault** on macOS. Turn it on if it is not
-- Encryption would add key management and recovery problems without protecting against anything the two points above leave open
-
-### Backups
-
-A backup is the one copy of the history that leaves the machine: a USB drive, cloud storage, an email. Full-disk encryption no longer covers it there, so when you export you can protect it with a password.
-
-- **Format:** [age](https://age-encryption.org/v1) with a passphrase. The file starts with `age-encryption.org/v1` and can be opened with the standard `age` tool, without CoPanda: `age -d -o history.db backup.cpbackup`
-- **Key:** derived from the password with **scrypt**. The work factor is measured on the machine that exports, the way `age` itself does it: the lowest that takes at least one second there, kept between 2^18 and 2^20 (256 MiB to 1 GiB of memory). A restore refuses anything above 2^20, below the `age` tool's own limit of 2^22
-- **Cipher:** the history is encrypted with **ChaCha20-Poly1305** in authenticated chunks. A wrong password, or a file changed after it was made, is refused with a clear message instead of being read
-- **Purely symmetric:** there is no RSA and no elliptic curve involved, so attacks on public-key cryptography, quantum ones included, do not apply. Each file is encrypted under its own random 128-bit key; Grover's algorithm gives at best a square-root speed-up that cannot be usefully split across machines, which is why 128-bit symmetric keys are not considered within reach of a quantum computer
-- **The password is the weak point:** CoPanda asks for at least 12 characters and asks for it twice. It is kept in memory only as long as the export or the restore runs, is wiped when it is dropped, and never reaches the log or the settings
-- **No recovery:** if you forget the password, the backup cannot be opened. Nobody can recover it, CoPanda included
-- **No plaintext copy outside the data folder:** while exporting, the unencrypted copy is written inside CoPanda's own data folder, next to the history it comes from, and deleted as soon as it has been encrypted, also when something fails. Restoring decrypts into a private folder in the same place and deletes it when done
-- A backup without a password is still valid, and is restored as before
-
----
-
-## 💬 Questions or Concerns?
-
-We're here to help and answer questions:
-
-- **Security Questions:** Email us at **<rgdevment@tisty.app>** — we're happy to discuss concerns privately
-- **General Questions:** [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) — ask publicly, we'll answer openly
-- **Vulnerability Reports:** Use the private channels above — never post security issues publicly
-- **Policy Feedback:** [Open an Issue](https://github.com/rgdevment/CopyPaste/issues/new) — help us improve this policy
-
-**Security is everyone's responsibility.** Thank you for helping keep **CoPanda** safe for everyone using it.
-
-**Remember:** If you're unsure whether something is a security issue, reach out anyway. I'd rather have a conversation than miss a real problem.
-
----
-
-<div align="center">
-  <p><em>Built securely, transparently, and with ❤️.</em></p>
-</div>
+- **About security:** <rgdevment@tisty.app>.
+- **About anything else:**
+  [an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose).
