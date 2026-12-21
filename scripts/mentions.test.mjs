@@ -80,3 +80,14 @@ test("the comment asks about each path, five at most", () => {
   assert.ok(said.includes("And 2 more files like these."));
   assert.ok(!said.includes(textSaid));
 });
+
+test("the AGENTS.md at the root is the project's own, and one further down is not", () => {
+  const every = parse("(^|/)AGENTS\\.md$");
+  assert.deepEqual(pathHits(every, ["AGENTS.md", "app/AGENTS.md"]), ["app/AGENTS.md"]);
+});
+
+test("a file's name neither leaves its code span nor calls anybody", () => {
+  const said = pathSaid("x`@someone\n@else`.md");
+  assert.ok(said.includes("`xsomeoneelse.md`"));
+  assert.ok(!said.includes("@"));
+});
