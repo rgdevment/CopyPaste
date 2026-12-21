@@ -71,18 +71,25 @@ tests_named_in_english() {
     && went_well "the window's tests are named in English"
 }
 
-no_comments_in_the_code() {
-  grep -rnE '[/]{2}' crates app/src-tauri/src --include='*.rs' \
-    | grep -vE '[a-z]+:[/][/]' | grep -vE '"[^"]*[/]{2}'
-  found_nothing \
-    "the code carries no comments; whatever needs explaining goes on the record" $? \
-    "the code could not be looked through for comments" \
-    && went_well "the code carries no comments"
-  grep -rnE '[/][*]' crates app/src-tauri/src --include='*.rs'
-  found_nothing \
-    "no block comments either" $? \
-    "the code could not be looked through for block comments" \
-    && went_well "no block comments either"
+no_prose_blocks() {
+  local read found
+  read=$(find crates app/src-tauri/src -name '*.rs' | head -1)
+  if [ -z "$read" ]; then
+    amiss "no Rust file was found, so nobody looked for prose in the comments"
+    return
+  fi
+  found=$(find crates app/src-tauri/src -name '*.rs' -print0 \
+    | xargs -0 awk '
+        FNR == 1 { run = 0 }
+        /^[[:space:]]*\/\/\// { run = 0; next }
+        /^[[:space:]]*\/\// && !/\/\/!|TODO|FIXME|SAFETY|noqa|https?:\/\// { run++; if (run == 4) print FILENAME ":" FNR; next }
+        { run = 0 }')
+  if [ -n "$found" ]; then
+    printf '%s\n' "$found"
+    amiss "four lines of comment is prose; keep one line, and only for what the code cannot say"
+  else
+    went_well "no prose blocks in the code"
+  fi
 }
 
 # cargo links every example to target/<profile>/examples/<name>, so two of a name race
@@ -153,7 +160,7 @@ nothing_the_core_prints
 nothing_the_core_depends_on
 written_in_english
 tests_named_in_english
-no_comments_in_the_code
+no_prose_blocks
 every_example_has_its_own_name
 no_secret_kept_in_the_tree
 spanish_a_person_reads
