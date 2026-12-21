@@ -106,7 +106,7 @@ Nothing is downloaded or installed unless you press **Update** or turn on **Upda
 
 Uninstalling **does not delete your history**: reinstall and you'll find it as you left it. To leave completely, also delete the data folder:
 
-- Windows: `%LOCALAPPDATA%\CopyPaste\`
+- Windows: `%USERPROFILE%\.copanda\`. Versions before 3.12 left a copy of your history in `%LOCALAPPDATA%\CopyPaste\`; delete it too.
 - macOS: `~/Library/Application Support/CopyPaste/`
 
 Next: [[First steps|First-Steps]].

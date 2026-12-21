@@ -14,7 +14,7 @@ Todo lo de esta página está en **Ajustes**, y nada de esto pasa por internet.
 | Ajustes | No |
 
 > [!WARNING]
-> El archivo lleva tu historial **sin cifrar**. Guárdalo donde guardarías el historial mismo, y piénsalo dos veces antes de subirlo a la nube o adjuntarlo a un reporte de error.
+> Sin contraseña, el archivo lleva tu historial **sin cifrar**. Guárdalo donde guardarías el historial mismo, y piénsalo dos veces antes de subirlo a la nube o adjuntarlo a un reporte de error.
 
 En Mac, el archivo queda legible solo para tu usuario.
 
@@ -54,13 +54,13 @@ Mientras cruza, el panel se detiene un momento y vuelve solo al terminar.
 
 ## Vaciar el historial
 
-**Ajustes › Historial › Vaciar el historial** borra todo lo copiado y **conserva lo anclado**. No se puede deshacer.
+**Ajustes › Historial › Borrar el historial** borra lo que copiaste en el tiempo que elijas, o todo, y **conserva lo anclado**. No se puede deshacer.
 
 ## Empezar de cero por completo
 
 1. Sal de CoPanda: clic derecho en el ícono › *Salir de CoPanda*.
 2. Borra la carpeta de datos. **Ajustes › Historial › Carpeta de datos › Abrir carpeta** te lleva a ella:
-   - Windows: `%LOCALAPPDATA%\CopyPaste\`
+   - Windows: `%USERPROFILE%\.copanda\`. Las versiones anteriores a la 3.12 dejaron una copia de tu historial en `%LOCALAPPDATA%\CopyPaste\`; bórrala también
    - macOS: `~/Library/Application Support/CopyPaste/`
 3. Abre CoPanda otra vez. Es como una instalación nueva, bienvenida incluida.
 

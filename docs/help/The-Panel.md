@@ -96,7 +96,7 @@ That terminal command you use every day, your shipping address, your email signa
 
 ## Pinning
 
-What you pin stays on top and **nothing removes it on its own**: not your retention period, not the size limit, not *Empty the history*. It only goes if you delete it, and before deleting a pinned item the panel asks if you are sure.
+What you pin stays on top and **nothing removes it on its own**: not your retention period, not the size limit, not *Clear the history*. It only goes if you delete it, and before deleting a pinned item the panel asks if you are sure.
 
 ## Dragging into another app
 

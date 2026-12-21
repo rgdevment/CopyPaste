@@ -14,7 +14,7 @@ Everything on this page is in **Settings**, and none of it goes over the interne
 | Settings | No |
 
 > [!WARNING]
-> The file holds your history **unencrypted**. Keep it where you would keep the history itself, and think twice before putting it in cloud storage or attaching it to a bug report.
+> Without a password, the file holds your history **unencrypted**. Keep it where you would keep the history itself, and think twice before putting it in cloud storage or attaching it to a bug report.
 
 On a Mac, the file is readable by your user only.
 
@@ -54,13 +54,13 @@ While it crosses over, the panel pauses for a moment and comes back on its own w
 
 ## Emptying the history
 
-**Settings › History › Empty the history** deletes everything you copied and **keeps what you pinned**. It cannot be undone.
+**Settings › History › Clear the history** deletes what you copied in the time you choose, or everything, and **keeps what you pinned**. It cannot be undone.
 
 ## A completely clean slate
 
 1. Quit CoPanda: right click the icon › *Quit CoPanda*.
 2. Delete the data folder. **Settings › History › Data folder › Open folder** takes you there:
-   - Windows: `%LOCALAPPDATA%\CopyPaste\`
+   - Windows: `%USERPROFILE%\.copanda\`. Versions before 3.12 left a copy of your history in `%LOCALAPPDATA%\CopyPaste\`; delete it too
    - macOS: `~/Library/Application Support/CopyPaste/`
 3. Open CoPanda again. It is like a fresh installation, welcome tour included.
 

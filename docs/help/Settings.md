@@ -16,7 +16,7 @@ Settings has six sections.
 
 **Behaviour**
 
-- **Start at login**: CoPanda opens when you log in and waits in the tray. It needs no administrator rights.
+- **Start at login**: CoPanda opens when you log in and waits in the tray. It is on from the first run. It needs no administrator rights.
 - **Hide when you click elsewhere**: the panel goes away on its own as soon as you click another window.
 - **Permission to paste** (Mac only): shows whether macOS gave CoPanda the Accessibility permission. Without it, what you pick stays on the clipboard for you to paste. The **Grant** button takes you to System Settings. More in [[First steps|First-Steps#on-a-mac-permission-to-paste]].
 
@@ -68,12 +68,12 @@ Each kind of clip has its own switch, on by default. Turn one off and CoPanda st
 **What is kept**
 
 - **Keep**: 7 days, 30 days (default), 90 days or Forever. Older items are deleted automatically. Pinned items never expire.
-- **History size**: No limit (default), 256 MB, 512 MB or 1 GB. When the limit is reached the oldest goes, whatever it is; pinned items stay. Below it you see how much it takes up today.
+- **History size**: 512 MB, 1, 2, 5 (default) or 10 GB, or no limit. When the limit is reached the oldest goes, whatever it is; pinned items stay. Below it you see how much it takes up today.
 
 **Your data**
 
 - **Data folder**: where your history lives. **Open folder** opens it.
-- **Empty the history**: deletes everything you copied and **keeps what you pinned**. It asks for confirmation and cannot be undone.
+- **Clear the history**: deletes what you copied in the last hour, week or month, or everything, and **keeps what you pinned**. It asks for confirmation and cannot be undone.
 
 ## Backup
 
@@ -104,7 +104,7 @@ All of this is explained in [[Backup and migration|Backup-and-Migration]].
 
 In the `config.toml` file inside the data folder:
 
-- Windows: `%LOCALAPPDATA%\CopyPaste\config.toml`
+- Windows: `%USERPROFILE%\.copanda\config.toml`
 - macOS: `~/Library/Application Support/CopyPaste/config.toml`
 
 Settings are **not** included in a `.cpbackup`.

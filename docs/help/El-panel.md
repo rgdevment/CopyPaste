@@ -96,7 +96,7 @@ Ese comando de terminal que usas todos los días, la dirección de despacho, la 
 
 ## Anclar
 
-Lo anclado se queda arriba y **nada lo borra solo**: ni el tiempo que configuraste, ni el límite de espacio, ni *Vaciar el historial*. Solo se va si tú lo borras, y antes de borrar algo anclado el panel te pregunta si estás seguro.
+Lo anclado se queda arriba y **nada lo borra solo**: ni el tiempo que configuraste, ni el límite de espacio, ni *Borrar el historial*. Solo se va si tú lo borras, y antes de borrar algo anclado el panel te pregunta si estás seguro.
 
 ## Arrastrar a otra app
 

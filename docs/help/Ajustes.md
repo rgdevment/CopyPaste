@@ -16,7 +16,7 @@ Ajustes tiene seis secciones.
 
 **Comportamiento**
 
-- **Arranca con la sesión**: CoPanda se abre al iniciar sesión y espera en la bandeja. No necesita permisos de administrador.
+- **Arranca con la sesión**: CoPanda se abre al iniciar sesión y espera en la bandeja. Viene activado desde el primer inicio. No necesita permisos de administrador.
 - **Ocultar al hacer clic fuera**: el panel se va solo en cuanto haces clic en otra ventana.
 - **Permiso para pegar** (solo Mac): muestra si macOS le dio a CoPanda el permiso de Accesibilidad. Sin él, lo que eliges queda en el portapapeles y lo pegas tú. El botón **Conceder** te lleva a Ajustes del Sistema. Más en [[Primeros pasos|Primeros-pasos#en-mac-el-permiso-para-pegar]].
 
@@ -68,12 +68,12 @@ Cada tipo de recorte tiene su interruptor, encendido por defecto. Apaga uno y Co
 **Qué se guarda**
 
 - **Conservar**: 7 días, 30 días (por defecto), 90 días o Siempre. Lo más antiguo se borra solo. Lo anclado nunca caduca.
-- **Espacio del historial**: Sin límite (por defecto), 256 MB, 512 MB o 1 GB. Al llegar al tope se borra lo más antiguo, sea lo que sea; lo anclado se queda. Debajo ves cuánto ocupa hoy.
+- **Espacio del historial**: 512 MB, 1, 2, 5 (por defecto) o 10 GB, o sin límite. Al llegar al tope se borra lo más antiguo, sea lo que sea; lo anclado se queda. Debajo ves cuánto ocupa hoy.
 
 **Tus datos**
 
 - **Carpeta de datos**: dónde vive tu historial. **Abrir carpeta** la abre.
-- **Vaciar el historial**: borra todo lo copiado y **conserva lo anclado**. Pide confirmación y no se puede deshacer.
+- **Borrar el historial**: borra lo que copiaste en la última hora, semana o mes, o todo, y **conserva lo anclado**. Pide confirmación y no se puede deshacer.
 
 ## Copia de seguridad
 
@@ -104,7 +104,7 @@ Todo esto se explica en [[Respaldo y migración|Respaldo-y-migración]].
 
 En el archivo `config.toml` dentro de la carpeta de datos:
 
-- Windows: `%LOCALAPPDATA%\CopyPaste\config.toml`
+- Windows: `%USERPROFILE%\.copanda\config.toml`
 - macOS: `~/Library/Application Support/CopyPaste/config.toml`
 
 Los ajustes **no** van dentro de un `.cpbackup`.
