@@ -117,6 +117,7 @@ Each of these is better than CoPanda at something: CopyQ is unmatched for script
 - [Paste as…](https://www.copanda.app/docs/paste-as/) — all supported paste forms by kind
 - [Keyboard shortcuts](https://www.copanda.app/docs/keyboard-shortcuts/) — complete Windows and macOS keymap
 - [Backup & CopyPaste 2 migration](https://www.copanda.app/docs/backup-and-migration/) — `.cpbackup` export/import and bringing over CopyPaste 2 history
+- [EcoPaste to CoPanda](https://github.com/Starkxim/ecopaste-to-copanda) — community tool to preview and import an EcoPaste backup. Back up CoPanda first.
 - [FAQ](https://www.copanda.app/docs/faq/) & [Troubleshooting](https://www.copanda.app/docs/troubleshooting/) — common questions and local logs
 
 ## Contributing & Translating
