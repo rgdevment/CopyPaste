@@ -1,5 +1,28 @@
 use super::*;
 
+impl App {
+    pub(super) fn wire_sweeping(&self, panel: &Panel) {
+        let (ui, state) = (self.ui.clone(), self.state.clone());
+        panel.on_sweep_asked(move || {
+            let Some(engine) = state.borrow().engine.clone() else {
+                return;
+            };
+            let ui = ui.clone();
+            engine.sweep_now(move |gone| {
+                if gone == 0 {
+                    return;
+                }
+                crate::note::tell(&format!("emptied {gone}"));
+                let _ = ui.upgrade_in_event_loop(|panel| {
+                    if panel.window().is_visible() && !panel.get_sheet_open() {
+                        panel.invoke_arrived();
+                    }
+                });
+            });
+        });
+    }
+}
+
 pub(super) fn ask_to_empty(ui: &Panel, state: &Rc<RefCell<State>>) {
     let language = crate::say::current();
     let Ok(loose) = crate::emptying::loose_of(&state.borrow().store, now_ms()) else {

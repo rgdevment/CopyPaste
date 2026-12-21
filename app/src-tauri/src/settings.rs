@@ -188,14 +188,15 @@ pub async fn looks() -> cp_config::look::Choices {
 #[tauri::command]
 pub fn keep(app: tauri::AppHandle, mut config: Config) -> Result<Config, String> {
     config.update_source = config.update_source.as_deref().and_then(crate::feed::base);
-    let was = settings()
-        .ok()
-        .map(|one| (one.candidates, one.update_source));
+    let was = settings().ok();
     let said = written(&app, config);
-    if let Ok(landed) = said.as_ref()
-        && was != Some((landed.candidates, landed.update_source.clone()))
-    {
-        crate::update::track_moved();
+    if let Ok(landed) = said.as_ref() {
+        if track_moved(was.as_ref(), landed) {
+            crate::update::track_moved();
+        }
+        if rules_moved(was.as_ref(), landed) {
+            crate::panel::sweep(&app);
+        }
     }
     crate::looks::wear(&app);
     if said
@@ -209,6 +210,14 @@ pub fn keep(app: tauri::AppHandle, mut config: Config) -> Result<Config, String>
     }
     crate::tray::show_private(&app);
     said
+}
+
+fn track_moved(was: Option<&Config>, now: &Config) -> bool {
+    was.is_none_or(|was| was.candidates != now.candidates || was.update_source != now.update_source)
+}
+
+fn rules_moved(was: Option<&Config>, now: &Config) -> bool {
+    was.is_none_or(|was| was.rules != now.rules)
 }
 
 #[cfg(windows)]

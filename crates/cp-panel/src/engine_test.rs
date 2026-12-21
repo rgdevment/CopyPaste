@@ -608,8 +608,16 @@ fn an_idle_engine_rests_instead_of_asking_the_store_over_and_over() {
     let rest = Arc::new(Rest::new());
     let closing = rest.clone();
     let thumbs = dir.join("thumbs");
-    let serving =
-        std::thread::spawn(move || serve(&store, &thumbs, &rest, Duration::from_secs(60), &unseen));
+    let serving = std::thread::spawn(move || {
+        serve(
+            &store,
+            &thumbs,
+            &rest,
+            &Asked::default(),
+            Duration::from_secs(60),
+            &unseen,
+        )
+    });
     std::thread::sleep(Duration::from_millis(600));
     closing.close();
     let rounds = serving.join().expect("the loop ended");
@@ -624,8 +632,16 @@ fn work_that_arrives_wakes_an_engine_that_was_resting() {
     let rest = Arc::new(Rest::new());
     let closing = rest.clone();
     let thumbs = dir.join("thumbs");
-    let serving =
-        std::thread::spawn(move || serve(&store, &thumbs, &rest, Duration::from_secs(60), &unseen));
+    let serving = std::thread::spawn(move || {
+        serve(
+            &store,
+            &thumbs,
+            &rest,
+            &Asked::default(),
+            Duration::from_secs(60),
+            &unseen,
+        )
+    });
     std::thread::sleep(Duration::from_millis(200));
     closing.wake();
     std::thread::sleep(Duration::from_millis(200));
@@ -1782,6 +1798,7 @@ fn by_hand() -> Engine {
     Engine {
         watching: here::watch_start(|| {}),
         rest: Arc::new(Rest::new()),
+        asked: Arc::new(Asked::default()),
         errands: std::sync::Mutex::new(None),
         lingering: std::sync::Mutex::new(None),
         shots: None,
@@ -1940,8 +1957,16 @@ fn the_serving_loop_forgets_what_is_private_before_anything_else() {
     let closing = rest.clone();
     let thumbs = dir.join("thumbs");
     let looking = Store::open(&db).expect("a second view");
-    let serving =
-        std::thread::spawn(move || serve(&store, &thumbs, &rest, Duration::from_secs(60), &unseen));
+    let serving = std::thread::spawn(move || {
+        serve(
+            &store,
+            &thumbs,
+            &rest,
+            &Asked::default(),
+            Duration::from_secs(60),
+            &unseen,
+        )
+    });
     eventually("the secret goes in the first round", || {
         looking.count().expect("counted") == 0
     });
@@ -1965,7 +1990,16 @@ fn the_serving_loop_looks_at_the_side_wanted_before_anything_else() {
     let looking = Store::open(&db).expect("a second view");
     let serving = {
         let thumbs = thumbs.clone();
-        std::thread::spawn(move || serve(&store, &thumbs, &rest, Duration::from_secs(60), &unseen))
+        std::thread::spawn(move || {
+            serve(
+                &store,
+                &thumbs,
+                &rest,
+                &Asked::default(),
+                Duration::from_secs(60),
+                &unseen,
+            )
+        })
     };
     eventually("the thumbnail is drawn again at the wanted side", || {
         stamp_of(&looking, id) == Some(thumb_side().to_string())
@@ -2139,7 +2173,9 @@ fn a_sweep_that_finds_nothing_says_nothing() {
     let dir = aside("sweep-nothing");
     let (store, path, thumbs) = a_sweep(&dir);
     keep(&store, &text("fresh"), crate::app::now_ms(), None, None).expect("stored");
-    let said = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    let said = noted_during(|| {
+        sweep_as_kept(&store, &path, &thumbs);
+    });
     assert!(
         !said.contains("0 went by age, 0 by room, 0 blobs were left loose and 0 thumbnails"),
         "{said}"
@@ -2160,7 +2196,9 @@ fn a_sweep_says_what_it_let_go_whichever_of_the_four_things_it_was() {
     )
     .expect("written");
     keep(&store, &text("old news"), 1_000, None, None).expect("stored");
-    let by_age = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    let by_age = noted_during(|| {
+        sweep_as_kept(&store, &path, &thumbs);
+    });
     assert!(
         by_age.contains("1 went by age, 0 by room, 0 blobs"),
         "{by_age}"
@@ -2175,7 +2213,9 @@ fn a_sweep_says_what_it_let_go_whichever_of_the_four_things_it_was() {
         .expect("opened");
     file.set_modified(std::time::UNIX_EPOCH).expect("aged");
     drop(file);
-    let loose = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    let loose = noted_during(|| {
+        sweep_as_kept(&store, &path, &thumbs);
+    });
     assert!(
         loose.contains("0 went by age, 0 by room, 1 blobs"),
         "{loose}"
@@ -2190,7 +2230,9 @@ fn a_sweep_says_what_it_let_go_whichever_of_the_four_things_it_was() {
         .expect("opened")
         .set_modified(std::time::UNIX_EPOCH)
         .expect("aged");
-    let drawings = noted_during(|| sweep_as_kept(&store, &path, &thumbs));
+    let drawings = noted_during(|| {
+        sweep_as_kept(&store, &path, &thumbs);
+    });
     assert!(drawings.contains("1 thumbnails had no owner"), "{drawings}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -2359,4 +2401,124 @@ fn an_image_rule_takes_old_images_at_the_sweep_and_leaves_the_text() {
         .expect("swept");
     assert_eq!(swept.expired, 1);
     assert_eq!(store.count().expect("counted"), 1);
+}
+
+#[test]
+fn a_sweep_asked_for_wakes_the_resting_loop_and_answers_once_per_ask() {
+    let dir = aside("sweep-asked");
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let rest = Arc::new(Rest::new());
+    let asked = Arc::new(Asked::default());
+    let thumbs = dir.join("thumbs");
+    let serving = {
+        let (rest, asked) = (rest.clone(), asked.clone());
+        std::thread::spawn(move || {
+            serve(
+                &store,
+                &thumbs,
+                &rest,
+                &asked,
+                Duration::from_secs(60),
+                &unseen,
+            )
+        })
+    };
+    let (answers, heard) = mpsc::channel();
+    let first = answers.clone();
+    ask_to_sweep(&asked, &rest, move |gone| {
+        let _ = first.send(gone);
+    });
+    assert_eq!(heard.recv_timeout(Duration::from_secs(20)), Ok(0));
+    let asked_at = std::time::Instant::now();
+    let second = answers.clone();
+    ask_to_sweep(&asked, &rest, move |gone| {
+        let _ = second.send(gone + 1);
+    });
+    assert_eq!(heard.recv_timeout(Duration::from_secs(20)), Ok(1));
+    assert!(
+        asked_at.elapsed() < Duration::from_secs(20),
+        "the loop rests a minute, the ask cannot wait for it"
+    );
+    assert!(heard.recv_timeout(Duration::from_millis(400)).is_err());
+    rest.close();
+    serving.join().expect("the loop ended");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_sweep_as_the_rules_say_tells_how_many_it_took_and_then_none() {
+    let dir = aside("sweep-as-kept");
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let now = crate::app::now_ms();
+    let hour = cp_core::keeping::AN_HOUR_MS;
+    for side in [4, 5, 6] {
+        keep(&store, &drawn(side), now - 5 * hour, None, None).expect("an old picture");
+    }
+    keep(&store, &drawn(7), now, None, None).expect("a recent picture");
+    keep(&store, &text("old words"), now - 5 * hour, None, None).expect("old words");
+    let config = dir.join("config.toml");
+    let kept = cp_config::Config {
+        rules: vec![cp_config::rules::KeepRule {
+            app: None,
+            kind: Some("image".to_owned()),
+            keep: "1h".to_owned(),
+        }],
+        ..cp_config::Config::default()
+    };
+    cp_config::write(&config, &kept).expect("written");
+    let thumbs = dir.join("thumbs");
+    assert_eq!(sweep_as_kept(&store, &config, &thumbs), 3);
+    assert_eq!(store.count().expect("counted"), 2);
+    assert_eq!(sweep_as_kept(&store, &config, &thumbs), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_sweep_whose_rules_cannot_be_read_takes_nothing() {
+    let dir = aside("sweep-unreadable");
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let now = crate::app::now_ms();
+    keep(&store, &text("old words"), now - 90 * A_DAY, None, None).expect("old words");
+    let config = dir.join("config.toml");
+    std::fs::write(&config, "keeps_days = [").expect("written");
+    assert_eq!(sweep_as_kept(&store, &config, &dir.join("thumbs")), 0);
+    assert_eq!(store.count().expect("counted"), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_engine_keeps_the_sweep_it_was_asked_for_until_its_loop_takes_it() {
+    let engine = by_hand();
+    assert!(engine.asked.lock().expect("free").is_none());
+    engine.sweep_now(|_| {});
+    assert!(engine.asked.lock().expect("free").is_some());
+    let resting = std::time::Instant::now();
+    assert!(engine.rest.rest(Duration::from_secs(20)));
+    assert!(resting.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn a_sweep_counts_what_went_for_room_with_what_went_for_age() {
+    let dir = aside("sweep-room");
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let now = crate::app::now_ms();
+    for (byte, at) in [(1u8, now - 2_000), (2, now - 1_000)] {
+        let big = Item {
+            kind: Some(Kind::Image),
+            formats: vec![Format {
+                id: SYNTHETIC_IMAGE.into(),
+                payload: Payload::Inline(vec![byte; 700_000]),
+            }],
+        };
+        keep(&store, &big, at, None, None).expect("a big picture");
+    }
+    let config = dir.join("config.toml");
+    let kept = cp_config::Config {
+        images_quota_mb: Some(1),
+        ..cp_config::Config::default()
+    };
+    cp_config::write(&config, &kept).expect("written");
+    assert_eq!(sweep_as_kept(&store, &config, &dir.join("thumbs")), 1);
+    assert_eq!(store.count().expect("counted"), 1);
+    let _ = std::fs::remove_dir_all(&dir);
 }

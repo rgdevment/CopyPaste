@@ -351,6 +351,18 @@ pub fn empty<R: Runtime>(app: &AppHandle<R>, span: Option<&str>) -> Result<(), S
     })
 }
 
+pub fn sweep<R: Runtime>(app: &AppHandle<R>) {
+    let Err(said) = say(app, "sweep") else {
+        return;
+    };
+    crate::note::note(
+        "the panel was not listening, so what the new rules let go waits until it is back",
+    );
+    if let Said::Broken = said {
+        bring_back(app);
+    }
+}
+
 const GOES_IN: std::time::Duration = std::time::Duration::from_millis(2_500);
 
 const _: () = assert!(

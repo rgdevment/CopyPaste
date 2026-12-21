@@ -16,12 +16,15 @@ use std::sync::mpsc;
 pub struct Engine {
     watching: here::Watching,
     rest: Arc<Rest>,
+    asked: Arc<Asked>,
     errands: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
     lingering: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
     shots: Option<crate::shots::Shots>,
 }
 
 type Told = Arc<dyn Fn(i64, Option<Copied>) + Send + Sync>;
+
+type Asked = std::sync::Mutex<Option<Box<dyn FnOnce(usize) + Send>>>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Kept {
@@ -64,10 +67,12 @@ impl Engine {
                 }
             }
         });
-        let errands = errands(db, rest.clone(), Box::new(changed));
+        let asked = Arc::new(Asked::default());
+        let errands = errands(db, rest.clone(), asked.clone(), Box::new(changed));
         Ok(Self {
             watching,
             rest,
+            asked,
             errands: std::sync::Mutex::new(errands),
             lingering: std::sync::Mutex::new(lingering),
             shots,
@@ -105,6 +110,10 @@ impl Engine {
 
     pub fn wake(&self) {
         self.rest.wake();
+    }
+
+    pub fn sweep_now(&self, done: impl FnOnce(usize) + Send + 'static) {
+        ask_to_sweep(&self.asked, &self.rest, done);
     }
 
     pub fn writing(&self) -> bool {
@@ -165,7 +174,12 @@ fn screenshots(db: &Path, waking: Arc<Rest>, fresh: Told) -> Option<crate::shots
     })
 }
 
-fn errands(db: &Path, rest: Arc<Rest>, changed: Changed) -> Option<std::thread::JoinHandle<()>> {
+fn errands(
+    db: &Path,
+    rest: Arc<Rest>,
+    asked: Arc<Asked>,
+    changed: Changed,
+) -> Option<std::thread::JoinHandle<()>> {
     let store = match Store::open(db) {
         Ok(store) => store,
         Err(why) => {
@@ -181,7 +195,7 @@ fn errands(db: &Path, rest: Arc<Rest>, changed: Changed) -> Option<std::thread::
         .name(crate::note::ERRANDS.to_owned())
         .spawn(move || {
             catch_up(&store);
-            serve(&store, &thumbs, &rest, RECHECK, &changed);
+            serve(&store, &thumbs, &rest, &asked, RECHECK, &changed);
         });
     if let Err(why) = &spawned {
         note(&format!("nobody enriches what was copied: {why}"));
@@ -189,10 +203,18 @@ fn errands(db: &Path, rest: Arc<Rest>, changed: Changed) -> Option<std::thread::
     spawned.ok()
 }
 
+fn ask_to_sweep(asked: &Asked, rest: &Rest, done: impl FnOnce(usize) + Send + 'static) {
+    *asked
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(done));
+    rest.wake();
+}
+
 fn serve(
     store: &Store,
     thumbs: &Path,
     rest: &Rest,
+    asked: &Asked,
     recheck: std::time::Duration,
     changed: &dyn Fn(i64),
 ) -> usize {
@@ -213,9 +235,16 @@ fn serve(
             forget_private(store);
             forgot = std::time::Instant::now();
         }
-        if swept.elapsed() >= SWEEPS_EVERY {
-            sweep(store, thumbs);
+        let done = asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        if done.is_some() || swept.elapsed() >= SWEEPS_EVERY {
+            let gone = sweep(store, thumbs);
             swept = std::time::Instant::now();
+            if let Some(done) = done {
+                done(gone);
+            }
         }
         if !errand_sized(store, thumbs, changed, side) {
             rest.rest(recheck);
@@ -386,23 +415,23 @@ fn rehashed_some(store: &Store) -> bool {
     !waiting.is_empty()
 }
 
-fn sweep(store: &Store, thumbs: &Path) {
+fn sweep(store: &Store, thumbs: &Path) -> usize {
     let Some(dir) = here::data_dir() else {
-        return;
+        return 0;
     };
     let path = cp_config::at(&dir);
     if !path.exists() {
-        return;
+        return 0;
     }
-    sweep_as_kept(store, &path, thumbs);
+    sweep_as_kept(store, &path, thumbs)
 }
 
-fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) {
+fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) -> usize {
     let kept = match cp_config::read(path) {
         Ok(kept) => kept,
         Err(why) => {
             note(&format!("what to keep could not be read: {why}"));
-            return;
+            return 0;
         }
     };
     let policy = policy_of(&kept);
@@ -410,7 +439,7 @@ fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) {
         Ok(swept) => swept,
         Err(why) => {
             note(&format!("room could not be made: {why}"));
-            return;
+            return 0;
         }
     };
     let drawings = match store.sweep_thumbs(thumbs) {
@@ -428,6 +457,7 @@ fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) {
             swept.expired, swept.over_bytes, swept.orphans, drawings
         ));
     }
+    swept.expired + swept.over_bytes
 }
 
 fn policy_of(kept: &cp_config::Config) -> cp_store::Policy {
