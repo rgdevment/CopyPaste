@@ -2671,6 +2671,10 @@ button:disabled {
   margin: 0;
 }
 
+.keep-row {
+  flex-wrap: wrap;
+}
+
 .keep-picker {
   display: inline-flex;
   flex-wrap: wrap;
@@ -2678,6 +2682,16 @@ button:disabled {
   justify-content: flex-end;
   gap: 6px;
   margin-left: auto;
+}
+
+.keep-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keep-custom select {
+  min-width: 0;
 }
 
 .keep-amount {
@@ -2696,8 +2710,20 @@ button:disabled {
 }
 
 .keep-rule .keep-app {
-  flex: 1 1 140px;
+  flex: 1 1 70px;
   min-width: 0;
+}
+
+.keep-rule .keep-picker {
+  max-width: calc(100% - 44px);
+}
+
+.chips-group > .chips-why {
+  margin-bottom: 8px;
+}
+
+.keep-said > * {
+  margin: 0;
 }
 
 .keep-add {
@@ -2715,7 +2741,6 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 8px 0;
   padding: 8px 10px;
   border: 1px solid var(--edge);
   border-radius: var(--r-card);
@@ -2723,6 +2748,12 @@ button:disabled {
   font-size: var(--fs-body);
 }
 
-.keep-pending span {
+.keep-pending > span {
   flex: 1 1 220px;
+}
+
+.keep-answers {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }

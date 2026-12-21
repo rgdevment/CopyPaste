@@ -208,6 +208,24 @@ describe("the keep rules in Settings", () => {
     expect(held.slice(0, held.indexOf("}"))).toContain("position: sticky");
   });
 
+  it("keeps the answers together and lets a row fold when the window is narrow", async () => {
+    asked.taking = { items: 4, bytes: 0 };
+    shown({ ...base, rules: [{ app: "ShareX", keep: "forever" }] });
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
+    const cancel = await screen.findByRole("button", { name: "Cancel" });
+    const answers = cancel.closest(".keep-answers") as HTMLElement;
+    expect(within(answers).getByRole("button", { name: "Remove and apply" })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("What to do with ShareX"), "custom");
+    const custom = screen.getByLabelText("How many").closest(".keep-custom") as HTMLElement;
+    expect(within(custom).getByRole("button", { name: "Set" })).toBeInTheDocument();
+    for (const label of ["Keep Image", "What to do with ShareX"]) {
+      expect(screen.getByLabelText(label).closest("li")).toHaveClass("keep-row");
+    }
+    const sheet = readFileSync("src/index.css", "utf8").replaceAll("\r\n", "\n");
+    const row = sheet.slice(sheet.indexOf("\n.keep-row {"));
+    expect(row.slice(0, row.indexOf("}"))).toContain("flex-wrap: wrap");
+  });
+
   it("sets another span in the unit chosen", async () => {
     const change = shown(base);
     await userEvent.selectOptions(screen.getByLabelText("Keep Video"), "custom");

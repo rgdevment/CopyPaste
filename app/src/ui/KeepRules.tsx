@@ -93,7 +93,7 @@ function SpanPicker({
         <option value="custom">{t("keepCustom")}</option>
       </select>
       {custom && (
-        <>
+        <span className="keep-custom">
           <input
             type="number"
             min={1}
@@ -125,7 +125,7 @@ function SpanPicker({
           <button type="button" className="mild" onClick={set}>
             {t("keepSet")}
           </button>
-        </>
+        </span>
       )}
     </span>
   );
@@ -311,16 +311,18 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
                   size: sized(pending.taking.bytes),
                 })}
               </span>
-              <button
-                type="button"
-                className="grave"
-                onClick={() => propose(pending.edit, pending.typed, pending.taking.items)}
-              >
-                {t("rulesApply")}
-              </button>
-              <button type="button" className="mild" onClick={() => cancel(pending)}>
-                {t("rulesCancel")}
-              </button>
+              <div className="keep-answers">
+                <button
+                  type="button"
+                  className="grave"
+                  onClick={() => propose(pending.edit, pending.typed, pending.taking.items)}
+                >
+                  {t("rulesApply")}
+                </button>
+                <button type="button" className="mild" onClick={() => cancel(pending)}>
+                  {t("rulesCancel")}
+                </button>
+              </div>
             </div>
           )}
           {said && <div className="alarm">{said}</div>}
@@ -333,7 +335,7 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
             const name = chipName(kind);
             const skipped = kindSkipped(kept, kind);
             return (
-              <li key={kind} className={skipped ? "chip-row off" : "chip-row"}>
+              <li key={kind} className={skipped ? "chip-row keep-row off" : "chip-row keep-row"}>
                 <Mark chip={kind} />
                 <span className="chip-name">{name}</span>
                 <span className="chip-count">
@@ -368,7 +370,7 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
         {appRules.length > 0 && (
           <ul className="chips-rows" aria-label={t("rulesApps")}>
             {appRules.map((rule) => (
-              <li key={`${rule.app}-${rule.kind ?? ""}`} className="chip-row keep-rule">
+              <li key={`${rule.app}-${rule.kind ?? ""}`} className="chip-row keep-row keep-rule">
                 <AppName
                   name={rule.app ?? ""}
                   list={appsId}
