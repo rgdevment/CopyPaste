@@ -82,7 +82,7 @@ fn virtual_files_never_go_back_as_themselves_but_as_files_on_disk() {
             inline(&contents_id(0), b"hello"),
         ],
     };
-    let (owned, delivered) = pasted_files(&item);
+    let (owned, delivered) = pasted_files(&item, &cp_win_sys::paths::pastes_dir());
     assert_eq!(
         delivered, 3,
         "the three virtual formats go out through the drop"
@@ -104,7 +104,10 @@ fn virtual_files_never_go_back_as_themselves_but_as_files_on_disk() {
 
 #[test]
 fn an_item_without_virtual_files_pastes_no_files() {
-    assert_eq!(pasted_files(&Item::plain("hello")), (Vec::new(), 0));
+    assert_eq!(
+        pasted_files(&Item::plain("hello"), &cp_win_sys::paths::pastes_dir()),
+        (Vec::new(), 0)
+    );
 }
 
 #[test]
@@ -493,4 +496,26 @@ fn a_normal_item_goes_back_with_none_of_the_history_marks() {
         let id = id_of(name).expect("a format the system registers");
         assert!(!ready.offers(id), "{name}");
     }
+}
+
+#[test]
+fn files_with_no_path_are_laid_down_where_the_caller_says_and_nowhere_else() {
+    let room = std::env::temp_dir().join(format!("cp-win-room-{}", std::process::id()));
+    let item = Item {
+        kind: None,
+        formats: vec![
+            inline(
+                virtual_files::DESCRIPTOR,
+                &virtual_files::descriptor_of(&[("report.pdf", Some(4), false)]),
+            ),
+            inline(&virtual_files::contents_id(0), b"%PDF"),
+        ],
+    };
+    assert!(ready_in(&item, &room).offers(CF_HDROP));
+    let own = format!("{:016x}", item.fingerprint());
+    let landed = std::fs::read(room.join(&own).join("report.pdf"));
+    let elsewhere = cp_win_sys::paths::pastes_dir().join(&own).exists();
+    let _ = std::fs::remove_dir_all(&room);
+    assert_eq!(landed.expect("laid down"), b"%PDF");
+    assert!(!elsewhere);
 }

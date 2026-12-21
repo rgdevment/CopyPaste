@@ -112,7 +112,11 @@ pub fn rebuilt_whole(item: &Item) -> bool {
 }
 
 pub fn ready_for(item: &Item) -> Ready {
-    let (mut owned, mut returned) = pasted_files(item);
+    ready_in(item, &cp_win_sys::paths::pastes_dir())
+}
+
+pub fn ready_in(item: &Item, pastes: &std::path::Path) -> Ready {
+    let (mut owned, mut returned) = pasted_files(item, pastes);
     for format in &item.formats {
         if virtual_files::is_virtual(&format.id) {
             continue;
@@ -178,10 +182,8 @@ pub fn to_clipboard(clipboard: &Clipboard, item: &Item) -> Restored {
     place(clipboard, &ready_for(item))
 }
 
-fn pasted_files(item: &Item) -> (Vec<(u32, Vec<u8>)>, usize) {
-    let Some(Materialized { paths, complete }) =
-        virtual_files::materialize(item, &cp_win_sys::paths::pastes_dir())
-    else {
+fn pasted_files(item: &Item, pastes: &std::path::Path) -> (Vec<(u32, Vec<u8>)>, usize) {
+    let Some(Materialized { paths, complete }) = virtual_files::materialize(item, pastes) else {
         return (Vec::new(), 0);
     };
     let names: Vec<String> = paths

@@ -11,8 +11,12 @@ use cp_store::Store;
 pub const PLAIN: &str = "plain";
 
 fn landing_for(store: &Store, item: &cp_core::item::Item, id: i64, towards: Towards) -> Landing {
+    let private = crate::reaching::is_private(store, id);
     if towards == Towards::Elsewhere {
-        return Landing::anywhere();
+        return Landing {
+            private,
+            ..Landing::anywhere()
+        };
     }
     let label = (towards == Towards::Browser)
         .then(|| store.label_of(id).ok().flatten())
@@ -23,12 +27,14 @@ fn landing_for(store: &Store, item: &cp_core::item::Item, id: i64, towards: Towa
         &content.paths,
         content.image,
         label.as_deref(),
+        &crate::copies::dragged(private),
         std::time::SystemTime::now(),
     );
     Landing {
         towards,
         files,
         only_over: None,
+        private,
     }
 }
 

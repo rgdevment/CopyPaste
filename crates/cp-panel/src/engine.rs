@@ -390,7 +390,9 @@ fn forget_private(store: &Store) {
         note(&format!(
             "{gone} copied in a private window went, their window closed or their time was up"
         ));
+        crate::copies::drop_private(&crate::copies::root());
     }
+    crate::copies::sweep(&crate::copies::root(), std::time::SystemTime::now());
 }
 
 fn rehashed_some(store: &Store) -> bool {

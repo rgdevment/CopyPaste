@@ -4,6 +4,7 @@ mod aside;
 mod balloon;
 mod big;
 mod bubble;
+mod copies;
 mod dragging;
 mod dressing;
 mod emptying;
@@ -99,7 +100,7 @@ fn main() {
         }
     };
     note::note("starting over");
-    opening::sweep_seen(&opening::where_previews_go(), std::time::SystemTime::now());
+    copies::sweep(&copies::root(), std::time::SystemTime::now());
     if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
         eprintln!(
             "anything worth noting is written to {}",

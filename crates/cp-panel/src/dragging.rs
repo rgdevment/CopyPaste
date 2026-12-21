@@ -1,12 +1,10 @@
 use cp_core::kind::Kind;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 pub const NAME_ROOM: usize = 64;
 
 pub const BYTES_ROOM: usize = 200;
-
-pub const KEPT_FOR: Duration = crate::opening::SEEN_KEPT_FOR;
 
 const FORBIDDEN: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 
@@ -59,44 +57,10 @@ pub fn named_as(label: Option<&str>, bytes: &[u8]) -> Option<String> {
     }
 }
 
-pub fn where_dragged_go() -> PathBuf {
-    std::env::temp_dir().join("CopyPaste").join("dragged")
-}
-
-pub fn sweep_dragged(dir: &Path, now: SystemTime) -> usize {
-    let Ok(read) = std::fs::read_dir(dir) else {
-        return 0;
-    };
-    let mut gone = 0;
-    for one in read.flatten() {
-        let old = last_touched(&one.path())
-            .and_then(|at| now.duration_since(at).ok())
-            .is_some_and(|since| since > KEPT_FOR);
-        if old && std::fs::remove_dir_all(one.path()).is_ok() {
-            gone += 1;
-        }
-    }
-    gone
-}
-
-fn last_touched(dir: &Path) -> Option<SystemTime> {
-    let own = std::fs::metadata(dir).and_then(|meta| meta.modified()).ok();
-    let held = std::fs::read_dir(dir)
-        .ok()
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|one| one.metadata().and_then(|meta| meta.modified()).ok());
-    own.into_iter().chain(held).max()
-}
-
 fn written(dir: &Path, bytes: &[u8], name: &str, now: SystemTime) -> Option<PathBuf> {
     let at = dir.join(name);
     if std::fs::metadata(&at).is_ok_and(|one| one.len() == bytes.len() as u64) {
-        let _ = std::fs::File::options()
-            .append(true)
-            .open(&at)
-            .and_then(|file| file.set_modified(now));
+        crate::copies::renewed(&at, now);
         return Some(at);
     }
     std::fs::create_dir_all(dir).ok()?;
@@ -121,6 +85,7 @@ pub fn files_for(
     paths: &[String],
     image: Option<&[u8]>,
     label: Option<&str>,
+    dragged: &Path,
     now: SystemTime,
 ) -> Vec<PathBuf> {
     if !can_drag(kind, paths) {
@@ -136,8 +101,7 @@ pub fn files_for(
     let Some(name) = named_as(label, bytes) else {
         return Vec::new();
     };
-    let dragged = where_dragged_go();
-    sweep_dragged(&dragged, now);
+    crate::copies::let_go(dragged, crate::copies::KEPT_FOR, now);
     let own = dragged.join(format!("{:016x}", cp_core::hash::content_hash(bytes)));
     written(&own, bytes, &name, now).into_iter().collect()
 }
