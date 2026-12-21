@@ -1,4 +1,7 @@
+use crate::landing::Landing;
+use cp_core::item::Item;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 pub const KEPT_FOR: Duration = Duration::from_secs(60 * 60);
@@ -28,32 +31,69 @@ pub fn dragged(private: bool) -> PathBuf {
     room(private).join(DRAGGED)
 }
 
-#[cfg(windows)]
 pub fn pasted(private: bool) -> PathBuf {
     room(private)
 }
 
+struct Handed {
+    write: i64,
+    copies: Vec<PathBuf>,
+}
+
+static HANDED: Mutex<Option<Handed>> = Mutex::new(None);
+
+pub fn handed(write: Option<i64>, item: &Item, landing: &Landing) {
+    let mut copies = landing.files.clone();
+    copies.push(pasted(landing.private).join(format!("{:016x}", item.fingerprint())));
+    *HANDED.lock().unwrap_or_else(PoisonError::into_inner) =
+        write.map(|write| Handed { write, copies });
+}
+
+fn in_hand(write: Option<i64>) -> Vec<PathBuf> {
+    HANDED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+        .filter(|handed| Some(handed.write) == write)
+        .map(|handed| handed.copies.clone())
+        .unwrap_or_default()
+}
+
 pub fn sweep(root: &Path, now: SystemTime) -> usize {
-    swept(root, KEPT_FOR, now) + swept(&root.join(PRIVATE), PRIVATE_KEPT_FOR, now)
+    sweep_but(root, now, &in_hand(crate::here::sequence()))
+}
+
+fn sweep_but(root: &Path, now: SystemTime, spared: &[PathBuf]) -> usize {
+    swept(root, KEPT_FOR, now, spared) + swept(&root.join(PRIVATE), PRIVATE_KEPT_FOR, now, spared)
 }
 
 pub fn drop_private(root: &Path) {
-    let _ = std::fs::remove_dir_all(root.join(PRIVATE));
+    let private = root.join(PRIVATE);
+    for one in held_in(&private)
+        .into_iter()
+        .chain(held_in(&private.join(OPENED)))
+        .chain(held_in(&private.join(DRAGGED)))
+    {
+        let _ = removed(&one);
+    }
+    let _ = std::fs::remove_dir_all(private);
 }
 
-fn swept(room: &Path, kept_for: Duration, now: SystemTime) -> usize {
-    let pasted = held_in(room)
+fn swept(room: &Path, kept_for: Duration, now: SystemTime, spared: &[PathBuf]) -> usize {
+    held_in(room)
         .into_iter()
         .filter(|one| is_a_pasted_folder(one))
-        .filter(|one| let_one_go(one, kept_for, now))
-        .count();
-    pasted + let_go(&room.join(OPENED), kept_for, now) + let_go(&room.join(DRAGGED), kept_for, now)
+        .chain(held_in(&room.join(OPENED)))
+        .chain(held_in(&room.join(DRAGGED)))
+        .filter(|one| let_one_go(one, kept_for, now, spared))
+        .count()
 }
 
 pub fn let_go(dir: &Path, kept_for: Duration, now: SystemTime) -> usize {
+    let spared = in_hand(crate::here::sequence());
     held_in(dir)
         .iter()
-        .filter(|one| let_one_go(one, kept_for, now))
+        .filter(|one| let_one_go(one, kept_for, now, &spared))
         .count()
 }
 
@@ -69,11 +109,15 @@ fn is_a_pasted_folder(at: &Path) -> bool {
         .is_some_and(|name| name.len() == 16 && name.bytes().all(|one| one.is_ascii_hexdigit()))
 }
 
-fn let_one_go(at: &Path, kept_for: Duration, now: SystemTime) -> bool {
+fn let_one_go(at: &Path, kept_for: Duration, now: SystemTime, spared: &[PathBuf]) -> bool {
     let old = last_touched(at)
         .and_then(|touched| now.duration_since(touched).ok())
         .is_some_and(|since| since > kept_for);
-    old && if is_a_folder(at) {
+    old && !spared.iter().any(|one| one.starts_with(at)) && removed(at)
+}
+
+fn removed(at: &Path) -> bool {
+    if is_a_folder(at) {
         std::fs::remove_dir_all(at).is_ok()
     } else {
         std::fs::remove_file(at).is_ok()

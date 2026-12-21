@@ -1044,8 +1044,10 @@ fn keep(
         note("a copy with nothing readable in it was not stored, there was nothing to paste back");
         return None;
     }
-    if let Some((_, span)) = private {
-        crate::private::forget(store, at, span, here::still_open);
+    if let Some((_, span)) = private
+        && crate::private::forget(store, at, span, here::still_open) > 0
+    {
+        crate::copies::drop_private(&crate::copies::root());
     }
     match store.find_kept(item) {
         Ok(Some(found)) => {

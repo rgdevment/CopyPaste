@@ -100,3 +100,63 @@ fn private_copies_have_a_room_of_their_own() {
     assert!(!opened(false).starts_with(root().join(PRIVATE)));
     assert!(!dragged(false).starts_with(root().join(PRIVATE)));
 }
+
+#[test]
+fn what_the_clipboard_still_points_at_waits_for_the_next_copy() {
+    let root = tempfile::tempdir().expect("a folder");
+    let pasted = root.path().join("8899aabbccddeeff");
+    left(&pasted.join("report.docx"));
+    let private = root
+        .path()
+        .join(PRIVATE)
+        .join(DRAGGED)
+        .join("0011223344556677");
+    let picture = private.join("a.png");
+    left(&picture);
+    let later = a_minute_after(KEPT_FOR);
+    let spared = [pasted.clone(), picture.clone()];
+    assert_eq!(sweep_but(root.path(), later, &spared), 0);
+    assert!(pasted.exists() && picture.exists());
+    assert_eq!(sweep_but(root.path(), later, &[]), 2);
+}
+
+#[test]
+fn a_hand_over_counts_only_while_the_clipboard_has_not_changed() {
+    let item = Item::plain("hello");
+    let landing = Landing {
+        files: vec![PathBuf::from("a.png")],
+        private: true,
+        ..Landing::anywhere()
+    };
+    handed(Some(7), &item, &landing);
+    let held = in_hand(Some(7));
+    assert!(held.contains(&PathBuf::from("a.png")));
+    assert!(held.iter().any(|one| one.starts_with(pasted(true))));
+    assert!(in_hand(Some(8)).is_empty());
+    assert!(in_hand(None).is_empty());
+    handed(None, &item, &landing);
+    assert!(in_hand(None).is_empty());
+}
+
+#[cfg(windows)]
+#[test]
+fn a_private_copy_in_use_does_not_keep_the_others() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let root = tempfile::tempdir().expect("a folder");
+    let seen = root.path().join(PRIVATE).join(OPENED);
+    let all = ["a.txt", "b.txt", "c.txt"].map(|name| seen.join(name));
+    for one in &all {
+        left(one);
+    }
+    let held = std::fs::File::options()
+        .read(true)
+        .share_mode(1)
+        .open(&all[0])
+        .expect("held open");
+    drop_private(root.path());
+    assert!(all[0].exists());
+    assert!(!all[1].exists() && !all[2].exists());
+    drop(held);
+    drop_private(root.path());
+    assert!(!all[0].exists());
+}

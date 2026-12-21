@@ -91,13 +91,17 @@ fn written_over(
     landing: &Landing,
     engine: Option<&crate::engine::Engine>,
 ) -> here::Landed {
-    here::to_clipboard(
+    let landed = here::to_clipboard(
         item,
         landing,
         || starting(engine),
         || mark(engine),
         || abandoned(engine),
-    )
+    );
+    if landed != here::Landed::Nothing {
+        crate::copies::handed(here::sequence(), item, landing);
+    }
+    landed
 }
 
 fn worn_over(
