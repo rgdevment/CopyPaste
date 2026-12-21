@@ -100,9 +100,12 @@ a `package-lock.json` also waits for a maintainer to read those files and label 
 
 ## Style and tests
 
+**Comments default to none.** Write one only where a future reader would be
+surprised without it: a hidden constraint, a workaround, a subtle invariant. One
+line, never to narrate the code, and no `TODO`.
+
 - **Rust 2024**, with the toolchain that `rust-toolchain.toml` pins.
-- **No comments in the Rust.** CI rejects any `//`, `///` or `/*` under `crates`
-  and `app/src-tauri/src`: a name that needs a comment is the wrong name.
+- **CI refuses four lines of comment in a row** in the Rust.
 - **`unsafe` only in the `-sys` crates.** `cp-core` neither prints to a terminal nor
   reaches for a platform or the interface.
 - **Code, identifiers and test names in English.** Spanish that a person reads is
