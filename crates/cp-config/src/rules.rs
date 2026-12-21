@@ -61,7 +61,7 @@ pub fn tidied(rules: Vec<KeepRule>, skipped_kinds: &mut Vec<String>) -> Vec<Keep
                 }
                 continue;
             }
-            if lasts == Lasts::History || skipped_kinds.contains(&named) {
+            if lasts == Lasts::History {
                 continue;
             }
         }

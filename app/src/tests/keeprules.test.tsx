@@ -175,4 +175,16 @@ describe("the keep rules in Settings", () => {
       expect(change).toHaveBeenLastCalledWith({ rules: [{ kind: "image", keep: "72h" }] }),
     );
   });
+
+  it("lists a kind left unsaved only while it has a rule of its own", async () => {
+    const kept = {
+      ...base,
+      "skipped-kinds": ["image", "token"],
+      rules: [{ kind: "image", keep: "72h" }],
+    };
+    shown(kept);
+    expect(screen.getByLabelText("Keep Image")).toBeInTheDocument();
+    expect(await screen.findByText("Not saved · Nothing yet")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Keep Token")).toBeNull();
+  });
 });

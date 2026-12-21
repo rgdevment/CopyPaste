@@ -222,7 +222,9 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
     propose(next);
   };
 
-  const saved = KINDS.filter((kind) => !kindSkipped(kept, kind));
+  const listed = KINDS.filter(
+    (kind) => !kindSkipped(kept, kind) || keepOfKind(kept, kind) !== "history",
+  );
 
   return (
     <>
@@ -251,14 +253,17 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
       {said && <div className="alarm">{said}</div>}
       <div className="chips-group">
         <ul className="chips-rows" aria-label={t("rulesBand")}>
-          {saved.map((kind) => {
+          {listed.map((kind) => {
             const holds = sum(rows.filter((row) => row.kind === kind));
             const name = chipName(kind);
+            const skipped = kindSkipped(kept, kind);
             return (
-              <li key={kind} className="chip-row">
+              <li key={kind} className={skipped ? "chip-row off" : "chip-row"}>
                 <Mark chip={kind} />
                 <span className="chip-name">{name}</span>
-                <span className="chip-count">{holding(holds)}</span>
+                <span className="chip-count">
+                  {skipped ? `${t("skipsOff")} · ${holding(holds)}` : holding(holds)}
+                </span>
                 <SpanPicker
                   keep={keepOfKind(kept, kind)}
                   kept={kept}

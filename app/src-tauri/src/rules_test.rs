@@ -29,7 +29,7 @@ fn a_proposed_rule_is_weighed_against_the_history_without_touching_it() {
 }
 
 #[test]
-fn a_kind_left_unsaved_proposes_nothing_to_take() {
+fn a_kind_left_unsaved_still_proposes_what_its_span_would_take() {
     let store = cp_store::Store::in_memory().expect("schema");
     store.insert_text("uuid-old", "old", 1).expect("old");
     let kept = cp_config::Config {
@@ -41,6 +41,25 @@ fn a_kind_left_unsaved_proposes_nothing_to_take() {
         &kept,
         vec![rule(None, Some("text"), "1h")],
         6 * HOUR,
+    )
+    .expect("weighed");
+    assert_eq!(taken.items, 1);
+}
+
+#[test]
+fn a_kind_left_unsaved_kept_forever_takes_nothing_from_a_history_of_thirty_days() {
+    let store = cp_store::Store::in_memory().expect("schema");
+    store.insert_text("uuid-old", "old", 1).expect("old");
+    let kept = cp_config::Config {
+        skipped_kinds: vec!["text".into()],
+        keeps_days: Some(30),
+        ..cp_config::Config::default()
+    };
+    let taken = taking(
+        &store,
+        &kept,
+        vec![rule(None, Some("text"), "forever")],
+        10 * 24 * HOUR,
     )
     .expect("weighed");
     assert_eq!(taken, Taking { items: 0, bytes: 0 });

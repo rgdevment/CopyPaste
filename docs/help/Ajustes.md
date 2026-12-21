@@ -67,7 +67,7 @@ Cada tipo de recorte tiene su interruptor, encendido por defecto. Apaga uno y Co
 
 **Cuánto se guarda cada tipo**
 
-Cada tipo que guardas puede tener su propio tiempo en vez del del historial: *Hasta que se reinicie el equipo*, 1 hora, 1 día, 3 días, 1 semana, 30 días, 90 días, *Siempre*, *Como el historial* (por defecto) u *Otro…* para un número de horas, días o semanas. Junto a cada tipo ves cuántos elementos tiene y cuánto ocupan. Lo anclado nunca se borra y el límite de espacio del historial sigue valiendo.
+Cada tipo que guardas puede tener su propio tiempo en vez del del historial: *Hasta que se reinicie el equipo*, 1 hora, 1 día, 3 días, 1 semana, 30 días, 90 días, *Siempre*, *Como el historial* (por defecto) u *Otro…* para un número de horas, días o semanas. Junto a cada tipo ves cuántos elementos tiene y cuánto ocupan. Si dejas de guardar un tipo que tiene su propio tiempo, ese tiempo sigue valiendo para lo ya guardado, y el tipo sigue en la lista hasta que lo devuelvas a *Como el historial*. Lo anclado nunca se borra y el límite de espacio del historial sigue valiendo.
 
 *Por aplicación* agrega una regla para una aplicación, para todos sus tipos o solo uno, y gana a la regla del tipo. Una regla de aplicación también puede ser *No guardar*. La aplicación es la que dejó la copia en el portapapeles; si no lo dice, se usa la ventana de delante, así que una herramienta de capturas puede aparecer con el nombre del juego en el que estabas. Cuando un tiempo más corto borraría elementos al momento, CoPanda te dice antes cuántos y cuánto ocupan, y pregunta.
 
