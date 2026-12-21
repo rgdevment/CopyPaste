@@ -1,6 +1,6 @@
 # Contributor License Agreement
 
-CoPanda Individual Contributor License Agreement, version 1.7.
+CoPanda Individual Contributor License Agreement, version 1.8.
 
 Thank you for contributing to CoPanda. This agreement exists for one reason:
 CoPanda is released under the GPL-3.0 **and** offered under separate
@@ -206,6 +206,6 @@ own agreement and their own signature record.
 
 That is a legitimate choice, and it costs you nothing else in this project.
 You can still use CoPanda, report bugs, request features, discuss design,
-package it for your distribution, help with translations, and fork the project
-under the GPL-3.0. Only merging code into this repository requires the
-agreement.
+package it for your distribution, and fork the project under the GPL-3.0. Only
+merging work into this repository, translations and documentation included,
+requires the agreement.
