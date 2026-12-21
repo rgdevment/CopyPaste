@@ -996,6 +996,33 @@ FunctionEnd
 Var DeepLinkCommand
 {{/if}}
 
+!macro ForgetFoldersLike DIR LIKE
+  FindFirst $R7 $R8 "${DIR}\${LIKE}"
+  ${DoWhile} $R8 != ""
+    RmDir /r "${DIR}\$R8"
+    FindNext $R7 $R8
+  ${Loop}
+  FindClose $R7
+!macroend
+
+; Only names of ours: the 2.x keeps its own files in one of these folders.
+!macro ForgetTheRestOf DIR
+  Delete "${DIR}\history.corrupt-*"
+  !insertmacro ForgetFoldersLike "${DIR}" "blobs.corrupt-*"
+  !insertmacro ForgetFoldersLike "${DIR}" "thumbs.corrupt-*"
+  !insertmacro ForgetFoldersLike "${DIR}" "cp-backup-*"
+  Delete "${DIR}\config.broken-*.toml"
+  Delete "${DIR}\config.toml.*.new"
+  Delete "${DIR}\feed.json"
+  Delete "${DIR}\feed.*.part"
+  Delete "${DIR}\update.*.part"
+  Delete "${DIR}\update-package"
+  Delete "${DIR}\update-package.*.part"
+  Delete "${DIR}\update-put-away"
+  Delete "${DIR}\logs\cp-gui.*"
+  Delete "${DIR}\logs\cp-panel.*"
+!macroend
+
 ; A history moved elsewhere is named in lives-in.txt; that folder only ever holds ours.
 ; The 2.x keeps its history in the old folder too, and it is not ours to delete.
 !macro ForgetChosenFrom DIR
@@ -1028,6 +1055,7 @@ Var DeepLinkCommand
       Delete "$R1\logs\cp-panel.log"
       RmDir /r "$R1\blobs"
       RmDir /r "$R1\thumbs"
+      !insertmacro ForgetTheRestOf "$R1"
       RmDir "$R1\logs"
       RmDir "$R1"
     ${EndIf}
@@ -1170,6 +1198,7 @@ Section Uninstall
       Delete "$PROFILE\.copanda\logs\cp-panel.log"
       RmDir /r "$PROFILE\.copanda\blobs"
       RmDir /r "$PROFILE\.copanda\thumbs"
+      !insertmacro ForgetTheRestOf "$PROFILE\.copanda"
       RmDir "$PROFILE\.copanda\logs"
       Delete "$PROFILE\.copanda\.taken"
       Delete "$PROFILE\.copanda\.taken.new"
@@ -1185,9 +1214,13 @@ Section Uninstall
       Delete "$LOCALAPPDATA\${HOMENAME}\logs\cp-panel.log"
       RmDir /r "$LOCALAPPDATA\${HOMENAME}\blobs"
       RmDir /r "$LOCALAPPDATA\${HOMENAME}\thumbs"
+      !insertmacro ForgetTheRestOf "$LOCALAPPDATA\${HOMENAME}"
       RmDir "$LOCALAPPDATA\${HOMENAME}\logs"
       Delete "$LOCALAPPDATA\${HOMENAME}\MOVED.txt"
       RmDir "$LOCALAPPDATA\${HOMENAME}"
+      !insertmacro ForgetFoldersLike "$PROFILE" ".copanda.part-*"
+      RmDir /r "$TEMP\CopyPaste"
+      RmDir /r "$TEMP\cp-homing"
     ${EndIf}
     RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
   ${EndIf}

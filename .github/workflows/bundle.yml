@@ -171,12 +171,22 @@ jobs:
           done
           want 'RmDir "$PROFILE\.copanda"' \
             "leave the shared folder standing unless it is already empty"
+          for one in '$R1' '$PROFILE\.copanda' '$LOCALAPPDATA\${HOMENAME}'; do
+            want "!insertmacro ForgetTheRestOf \"$one\"" \
+              "take the damaged histories, the spare settings and the rest of its files from $one"
+          done
+          for one in CopyPaste cp-homing; do
+            want "RmDir /r \"\$TEMP\\$one\"" \
+              "take the copies it left in the temporary $one"
+          done
+          want 'ForgetFoldersLike "$PROFILE" ".copanda.part-*"' \
+            "take a move of the data that never finished"
           want 'FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.CopyPaste-ClipboardManager_*"' \
             "look for a Store copy before deleting the history it shares"
           want '${If} $R6 == ""' \
             "delete the shared history only when no Store copy is installed"
           stray=$(grep -oiE 'RmDir( /[A-Za-z]+)* /r "[^"]*"' "$flat" \
-            | grep -viE '(\\blobs|\\thumbs|\$\{BUNDLEID\}|\$INSTDIR)"$' || true)
+            | grep -viE '(\\blobs|\\thumbs|\$\{BUNDLEID\}|\$INSTDIR|\$TEMP\\CopyPaste|\$TEMP\\cp-homing|\$\{DIR\}\\\$R8)"$' || true)
           if [ -n "$stray" ]; then
             echo "::error::the generated installer takes a whole folder that is not its own, and the one it shares with CopyPaste 2 holds that history: $stray"
             status=1
