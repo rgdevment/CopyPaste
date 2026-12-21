@@ -51,7 +51,7 @@ pub fn write(store: &Store, to: &Path, at: i64) -> Result<Made> {
     for path in alongside(&landing) {
         remove(&path)?;
     }
-    let made = Crib::within(&beside_the_history(store))
+    let made = Crib::within(&beside_the_history(store), Secrecy::AsGiven)
         .and_then(|crib| written_at(store, &crib, &landing, at));
     if made.is_err() {
         for path in alongside(&landing) {
@@ -93,7 +93,7 @@ fn sealed_at(store: &Store, to: &Path, at: i64, password: &SecretString, work: u
     if lives_at(store.raw()).is_some_and(|live| same_file(&live, to)) {
         return Err(Error::OntoItself);
     }
-    let crib = Crib::within(&beside_the_history(store))?;
+    let crib = Crib::within(&beside_the_history(store), Secrecy::Sealed)?;
     let plain = crib.dir.join("history.db");
     let made = written_at(store, &crib, &plain, at)?;
     let landing = sidecar(to, ".part");
@@ -215,14 +215,23 @@ fn beside_the_history(store: &Store) -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Secrecy {
+    Sealed,
+    AsGiven,
+}
+
 struct Crib {
     dir: PathBuf,
+    secrecy: Secrecy,
+    in_use: Option<std::fs::File>,
 }
 
 const CRIB: &str = "cp-backup-";
+const IN_USE: &str = "in-use";
 
 impl Crib {
-    fn within(base: &Path) -> Result<Self> {
+    fn within(base: &Path, secrecy: Secrecy) -> Result<Self> {
         sweep_left_behind(base);
         let dir = base.join(format!(
             "{CRIB}{}-{}-{:x}",
@@ -233,15 +242,27 @@ impl Crib {
                 .map_or(0, |since| since.subsec_nanos())
         ));
         std::fs::create_dir_all(&dir).map_err(Error::Io)?;
-        let crib = Self { dir };
+        let mut crib = Self {
+            dir,
+            secrecy,
+            in_use: None,
+        };
         crate::store::restrict(&crib.dir, 0o700)?;
+        let in_use = private_file(&crib.dir.join(IN_USE))?;
+        if let Err(std::fs::TryLockError::WouldBlock) = in_use.try_lock() {
+            return Err(Error::Io(std::io::ErrorKind::ResourceBusy.into()));
+        }
+        crib.in_use = Some(in_use);
         Ok(crib)
     }
 }
 
 impl Drop for Crib {
     fn drop(&mut self) {
-        overwritten(&self.dir);
+        drop(self.in_use.take());
+        if self.secrecy == Secrecy::Sealed {
+            overwritten(&self.dir);
+        }
         for attempt in 0..5_u64 {
             match std::fs::remove_dir_all(&self.dir) {
                 Ok(()) => return,
@@ -258,6 +279,11 @@ fn overwritten(dir: &Path) {
     }
 }
 
+fn is_in_use(dir: &Path) -> bool {
+    std::fs::File::open(dir.join(IN_USE))
+        .is_ok_and(|held| matches!(held.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
+}
+
 fn sweep_left_behind(base: &Path) {
     if base == std::env::temp_dir() {
         return;
@@ -269,7 +295,11 @@ fn sweep_left_behind(base: &Path) {
     for entry in found.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with(CRIB) && !name.starts_with(&ours) && entry.path().is_dir() {
+        if name.starts_with(CRIB)
+            && !name.starts_with(&ours)
+            && entry.path().is_dir()
+            && !is_in_use(&entry.path())
+        {
             overwritten(&entry.path());
             let _ = std::fs::remove_dir_all(entry.path());
         }
@@ -590,9 +620,15 @@ struct Opened {
 
 impl Opened {
     fn of(from: &Path, password: Option<&SecretString>, base: &Path) -> Result<Self> {
-        let crib = Crib::within(base)?;
+        let sealed = is_sealed(from)?;
+        let secrecy = if sealed {
+            Secrecy::Sealed
+        } else {
+            Secrecy::AsGiven
+        };
+        let crib = Crib::within(base, secrecy)?;
         let db = crib.dir.join("history.db");
-        let taken = if is_sealed(from)? {
+        let taken = if sealed {
             unsealed_into(from, &db, password.ok_or(Error::Sealed)?)?;
             taken_from(&db, weighed(from))?
         } else {

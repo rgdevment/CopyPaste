@@ -1315,7 +1315,7 @@ fn what_the_decryption_refuses_is_told_apart_by_why() {
 #[test]
 fn a_scratch_folder_that_someone_already_removed_is_let_go_at_once() {
     let base = tempfile::tempdir().expect("a folder");
-    let crib = Crib::within(base.path()).expect("made");
+    let crib = Crib::within(base.path(), Secrecy::Sealed).expect("made");
     std::fs::remove_dir_all(&crib.dir).expect("taken away");
     let started = std::time::Instant::now();
     drop(crib);
@@ -1333,6 +1333,8 @@ fn a_scratch_folder_that_will_not_go_is_retried_with_a_growing_wait_and_then_lef
     std::fs::write(&stubborn, b"a file where the folder should be").expect("written");
     let crib = Crib {
         dir: stubborn.clone(),
+        secrecy: Secrecy::AsGiven,
+        in_use: None,
     };
     let started = std::time::Instant::now();
     drop(crib);
@@ -1749,7 +1751,7 @@ fn sealed_with_no_temporary_folder() {
 #[test]
 fn a_scratch_folder_is_overwritten_before_it_goes() {
     let base = tempfile::tempdir().expect("a folder");
-    let crib = Crib::within(base.path()).expect("made");
+    let crib = Crib::within(base.path(), Secrecy::Sealed).expect("made");
     let inside = crib.dir.join("blobs").join("ab");
     std::fs::create_dir_all(&inside).expect("made");
     let deep = inside.join("deep");
@@ -1763,4 +1765,21 @@ fn a_scratch_folder_is_overwritten_before_it_goes() {
         vec![0_u8; TRACE.len()],
         "the bytes were zeroed, not only unlinked"
     );
+}
+
+#[test]
+fn a_scratch_folder_another_process_is_using_is_left_alone() {
+    let base = tempfile::tempdir().expect("a folder");
+    let theirs = base
+        .path()
+        .join(format!("{CRIB}{}-0", std::process::id() + 1));
+    std::fs::create_dir_all(&theirs).expect("made");
+    std::fs::write(theirs.join("whole.db"), TRACE).expect("written");
+    let held = std::fs::File::create(theirs.join(IN_USE)).expect("made");
+    held.lock().expect("held");
+    drop(Crib::within(base.path(), Secrecy::AsGiven).expect("made"));
+    assert!(holds(&theirs.join("whole.db"), TRACE));
+    drop(held);
+    drop(Crib::within(base.path(), Secrecy::AsGiven).expect("made"));
+    assert!(!theirs.exists(), "nobody uses it any more");
 }
