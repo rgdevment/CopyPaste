@@ -197,6 +197,11 @@ I have read the CLA Document and I hereby sign the CLA
 Every later pull request from the same account is covered, unless a later version
 of the CLA needs a new signature; the bot asks for it then.
 
+**Code in an issue or in a review suggestion counts too.** The bot only watches
+pull requests, so those routes reach the codebase without passing it. If you
+have not signed, keep such snippets to a description of the fix rather than the
+patch itself, and a maintainer will write it.
+
 If what you send includes something you did not write, or something a tool
 reproduced from someone else's work, say what it is and under what licence.
 
