@@ -1182,3 +1182,58 @@ fn what_is_held_is_told_by_kind_and_app() {
     assert_eq!(held[1].items, 2, "one app whatever its spelling");
     assert_eq!(held[1].kind.as_deref(), Some("text"));
 }
+
+#[test]
+fn what_was_touched_exactly_at_the_cut_is_kept_and_one_millisecond_earlier_goes() {
+    let now = 100 * A_DAY;
+    let hour = cp_core::keeping::AN_HOUR_MS;
+    let history = Policy {
+        keep_for: Some(30 * A_DAY),
+        ..Policy::default()
+    };
+    assert!(!history.lets_go(None, Some(Kind::Text), now - 30 * A_DAY, now));
+    assert!(history.lets_go(None, Some(Kind::Text), now - 30 * A_DAY - 1, now));
+    let ruled = history.ruled_by(
+        vec![cp_core::keeping::Rule {
+            app: None,
+            kind: Some(Kind::Image),
+            lasts: cp_core::keeping::Lasts::Hours(2),
+        }],
+        None,
+    );
+    assert!(!ruled.lets_go(None, Some(Kind::Image), now - 2 * hour, now));
+    assert!(ruled.lets_go(None, Some(Kind::Image), now - 2 * hour - 1, now));
+    assert!(!ruled.lets_go(None, Some(Kind::Text), now - 2 * hour - 1, now));
+}
+
+#[test]
+fn a_restart_cuts_at_the_boot_and_forever_or_no_time_never_lets_go() {
+    let now = 100 * A_DAY;
+    let booted = 99 * A_DAY;
+    let restarting = Policy::default().ruled_by(
+        vec![cp_core::keeping::Rule {
+            app: None,
+            kind: Some(Kind::Text),
+            lasts: cp_core::keeping::Lasts::Restart,
+        }],
+        Some(booted),
+    );
+    assert!(!restarting.lets_go(None, Some(Kind::Text), booted, now));
+    assert!(restarting.lets_go(None, Some(Kind::Text), booted - 1, now));
+    assert!(!restarting.lets_go(None, Some(Kind::Image), 0, now));
+    let shielded = Policy {
+        keep_for: Some(A_DAY),
+        ..Policy::default()
+    }
+    .ruled_by(
+        vec![cp_core::keeping::Rule {
+            app: Some("Mail".to_owned()),
+            kind: None,
+            lasts: cp_core::keeping::Lasts::Forever,
+        }],
+        None,
+    );
+    assert!(!shielded.lets_go(Some("mail"), None, 0, now));
+    assert!(shielded.lets_go(Some("Vivaldi"), None, 0, now));
+    assert!(shielded.lets_go(None, None, 0, now));
+}

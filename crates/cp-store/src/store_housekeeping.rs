@@ -151,9 +151,7 @@ impl Store {
         for row in rows {
             let (id, app, kind, touched) = row?;
             let kind = kind.as_deref().and_then(cp_core::kind::Kind::from_name);
-            let lasts = cp_core::keeping::keeping(&policy.rules, app.as_deref(), kind);
-            let cut = cp_core::keeping::cutoff(lasts, now, policy.keep_for, policy.booted_at);
-            if cut.is_some_and(|cut| touched < cut) {
+            if policy.lets_go(app.as_deref(), kind, touched, now) {
                 doomed.push(id);
             }
         }
@@ -254,6 +252,19 @@ impl Policy {
             rules: Vec::new(),
             booted_at: None,
         }
+    }
+
+    #[must_use]
+    pub fn lets_go(
+        &self,
+        app: Option<&str>,
+        kind: Option<cp_core::kind::Kind>,
+        touched: i64,
+        now: i64,
+    ) -> bool {
+        let lasts = cp_core::keeping::keeping(&self.rules, app, kind);
+        cp_core::keeping::cutoff(lasts, now, self.keep_for, self.booted_at)
+            .is_some_and(|cut| touched < cut)
     }
 
     #[must_use]

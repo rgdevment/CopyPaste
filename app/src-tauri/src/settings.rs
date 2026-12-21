@@ -364,7 +364,7 @@ pub fn former(at: i64) -> Result<Option<Former>, String> {
         former.came_still = came.still;
         former.came_at = came.when;
     }
-    match cp_store::legacy::look(&db, at, policy().keep_for) {
+    match cp_store::legacy::look(&db, at, &policy()) {
         Ok(looked) => {
             former.items = looked.items;
             former.pictures = looked.pictures;
