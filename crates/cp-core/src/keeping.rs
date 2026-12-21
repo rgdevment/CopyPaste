@@ -74,13 +74,6 @@ impl Rule {
     }
 }
 
-pub fn ruling<'a>(rules: &'a [Rule], app: Option<&str>, kind: Option<Kind>) -> Option<&'a Rule> {
-    rules
-        .iter()
-        .filter(|rule| rule.reaches(app, kind))
-        .max_by_key(|rule| rule.weight())
-}
-
 pub fn left_out(rules: &[Rule], app: Option<&str>, kind: Option<Kind>) -> bool {
     rules
         .iter()
