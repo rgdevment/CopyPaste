@@ -9,8 +9,9 @@ body:
         a translation is a folder of text files, and you can do it all from the GitHub website.
         The steps are in [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md).
 
-        You may open this issue first to say you are working on it, so nobody repeats the work, or
-        skip it and open the pull request straight away.
+        Open this issue first: every pull request starts from one, and it tells others that you are
+        on it, so nobody repeats the work. Then write `Refs #` and its number in the description
+        of your pull request.
   - type: input
     id: language
     attributes:

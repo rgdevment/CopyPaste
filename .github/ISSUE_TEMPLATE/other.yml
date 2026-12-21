@@ -1,0 +1,27 @@
+name: "🔧 Other change"
+description: "Documentation, tests, CI or a refactor: anything that is not a bug, an idea or a translation"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every pull request starts from an issue, and this is the one for a change that nobody
+        using the app would notice. English or Spanish, and short is fine.
+  - type: textarea
+    id: change
+    attributes:
+      label: "What should change"
+      description: "The files or the part it touches, and what is wrong or missing there today."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why it is worth it"
+    validations:
+      required: true
+  - type: checkboxes
+    id: send
+    attributes:
+      label: "Who does it"
+      options:
+        - label: "I would like to send the pull request myself"

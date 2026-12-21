@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        A wrong or awkward text is easy to fix, and you can fix it yourself from the GitHub website
-        without programming: see [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md).
-        If you would rather not, tell us here and someone will.
+        Tell us here what is wrong, and someone will fix it. To fix it yourself, open this issue
+        first and then follow [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md):
+        it works from the GitHub website, without programming.
   - type: input
     id: language
     attributes:
