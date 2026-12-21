@@ -279,6 +279,7 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
   };
 
   const addApp = () => {
+    if (adding.trim() === "") return;
     if (!addingApp(rules, adding)) {
       taken(adding.trim());
       return;
@@ -416,6 +417,9 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
             placeholder={t("rulesAppPlaceholder")}
             value={adding}
             onChange={(event) => setAdding(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") addApp();
+            }}
           />
           <button type="button" className="mild" disabled={adding.trim() === ""} onClick={addApp}>
             {t("rulesAdd")}

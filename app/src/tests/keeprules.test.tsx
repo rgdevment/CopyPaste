@@ -233,6 +233,18 @@ describe("the keep rules in Settings", () => {
     });
   });
 
+  it("adds the app with Enter, and does nothing while the field is empty", async () => {
+    const change = shown(base);
+    await userEvent.type(newApp(), "   {Enter}");
+    expect(await asksOf("would_take")).toHaveLength(0);
+    await userEvent.type(newApp(), "ShareX{Enter}");
+    await waitFor(() =>
+      expect(change).toHaveBeenCalledWith({ rules: [{ app: "ShareX", keep: "history" }] }),
+    );
+    expect(newApp()).toHaveValue("");
+    expect(await asksOf("would_take")).toHaveLength(1);
+  });
+
   it("changes, narrows and removes an app rule", async () => {
     const kept = {
       ...base,
