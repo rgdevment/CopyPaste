@@ -1,6 +1,6 @@
 # Privacidad
 
-**Todo se queda en tu equipo.** CoPanda no tiene cuentas, ni servidores, ni nube, ni telemetría, ni analítica. No es una promesa de marketing: el código es abierto y puedes revisarlo, o vigilar la red mientras lo usas.
+**Todo se queda en tu equipo.** CoPanda no tiene cuentas, ni nube, ni un servidor que reciba lo que copias, ni telemetría, ni analítica. No es una promesa de marketing: el código es abierto y puedes revisarlo, o vigilar la red mientras lo usas.
 
 ![CoPanda es privado por diseño](https://raw.githubusercontent.com/rgdevment/CopyPaste/main/resources/screens/3.2/es-4-privacy.png)
 
@@ -8,16 +8,17 @@ La política completa está en [PRIVACY.md](https://github.com/rgdevment/CopyPas
 
 ## Qué se guarda y dónde
 
-Todo vive en una carpeta, protegida por los permisos de tu usuario:
+Tu historial vive en una carpeta, protegida por los permisos de tu usuario:
 
-- Windows: `%LOCALAPPDATA%\CopyPaste\`
+- Windows: `%USERPROFILE%\.copanda\`
 - macOS: `~/Library/Application Support/CopyPaste/`
 
 | Qué | Dónde |
 | :-- | :-- |
 | El texto que copiaste, su tipo y los formatos con que vino | `history.db`, `blobs/` |
 | Imágenes y otros contenidos grandes, una vez cada uno | `blobs/` |
-| De archivos y carpetas, solo la ruta | `history.db` |
+| De archivos y carpetas, la ruta. En Windows, un adjunto copiado sin ella (desde un programa de correo, un zip o un escritorio remoto) se guarda entero | `history.db`, `blobs/` |
+| La dirección de la página web de la que copiaste, cuando el navegador la da | `history.db`, `blobs/` |
 | El nombre y el color que le diste a una tarjeta | `history.db` |
 | De qué app vino cada cosa | `history.db` |
 | Cuándo la copiaste, cuándo la usaste y cuántas veces la pegaste | `history.db` |
@@ -26,9 +27,11 @@ Todo vive en una carpeta, protegida por los permisos de tu usuario:
 | Ajustes | `config.toml` |
 | Registros: eventos y errores, **nunca lo que copiaste** | `logs/` |
 
+Fuera de ella, CoPanda escribe copias en la carpeta temporal del sistema cuando abres, arrastras o pegas una tarjeta como archivo. Las versiones anteriores a la 3.12 también dejaron una copia de tu historial en `%LOCALAPPDATA%\CopyPaste\`.
+
 ## Lo que CoPanda no guarda
 
-Cuando una app marca lo que copia como secreto, CoPanda **ni siquiera lo lee**: no lo guarda, no lo procesa, no lo escribe en disco. Así es como los gestores de contraseñas mantienen tus claves fuera del historial.
+Cuando una app marca lo que copia como secreto, CoPanda **lo deja fuera**: busca la marca primero, y no lee, no guarda ni escribe en disco lo que la lleva. Así es como los gestores de contraseñas mantienen tus claves fuera del historial.
 
 | Sistema | Marca que respeta |
 | :-- | :-- |
@@ -48,9 +51,9 @@ Si se te coló algo sensible, selecciónalo y bórralo con `Supr` (`⌘⌫` en M
 
 ## La única petición de red
 
-CoPanda hace un solo tipo de petición, para saber si hay una versión nueva:
+Por su cuenta, CoPanda hace un solo tipo de petición, para saber si hay una versión nueva:
 
-- **Cuándo**: una vez al día mientras CoPanda está abierto, en segundo plano: mira poco después de arrancar y luego cada hora, pero solo vuelve a preguntar cuando su última respuesta tiene un día, o a la hora siguiente si la última vez falló. También cuando presionas **Buscar ahora**, cambias **Recibir versiones candidatas** o guardas **Tu propia fuente de actualizaciones**. Con **Buscar actualizaciones por mi cuenta** desactivado, solo pregunta cuando presionas **Buscar ahora**.
+- **Cuándo**: una vez al día mientras CoPanda está abierto, en segundo plano: mira poco después de arrancar y luego cada hora, pero solo vuelve a preguntar cuando su última respuesta tiene un día, o a la hora siguiente si la última vez falló. También cuando presionas **Buscar ahora**, cambias **Recibir versiones candidatas** o guardas **Tu propia fuente de actualizaciones**. Con **Buscar actualizaciones por mi cuenta** desactivado, solo pregunta cuando haces una de esas cosas o presionas **Actualizar**.
 - **Qué**: descarga un archivo público pequeño con el número de la última versión. Además de las cabeceras estándar, la petición lleva solo la versión que usas (`copypaste/` y el número). **No envía ningún dato tuyo.**
 - **Dónde, en orden**: tu propia fuente si pusiste una, `www.copanda.app/update/`, `rgment.dev/update/copanda/`, GitHub (`raw.githubusercontent.com`) y las direcciones que anunció una respuesta firmada. Pasa a la siguiente si una fuente no responde, si su archivo no lleva nuestra firma o si es más viejo que el último que CoPanda aceptó. Los dos dominios los sirve Cloudflare y pasan la petición a GitHub, así que Cloudflare y GitHub ven tu dirección IP, como cualquier sitio que visitas; la descarga misma viene de GitHub.
 - **Firmado**: cada archivo del feed lleva nuestra firma SLH-DSA, que se verifica contra una llave que va dentro de la app. Una fuente que lo cambia o sirve uno viejo se salta, así que una dirección equivocada o maliciosa solo puede hacer que una búsqueda falle, nunca instalar nada.
@@ -68,7 +71,7 @@ El texto de tus capturas lo lee el propio sistema operativo: el OCR de Windows o
 
 Los registros (`logs/cp-gui.log` y `logs/cp-panel.log`) guardan eventos y errores de la app, **nunca lo que copiaste**, y no se envían a ninguna parte.
 
-**Ajustes › Acerca de › Guardar informe…** junta el registro, la versión y tu sistema en un archivo, con tu nombre de usuario y tu carpeta personal tapados. Se guarda donde tú elijas y solo lo adjuntas a un reporte si quieres.
+**Ajustes › Acerca de › Guardar informe…** junta el registro, la versión, tu sistema y tus ajustes en un archivo, con tu nombre de usuario y tu carpeta personal tapados. Lleva los nombres de las etiquetas que creaste y tu propia fuente de actualizaciones, así que léelo antes. Se guarda donde tú elijas y solo lo adjuntas a un reporte si quieres.
 
 ## El historial de Windows (Win+V)
 

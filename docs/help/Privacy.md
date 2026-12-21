@@ -1,6 +1,6 @@
 # Privacy
 
-**Everything stays on your computer.** CoPanda has no accounts, no servers, no cloud, no telemetry and no analytics. That is not a marketing promise: the code is open, and you can read it or watch the network while you use it.
+**Everything stays on your computer.** CoPanda has no accounts, no cloud, no server that receives what you copy, no telemetry and no analytics. That is not a marketing promise: the code is open, and you can read it or watch the network while you use it.
 
 ![CoPanda is private by design](https://raw.githubusercontent.com/rgdevment/CopyPaste/main/resources/screens/3.2/en-4-privacy.png)
 
@@ -8,16 +8,17 @@ The full policy is in [PRIVACY.md](https://github.com/rgdevment/CopyPaste/blob/m
 
 ## What is stored and where
 
-Everything lives in one folder, protected by your user account's permissions:
+Your history lives in one folder, protected by your user account's permissions:
 
-- Windows: `%LOCALAPPDATA%\CopyPaste\`
+- Windows: `%USERPROFILE%\.copanda\`
 - macOS: `~/Library/Application Support/CopyPaste/`
 
 | What | Where |
 | :-- | :-- |
 | The text you copied, its kind and the formats it came with | `history.db`, `blobs/` |
 | Images and other large content, once each | `blobs/` |
-| For files and folders, only the path | `history.db` |
+| For files and folders, the path. On Windows, an attachment copied without one (from a mail program, a zip or a remote desktop) is kept whole | `history.db`, `blobs/` |
+| The address of the web page a copy came from, when the browser gives it | `history.db`, `blobs/` |
 | The name and colour you gave a card | `history.db` |
 | Which app each item came from | `history.db` |
 | When you copied it, when you used it and how many times you pasted it | `history.db` |
@@ -26,9 +27,11 @@ Everything lives in one folder, protected by your user account's permissions:
 | Settings | `config.toml` |
 | Logs: events and errors, **never what you copied** | `logs/` |
 
+Outside it, CoPanda writes copies in the system's temporary folder when you open, drag or paste a card as a file. Versions before 3.12 also left a copy of your history in `%LOCALAPPDATA%\CopyPaste\`.
+
 ## What CoPanda does not store
 
-When an app marks what it copies as secret, CoPanda **does not even read it**: it does not store it, process it or write it to disk. This is how password managers keep your passwords out of the history.
+When an app marks what it copies as secret, CoPanda **leaves it out**: it looks for the mark first, and does not read, store or write to disk what carries it. This is how password managers keep your passwords out of the history.
 
 | System | Marker it honours |
 | :-- | :-- |
@@ -48,9 +51,9 @@ If something sensitive slipped in, select it and delete it with `Delete` (`⌘�
 
 ## The only network request
 
-CoPanda makes one kind of request, to find out whether a newer version exists:
+On its own, CoPanda makes one kind of request, to find out whether a newer version exists:
 
-- **When**: once a day while CoPanda is running, in the background: it looks shortly after it starts and then every hour, but only asks again when its last answer is a day old, or the next hour if the last look failed. Also when you press **Check now**, switch **Get release candidates** or save **Your own update source**. With **Look for updates on its own** off, it asks only when you press **Check now**.
+- **When**: once a day while CoPanda is running, in the background: it looks shortly after it starts and then every hour, but only asks again when its last answer is a day old, or the next hour if the last look failed. Also when you press **Check now**, switch **Get release candidates** or save **Your own update source**. With **Look for updates on its own** off, it asks only when you do one of those things or press **Update**.
 - **What**: it downloads a small public file with the number of the latest version. Besides standard headers, the request carries only the version you run (`copypaste/` and the number). **No data of yours is sent.**
 - **Where, in order**: your own source if you set one, `www.copanda.app/update/`, `rgment.dev/update/copanda/`, GitHub (`raw.githubusercontent.com`), and the addresses a signed answer announced. It moves to the next one when a source does not answer, its file is not signed by us, or it is older than the last one CoPanda accepted. The two domains are served by Cloudflare and hand the request on to GitHub, so Cloudflare and GitHub see your IP address, as any website you visit does; the download itself comes from GitHub.
 - **Signed**: every file of the feed carries our SLH-DSA signature, checked against a key built into the app. A source that changes it, or serves an old one, is skipped, so a wrong or hostile address can make a look fail and never install anything.
@@ -68,7 +71,7 @@ The text in your screenshots is read by the operating system itself: Windows OCR
 
 The logs (`logs/cp-gui.log` and `logs/cp-panel.log`) hold application events and errors, **never what you copied**, and are not sent anywhere.
 
-**Settings › About › Save a report…** puts the log, the version and your system into one file, with your user name and home folder blanked out. It is saved wherever you choose, and you attach it to a bug report only if you want to.
+**Settings › About › Save a report…** puts the log, the version, your system and your settings into one file, with your user name and home folder blanked out. The names of the tags you created and your own update source are in it, so read it first. It is saved wherever you choose, and you attach it to a bug report only if you want to.
 
 ## Windows clipboard history (Win+V)
 

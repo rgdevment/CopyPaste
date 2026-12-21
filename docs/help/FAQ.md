@@ -32,7 +32,7 @@ No, and it will not. The text in your screenshots is read by the operating syste
 No, on purpose. To take your history to another computer, [[export a `.cpbackup` and import it there|Backup-and-Migration#moving-to-another-computer]].
 
 **Where is my history stored?**
-On Windows, in `%LOCALAPPDATA%\CopyPaste\`; on macOS, in `~/Library/Application Support/CopyPaste/`. **Settings › History › Data folder › Open folder** takes you there.
+On Windows, in `%USERPROFILE%\.copanda\`; on macOS, in `~/Library/Application Support/CopyPaste/`. **Settings › History › Data folder › Open folder** takes you there.
 
 ## Using it
 
@@ -52,10 +52,10 @@ Yes, on Windows and on Mac. Drag the card into a web page, a chat or a folder.
 30 days by default. You can choose 7, 30 or 90 days, or Forever, in **Settings › History**. Pinned items are never deleted automatically.
 
 **How much space does it take?**
-No limit by default. You can cap it at 256 MB, 512 MB or 1 GB in **Settings › History › History size**; once reached, the oldest unpinned items go first.
+5 GB by default. You can choose 512 MB, 1, 2, 5 or 10 GB, or no limit, in **Settings › History › History size**; once reached, the oldest unpinned items go first.
 
 **Does it start on its own when I turn on my computer?**
-If you want. Turn on **Settings › General › Start at login**. It needs no administrator rights.
+Yes, from the first run. To stop it, turn off **Settings › General › Start at login**. It needs no administrator rights.
 
 **Why does it ask for the Accessibility permission on a Mac?**
 So it can paste into the app you were in: the permission lets it send `⌘V`. It does not read what you type. Without the permission, what you pick stays on the clipboard and you paste it yourself.

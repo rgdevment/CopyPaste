@@ -32,7 +32,7 @@ No, y no lo hará. El texto de tus capturas lo lee el propio sistema operativo, 
 No, a propósito. Para llevar tu historial a otro equipo, [[exporta un `.cpbackup` e impórtalo allá|Respaldo-y-migración#pasar-a-otro-equipo]].
 
 **¿Dónde está guardado mi historial?**
-En Windows, en `%LOCALAPPDATA%\CopyPaste\`; en macOS, en `~/Library/Application Support/CopyPaste/`. **Ajustes › Historial › Carpeta de datos › Abrir carpeta** te lleva ahí.
+En Windows, en `%USERPROFILE%\.copanda\`; en macOS, en `~/Library/Application Support/CopyPaste/`. **Ajustes › Historial › Carpeta de datos › Abrir carpeta** te lleva ahí.
 
 ## Uso
 
@@ -52,10 +52,10 @@ Sí, en Windows y en Mac. Arrastra la tarjeta a una página web, un chat o una c
 30 días por defecto. Puedes elegir 7, 30, 90 días o Siempre en **Ajustes › Historial**. Lo anclado nunca se borra solo.
 
 **¿Cuánto espacio ocupa?**
-Sin límite por defecto. Puedes ponerle un tope de 256 MB, 512 MB o 1 GB en **Ajustes › Historial › Espacio del historial**; al llegar, se borra lo más antiguo que no esté anclado.
+5 GB por defecto. Puedes elegir 512 MB, 1, 2, 5 o 10 GB, o sin límite, en **Ajustes › Historial › Espacio del historial**; al llegar, se borra lo más antiguo que no esté anclado.
 
 **¿Arranca solo al prender el equipo?**
-Si quieres. Actívalo en **Ajustes › General › Arranca con la sesión**. No necesita permisos de administrador.
+Sí, desde el primer inicio. Para evitarlo, desactiva **Ajustes › General › Arranca con la sesión**. No necesita permisos de administrador.
 
 **¿Por qué en Mac me pide permiso de Accesibilidad?**
 Para poder pegar en la app donde estabas: el permiso le deja enviar `⌘V`. No lee lo que escribes. Sin el permiso, lo elegido queda en el portapapeles y lo pegas tú.

@@ -106,7 +106,7 @@ Nada se descarga ni se instala si no presionas **Actualizar** o activas **Actual
 
 Desinstalar **no borra tu historial**: si reinstalas, lo encuentras como lo dejaste. Para irte del todo, borra también la carpeta de datos:
 
-- Windows: `%LOCALAPPDATA%\CopyPaste\`
+- Windows: `%USERPROFILE%\.copanda\`. Las versiones anteriores a la 3.12 dejaron una copia de tu historial en `%LOCALAPPDATA%\CopyPaste\`; bórrala también.
 - macOS: `~/Library/Application Support/CopyPaste/`
 
 Siguiente paso: [[Primeros pasos|Primeros-pasos]].

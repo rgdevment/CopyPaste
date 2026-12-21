@@ -243,7 +243,7 @@ This is deliberate — a backup that dropped your history would not be a backup.
 
 ### Protecting a Backup with a Password
 
-When you export, you can choose **Protect with a password**. The file is then encrypted with [age](https://age-encryption.org/v1): without the password nobody can read it, wherever it ends up. The details are in [SECURITY.md](SECURITY.md#-cryptographic-disclosure).
+When you export, you can choose **Protect with a password**. The file is then encrypted with [age](https://age-encryption.org/v1): without the password nobody can read it, wherever it ends up. The details are in [SECURITY.md](SECURITY.md#a-backup-with-a-password).
 
 - The password needs at least 12 characters and is asked twice
 - It is never saved, neither in the settings nor in the log
