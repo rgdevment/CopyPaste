@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useId, useState } from "react";
 import {
+  addingApp,
   type Held,
   held,
   hoursOf,
@@ -11,6 +12,7 @@ import {
   keepingKind,
   keepOfKind,
   kindSkipped,
+  ruleTaken,
   type Taking,
   wouldTake,
 } from "../core";
@@ -130,14 +132,13 @@ function AppName({
 }: {
   name: string;
   list: string;
-  rename: (name: string) => void;
+  rename: (name: string) => boolean;
 }) {
   const [typed, setTyped] = useState(name);
   useEffect(() => setTyped(name), [name]);
   const commit = () => {
     const trimmed = typed.trim();
-    if (trimmed && trimmed !== name) rename(trimmed);
-    else setTyped(name);
+    if (!trimmed || trimmed === name || !rename(trimmed)) setTyped(name);
   };
   return (
     <input
@@ -222,6 +223,29 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
     propose(next);
   };
 
+  const taken = (name: string) => {
+    setPending(null);
+    setSaid(t("rulesTaken", { name }));
+    return false;
+  };
+
+  const renameApp = (at: number, app: string) => {
+    const rule = appRules[at];
+    if (ruleTaken(rules, { ...rule, app }, rule)) return taken(app);
+    replaceApp(at, { ...rule, app });
+    return true;
+  };
+
+  const addApp = () => {
+    const next = addingApp(rules, adding);
+    if (!next) {
+      taken(adding.trim());
+      return;
+    }
+    propose(next);
+    setAdding("");
+  };
+
   const listed = KINDS.filter(
     (kind) => !kindSkipped(kept, kind) || keepOfKind(kept, kind) !== "history",
   );
@@ -292,11 +316,7 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
           <ul className="chips-rows" aria-label={t("rulesApps")}>
             {appRules.map((rule, at) => (
               <li key={`${rule.app}-${rule.kind ?? ""}`} className="chip-row keep-rule">
-                <AppName
-                  name={rule.app ?? ""}
-                  list={appsId}
-                  rename={(app) => replaceApp(at, { ...rule, app })}
-                />
+                <AppName name={rule.app ?? ""} list={appsId} rename={(app) => renameApp(at, app)} />
                 <select
                   aria-label={t("rulesKindOf", { name: rule.app ?? "" })}
                   value={rule.kind ?? ""}
@@ -304,9 +324,15 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
                     replaceApp(at, { ...rule, kind: event.target.value || undefined })
                   }
                 >
-                  <option value="">{t("rulesAnyKind")}</option>
+                  <option value="" disabled={ruleTaken(rules, { ...rule, kind: undefined }, rule)}>
+                    {t("rulesAnyKind")}
+                  </option>
                   {KINDS.map((kind) => (
-                    <option key={kind} value={kind}>
+                    <option
+                      key={kind}
+                      value={kind}
+                      disabled={ruleTaken(rules, { ...rule, kind }, rule)}
+                    >
                       {chipName(kind)}
                     </option>
                   ))}
@@ -339,15 +365,7 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
             value={adding}
             onChange={(event) => setAdding(event.target.value)}
           />
-          <button
-            type="button"
-            className="mild"
-            disabled={adding.trim() === ""}
-            onClick={() => {
-              propose([...rules, { app: adding.trim(), keep: "history" }]);
-              setAdding("");
-            }}
-          >
+          <button type="button" className="mild" disabled={adding.trim() === ""} onClick={addApp}>
             {t("rulesAdd")}
           </button>
         </div>

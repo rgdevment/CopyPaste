@@ -106,6 +106,7 @@
   "rulesAnyKind": "Cualquier tipo",
   "rulesAdd": "+ Agregar",
   "rulesRemove": "Quitar la regla de {{name}}",
+  "rulesTaken": "{{name}} ya tiene esa regla",
   "rulesTakes_one": "Esto borra {{count}} elemento ({{size}}) ahora mismo. No se puede deshacer",
   "rulesTakes_other": "Esto borra {{count}} elementos ({{size}}) ahora mismo. No se puede deshacer",
   "rulesApply": "Borrar y aplicar",

@@ -102,6 +102,7 @@
   "rulesAnyKind": "任意类型",
   "rulesAdd": "+ 添加",
   "rulesRemove": "删除 {{name}} 的规则",
+  "rulesTaken": "{{name}} 已有该规则",
   "rulesTakes_other": "这会立即删除 {{count}} 项（{{size}}），无法撤销",
   "rulesApply": "删除并应用",
   "rulesCancel": "取消",

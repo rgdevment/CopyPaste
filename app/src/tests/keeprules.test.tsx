@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hoursOf, type Kept, keepingKind, keepOfKind } from "../core";
+import { addingApp, hoursOf, type Kept, KINDS, keepingKind, keepOfKind, ruleTaken } from "../core";
 import { adopt } from "../locales";
 import KeepRules, { spanSaid } from "../ui/KeepRules";
 import { scene as asked } from "./setup";
@@ -22,6 +22,9 @@ const shown = (kept: Kept, change = vi.fn()) => {
   render(<KeepRules kept={kept} change={change} />);
   return change;
 };
+
+const newApp = () =>
+  screen.getAllByPlaceholderText("App name, as the panel shows it").at(-1) as HTMLElement;
 
 async function asksOf(name: string) {
   const { invoke } = await import("@tauri-apps/api/core");
@@ -83,6 +86,47 @@ describe("what a kind keeps", () => {
   });
 });
 
+describe("an app that already has rules", () => {
+  it("gets the next kind free, copying what the rule for any kind says", () => {
+    const rules = [{ app: "ShareX", keep: "skip" }];
+    expect(addingApp(rules, "sharex")).toEqual([
+      { app: "ShareX", keep: "skip" },
+      { app: "ShareX", kind: "text", keep: "skip" },
+    ]);
+  });
+
+  it("gets the rule for any kind when it has only rules for kinds", () => {
+    const rules = [{ app: "ShareX", kind: "image", keep: "1h" }];
+    expect(addingApp(rules, " sharex ")).toEqual([
+      { app: "ShareX", kind: "image", keep: "1h" },
+      { app: "ShareX", keep: "history" },
+    ]);
+  });
+
+  it("is added as typed when it has none, and refused when every kind is taken", () => {
+    expect(addingApp([], "  Vivaldi ")).toEqual([{ app: "Vivaldi", keep: "history" }]);
+    const every = [
+      { app: "ShareX", keep: "24h" },
+      ...KINDS.map((kind) => ({ app: "ShareX", kind, keep: "24h" })),
+    ];
+    expect(addingApp(every, "sharex")).toBeNull();
+  });
+
+  it("is taken at a pair of app and kind that another rule holds, whatever the case", () => {
+    const one = { app: "ShareX", kind: "image", keep: "1h" };
+    const two = { app: "ShareX", keep: "skip" };
+    const rules = [one, two];
+    expect(ruleTaken(rules, { app: "sharex", kind: "image", keep: "5h" }, two)).toBe(true);
+    expect(ruleTaken(rules, { app: "sharex", kind: "image", keep: "5h" }, one)).toBe(false);
+    expect(ruleTaken(rules, { app: " ShareX ", keep: "5h" }, one)).toBe(true);
+    expect(ruleTaken(rules, { app: "ShareX", kind: "text", keep: "5h" }, one)).toBe(false);
+    expect(ruleTaken(rules, { app: "Vivaldi", kind: "image", keep: "5h" }, one)).toBe(false);
+    expect(
+      ruleTaken([{ kind: "image", keep: "1h" }], { app: "", kind: "image", keep: "1h" }, one),
+    ).toBe(false);
+  });
+});
+
 describe("the keep rules in Settings", () => {
   it("lists only the kinds CoPanda saves, with what each holds", async () => {
     asked.held = [
@@ -133,7 +177,7 @@ describe("the keep rules in Settings", () => {
 
   it("adds an app rule that changes nothing until a span is picked", async () => {
     const change = shown(base);
-    await userEvent.type(screen.getByPlaceholderText("App name, as the panel shows it"), "ShareX");
+    await userEvent.type(newApp(), "ShareX");
     await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
     await waitFor(() =>
       expect(change).toHaveBeenCalledWith({ rules: [{ app: "ShareX", keep: "history" }] }),
@@ -174,6 +218,94 @@ describe("the keep rules in Settings", () => {
     await waitFor(() =>
       expect(change).toHaveBeenLastCalledWith({ rules: [{ kind: "image", keep: "72h" }] }),
     );
+  });
+
+  it("adds a second rule for an app that already skips every kind", async () => {
+    const kept = { ...base, rules: [{ app: "ShareX", keep: "skip" }] };
+    const change = shown(kept);
+    await userEvent.type(newApp(), "sharex");
+    await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
+    await waitFor(() =>
+      expect(change).toHaveBeenCalledWith({
+        rules: [
+          { app: "ShareX", keep: "skip" },
+          { app: "ShareX", kind: "text", keep: "skip" },
+        ],
+      }),
+    );
+  });
+
+  it("gives an app that has only a rule for a kind the rule for any kind", async () => {
+    const kept = { ...base, rules: [{ app: "ShareX", kind: "image", keep: "1h" }] };
+    const change = shown(kept);
+    await userEvent.type(newApp(), "sharex");
+    await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
+    await waitFor(() =>
+      expect(change).toHaveBeenCalledWith({
+        rules: [
+          { app: "ShareX", kind: "image", keep: "1h" },
+          { app: "ShareX", keep: "history" },
+        ],
+      }),
+    );
+  });
+
+  it("changes nothing and says so when every kind of the app has its rule", async () => {
+    const rules = [
+      { app: "ShareX", keep: "24h" },
+      ...KINDS.map((kind) => ({ app: "ShareX", kind, keep: "24h" })),
+    ];
+    const change = shown({ ...base, rules });
+    await userEvent.type(newApp(), "ShareX");
+    await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
+    expect(await screen.findByText("ShareX already has that rule")).toBeInTheDocument();
+    expect(change).not.toHaveBeenCalled();
+    expect(await asksOf("would_take")).toHaveLength(0);
+  });
+
+  it("refuses a name that lands on a rule already there, and the field goes back", async () => {
+    const kept = {
+      ...base,
+      rules: [
+        { app: "ShareX", keep: "skip" },
+        { app: "Vivaldi", keep: "history" },
+      ],
+    };
+    const change = shown(kept);
+    const field = screen.getAllByLabelText("App")[1];
+    await userEvent.clear(field);
+    await userEvent.type(field, "sharex{Enter}");
+    expect(await screen.findByText("sharex already has that rule")).toBeInTheDocument();
+    expect(change).not.toHaveBeenCalled();
+    expect(screen.getAllByLabelText("App")[1]).toHaveValue("Vivaldi");
+  });
+
+  it("renames a rule to the same name in another case", async () => {
+    const change = shown({ ...base, rules: [{ app: "ShareX", keep: "skip" }] });
+    const field = screen.getAllByLabelText("App")[0];
+    await userEvent.clear(field);
+    await userEvent.type(field, "sharex{Enter}");
+    await waitFor(() =>
+      expect(change).toHaveBeenCalledWith({ rules: [{ app: "sharex", keep: "skip" }] }),
+    );
+    expect(screen.queryByText(/already has that rule/)).toBeNull();
+  });
+
+  it("disables in the kind select the kinds the app already has a rule for", () => {
+    const kept = {
+      ...base,
+      rules: [
+        { app: "ShareX", keep: "skip" },
+        { app: "ShareX", kind: "image", keep: "1h" },
+      ],
+    };
+    shown(kept);
+    const [any, image] = screen.getAllByLabelText("Which kind from ShareX");
+    expect(within(any).getByRole("option", { name: "Image" })).toBeDisabled();
+    expect(within(any).getByRole("option", { name: "Any kind" })).toBeEnabled();
+    expect(within(any).getByRole("option", { name: "Text" })).toBeEnabled();
+    expect(within(image).getByRole("option", { name: "Any kind" })).toBeDisabled();
+    expect(within(image).getByRole("option", { name: "Image" })).toBeEnabled();
   });
 
   it("lists a kind left unsaved only while it has a rule of its own", async () => {

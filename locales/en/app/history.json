@@ -106,6 +106,7 @@
   "rulesAnyKind": "Any kind",
   "rulesAdd": "+ Add",
   "rulesRemove": "Remove the rule for {{name}}",
+  "rulesTaken": "{{name}} already has that rule",
   "rulesTakes_one": "This removes {{count}} item ({{size}}) right now. It cannot be undone",
   "rulesTakes_other": "This removes {{count}} items ({{size}}) right now. It cannot be undone",
   "rulesApply": "Remove and apply",

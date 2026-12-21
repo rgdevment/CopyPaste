@@ -109,6 +109,25 @@ export function keepingKind(kept: Kept, kind: string, keep: string): KeepRule[] 
   return keep === "history" ? others : [...others, { kind, keep }];
 }
 
+function rulesOf(rules: KeepRule[], app: string): KeepRule[] {
+  return rules.filter((rule) => rule.app && folded(rule.app.trim()) === folded(app.trim()));
+}
+
+export function ruleTaken(rules: KeepRule[], wanted: KeepRule, but: KeepRule): boolean {
+  return rulesOf(rules, wanted.app ?? "").some(
+    (rule) => rule !== but && (rule.kind ?? "") === (wanted.kind ?? ""),
+  );
+}
+
+export function addingApp(rules: KeepRule[], app: string): KeepRule[] | null {
+  const theirs = rulesOf(rules, app);
+  const name = theirs[0]?.app ?? app.trim();
+  const whole = theirs.find((rule) => !rule.kind);
+  if (!whole) return [...rules, { app: name, keep: "history" }];
+  const kind = KINDS.find((one) => !theirs.some((rule) => rule.kind === one));
+  return kind ? [...rules, { app: name, kind, keep: whole.keep }] : null;
+}
+
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
 
 export const PRIVATE_SPANS: PrivateFor[] = [
