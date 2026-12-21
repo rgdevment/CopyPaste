@@ -95,6 +95,8 @@ export const KEEP_PRESETS = [
   "forever",
 ] as const;
 
+export const AT_MOST_HOURS = 24 * 365 * 10;
+
 export function hoursOf(keep: string): number | null {
   const found = /^(\d+)h$/.exec(keep);
   return found ? Number(found[1]) : null;

@@ -29,7 +29,29 @@ fn nonsense_and_spans_out_of_reach_are_not_read() {
     for said in ["", "soon", "0h", "-3h", "3d", "h", "1.5h"] {
         assert_eq!(Lasts::read(said), None, "{said}");
     }
-    assert_eq!(Lasts::read(&format!("{}h", AT_MOST_HOURS + 1)), None);
+}
+
+#[test]
+fn a_span_beyond_the_most_is_read_as_the_most() {
+    for said in [
+        format!("{}h", AT_MOST_HOURS + 1),
+        "4294967296h".to_owned(),
+        "99999999999999h".to_owned(),
+        "4294967295h".to_owned(),
+    ] {
+        assert_eq!(
+            Lasts::read(&said),
+            Some(Lasts::Hours(AT_MOST_HOURS)),
+            "{said}"
+        );
+    }
+    assert_eq!(
+        Lasts::read(&format!("{}h", AT_MOST_HOURS - 1)),
+        Some(Lasts::Hours(AT_MOST_HOURS - 1))
+    );
+    for said in ["0h", "-3h", "-99999999999999h", "00h"] {
+        assert_eq!(Lasts::read(said), None, "{said}");
+    }
 }
 
 #[test]

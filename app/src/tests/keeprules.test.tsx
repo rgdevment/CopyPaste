@@ -1,7 +1,16 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addingApp, hoursOf, type Kept, KINDS, keepingKind, keepOfKind, ruleTaken } from "../core";
+import {
+  AT_MOST_HOURS,
+  addingApp,
+  hoursOf,
+  type Kept,
+  KINDS,
+  keepingKind,
+  keepOfKind,
+  ruleTaken,
+} from "../core";
 import { adopt } from "../locales";
 import KeepRules, { spanSaid } from "../ui/KeepRules";
 import { scene as asked } from "./setup";
@@ -318,5 +327,20 @@ describe("the keep rules in Settings", () => {
     expect(screen.getByLabelText("Keep Image")).toBeInTheDocument();
     expect(await screen.findByText("Not saved · Nothing yet")).toBeInTheDocument();
     expect(screen.queryByLabelText("Keep Token")).toBeNull();
+  });
+
+  it("holds a span of any size to ten years", async () => {
+    const change = shown(base);
+    await userEvent.selectOptions(screen.getByLabelText("Keep Video"), "custom");
+    const amount = screen.getByLabelText("How many");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "999999");
+    await userEvent.click(screen.getByRole("button", { name: "Set" }));
+    await waitFor(() =>
+      expect(change).toHaveBeenCalledWith({
+        rules: [{ kind: "video", keep: `${AT_MOST_HOURS}h` }],
+      }),
+    );
+    expect(AT_MOST_HOURS).toBe(87600);
   });
 });

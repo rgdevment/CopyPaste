@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useId, useState } from "react";
 import {
+  AT_MOST_HOURS,
   addingApp,
   type Held,
   held,
@@ -60,7 +61,7 @@ function SpanPicker({
   const set = () => {
     const count = Math.floor(Number(amount));
     if (count > 0) {
-      choose(`${count * UNITS[unit]}h`);
+      choose(`${Math.min(count * UNITS[unit], AT_MOST_HOURS)}h`);
       setCustom(false);
     }
   };

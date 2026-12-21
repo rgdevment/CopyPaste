@@ -1,5 +1,6 @@
 use crate::kind::Kind;
 use crate::search::fold;
+use std::num::IntErrorKind;
 
 pub const AN_HOUR_MS: i64 = 60 * 60 * 1_000;
 
@@ -22,11 +23,7 @@ impl Lasts {
             "restart" => Some(Lasts::Restart),
             "forever" => Some(Lasts::Forever),
             "history" => Some(Lasts::History),
-            _ => said
-                .strip_suffix('h')
-                .and_then(|hours| hours.parse::<u32>().ok())
-                .filter(|hours| (1..=AT_MOST_HOURS).contains(hours))
-                .map(Lasts::Hours),
+            _ => said.strip_suffix('h').and_then(hours_in).map(Lasts::Hours),
         }
     }
 
@@ -38,6 +35,14 @@ impl Lasts {
             Lasts::History => "history".to_owned(),
             Lasts::Hours(hours) => format!("{hours}h"),
         }
+    }
+}
+
+fn hours_in(said: &str) -> Option<u32> {
+    match said.parse::<u32>() {
+        Ok(0) => None,
+        Ok(hours) => Some(hours.min(AT_MOST_HOURS)),
+        Err(why) => (*why.kind() == IntErrorKind::PosOverflow).then_some(AT_MOST_HOURS),
     }
 }
 
