@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AT_MOST_HOURS,
@@ -30,6 +31,22 @@ const shown = (kept: Kept, change = vi.fn()) => {
   adopt("en");
   render(<KeepRules kept={kept} change={change} />);
   return change;
+};
+
+function Living({ first, written }: { first: Kept; written: unknown[] }) {
+  const [kept, setKept] = useState(first);
+  const change = (what: Partial<Kept>) => {
+    written.push(what.rules);
+    setKept((was) => ({ ...was, ...what }));
+  };
+  return <KeepRules kept={kept} change={change} />;
+}
+
+const living = (first: Kept) => {
+  adopt("en");
+  const written: unknown[] = [];
+  render(<Living first={first} written={written} />);
+  return written;
 };
 
 const newApp = () =>
@@ -349,5 +366,63 @@ describe("the keep rules in Settings", () => {
       }),
     );
     expect(AT_MOST_HOURS).toBe(87600);
+  });
+
+  it("keeps a rename when the click that leaves the field changes another rule", async () => {
+    const written = living({
+      ...base,
+      rules: [
+        { app: "ShareX", keep: "skip" },
+        { app: "Vivaldi", keep: "24h" },
+      ],
+    });
+    const field = screen.getAllByLabelText("App")[0];
+    await userEvent.clear(field);
+    await userEvent.type(field, "Greenshot");
+    await userEvent.click(screen.getByRole("button", { name: "Remove the rule for Vivaldi" }));
+    await waitFor(() => expect(written).toHaveLength(2));
+    expect(written.at(-1)).toEqual([{ app: "Greenshot", keep: "skip" }]);
+  });
+
+  it("keeps a rename when the click that leaves the field confirms a removal", async () => {
+    asked.taking = { items: 5, bytes: 0 };
+    const written = living({ ...base, rules: [{ app: "ShareX", keep: "skip" }] });
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "24h");
+    const confirm = await screen.findByRole("button", { name: "Remove and apply" });
+    asked.taking = { items: 0, bytes: 0 };
+    const field = screen.getAllByLabelText("App")[0];
+    await userEvent.clear(field);
+    await userEvent.type(field, "Greenshot");
+    await userEvent.click(confirm);
+    await waitFor(() =>
+      expect(written.at(-1)).toEqual([
+        { app: "Greenshot", keep: "skip" },
+        { kind: "image", keep: "24h" },
+      ]),
+    );
+  });
+
+  it("asks once about a rename made with Enter, and cancelling puts the name back", async () => {
+    asked.taking = { items: 12, bytes: 0 };
+    const written = living({ ...base, rules: [{ app: "ShareX", keep: "forever" }] });
+    const field = screen.getAllByLabelText("App")[0];
+    await userEvent.clear(field);
+    await userEvent.type(field, "Greenshot{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(await asksOf("would_take")).toHaveLength(1);
+    expect(screen.getAllByLabelText("App")[0]).toHaveValue("ShareX");
+    expect(written).toEqual([]);
+  });
+
+  it("goes on with the next change after one could not be weighed", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const written = living(base);
+    vi.mocked(invoke).mockImplementationOnce(() => Promise.reject(new Error("busy")));
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "72h");
+    expect(await screen.findByText(/The rules could not be weighed/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Keep Text"), "72h");
+    await waitFor(() => expect(written).toEqual([[{ kind: "text", keep: "72h" }]]));
   });
 });

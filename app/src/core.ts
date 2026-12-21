@@ -115,6 +115,10 @@ function rulesOf(rules: KeepRule[], app: string): KeepRule[] {
   return rules.filter((rule) => rule.app && folded(rule.app.trim()) === folded(app.trim()));
 }
 
+export function sameRule(one: KeepRule, other: KeepRule): boolean {
+  return one.app === other.app && (one.kind ?? "") === (other.kind ?? "");
+}
+
 export function ruleTaken(rules: KeepRule[], wanted: KeepRule, but: KeepRule): boolean {
   return rulesOf(rules, wanted.app ?? "").some(
     (rule) => rule !== but && (rule.kind ?? "") === (wanted.kind ?? ""),

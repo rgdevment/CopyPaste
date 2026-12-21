@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   AT_MOST_HOURS,
   addingApp,
@@ -14,6 +14,7 @@ import {
   keepOfKind,
   kindSkipped,
   ruleTaken,
+  sameRule,
   type Taking,
   wouldTake,
 } from "../core";
@@ -22,6 +23,10 @@ import { Band, wentWrong } from "./Bits";
 import { chipName, Mark } from "./Filters";
 
 type Change = (what: Partial<Kept>) => void;
+
+type Edit = (rules: KeepRule[]) => KeepRule[];
+
+type Question = { edit: Edit; taking: Taking };
 
 const UNITS = { hours: 1, days: 24, weeks: 168 } as const;
 type Unit = keyof typeof UNITS;
@@ -129,17 +134,30 @@ function SpanPicker({
 function AppName({
   name,
   list,
+  dropped,
   rename,
 }: {
   name: string;
   list: string;
+  dropped: number;
   rename: (name: string) => boolean;
 }) {
   const [typed, setTyped] = useState(name);
-  useEffect(() => setTyped(name), [name]);
+  const asked = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a dropped question puts the name back
+  useEffect(() => {
+    setTyped(name);
+    asked.current = null;
+  }, [name, dropped]);
   const commit = () => {
     const trimmed = typed.trim();
-    if (!trimmed || trimmed === name || !rename(trimmed)) setTyped(name);
+    if (trimmed === asked.current) return;
+    if (!trimmed || trimmed === name || !rename(trimmed)) {
+      setTyped(name);
+      asked.current = null;
+      return;
+    }
+    asked.current = trimmed;
   };
   return (
     <input
@@ -176,10 +194,15 @@ function sum(rows: Held[]): { items: number; bytes: number } {
 export default function KeepRules({ kept, change }: { kept: Kept; change: Change }) {
   const [rows, setRows] = useState<Held[]>([]);
   const [adding, setAdding] = useState("");
-  const [pending, setPending] = useState<{ next: KeepRule[]; taking: Taking } | null>(null);
+  const [pending, setPending] = useState<Question | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [dropped, setDropped] = useState(0);
   const appsId = useId();
   const rules = kept.rules ?? [];
+  const latest = useRef(rules);
+  const waiting = useRef(0);
+  const asking = useRef(false);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const appRules = rules.filter((rule) => rule.app);
 
   const weigh = useCallback(() => {
@@ -196,19 +219,36 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
     };
   }, [weigh]);
 
-  const propose = (next: KeepRule[]) => {
-    setSaid(null);
-    wouldTake(next)
-      .then((taking) => {
-        if (taking.items > 0) {
-          setPending({ next, taking });
-          return;
-        }
-        setPending(null);
-        change({ rules: next });
-      })
-      .catch((why) => setSaid(wentWrong("failedRules", why)));
+  const ask = (question: Question | null) => {
+    if (asking.current) setDropped((times) => times + 1);
+    asking.current = question !== null;
+    setPending(question);
   };
+
+  const apply = (edit: Edit) => {
+    latest.current = edit(latest.current);
+    change({ rules: latest.current });
+    ask(null);
+  };
+
+  const inTurn = (work: () => Promise<void> | void) => {
+    setSaid(null);
+    if (waiting.current === 0) latest.current = rules;
+    waiting.current += 1;
+    queue.current = queue.current
+      .then(work)
+      .catch((why) => setSaid(wentWrong("failedRules", why)))
+      .finally(() => {
+        waiting.current -= 1;
+      });
+  };
+
+  const propose = (edit: Edit) =>
+    inTurn(async () => {
+      const taking = await wouldTake(edit(latest.current));
+      if (taking.items > 0) ask({ edit, taking });
+      else apply(edit);
+    });
 
   const apps = new Map<string, { items: number; bytes: number }>();
   for (const row of rows) {
@@ -218,32 +258,32 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
   }
   const recorded = [...apps.entries()].sort((one, other) => other[1].bytes - one[1].bytes);
 
-  const replaceApp = (at: number, rule: KeepRule) => {
-    const next = [...rules];
-    next[rules.indexOf(appRules[at])] = rule;
-    propose(next);
-  };
+  const replaceApp = (rule: KeepRule, by: KeepRule) =>
+    propose((now) => {
+      const found = now.find((one) => sameRule(one, rule));
+      return found && !ruleTaken(now, by, found)
+        ? now.map((one) => (one === found ? by : one))
+        : now;
+    });
 
   const taken = (name: string) => {
-    setPending(null);
+    ask(null);
     setSaid(t("rulesTaken", { name }));
     return false;
   };
 
-  const renameApp = (at: number, app: string) => {
-    const rule = appRules[at];
+  const renameApp = (rule: KeepRule, app: string) => {
     if (ruleTaken(rules, { ...rule, app }, rule)) return taken(app);
-    replaceApp(at, { ...rule, app });
+    replaceApp(rule, { ...rule, app });
     return true;
   };
 
   const addApp = () => {
-    const next = addingApp(rules, adding);
-    if (!next) {
+    if (!addingApp(rules, adding)) {
       taken(adding.trim());
       return;
     }
-    propose(next);
+    propose((now) => addingApp(now, adding) ?? now);
     setAdding("");
   };
 
@@ -260,17 +300,10 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
           <span>
             {t("rulesTakes", { count: pending.taking.items, size: sized(pending.taking.bytes) })}
           </span>
-          <button
-            type="button"
-            className="grave"
-            onClick={() => {
-              change({ rules: pending.next });
-              setPending(null);
-            }}
-          >
+          <button type="button" className="grave" onClick={() => inTurn(() => apply(pending.edit))}>
             {t("rulesApply")}
           </button>
-          <button type="button" className="mild" onClick={() => setPending(null)}>
+          <button type="button" className="mild" onClick={() => ask(null)}>
             {t("rulesCancel")}
           </button>
         </div>
@@ -293,7 +326,9 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
                   keep={keepOfKind(kept, kind)}
                   kept={kept}
                   label={t("rulesKeepKind", { name })}
-                  choose={(keep) => propose(keepingKind(kept, kind, keep))}
+                  choose={(keep) =>
+                    propose((now) => keepingKind({ ...kept, rules: now }, kind, keep))
+                  }
                 />
               </li>
             );
@@ -315,14 +350,19 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
         </datalist>
         {appRules.length > 0 && (
           <ul className="chips-rows" aria-label={t("rulesApps")}>
-            {appRules.map((rule, at) => (
+            {appRules.map((rule) => (
               <li key={`${rule.app}-${rule.kind ?? ""}`} className="chip-row keep-rule">
-                <AppName name={rule.app ?? ""} list={appsId} rename={(app) => renameApp(at, app)} />
+                <AppName
+                  name={rule.app ?? ""}
+                  list={appsId}
+                  dropped={dropped}
+                  rename={(app) => renameApp(rule, app)}
+                />
                 <select
                   aria-label={t("rulesKindOf", { name: rule.app ?? "" })}
                   value={rule.kind ?? ""}
                   onChange={(event) =>
-                    replaceApp(at, { ...rule, kind: event.target.value || undefined })
+                    replaceApp(rule, { ...rule, kind: event.target.value || undefined })
                   }
                 >
                   <option value="" disabled={ruleTaken(rules, { ...rule, kind: undefined }, rule)}>
@@ -343,13 +383,13 @@ export default function KeepRules({ kept, change }: { kept: Kept; change: Change
                   kept={kept}
                   skips
                   label={t("rulesKeepApp", { name: rule.app ?? "" })}
-                  choose={(keep) => replaceApp(at, { ...rule, keep })}
+                  choose={(keep) => replaceApp(rule, { ...rule, keep })}
                 />
                 <button
                   type="button"
                   className="grave quiet"
                   aria-label={t("rulesRemove", { name: rule.app ?? "" })}
-                  onClick={() => propose(rules.filter((one) => one !== rule))}
+                  onClick={() => propose((now) => now.filter((one) => !sameRule(one, rule)))}
                 >
                   ×
                 </button>
