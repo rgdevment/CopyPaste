@@ -62,6 +62,11 @@ fn what_goes_in_comes_back() {
         hidden_chips: vec!["image".into()],
         own_tags: vec!["Ideas".into()],
         skipped_kinds: vec!["image".into(), "token".into()],
+        rules: vec![crate::rules::KeepRule {
+            app: Some("ShareX".into()),
+            kind: Some("image".into()),
+            keep: "72h".into(),
+        }],
         revised: REVISED,
         colors: look::Colors {
             light: look::Tokens {

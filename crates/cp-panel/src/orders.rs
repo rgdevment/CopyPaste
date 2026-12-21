@@ -86,6 +86,9 @@ pub fn listen(
                         .to_owned();
                     let _ = ui.upgrade_in_event_loop(move |panel| panel.invoke_emptied(key.into()));
                 }
+                "sweep" => {
+                    let _ = ui.upgrade_in_event_loop(|panel| panel.invoke_sweep_asked());
+                }
                 "hide" => {
                     ahead.store(0, Ordering::Relaxed);
                     let _ = ui.upgrade_in_event_loop(|panel| {

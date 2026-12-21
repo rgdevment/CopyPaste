@@ -223,7 +223,7 @@ fn a_history_from_the_2x_crosses_with_what_the_3_0_can_hold() {
     std::fs::write(&picture, b"\x89PNG-pretend").expect("written");
     let former = a_former_history(there.path(), &picture);
 
-    let looked = look(&former, 0, None).expect("looked");
+    let looked = look(&former, 0, &crate::Policy::default()).expect("looked");
     assert_eq!(looked.items, 5);
     assert_eq!(looked.pictures, 2);
     assert_eq!(looked.pictures_gone, 1, "one picture is no longer on disk");
@@ -519,7 +519,7 @@ fn a_database_that_is_not_the_former_one_is_refused() {
         .expect("made");
     drop(db);
     assert!(matches!(
-        look(&stranger, 0, None),
+        look(&stranger, 0, &crate::Policy::default()),
         Err(Error::NotTheFormerOne)
     ));
 }
@@ -604,7 +604,15 @@ fn what_the_look_counts_as_beyond_the_kept_time_is_what_the_sweep_takes() {
     aged(&former, a_year_ago);
     let now = in_millis(a_year_ago) + 365 * A_DAY;
 
-    let said = look(&former, now, Some(30 * A_DAY)).expect("looked");
+    let said = look(
+        &former,
+        now,
+        &crate::Policy {
+            keep_for: Some(30 * A_DAY),
+            ..Default::default()
+        },
+    )
+    .expect("looked");
     assert!(said.beyond_keep > 0, "a year old is past a month");
     assert_eq!(
         said.beyond_keep,
@@ -632,6 +640,94 @@ fn what_the_look_counts_as_beyond_the_kept_time_is_what_the_sweep_takes() {
     assert_eq!(into.count().expect("counted"), said.pinned);
 }
 
+fn looked_and_swept(policy: &crate::Policy, now: i64, then: i64) -> (i64, i64, usize) {
+    let there = tempfile::tempdir().expect("a folder");
+    let picture = there.path().join("shot.png");
+    std::fs::write(&picture, b"png").expect("written");
+    let former = a_former_history(there.path(), &picture);
+    aged(&former, then);
+    let said = look(&former, now, policy).expect("looked");
+    let alone = look(
+        &former,
+        now,
+        &crate::Policy {
+            keep_for: policy.keep_for,
+            ..Default::default()
+        },
+    )
+    .expect("looked");
+    let here = tempfile::tempdir().expect("a folder");
+    let into = Store::open(&here.path().join("history.db")).expect("opened");
+    bring(&former, &into, now).expect("brought");
+    let swept = into.sweep(policy, now).expect("swept");
+    (said.beyond_keep, alone.beyond_keep, swept.expired)
+}
+
+fn a_rule(
+    app: Option<&str>,
+    kind: Option<Kind>,
+    lasts: cp_core::keeping::Lasts,
+) -> cp_core::keeping::Rule {
+    cp_core::keeping::Rule {
+        app: app.map(str::to_owned),
+        kind,
+        lasts,
+    }
+}
+
+#[test]
+fn what_the_look_counts_beyond_a_kind_rule_is_what_the_sweep_takes() {
+    let then = 1_758_000_000;
+    let now = in_millis(then) + 5 * 3_600_000;
+    let policy = crate::Policy {
+        keep_for: Some(30 * A_DAY),
+        ..Default::default()
+    }
+    .ruled_by(
+        vec![a_rule(
+            None,
+            Some(Kind::Image),
+            cp_core::keeping::Lasts::Hours(2),
+        )],
+        None,
+    );
+    assert_eq!(looked_and_swept(&policy, now, then), (1, 0, 1));
+}
+
+#[test]
+fn what_the_look_counts_beyond_an_app_rule_is_what_the_sweep_takes() {
+    let then = 1_758_000_000;
+    let now = in_millis(then) + 5 * 3_600_000;
+    let policy = crate::Policy {
+        keep_for: Some(2 * 3_600_000),
+        ..Default::default()
+    }
+    .ruled_by(
+        vec![a_rule(Some("mail"), None, cp_core::keeping::Lasts::Forever)],
+        None,
+    );
+    assert_eq!(looked_and_swept(&policy, now, then), (3, 4, 3));
+}
+
+#[test]
+fn what_the_look_counts_beyond_a_restart_rule_is_what_the_sweep_takes() {
+    let then = 1_758_000_000;
+    let now = in_millis(then) + 5 * 3_600_000;
+    let policy = crate::Policy {
+        keep_for: Some(30 * A_DAY),
+        ..Default::default()
+    }
+    .ruled_by(
+        vec![a_rule(
+            None,
+            Some(Kind::Text),
+            cp_core::keeping::Lasts::Restart,
+        )],
+        Some(now - 3_600_000),
+    );
+    assert_eq!(looked_and_swept(&policy, now, then), (1, 0, 1));
+}
+
 #[test]
 fn a_row_without_a_day_of_its_own_lands_today_and_is_not_counted_as_lost() {
     let there = tempfile::tempdir().expect("a folder");
@@ -648,7 +744,15 @@ fn a_row_without_a_day_of_its_own_lands_today_and_is_not_counted_as_lost() {
     drop(db);
     let now = in_millis(long_ago) + 365 * A_DAY;
 
-    let said = look(&former, now, Some(30 * A_DAY)).expect("looked");
+    let said = look(
+        &former,
+        now,
+        &crate::Policy {
+            keep_for: Some(30 * A_DAY),
+            ..Default::default()
+        },
+    )
+    .expect("looked");
     assert_eq!(
         said.beyond_keep, 0,
         "a row the migration dates today is not a row the sweep will take"
@@ -1275,7 +1379,7 @@ fn the_look_counts_the_rows_that_kept_their_styles() {
         ],
     );
 
-    let looked = look(&former, 0, None).expect("looked");
+    let looked = look(&former, 0, &crate::Policy::default()).expect("looked");
 
     assert_eq!(looked.items, 4);
     assert_eq!(

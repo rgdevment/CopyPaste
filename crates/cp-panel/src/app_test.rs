@@ -332,6 +332,16 @@ fn an_order_from_settings_empties_at_once_without_asking() {
 }
 
 #[test]
+fn a_sweep_asked_with_no_engine_does_nothing() {
+    let bench = bench(3, false);
+    assert!(bench.app.state.borrow().engine.is_none());
+    bench.panel.invoke_sweep_asked();
+    tick(100);
+    assert_eq!(loose_now(&bench).all, 3);
+    assert!(!bench.panel.get_sheet_open());
+}
+
+#[test]
 fn a_second_pick_before_the_confirm_sheet_settles_is_ignored() {
     let bench = bench(2, false);
     ask_to_empty(&bench.panel, &bench.app.state);

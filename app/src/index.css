@@ -1909,7 +1909,8 @@ button:disabled {
   outline-offset: 1px;
 }
 
-.preview {
+.preview,
+.keep-said {
   position: sticky;
   top: -10px;
   z-index: 1;
@@ -2668,4 +2669,91 @@ button:disabled {
 .chips-new .alarm {
   flex-basis: 100%;
   margin: 0;
+}
+
+.keep-row {
+  flex-wrap: wrap;
+}
+
+.keep-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.keep-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keep-custom select {
+  min-width: 0;
+}
+
+.keep-amount {
+  width: 64px;
+}
+
+.keep-amount,
+.keep-app {
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  padding: 5px 8px;
+}
+
+.keep-rule .keep-app {
+  flex: 1 1 70px;
+  min-width: 0;
+}
+
+.keep-rule .keep-picker {
+  max-width: calc(100% - 44px);
+}
+
+.chips-group > .chips-why {
+  margin-bottom: 8px;
+}
+
+.keep-said > * {
+  margin: 0;
+}
+
+.keep-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.keep-add .keep-app {
+  flex: 1 1 180px;
+}
+
+.keep-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-card);
+  background: var(--card);
+  font-size: var(--fs-body);
+}
+
+.keep-pending > span {
+  flex: 1 1 220px;
+}
+
+.keep-answers {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }

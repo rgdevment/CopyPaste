@@ -101,7 +101,31 @@ pub fn policy() -> cp_store::Policy {
     let Ok(kept) = cp_config::read(&path) else {
         return cp_store::Policy::default();
     };
-    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb)
+    policy_of(&kept, kept.keep_rules())
+}
+
+pub fn policy_of(kept: &Config, rules: Vec<cp_core::keeping::Rule>) -> cp_store::Policy {
+    let booted_at = rules
+        .iter()
+        .any(|rule| rule.lasts == cp_core::keeping::Lasts::Restart)
+        .then(booted_at)
+        .flatten();
+    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb).ruled_by(rules, booted_at)
+}
+
+fn booted_at() -> Option<i64> {
+    #[cfg(windows)]
+    {
+        cp_win_sys::clock::booted_at()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        cp_mac_sys::clock::booted_at()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        None
+    }
 }
 
 pub fn nowhere() -> String {
@@ -164,14 +188,15 @@ pub async fn looks() -> cp_config::look::Choices {
 #[tauri::command]
 pub fn keep(app: tauri::AppHandle, mut config: Config) -> Result<Config, String> {
     config.update_source = config.update_source.as_deref().and_then(crate::feed::base);
-    let was = settings()
-        .ok()
-        .map(|one| (one.candidates, one.update_source));
+    let was = settings().ok();
     let said = written(&app, config);
-    if let Ok(landed) = said.as_ref()
-        && was != Some((landed.candidates, landed.update_source.clone()))
-    {
-        crate::update::track_moved();
+    if let Ok(landed) = said.as_ref() {
+        if track_moved(was.as_ref(), landed) {
+            crate::update::track_moved();
+        }
+        if rules_moved(was.as_ref(), landed) {
+            crate::panel::sweep(&app);
+        }
     }
     crate::looks::wear(&app);
     if said
@@ -185,6 +210,14 @@ pub fn keep(app: tauri::AppHandle, mut config: Config) -> Result<Config, String>
     }
     crate::tray::show_private(&app);
     said
+}
+
+fn track_moved(was: Option<&Config>, now: &Config) -> bool {
+    was.is_none_or(|was| was.candidates != now.candidates || was.update_source != now.update_source)
+}
+
+fn rules_moved(was: Option<&Config>, now: &Config) -> bool {
+    was.is_none_or(|was| was.rules != now.rules)
 }
 
 #[cfg(windows)]
@@ -331,7 +364,7 @@ pub fn former(at: i64) -> Result<Option<Former>, String> {
         former.came_still = came.still;
         former.came_at = came.when;
     }
-    match cp_store::legacy::look(&db, at, policy().keep_for) {
+    match cp_store::legacy::look(&db, at, &policy()) {
         Ok(looked) => {
             former.items = looked.items;
             former.pictures = looked.pictures;

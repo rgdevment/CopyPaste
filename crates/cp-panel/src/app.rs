@@ -742,6 +742,7 @@ impl App {
                 keeping_place(&ui, &state);
             }
         });
+        self.wire_sweeping(panel);
         self.wire_chrome(panel);
         let ui = self.ui.clone();
         let state = self.state.clone();

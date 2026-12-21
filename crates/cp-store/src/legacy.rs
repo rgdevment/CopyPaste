@@ -1,4 +1,4 @@
-use crate::{Error, More, Result, Store};
+use crate::{Error, More, Policy, Result, Store};
 use cp_core::item::{Format, Item, Payload, Placement, SYNTHETIC_IMAGE, SYNTHETIC_TEXT, placement};
 use cp_core::kind::Kind;
 use rusqlite::{Connection, OpenFlags};
@@ -107,11 +107,11 @@ fn opened(from: &Path) -> Result<Connection> {
     Ok(db)
 }
 
-pub fn look(from: &Path, at: i64, keep_for: Option<i64>) -> Result<Former> {
+pub fn look(from: &Path, at: i64, policy: &Policy) -> Result<Former> {
     let db = opened(from)?;
     let root = root_of(from);
     let mut stmt = db.prepare(
-        "SELECT type, content, is_pinned, label, metadata, created_at, modified_at
+        "SELECT type, content, is_pinned, label, metadata, created_at, modified_at, app_source
          FROM clipboard_items",
     )?;
     let mut rows = stmt.query([])?;
@@ -137,9 +137,18 @@ pub fn look(from: &Path, at: i64, keep_for: Option<i64>) -> Result<Former> {
         }
         let created = row.get::<_, Option<i64>>(5).ok().flatten().unwrap_or(0);
         let modified = row.get::<_, Option<i64>>(6).ok().flatten().unwrap_or(0);
-        if let Some(age) = keep_for
-            && !pinned
-            && lands_at(created, modified, at) < at - age
+        let app = row
+            .get::<_, Option<String>>(7)
+            .ok()
+            .flatten()
+            .filter(|one| !one.is_empty());
+        if !pinned
+            && policy.lets_go(
+                app.as_deref(),
+                Some(kind),
+                lands_at(created, modified, at),
+                at,
+            )
         {
             former.beyond_keep += 1;
         }

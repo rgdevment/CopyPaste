@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub mod look;
+pub mod rules;
 
 pub use look::{Accent, BubbleColor, BubbleShape, BubbleSize, Density, PanelSize, TextSize};
 
@@ -199,6 +200,7 @@ pub struct Config {
     pub hidden_chips: Vec<String>,
     pub own_tags: Vec<String>,
     pub skipped_kinds: Vec<String>,
+    pub rules: Vec<rules::KeepRule>,
     #[serde(default)]
     pub revised: u32,
     #[serde(
@@ -301,6 +303,7 @@ impl Default for Config {
             hidden_chips: Vec::new(),
             own_tags: Vec::new(),
             skipped_kinds: Vec::new(),
+            rules: Vec::new(),
             revised: REVISED,
             colors: look::Colors::default(),
         }
@@ -372,7 +375,16 @@ impl Config {
         self.code_font = trimmed(self.code_font.take());
         self.updates_itself_put_off = trimmed(self.updates_itself_put_off.take());
         self.skipped_kinds = named_once(std::mem::take(&mut self.skipped_kinds));
+        self.rules = rules::tidied(std::mem::take(&mut self.rules), &mut self.skipped_kinds);
         self
+    }
+
+    #[must_use]
+    pub fn keep_rules(&self) -> Vec<cp_core::keeping::Rule> {
+        self.rules
+            .iter()
+            .filter_map(rules::KeepRule::understood)
+            .collect()
     }
 
     #[must_use]

@@ -26,6 +26,7 @@ import {
 import { sized, t } from "../locales";
 import { Band, Knob, Line, wentWrong } from "./Bits";
 import Filters from "./Filters";
+import KeepRules from "./KeepRules";
 import Skips from "./Skips";
 
 const KEPT = [7, 30, 90];
@@ -131,6 +132,8 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
       {kept && <Filters kept={kept} change={change} />}
 
       {kept && <Skips kept={kept} change={change} />}
+
+      {kept && <KeepRules kept={kept} change={change} />}
 
       <Band says={t("bandWhere")} />
 

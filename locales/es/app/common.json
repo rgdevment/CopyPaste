@@ -24,6 +24,7 @@
   "failedDrop": "No se pudieron borrar los datos de CopyPaste 2",
   "failedEmpty": "No se pudo vaciar el historial",
   "failedMove": "No se pudieron mover tus datos",
+  "failedRules": "No se pudieron calcular las reglas",
   "inTheLog": "el registro dice por qué",
   "betaTake": "Recibir versiones de prueba",
   "betaWarns": "Llegan antes que a nadie y pueden fallar. Puedes salir cuando quieras.",

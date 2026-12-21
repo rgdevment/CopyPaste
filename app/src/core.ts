@@ -66,8 +66,73 @@ export type Kept = {
   "hidden-chips"?: string[];
   "own-tags"?: string[];
   "skipped-kinds"?: string[];
+  rules?: KeepRule[];
   colors?: Colors | null;
 };
+
+export type KeepRule = { app?: string; kind?: string; keep: string };
+
+export type Held = { kind: string | null; app: string | null; items: number; bytes: number };
+
+export type Taking = { items: number; bytes: number };
+
+export function held() {
+  return invoke<Held[]>("held");
+}
+
+export function wouldTake(rules: KeepRule[]) {
+  return invoke<Taking>("would_take", { rules });
+}
+
+export const KEEP_PRESETS = [
+  "restart",
+  "1h",
+  "24h",
+  "72h",
+  "168h",
+  "720h",
+  "2160h",
+  "forever",
+] as const;
+
+export const AT_MOST_HOURS = 24 * 365 * 10;
+
+export function hoursOf(keep: string): number | null {
+  const found = /^(\d+)h$/.exec(keep);
+  return found ? Number(found[1]) : null;
+}
+
+export function keepOfKind(kept: Kept, kind: string): string {
+  return (kept.rules ?? []).find((rule) => !rule.app && rule.kind === kind)?.keep ?? "history";
+}
+
+export function keepingKind(kept: Kept, kind: string, keep: string): KeepRule[] {
+  const others = (kept.rules ?? []).filter((rule) => rule.app || rule.kind !== kind);
+  return keep === "history" ? others : [...others, { kind, keep }];
+}
+
+function rulesOf(rules: KeepRule[], app: string): KeepRule[] {
+  return rules.filter((rule) => rule.app && folded(rule.app.trim()) === folded(app.trim()));
+}
+
+export function sameRule(one: KeepRule, other: KeepRule): boolean {
+  return one.app === other.app && (one.kind ?? "") === (other.kind ?? "");
+}
+
+export function ruleTaken(rules: KeepRule[], wanted: KeepRule, but: KeepRule): boolean {
+  return rulesOf(rules, wanted.app ?? "").some(
+    (rule) => rule !== but && (rule.kind ?? "") === (wanted.kind ?? ""),
+  );
+}
+
+export function addingApp(rules: KeepRule[], app: string): KeepRule[] | null {
+  const theirs = rulesOf(rules, app);
+  const name = theirs[0]?.app ?? app.trim();
+  const whole = theirs.find((rule) => !rule.kind);
+  if (!whole) return [...rules, { app: name, keep: "history" }];
+  const kind = KINDS.find((one) => !theirs.some((rule) => rule.kind === one));
+  return kind ? [...rules, { app: name, kind, keep: whole.keep }] : null;
+}
 
 export type PrivateFor = "until-closed" | "twelve-hours" | "seven-days" | "like-history";
 
@@ -799,7 +864,8 @@ export const ownChip = (key: string): boolean => key.startsWith("#");
 
 export const chipOf = (tag: string): string => (ownChip(tag) ? tag : `#${tag}`);
 
-const folded = (key: string) => key.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+const folded = (key: string) =>
+  [...key.normalize("NFKD").replace(/\p{M}/gu, "")].map((one) => one.toLowerCase()).join("");
 
 export function sameChip(one: string, other: string): boolean {
   if (ownChip(one) && ownChip(other)) return folded(one) === folded(other);

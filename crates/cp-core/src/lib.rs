@@ -8,6 +8,7 @@ pub mod hash;
 pub mod hours;
 pub mod identity;
 pub mod item;
+pub mod keeping;
 pub mod kind;
 pub mod language;
 pub mod linkunbound;

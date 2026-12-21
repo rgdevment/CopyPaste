@@ -27,3 +27,14 @@ fn the_user_clock_is_read_as_twelve_or_twenty_four_hours() {
         }
     }
 }
+
+#[test]
+fn the_boot_was_in_the_past_and_after_the_first_mac_with_this_call() {
+    let booted = booted_at().expect("booted");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("now")
+        .as_millis() as i64;
+    assert!(booted < now, "{booted} {now}");
+    assert!(booted > 978_307_200_000, "after 2001: {booted}");
+}

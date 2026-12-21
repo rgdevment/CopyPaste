@@ -10,6 +10,8 @@ const asked = vi.hoisted(() => ({
   locale: "es",
   trust: { offered: false, pastes: false, secureInput: false, clipboard: "allowed" },
   usedBytes: 0,
+  held: [] as { kind: string | null; app: string | null; items: number; bytes: number }[],
+  taking: { items: 0, bytes: 0 },
   lives: {
     path: "C:UsersquienAppDataLocalCopyPaste",
     usual: true,
@@ -131,6 +133,8 @@ vi.mock("@tauri-apps/api/core", () => ({
       });
     }
     if (what === "storage_used") return Promise.resolve(asked.usedBytes);
+    if (what === "held") return Promise.resolve([...asked.held]);
+    if (what === "would_take") return Promise.resolve({ ...asked.taking });
     if (what === "where_it_lives") return Promise.resolve({ ...asked.lives });
     if (what === "move_data") {
       return Promise.resolve({
