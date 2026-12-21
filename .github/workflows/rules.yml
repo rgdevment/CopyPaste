@@ -113,6 +113,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/mentions.test.mjs
 
+      - name: The issue check does what its tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/issue-first.test.mjs
+
       - name: The locales check does what its tests say
         if: ${{ !cancelled() }}
         run: node --test scripts/locales.test.mjs

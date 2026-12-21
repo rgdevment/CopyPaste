@@ -69,10 +69,7 @@ This Code of Conduct applies to:
 
 ### Reporting Issues
 
-If you experience or witness unacceptable behavior, please report it by:
-
-1. **Opening a private issue** on GitHub (if the feature is available).
-2. **Emailing the project maintainer** at: **<rgdevment@tisty.app>**
+If you experience or witness unacceptable behavior, please report it by emailing the project maintainer at **<rgdevment@tisty.app>**.
 
 All complaints will be reviewed and investigated promptly and fairly. We are committed to respecting the privacy and security of the reporter.
 

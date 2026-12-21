@@ -4,28 +4,18 @@ CoPanda mejora con el uso real. Cualquier aporte suma, aunque no programes.
 
 | Lo que quieres | Cómo |
 | :-- | :-- |
-| **Reportar un error** | [Abre un reporte](https://github.com/rgdevment/CopyPaste/issues/new). Cuenta qué pasó y cómo repetirlo; [[un informe|Solución-de-problemas#armar-un-informe]] ayuda mucho |
-| **Proponer una idea** | [Abre un reporte](https://github.com/rgdevment/CopyPaste/issues/new) con lo que te gustaría ver |
-| **Preguntar algo** | [Abre una conversación](https://github.com/rgdevment/CopyPaste/discussions), o simplemente saluda |
+| **Reportar un error** | [Abre un reporte](https://github.com/rgdevment/CopyPaste/issues/new/choose). Cuenta qué pasó y cómo repetirlo; [[un informe|Solución-de-problemas#armar-un-informe]] ayuda mucho |
+| **Proponer una idea** | [Abre un reporte](https://github.com/rgdevment/CopyPaste/issues/new/choose) con lo que te gustaría ver |
+| **Preguntar algo** | [Abre un reporte](https://github.com/rgdevment/CopyPaste/issues/new/choose) con tu pregunta |
 | **Darlo a conocer** | Dale una ⭐ al repositorio: así lo encuentra más gente. En Windows, también puedes valorarlo en la Store |
 | **Apoyar el proyecto** | [GitHub Sponsors](https://github.com/sponsors/rgdevment) o [Buy Me a Coffee](https://buymeacoffee.com/rgdevment) |
-| **Programar** | Lee [CONTRIBUTING.md](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md). Los pull requests son bienvenidos |
+| **Programar** | Lee [CONTRIBUTING.md](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md). Todo pull request parte de un reporte abierto |
 
 ## Traducir
 
-Hoy CoPanda habla español (Chile) e inglés (EE. UU.). Los textos no están en un archivo de traducciones aparte: cada frase vive en el código junto a su par, como `("español", "english")` en Rust y como dos objetos con las mismas claves en TypeScript.
+CoPanda habla español, inglés y chino simplificado y tradicional. Un idioma es una carpeta de archivos de texto pequeños, y puedes agregar o corregir uno desde el sitio de GitHub, sin programar.
 
-Sumar un tercer idioma significa que ese par se vuelve una lista, así que **abre un reporte primero** para acordar la forma antes de traducir 300 frases.
-
-Si traduces:
-
-- frases cortas: el espacio en pantalla es poco;
-- tono neutro, tuteando al lector;
-- respeta los marcadores como `{one}`;
-- no traduzcas nombres propios (CoPanda, Windows…);
-- cambia lo que dicen las claves, nunca las claves.
-
-Los detalles, con los pasos y la lista de traductores, están en [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md).
+Abre un reporte primero y luego sigue [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md): ahí están los pasos, qué cambiar y qué no, y la lista de traductores.
 
 ## Contribuir código
 

@@ -3,8 +3,8 @@
 You do not need to know how to program. A language is a folder of small text files, copied from English
 and translated. A checker tells you, in plain words and with the line, if something is wrong.
 
-You need a GitHub account, and nothing else. Then pick one of three ways: they are all equally good and
-all end in the same pull request, which is how your words reach the app.
+You need a GitHub account and [an issue](#open-an-issue), and nothing else. Then pick one of three ways: they
+are all equally good and all end in the same pull request, which is how your words reach the app.
 
 | Way | Best if you | Install |
 | :-- | :-- | :-- |
@@ -20,6 +20,12 @@ all end in the same pull request, which is how your words reach the app.
 4. GitHub emails you a code. Type it in the page, and the account is ready.
 
 It is free. You only need it once, for any project on GitHub.
+
+## Open an issue
+
+Every pull request starts from an issue. [Open one](https://github.com/rgdevment/CopyPaste/issues/new/choose) with
+**New translation** or **Translation fix**, or use one that is already open for your language. Keep its number:
+the pull request asks for it.
 
 ## Choose your language code
 
@@ -46,7 +52,9 @@ If [`locales`](locales) already has a folder for your language, translate inside
    GitHub saves one file at a time. For the first one it makes a fork, your own copy of the repository,
    and a branch: press **Propose changes**. Add the other files on that same branch of your fork, not
    on CoPanda's page, so they all go in one pull request.
+   GitHub names the branch and suggests a message for each file. Leave them as they are.
 4. When the files are there, open the pull request from your fork: **Contribute**, **Open pull request**.
+   Then fill in [its title and its description](#the-title-and-the-description).
 
 ## In github.dev
 
@@ -56,19 +64,19 @@ github.dev is the code editor of GitHub, inside the browser. It saves nothing on
    **Create fork**. Your copy is where you can save; the pull request takes it back to CoPanda.
 2. In your fork, press the `.` key, or change `github.com` to `github.dev` in the address. The editor opens.
 3. Click the branch name at the bottom left, choose **Create new branch**, and name it, for example
-   `translate-fr`.
+   `feat/french`.
 4. In the files on the left, right-click `locales`, **New Folder**, and name it with your code. Right-click
    `locales/en/app`, **Copy**, right-click your new folder, **Paste**, and do the same with `locales/en/shell`.
    Add `locales/<code>/meta.json` with the name of your language, as shown in the steps above.
 5. Translate the files. Edits are kept in the browser until you commit.
-6. Open **Source Control** on the left (the icon with branches), write a short message such as
-   `Add French`, and press **Commit & Push**.
-7. Back on github.com, your fork shows the branch you just pushed: press **Compare & pull request**, then
-   **Create pull request**.
+6. Open **Source Control** on the left (the icon with branches), write the message
+   `feat(i18n): add French`, with your language, and press **Commit & Push**.
+7. Back on github.com, your fork shows the branch you just pushed: press **Compare & pull request**,
+   fill in [its title and its description](#the-title-and-the-description), and press **Create pull request**.
 
 ## On your computer
 
-With a copy of the repository and [Node](https://nodejs.org) 20 or newer installed, from the repository's folder:
+With a copy of the repository and [Node](https://nodejs.org) 24 installed, from the repository's folder:
 
 ```sh
 npm run translate -- fr
@@ -81,19 +89,34 @@ Press Ctrl+C to stop. The copied English counts as translated, so the percentage
 leave in English simply shows in English.
 
 `npm run locales` checks every language once and prints the percentage of each. When you are done, commit
-in a new branch, push it to your fork and open the pull request, as with any change.
+in a new branch such as `feat/french` with the message `feat(i18n): add French`, push it to your fork and
+open the pull request.
+
+## The title and the description
+
+The title is the one line a check reads word for word, so write it over the one GitHub suggests:
+
+- `feat(i18n): add French` for a new language, with yours in place of French
+- `fix(i18n): correct the French texts` for a fix
+
+In the description, write `Refs #` followed by the number of your issue, for example `Refs #123`.
+
+Change only files inside `locales/`. Then the messages of your commits can say anything; with any other file
+in the pull request, each of them has to follow the same form as the title.
 
 ## After the pull request
 
-The check runs on its own. It marks each problem on the file and line, and a table shows how much of
-your language is done. Fix what it marks by editing the file in the pull request, and it runs again.
+The checks wait for a maintainer to start them, the first time and after every change you push, so they may
+show as waiting for a while. Then one marks each problem on its file and line, and a table shows how much of
+your language is done. Fix what it marks by editing the file in the pull request.
 
 The first time, a bot asks you to sign the [contributor agreement](CLA.md): post the comment it shows.
 You keep the copyright on your words, and you sign only once.
 
 ## Fix a translation
 
-Open the file of your language, press the pencil, change the words, and open the pull request.
+[Open an issue](#open-an-issue) that says what is wrong. Then open the file of your language, press the pencil,
+change the words, and open the pull request with [its title and its description](#the-title-and-the-description).
 
 ## What to change, and what not
 

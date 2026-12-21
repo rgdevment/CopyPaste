@@ -4,7 +4,9 @@
 
 ## Why
 
-<!-- Closes #123, or the reason it matters. -->
+<!-- Every pull request starts from an open issue: write its number after the #, as in «Refs #123». Then say why it matters, if the issue does not. -->
+
+Refs #
 
 ## How it was tested
 

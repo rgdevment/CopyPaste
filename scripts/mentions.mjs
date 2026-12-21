@@ -3,8 +3,10 @@ import { pathToFileURL } from "node:url";
 export const marker = "<!-- mentions -->";
 export const textSaid =
   "Thanks for the contribution! One small ask: please leave out mentions of the tools or assistants behind the work. It keeps the history focused on the change itself, and leaves everyone free to choose their own.";
+// A file's name is the author's to choose, so it neither closes the code span nor calls anybody.
+const quoted = (path) => `\`${path.replace(/[`@\r\n]/g, "")}\``;
 export const pathSaid = (path) =>
-  `Thanks for the contribution! This change includes \`${path}\`, which belongs to a personal setup rather than the project. Could you keep it out of the PR? That way the repo stays focused on the code, and everyone's setup stays their own.`;
+  `Thanks for the contribution! This change includes ${quoted(path)}, which belongs to a personal setup rather than the project. Could you keep it out of the PR? That way the repo stays focused on the code, and everyone's setup stays their own.`;
 
 // One regex per line. In the text list, "branch:" keeps a line to the branch name; in the paths list, "!" lets a path through.
 // The lists are secret, so a bad line is named by its number and never echoed.
@@ -31,9 +33,13 @@ export const textHits = (rules, sources) =>
     )
     .map(({ where }) => where);
 
+// The project's own word to coding agents, which the repository shares on purpose.
+const shared = "AGENTS.md";
+
 export const pathHits = (rules, paths) =>
   paths.filter(
     (path) =>
+      path !== shared &&
       rules.some(({ allows, regex }) => !allows && regex.test(path)) &&
       !rules.some(({ allows, regex }) => allows && regex.test(path)),
   );

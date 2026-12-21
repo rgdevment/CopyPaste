@@ -4,28 +4,18 @@ CoPanda improves through real use. Every contribution counts, even if you do not
 
 | What you want | How |
 | :-- | :-- |
-| **Report a bug** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new). Say what happened and how to reproduce it; [[a report|Troubleshooting#putting-together-a-report]] helps a lot |
-| **Suggest an idea** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new) with what you would like to see |
-| **Ask something** | [Start a discussion](https://github.com/rgdevment/CopyPaste/discussions), or just say hi |
+| **Report a bug** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose). Say what happened and how to reproduce it; [[a report|Troubleshooting#putting-together-a-report]] helps a lot |
+| **Suggest an idea** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) with what you would like to see |
+| **Ask something** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) with your question |
 | **Spread the word** | Give the repository a ⭐: that is how more people find it. On Windows, you can also rate it on the Store |
 | **Support the project** | [GitHub Sponsors](https://github.com/sponsors/rgdevment) or [Buy Me a Coffee](https://buymeacoffee.com/rgdevment) |
-| **Write code** | Read [CONTRIBUTING.md](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md). Pull requests are welcome |
+| **Write code** | Read [CONTRIBUTING.md](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md). Every pull request starts from an open issue |
 
 ## Translating
 
-Today CoPanda speaks Spanish (Chile) and English (US). The strings are not in a separate translation file: each phrase lives in the code next to its twin, as `("español", "english")` in Rust and as two objects with the same keys in TypeScript.
+CoPanda speaks English, Spanish, and Simplified and Traditional Chinese. A language is a folder of small text files, and you can add or correct one from the GitHub website, without programming.
 
-Adding a third language means that pair becomes a list, so **open an issue first** to agree on the shape before translating 300 strings.
-
-If you translate:
-
-- keep phrases short: screen space is limited;
-- use a neutral tone, addressing the reader informally;
-- keep placeholders such as `{one}`;
-- do not translate proper names (CoPanda, Windows…);
-- change what the keys say, never the keys.
-
-The details, with the steps and the list of translators, are in [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md).
+Open an issue first, then follow [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md): it has the steps, what to change and what not, and the list of translators.
 
 ## Contributing code
 

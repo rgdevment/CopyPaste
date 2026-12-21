@@ -30,7 +30,7 @@ quietly() {
 if command -v cargo > /dev/null; then
   quietly "cd \"$staged\" && cargo fmt --all --check" "cargo fmt --all would change files"
   # the probe bodies are included, not modules, so cargo fmt --all never reaches them
-  quietly "cd \"$staged\" && rustfmt --check --edition 2024 crates/cp-mac/examples/probe/battery.rs crates/cp-win/examples/probe/battery.rs crates/cp-win/examples/probe/restoring.rs" \
+  quietly "cd \"$staged\" && rustfmt --check --edition 2024 crates/cp-mac/examples/probe/battery.rs crates/cp-mac/examples/probe/privacy.rs crates/cp-win/examples/probe/battery.rs crates/cp-win/examples/probe/restoring.rs" \
     "rustfmt would change the probe bodies"
 else
   echo "!  cargo is not here, so the formatting was not looked at"

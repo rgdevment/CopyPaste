@@ -32,8 +32,14 @@ jobs:
             echo "this pull request comes from the repository itself"
             exit 0
           fi
-          touched=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/files" \
-            --jq '.[] | .filename, (.previous_filename // empty)' \
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          told=$(printf '%s\n' "$files" | grep -iE '(^|/)(agents(\.override)?|claude|gemini)\.md$' | grep -vE '(^|/)fixtures/' | sort -u || true)
+          if [ -n "$told" ]; then
+            echo "::error::only the maintainer changes what coding agents are told here; take these files out and open an issue with what you would change"
+            printf '%s\n' "$told" | sed 's/^/  /'
+            exit 1
+          fi
+          touched=$(printf '%s\n' "$files" \
             | grep -E '^(\.github/|scripts/)|(^|/)package(-lock)?\.json$' | sort -u || true)
           if [ -z "$touched" ]; then
             echo "this fork leaves how CI runs as it is"
