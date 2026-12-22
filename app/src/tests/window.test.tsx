@@ -1,8 +1,8 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import App from "../App";
-import { adopt } from "../locales";
+import App, { landing } from "../App";
+import { adopt, panelKeys } from "../locales";
 import { scene as asked, forPanel } from "./setup";
 
 describe("the window", () => {
@@ -101,7 +101,7 @@ describe("the window", () => {
     expect(after).toBe(before);
   });
 
-  it("offers five sections and About, and nothing else", () => {
+  it("offers six sections and About, in this order, and nothing else", () => {
     render(<App />);
     const rail = screen.getByRole("navigation", { name: "Secciones" });
     const says = buttonsIn(rail).map((one) => one.textContent);
@@ -109,10 +109,40 @@ describe("the window", () => {
       "General",
       "Apariencia",
       "Atajos de teclado",
+      "Filtros",
       "Historial",
       "Copia de seguridad",
       "Acerca de",
     ]);
+  });
+
+  it("lands on the section asked for, and on General when there is no such one", () => {
+    expect(landing("#filters")).toBe("filters");
+    expect(landing("#about")).toBe("about");
+    expect(landing("#nowhere")).toBe("general");
+  });
+
+  it("opens the filters in a section of their own", async () => {
+    const who = userEvent.setup();
+    render(<App />);
+    await who.click(screen.getByRole("button", { name: "Filtros" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Filtros");
+    expect(await screen.findByRole("list", { name: "Tipos" })).toBeInTheDocument();
+  });
+
+  it("lists what the panel answers in two tables, with nothing lost or said twice", async () => {
+    const who = userEvent.setup();
+    render(<App />);
+    await who.click(screen.getByRole("button", { name: "Atajos de teclado" }));
+    await screen.findByText("Con el panel abierto");
+    const tables = screen.getAllByRole("table");
+    expect(tables).toHaveLength(2);
+    const said = tables.flatMap((one) =>
+      within(one)
+        .getAllByRole("row")
+        .map((row) => row.textContent),
+    );
+    expect(said).toEqual(panelKeys(false, true).map((one) => `${one.keys}${one.does}`));
   });
 
   it("switches section when one is chosen", async () => {
@@ -127,9 +157,10 @@ describe("the window", () => {
     const who = userEvent.setup();
     render(<App />);
     await who.click(await screen.findByRole("button", { name: "Apariencia" }));
-    await who.selectOptions(await screen.findByLabelText("Tema"), "light");
+    const theme = within(await screen.findByRole("radiogroup", { name: "Tema" }));
+    await who.click(theme.getByRole("radio", { name: "Claro" }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    await who.selectOptions(screen.getByLabelText("Tema"), "system");
+    await who.click(theme.getByRole("radio", { name: "El del sistema" }));
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
   });
 
@@ -138,7 +169,8 @@ describe("the window", () => {
     const { invoke } = await import("@tauri-apps/api/core");
     render(<App />);
     await who.click(await screen.findByRole("button", { name: "Apariencia" }));
-    await who.selectOptions(await screen.findByLabelText("Tema"), "dark");
+    const theme = within(await screen.findByRole("radiogroup", { name: "Tema" }));
+    await who.click(theme.getByRole("radio", { name: "Oscuro" }));
     expect(invoke).toHaveBeenCalledWith("keep", {
       config: expect.objectContaining({ theme: "dark" }),
     });
@@ -160,9 +192,11 @@ describe("the window", () => {
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Historial" }));
     await who.selectOptions(await screen.findByLabelText("Conservar"), "0");
-    expect(invoke).toHaveBeenCalledWith("keep", {
-      config: expect.objectContaining({ "keeps-days": 0 }),
-    });
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("keep", {
+        config: expect.objectContaining({ "keeps-days": 0 }),
+      }),
+    );
     expect(screen.queryByText(/invalid type/)).toBeNull();
   });
 
@@ -430,7 +464,12 @@ describe("the window", () => {
   it("says what is lost before bringing the 2.x history over", async () => {
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
-    expect(await screen.findByText("1200 elementos guardados en CopyPaste 2")).toBeDefined();
+    expect(
+      await screen.findByText("1200 elementos guardados en CopyPaste 2 · 214.0 MB"),
+    ).toBeDefined();
+    expect(screen.getByText("Qué cruza y qué no").closest("details")).toContainElement(
+      screen.getByText(/El resto llega en plano/),
+    );
     expect(screen.getByText(/260 conservan sus estilos/)).toBeDefined();
     expect(screen.getByText(/El resto llega en plano/)).toBeDefined();
     expect(screen.getByText(/3 imágenes ya no están en el disco/)).toBeDefined();
@@ -491,25 +530,70 @@ describe("the window", () => {
 
   it("deleting the 2.x data asks for confirmation before touching anything", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
+    vi.mocked(invoke).mockClear();
+    const who = userEvent.setup();
+    render(<App />);
+    await who.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+    const button = await screen.findByRole("button", { name: "Borrar sus datos…" });
+    await who.click(button);
+    const question = await screen.findByRole("alertdialog");
+    expect(question).toHaveTextContent(/CopyPaste 2 \(214\.0 MB\)/);
+    expect(question).toHaveTextContent(/Los archivos que copiaste no se tocan/);
+    expect(invoke).not.toHaveBeenCalledWith("drop_former");
+
+    await who.click(within(question).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith("drop_former");
+
+    await who.click(button);
+    await who.click(await screen.findByRole("button", { name: "Borrar" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("drop_former"));
+    expect(await screen.findByText("Borrado: 41 archivos")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Borrar sus datos…" })).toBeNull();
+  });
+
+  it("asks to delete the 2.x data even when it holds nothing", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
     const real = vi.mocked(invoke).getMockImplementation();
-    vi.mocked(invoke).mockImplementation((what: string, args?: unknown) => {
-      if (what === "drop_former") return Promise.resolve({ files: 41, bytes: 900 });
-      return (real as (a: string, b?: unknown) => Promise<unknown>)(what, args);
+    vi.mocked(invoke).mockImplementation(async (what: string, args?: unknown) => {
+      const said = await (real as (a: string, b?: unknown) => Promise<unknown>)(what, args);
+      return what === "former" ? { ...(said as object), items: 0 } : said;
     });
     try {
-      const who = userEvent.setup();
       render(<App />);
-      await who.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
-      const button = await screen.findByRole("button", {
-        name: "Borrar los datos de CopyPaste 2",
-      });
-      await who.click(button);
-      expect(invoke).not.toHaveBeenCalledWith("drop_former");
-      expect(screen.getByText(/Los archivos que copiaste no se tocan/)).toBeDefined();
+      await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Borrar sus datos…" }));
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    } finally {
+      vi.mocked(invoke).mockImplementation(real as never);
+    }
+  });
 
-      await who.click(await screen.findByRole("button", { name: "Sí, borrarlos" }));
-      expect(invoke).toHaveBeenCalledWith("drop_former");
-      expect(await screen.findByText("Borrado: 41 archivos")).toBeDefined();
+  it("has no CopyPaste 2 row when nothing of it is on this computer", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    asked.former = false;
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("former", expect.anything()));
+    await screen.findByRole("button", { name: "Exportar…" });
+    expect(screen.queryByText(/CopyPaste 2 ·|guardados en CopyPaste 2/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Borrar sus datos…" })).toBeNull();
+    expect(screen.queryByText("Qué cruza y qué no")).toBeNull();
+  });
+
+  it("says in the row that what CopyPaste 2 left could not be read", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const real = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation((what: string, args?: unknown) =>
+      what === "former"
+        ? Promise.reject(new Error("locked"))
+        : (real as (a: string, b?: unknown) => Promise<unknown>)(what, args),
+    );
+    try {
+      render(<App />);
+      await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+      expect(await screen.findByText(/No se pudo leer lo que dejó CopyPaste 2/)).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Borrar sus datos…" })).toBeNull();
     } finally {
       vi.mocked(invoke).mockImplementation(real as never);
     }
@@ -534,13 +618,17 @@ describe("the window", () => {
 
   it("emptying the history asks for confirmation before doing it", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
+    vi.mocked(invoke).mockClear();
+    asked.taking = { items: 5, bytes: 0 };
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
-    const wipe = await screen.findByRole("button", { name: "Borrar" });
-    await userEvent.click(wipe);
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar…" }));
+    const confirm = await screen.findByRole("button", { name: "Borrar" });
     expect(vi.mocked(invoke).mock.calls.some(([what]) => what === "empty")).toBe(false);
-    await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
-    expect(vi.mocked(invoke).mock.calls.some(([what]) => what === "empty")).toBe(true);
+    await userEvent.click(confirm);
+    await waitFor(() =>
+      expect(vi.mocked(invoke).mock.calls.some(([what]) => what === "empty")).toBe(true),
+    );
   });
 
   it("offers four periods to clear, starting with the last hour", async () => {
@@ -556,45 +644,54 @@ describe("the window", () => {
 
   it("clears the period that was chosen", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
+    asked.taking = { items: 5, bytes: 0 };
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
-    await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
+    expect(await screen.findByText("Listo, se borró lo copiado en ese tiempo")).toBeTruthy();
     const first = vi
       .mocked(invoke)
       .mock.calls.filter(([what]) => what === "empty")
       .pop();
     expect(first?.[1]).toEqual({ span: "hour" });
-    expect(await screen.findByText("Listo, se borró lo copiado en ese tiempo")).toBeTruthy();
 
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "month");
+    await userEvent.click(screen.getByRole("button", { name: "Borrar…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
-    await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
-    const second = vi
-      .mocked(invoke)
-      .mock.calls.filter(([what]) => what === "empty")
-      .pop();
-    expect(second?.[1]).toEqual({ span: "month" });
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(invoke)
+          .mock.calls.filter(([what]) => what === "empty")
+          .pop()?.[1],
+      ).toEqual({ span: "month" }),
+    );
   });
 
   it("says the history is empty only after clearing everything", async () => {
+    asked.taking = { items: 5, bytes: 0 };
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "all");
+    await userEvent.click(screen.getByRole("button", { name: "Borrar…" }));
+    expect(screen.queryByText("Listo, el historial quedó vacío")).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
-    await userEvent.click(await screen.findByRole("button", { name: "¿Seguro?" }));
     expect(await screen.findByText("Listo, el historial quedó vacío")).toBeTruthy();
   });
 
   it("changing the period takes back the question and nothing is cleared", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
+    vi.mocked(invoke).mockClear();
+    asked.taking = { items: 5, bytes: 0 };
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
-    expect(screen.getByRole("button", { name: "¿Seguro?" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar…" }));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "week");
-    expect(screen.queryByRole("button", { name: "¿Seguro?" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Borrar" })).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Borrar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Borrar…" })).toBeTruthy();
     expect(vi.mocked(invoke).mock.calls.some(([what]) => what === "empty")).toBe(false);
   });
 
@@ -611,7 +708,7 @@ describe("the window", () => {
       await who.click(screen.getByRole("button", { name: "Acerca de" }));
       expect(await screen.findByText(/Se mira una vez al día/)).toBeDefined();
       expect(screen.queryByText("Estás en la última versión")).toBeNull();
-      expect(document.querySelector(".pip.ok")).toBeNull();
+      expect(document.querySelector(".newer")).toBeNull();
       expect(screen.queryByText("Recibir versiones de prueba")).toBeNull();
     } finally {
       vi.mocked(invoke).mockImplementation(real as never);
@@ -656,7 +753,7 @@ describe("the window", () => {
       await userEvent.click(screen.getByRole("button", { name: "Acerca de" }));
       expect(await screen.findByText("La Microsoft Store se encarga")).toBeDefined();
       expect(screen.queryByText("Estás en la última versión")).toBeNull();
-      expect(document.querySelector(".pip.ok")).toBeNull();
+      expect(document.querySelector(".newer")).toBeNull();
       expect(screen.getByRole("button", { name: "Buscar ahora" })).toBeDefined();
     } finally {
       vi.mocked(invoke).mockImplementation(real as never);
@@ -668,7 +765,7 @@ describe("the window", () => {
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Acerca de" }));
     expect(await screen.findByText("Estás en la última versión")).toBeDefined();
-    expect(document.querySelector(".pip.ok")).not.toBeNull();
+    expect(document.querySelector(".newer")).toBeNull();
   });
 
   it("offers to install the version it found, and installs it", async () => {
@@ -689,6 +786,7 @@ describe("the window", () => {
       render(<App />);
       await who.click(screen.getByRole("button", { name: "Acerca de" }));
       expect(await screen.findByText("La versión 3.1.0 ya está disponible")).toBeDefined();
+      expect(document.querySelector(".newer")).not.toBeNull();
       await who.click(screen.getByRole("button", { name: "Actualizar" }));
       expect(invoke).toHaveBeenCalledWith("update_install");
     } finally {
@@ -724,7 +822,7 @@ describe("the window", () => {
     }
   });
 
-  it("a check that fails does not leave the dot green", async () => {
+  it("a check that fails does not claim to be up to date", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const real = vi.mocked(invoke).getMockImplementation();
     vi.mocked(invoke).mockImplementation((what: string, args?: unknown) => {
@@ -736,7 +834,7 @@ describe("the window", () => {
       await userEvent.click(screen.getByRole("button", { name: "Acerca de" }));
       expect(await screen.findByText(/Revisa tu conexión/)).toBeDefined();
       expect(screen.queryByText("Estás en la última versión")).toBeNull();
-      expect(document.querySelector(".pip.ok")).toBeNull();
+      expect(document.querySelector(".newer")).toBeNull();
     } finally {
       vi.mocked(invoke).mockImplementation(real as never);
     }
@@ -823,10 +921,20 @@ describe("the window", () => {
     await who.selectOptions(await screen.findByLabelText("Idioma"), "en");
     expect(await screen.findByRole("button", { name: "History" })).toBeDefined();
     await who.click(screen.getByRole("button", { name: "Appearance" }));
-    expect(screen.getByLabelText("Theme")).toBeDefined();
+    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeDefined();
     await who.click(screen.getByRole("button", { name: "About" }));
     expect(screen.getByText("All local")).toBeDefined();
     expect(invoke).toHaveBeenCalledWith("relabel", { locale: "en" });
+  });
+
+  it("About puts updates first and can show the welcome again", async () => {
+    const who = userEvent.setup();
+    const { invoke } = await import("@tauri-apps/api/core");
+    render(<App />);
+    await who.click(screen.getByRole("button", { name: "Acerca de" }));
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent("Actualizaciones");
+    await who.click(screen.getByRole("button", { name: "Ver la bienvenida" }));
+    expect(invoke).toHaveBeenCalledWith("tour");
   });
 
   it("About says what it is and that nothing leaves this machine", async () => {

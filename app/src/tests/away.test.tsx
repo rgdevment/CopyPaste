@@ -2,22 +2,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
-import type { Kept } from "../core";
-import History from "../ui/History";
+import DataFolder from "../ui/DataFolder";
 import { scene as asked } from "./setup";
 
 const GONE = "E:LlaveroCoPanda";
 const REFUSED = "the folder where CoPanda keeps its own was not found";
 const USUAL = { path: "C:UsersquienAppDataLocalCopyPaste", usual: true, unreachable: null };
-
-const kept: Kept = {
-  locale: "es",
-  theme: "system",
-  shortcut: "Ctrl+Alt+V",
-  "hides-when-left": true,
-  "keeps-days": 30,
-  "images-quota-mb": 0,
-};
 
 type Invoke = (what: string, args?: unknown) => Promise<unknown>;
 type Heard = (event: { payload: unknown }) => void;
@@ -97,9 +87,30 @@ describe("the folder is away while the settings are opened", () => {
     asked.lives = { ...USUAL };
     fire("moved");
     await waitFor(async () => expect((await callsTo("settings")).length).toBe(before + 1));
-    await screen.findByText("Conservar");
     expect(screen.queryByText(new RegExp(REFUSED))).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Historial" }));
+    expect(await screen.findByLabelText("Conservar")).toHaveValue("30");
   });
+
+  it("opens on Backup, where the data folder lives, with no second notice to retry", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Volver a la de siempre" });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Copia de seguridad");
+    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+  });
+
+  it.each(["General", "Apariencia", "Atajos de teclado", "Filtros", "Historial", "Acerca de"])(
+    "shows the notice with its retry on %s too",
+    async (section) => {
+      render(<App />);
+      await screen.findByRole("button", { name: "Volver a la de siempre" });
+      await userEvent.click(screen.getByRole("button", { name: section }));
+      expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+      expect(
+        screen.getByText(new RegExp(`${GONE.replaceAll("\\", "\\\\")} no está`)),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("offers to try again from another pane and asks the settings once more", async () => {
     render(<App />);
@@ -120,7 +131,7 @@ describe("the folder is away while the settings are opened", () => {
   });
 });
 
-describe("the history pane without settings", () => {
+describe("the data folder card", () => {
   let undo: () => void = () => {};
 
   beforeEach(async () => {
@@ -142,7 +153,8 @@ describe("the history pane without settings", () => {
   });
 
   it("shows where the data lives and the way back, without the keeping choices", async () => {
-    render(<History kept={null} change={() => {}} />);
+    settingsFail = true;
+    render(<App />);
     expect(await screen.findByRole("button", { name: "Volver a la de siempre" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mover…" })).toBeTruthy();
     expect(screen.queryByText("Conservar")).toBeNull();
@@ -150,7 +162,7 @@ describe("the history pane without settings", () => {
   });
 
   it("asks where it lives again when the folder is found", async () => {
-    render(<History kept={kept} change={() => {}} />);
+    render(<DataFolder />);
     await screen.findByRole("button", { name: "Volver a la de siempre" });
     const before = (await callsTo("where_it_lives")).length;
     asked.lives = { ...USUAL };
@@ -164,14 +176,14 @@ describe("the history pane without settings", () => {
   });
 
   it("cannot open the folder while it is away", async () => {
-    render(<History kept={kept} change={() => {}} />);
+    render(<DataFolder />);
     await screen.findByRole("button", { name: "Volver a la de siempre" });
     expect(screen.getByRole("button", { name: "Abrir carpeta" })).toBeDisabled();
   });
 
   it("can open the folder when it is there", async () => {
     asked.lives = { ...USUAL };
-    render(<History kept={kept} change={() => {}} />);
+    render(<DataFolder />);
     await screen.findByRole("button", { name: "Mover…" });
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Abrir carpeta" })).toBeEnabled(),

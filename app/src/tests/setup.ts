@@ -11,7 +11,8 @@ const asked = vi.hoisted(() => ({
   trust: { offered: false, pastes: false, secureInput: false, clipboard: "allowed" },
   usedBytes: 0,
   held: [] as { kind: string | null; app: string | null; items: number; bytes: number }[],
-  taking: { items: 0, bytes: 0 },
+  taking: { items: 0, bytes: 0 } as { items: number; bytes: number; extra?: number },
+  former: true,
   lives: {
     path: "C:UsersquienAppDataLocalCopyPaste",
     usual: true,
@@ -106,6 +107,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       });
     }
     if (what === "former") {
+      if (!asked.former) return Promise.resolve(null);
       return Promise.resolve({
         path: "C:UsersquienAppDataLocalCopyPasteclipboard.db",
         bytes: 224395264,
@@ -134,7 +136,11 @@ vi.mock("@tauri-apps/api/core", () => ({
     }
     if (what === "storage_used") return Promise.resolve(asked.usedBytes);
     if (what === "held") return Promise.resolve([...asked.held]);
-    if (what === "would_take") return Promise.resolve({ ...asked.taking });
+    if (what === "would_erase") {
+      return Promise.resolve({ extra: asked.taking.items, ...asked.taking });
+    }
+    if (what === "empty_kind") return Promise.resolve(null);
+    if (what === "drop_former") return Promise.resolve({ files: 41, bytes: 900 });
     if (what === "where_it_lives") return Promise.resolve({ ...asked.lives });
     if (what === "move_data") {
       return Promise.resolve({
@@ -199,6 +205,8 @@ vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => theWindow,
 }));
 
+const USUAL = { ...asked.lives };
+
 beforeEach(() => adopt("es"));
 
 afterEach(() => {
@@ -210,6 +218,10 @@ afterEach(() => {
   asked.usedBytes = 0;
   asked.glance = { items: 0, today: 0, pinned: 0, bytes: 0 };
   asked.chipsSeen = { kinds: [], tags: [] };
+  asked.held = [];
+  asked.taking = { items: 0, bytes: 0 };
+  asked.former = true;
+  asked.lives = { ...USUAL };
 });
 
 export function forPanel(args: unknown) {

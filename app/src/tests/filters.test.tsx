@@ -11,9 +11,11 @@ import {
   chipsMoved,
   chipsReset,
   type Kept,
+  KINDS,
   sameChip,
 } from "../core";
-import Filters from "../ui/Filters";
+import { adopt } from "../locales";
+import Filters, { chipName } from "../ui/Filters";
 import { scene as asked } from "./setup";
 
 const base: Kept = {
@@ -39,6 +41,20 @@ const seen: ChipsSeen = {
 };
 
 const keys = (list: { key: string }[]) => list.map((one) => one.key);
+
+describe("the kinds there are", () => {
+  afterEach(() => adopt("es"));
+
+  it("knows the fifteen kinds", () => {
+    expect(KINDS).toHaveLength(15);
+    expect(new Set(KINDS).size).toBe(15);
+  });
+
+  it("names every kind the way the panel filters do", () => {
+    adopt("en");
+    for (const kind of KINDS) expect(chipName(kind)).not.toBe(kind);
+  });
+});
 
 describe("the order of the chips", () => {
   it("by use goes by count, and a tie by name, kinds and tags apart", () => {
@@ -154,7 +170,7 @@ describe("the panel filters in Settings", () => {
   const shown = async (kept: Kept, change = vi.fn()) => {
     asked.chipsSeen = seen;
     const view = render(<Filters kept={kept} change={change} />);
-    await screen.findByRole("list", { name: "Tipos de CoPanda" });
+    await screen.findByRole("list", { name: "Tipos" });
     return { change, view };
   };
 
@@ -172,9 +188,7 @@ describe("the panel filters in Settings", () => {
 
   it("lists every kind and tag with its count", async () => {
     await shown(base);
-    const kinds = within(screen.getByRole("list", { name: "Tipos de CoPanda" })).getAllByRole(
-      "listitem",
-    );
+    const kinds = within(screen.getByRole("list", { name: "Tipos" })).getAllByRole("listitem");
     expect(kinds.map((one) => one.textContent)).toEqual([
       "Enlace9",
       "Código5",
@@ -211,10 +225,12 @@ describe("the panel filters in Settings", () => {
   it("moves nothing by use, and offers the arrows by hand", async () => {
     const { change, view } = await shown(base);
     expect(screen.queryByRole("button", { name: "Subir Texto" })).toBeNull();
+    expect(document.querySelector(".chip-grip")).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: "A mano" }));
     expect(change).toHaveBeenCalledWith({ "chips-order": "by-hand" });
 
     view.rerender(<Filters kept={{ ...base, "chips-order": "by-hand" }} change={change} />);
+    expect(document.querySelectorAll(".chip-grip")).toHaveLength(6);
     expect(screen.getByRole("button", { name: "Subir Enlace" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Bajar Imagen" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Subir Texto" }));
@@ -229,7 +245,7 @@ describe("the panel filters in Settings", () => {
 
   it("drags a row by its handle to where it is let go", async () => {
     const { change } = await shown({ ...base, "chips-order": "by-hand" });
-    const list = screen.getByRole("list", { name: "Tipos de CoPanda" });
+    const list = screen.getByRole("list", { name: "Tipos" });
     const rows = within(list).getAllByRole("listitem");
     rows.forEach((one, at) => {
       one.getBoundingClientRect = () => ({ top: at * 30, height: 30 }) as DOMRect;
@@ -247,7 +263,7 @@ describe("the panel filters in Settings", () => {
 
   it("lets a drag that is called off change nothing", async () => {
     const { change } = await shown({ ...base, "chips-order": "by-hand" });
-    const list = screen.getByRole("list", { name: "Tipos de CoPanda" });
+    const list = screen.getByRole("list", { name: "Tipos" });
     const grip = within(list)
       .getAllByRole("listitem")[1]
       ?.querySelector(".chip-grip") as HTMLElement;
@@ -263,7 +279,7 @@ describe("the panel filters in Settings", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Bajar Enlace" }));
     expect(screen.getByRole("button", { name: "Bajar Enlace" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    const kinds = within(screen.getByRole("list", { name: "Tipos de CoPanda" }));
+    const kinds = within(screen.getByRole("list", { name: "Tipos" }));
     expect(kinds.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
       "Código5",
       "Texto5",
@@ -288,9 +304,7 @@ describe("the panel filters in Settings", () => {
     });
     const { change } = await shown({ ...base, chips: ["text"], "own-tags": ["Ideas"] });
 
-    await userEvent.click(screen.getByRole("button", { name: "+ Nueva" }));
     const field = screen.getByRole("textbox", { name: "Nombre de la etiqueta" });
-    expect(field).toHaveFocus();
     await userEvent.type(field, "enlace{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Ese nombre es de un tipo o un color de CoPanda; elige otro",
@@ -299,11 +313,12 @@ describe("the panel filters in Settings", () => {
 
     await userEvent.clear(field);
     await userEvent.type(field, "mi proyecto");
-    await userEvent.click(screen.getByRole("button", { name: "Crear" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "+ Nueva" }));
     await waitFor(() =>
       expect(change).toHaveBeenCalledWith({ "own-tags": ["Ideas", "mi-proyecto"] }),
     );
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(field).toHaveValue("");
     vi.mocked(invoke).mockImplementation(real ?? (() => Promise.resolve()));
   });
 
@@ -318,9 +333,29 @@ describe("the panel filters in Settings", () => {
           : Promise.reject(new Error(what)),
     );
     const { change } = await shown(base);
-    await userEvent.click(screen.getByRole("button", { name: "+ Nueva" }));
     await userEvent.type(screen.getByRole("textbox"), "WORK{Enter}");
-    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(""));
+    expect(change).not.toHaveBeenCalled();
+    vi.mocked(invoke).mockImplementation(real ?? (() => Promise.resolve()));
+  });
+
+  it("clears the name and what was said about it with Escape", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const real = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation((what, args) =>
+      what === "tag_named"
+        ? Promise.reject("taken")
+        : real
+          ? real(what, args)
+          : Promise.reject(new Error(what)),
+    );
+    const { change } = await shown(base);
+    const field = screen.getByRole("textbox", { name: "Nombre de la etiqueta" });
+    await userEvent.type(field, "enlace{Enter}");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(field).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(change).not.toHaveBeenCalled();
     vi.mocked(invoke).mockImplementation(real ?? (() => Promise.resolve()));
   });
