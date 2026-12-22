@@ -14,7 +14,7 @@ import { sized, t } from "../locales";
 import { wentWrong } from "./Bits";
 import { Cross, Warn } from "./Icons";
 
-type Change = (what: Partial<Kept>) => void;
+type Change = (what: Partial<Kept>) => Promise<void> | void;
 
 type Asked = {
   origin: string;
@@ -33,10 +33,11 @@ export type Edit = Asked & {
 
 export type Erase = Asked & {
   count: () => Promise<Taking>;
-  apply: () => void;
+  apply: () => Promise<void> | void;
+  nothing?: string;
 };
 
-type Work = Asked & { count: () => Promise<Taking>; apply: () => void };
+type Work = Erase;
 
 type Question = { work: Work; taking: Taking };
 
@@ -47,6 +48,7 @@ type Room = {
   change: (one: Edit) => void;
   erase: (one: Erase) => void;
   tell: (said: string) => void;
+  cancel: () => void;
 };
 
 const Erasing = createContext<Room | null>(null);
@@ -109,9 +111,12 @@ export default function EraseRoom({
       queue.current = queue.current
         .then(async () => {
           const taking = await work.count();
-          if (taking.items <= granted) {
+          if (taking.extra === 0 && work.nothing) {
             ask(null, work);
-            work.apply();
+            setSaid(work.nothing);
+          } else if (taking.extra <= granted) {
+            ask(null, work);
+            await work.apply();
           } else if (here === visit.current) {
             ask({ work, taking }, work);
           } else {
@@ -149,7 +154,7 @@ export default function EraseRoom({
           apply: () => {
             const settled = next();
             if (latest.current) latest.current = { ...latest.current, ...settled };
-            write.current(settled);
+            return write.current(settled);
           },
         });
       },
@@ -158,6 +163,7 @@ export default function EraseRoom({
         drop();
         setSaid(what);
       },
+      cancel: drop,
     };
   }, [question, dropped, weigh, drop]);
 
@@ -192,9 +198,9 @@ export default function EraseRoom({
       {children}
       {question && (
         <Bar
-          key={`${question.work.origin}-${question.taking.items}`}
+          key={`${question.work.origin}-${question.taking.extra}`}
           question={question}
-          confirm={() => weigh(question.work, question.taking.items)}
+          confirm={() => weigh(question.work, question.taking.extra)}
           cancel={drop}
         />
       )}

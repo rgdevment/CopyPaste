@@ -525,6 +525,16 @@ h1 + section > .band,
   padding-right: 12px;
 }
 
+.kinds .bin {
+  vertical-align: middle;
+}
+
+.bin:hover:not(:disabled),
+.hot .bin {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
 .kinds .end,
 .kinds .now {
   text-align: right;

@@ -16,9 +16,11 @@ import {
   SPANS,
   type Span,
   storageUsed,
+  wouldErase,
 } from "../core";
 import { sized, t } from "../locales";
-import { Card, Knob, Line, wentWrong } from "./Bits";
+import { asProse, Card, Knob, Line, wentWrong } from "./Bits";
+import { hot, useErasing } from "./Erasing";
 import { AppRules, heldSaid, KindRules, sum, useHeld } from "./KeepRules";
 
 const KEPT = [7, 30, 90];
@@ -66,7 +68,7 @@ export default function History({ kept, change }: { kept: Kept; change: Change }
         )}
       </div>
 
-      <Limits kept={kept} change={change} used={used} />
+      <Limits kept={kept} used={used} />
 
       <KindRules kept={kept} rows={rows} />
 
@@ -79,7 +81,8 @@ export default function History({ kept, change }: { kept: Kept; change: Change }
   );
 }
 
-function Limits({ kept, change, used }: { kept: Kept; change: Change; used: number | null }) {
+function Limits({ kept, used }: { kept: Kept; used: number | null }) {
+  const room = useErasing();
   const days = kept["keeps-days"];
   const DAYS = KEPT.includes(days) || days === 0 ? KEPT : [...KEPT, days].sort((a, b) => a - b);
   const mb = kept["images-quota-mb"];
@@ -88,11 +91,20 @@ function Limits({ kept, change, used }: { kept: Kept; change: Change; used: numb
 
   return (
     <Card says={t("bandKeeps")}>
-      <Line says={t("keeps")} why={t("keepsWhy")}>
+      <Line says={t("keeps")} why={t("keepsWhy")} hot={hot(room, "keeps")}>
         <select
           aria-label={t("keeps")}
-          value={String(days)}
-          onChange={(event) => change({ "keeps-days": Number(event.target.value) })}
+          value={String(room.proposed<number>("keeps") ?? days)}
+          onChange={(event) => {
+            const next = { "keeps-days": Number(event.target.value) };
+            room.change({
+              origin: "keeps",
+              from: "list",
+              shows: next["keeps-days"],
+              edit: () => next,
+              count: () => wouldErase(next),
+            });
+          }}
         >
           {DAYS.map((days) => (
             <option key={days} value={String(days)}>
@@ -105,6 +117,7 @@ function Limits({ kept, change, used }: { kept: Kept; change: Change; used: numb
 
       <Line
         says={t("quota")}
+        hot={hot(room, "quota")}
         why={
           limited
             ? t("quotaUsed", { used: sized(used), total: sized(mb * A_MEGABYTE) })
@@ -125,8 +138,17 @@ function Limits({ kept, change, used }: { kept: Kept; change: Change; used: numb
       >
         <select
           aria-label={t("quota")}
-          value={String(mb)}
-          onChange={(event) => change({ "images-quota-mb": Number(event.target.value) })}
+          value={String(room.proposed<number>("quota") ?? mb)}
+          onChange={(event) => {
+            const next = { "images-quota-mb": Number(event.target.value) };
+            room.change({
+              origin: "quota",
+              from: "list",
+              shows: next["images-quota-mb"],
+              edit: () => next,
+              count: () => wouldErase(next),
+            });
+          }}
         >
           {QUOTAS.map((one) => (
             <option key={one} value={String(one)}>
@@ -140,28 +162,35 @@ function Limits({ kept, change, used }: { kept: Kept; change: Change; used: numb
 }
 
 function Emptying() {
-  const [sure, setSure] = useState(false);
+  const room = useErasing();
   const [span, setSpan] = useState<Span>("hour");
   const [said, setSaid] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!sure) {
-      return;
-    }
-    const forgets = setTimeout(() => setSure(false), 4_000);
-    return () => clearTimeout(forgets);
-  }, [sure]);
+  const wipe = () => {
+    setSaid(null);
+    room.erase({
+      origin: "empty",
+      from: "button",
+      does: t("emptyNow"),
+      nothing: t("emptyNothing"),
+      count: () => wouldErase({ span }),
+      apply: () =>
+        empty(span)
+          .then(() => setSaid(t(span === "all" ? "emptyGone" : "emptyGoneSome")))
+          .catch((why) => room.tell(wentWrong("failedEmpty", why))),
+    });
+  };
 
   return (
     <Card says={t("empty")}>
-      <Line says={t("emptyWhat")} why={said ?? t("emptyWhy")}>
+      <Line says={t("emptyWhat")} why={said ?? t("emptyWhy")} hot={hot(room, "empty")}>
         <select
           aria-label={t("emptySpan")}
           value={span}
           onChange={(event) => {
             setSpan(event.target.value as Span);
-            setSure(false);
             setSaid(null);
+            if (room.asked === "empty") room.cancel();
           }}
         >
           {SPANS.map((one) => (
@@ -170,21 +199,8 @@ function Emptying() {
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className={sure ? "grave" : "grave quiet"}
-          onClick={() => {
-            if (!sure) {
-              setSure(true);
-              return;
-            }
-            setSure(false);
-            empty(span)
-              .then(() => setSaid(t(span === "all" ? "emptyGone" : "emptyGoneSome")))
-              .catch((why) => setSaid(wentWrong("failedEmpty", why)));
-          }}
-        >
-          {sure ? t("emptySure") : t("emptyDo")}
+        <button type="button" className="grave quiet" onClick={wipe}>
+          {t("emptyDo")}
         </button>
       </Line>
     </Card>
@@ -192,26 +208,27 @@ function Emptying() {
 }
 
 function Private({ kept, change }: { kept: Kept; change: Change }) {
+  const room = useErasing();
   const [asking, setAsking] = useState(false);
   const on = kept["keeps-private-windows"] === true;
+
+  const settle = (lasts: PrivateFor, from: "button" | "list", what: Partial<Kept>) =>
+    room.change({
+      origin: "private",
+      from,
+      shows: lasts,
+      edit: () => ({ ...what, "private-for": lasts }),
+      count: () => wouldErase({ "private-for": lasts }),
+    });
 
   return (
     <Card
       says={t("bandPrivate")}
-      note={
-        on ? (
-          <>
-            {t("keepsPrivateWhy")}
-            <br />
-            {t("keepsPrivateForWhy")}
-          </>
-        ) : (
-          t("keepsPrivateWhy")
-        )
-      }
+      note={asProse([t("keepsPrivateWhy"), ...(on ? [t("keepsPrivateForWhy")] : [])])}
     >
       <Line
         says={t("keepsPrivate")}
+        hot={on ? "" : hot(room, "private")}
         more={
           asking ? (
             <div className="ask" role="alertdialog" aria-label={t("privateAsk")}>
@@ -226,9 +243,8 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
                   className="strong"
                   onClick={() => {
                     setAsking(false);
-                    change({
+                    settle(kept["private-for"] ?? "until-closed", "button", {
                       "keeps-private-windows": true,
-                      "private-for": kept["private-for"] ?? "until-closed",
                     });
                   }}
                 >
@@ -254,11 +270,11 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
       </Line>
 
       {on && (
-        <Line says={t("keepsPrivateFor")}>
+        <Line says={t("keepsPrivateFor")} hot={hot(room, "private")}>
           <select
             aria-label={t("keepsPrivateFor")}
-            value={privateSpan(kept)}
-            onChange={(event) => change({ "private-for": event.target.value as PrivateFor })}
+            value={room.proposed<PrivateFor>("private") ?? privateSpan(kept)}
+            onChange={(event) => settle(event.target.value as PrivateFor, "list", {})}
           >
             {PRIVATE_SPANS.map((one) => (
               <option key={one} value={one}>

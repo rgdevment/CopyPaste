@@ -357,8 +357,8 @@ export default function Backup() {
       always: true,
       says: () => t("formerDropWhy", { size: weighed(bytes) }),
       does: t("emptyNow"),
-      count: () => Promise.resolve({ items, bytes }),
-      apply: () => void drop(),
+      count: () => Promise.resolve({ items, bytes, extra: items }),
+      apply: drop,
     });
 
   const cross = async () => {

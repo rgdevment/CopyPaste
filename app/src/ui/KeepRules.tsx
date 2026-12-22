@@ -3,7 +3,9 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   AT_MOST_HOURS,
   addingApp,
+  emptyKind,
   type Held,
+  type Holds,
   held,
   hoursOf,
   KEEP_PRESETS,
@@ -14,14 +16,13 @@ import {
   keepOfKind,
   ruleTaken,
   sameRule,
-  type Taking,
-  wouldTake,
+  wouldErase,
 } from "../core";
 import { items, sized, t } from "../locales";
-import { Card } from "./Bits";
+import { Card, wentWrong } from "./Bits";
 import { hot, useErasing } from "./Erasing";
 import { chipName, Mark } from "./Filters";
-import { Cross } from "./Icons";
+import { Bin, Cross } from "./Icons";
 
 const UNITS = { hours: 1, days: 24, weeks: 168 } as const;
 type Unit = keyof typeof UNITS;
@@ -171,16 +172,16 @@ function AppName({
   );
 }
 
-function holding(holds: Taking): string {
+function holding(holds: Holds): string {
   if (holds.items === 0) return t("rulesNone");
   return holds.bytes === 0 ? items(holds.items) : heldSaid(holds);
 }
 
-export function heldSaid(holds: Taking): string {
+export function heldSaid(holds: Holds): string {
   return `${items(holds.items)} · ${sized(holds.bytes)}`;
 }
 
-export function sum(rows: Held[]): Taking {
+export function sum(rows: Held[]): Holds {
   return rows.reduce(
     (all, one) => ({ items: all.items + one.items, bytes: all.bytes + one.bytes }),
     { items: 0, bytes: 0 },
@@ -207,10 +208,21 @@ export function useHeld(): Held[] {
   return rows;
 }
 
-const rulesTake = (next: Partial<Kept>) => wouldTake(next.rules ?? []);
+const rulesTake = (next: Partial<Kept>) => wouldErase({ rules: next.rules ?? [] });
 
 export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
   const room = useErasing();
+
+  const wipe = (kind: string, name: string) =>
+    room.erase({
+      origin: `kind:${kind}`,
+      from: "button",
+      says: ({ items: count, bytes }) => t("rulesTakesKind", { count, name, size: sized(bytes) }),
+      does: t("emptyNow"),
+      nothing: t("emptyNothing"),
+      count: () => wouldErase({ kind }),
+      apply: () => emptyKind(kind).catch((why) => room.tell(wentWrong("failedEmpty", why))),
+    });
 
   return (
     <Card says={t("rulesBand")} note={t("rulesWhy")}>
@@ -224,13 +236,16 @@ export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
             <th scope="col" className="end">
               {t("keeps")}
             </th>
+            <th scope="col" className="end">
+              {t("emptyNow")}
+            </th>
           </tr>
         </thead>
         <tbody>
           {KINDS.map((kind) => {
             const origin = `kind:${kind}`;
             const name = chipName(kind);
-            const holds = holding(sum(rows.filter((row) => row.kind === kind)));
+            const holds = sum(rows.filter((row) => row.kind === kind));
             return (
               <tr key={kind} className={hot(room, origin).trim() || undefined}>
                 <th scope="row">
@@ -238,9 +253,9 @@ export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
                     <Mark chip={kind} />
                     {name}
                   </span>
-                  <span className="slim">{holds}</span>
+                  <span className="slim">{holding(holds)}</span>
                 </th>
-                <td className="now">{holds}</td>
+                <td className="now">{holding(holds)}</td>
                 <td className="end">
                   <SpanPicker
                     keep={room.proposed<string>(origin) ?? keepOfKind(kept, kind)}
@@ -256,6 +271,18 @@ export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
                       })
                     }
                   />
+                </td>
+                <td className="end">
+                  <button
+                    type="button"
+                    className="chip-tool bin"
+                    aria-label={t("rulesWipe", { name })}
+                    title={t("rulesWipe", { name })}
+                    disabled={holds.items === 0}
+                    onClick={() => wipe(kind, name)}
+                  >
+                    <Bin />
+                  </button>
                 </td>
               </tr>
             );
@@ -275,7 +302,7 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
   const rules = kept.rules ?? [];
   const appRules = rules.filter((rule) => rule.app);
 
-  const apps = new Map<string, Taking>();
+  const apps = new Map<string, Holds>();
   for (const row of rows) {
     if (!row.app) continue;
     const had = apps.get(row.app) ?? { items: 0, bytes: 0 };
