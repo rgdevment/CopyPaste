@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { branches, readCss, readObjects, readRust, readSlint } from "./design-readers.mjs";
+import { branches, readCss, readJsx, readObjects, readRust, readSlint } from "./design-readers.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(here, "..");
@@ -459,17 +459,9 @@ function checkSettings(norm, sheet, say) {
   return played;
 }
 
-function checkInline(norm, scripts, copied, say) {
-  const subjects = [...bound(norm.roles, "settings", "selectors").keys()].map((one) => one.split(/\s*[\s>+~]\s*(?![^([]*[)\]])/).at(-1));
+function checkInline(scripts, copied, say) {
   for (const { file, text } of scripts) {
     const lineOf = (at) => text.slice(0, at).split("\n").length;
-    for (const one of text.matchAll(/<(h[1-6]|b|strong|small|code|kbd|button|select|textarea)\b((?:[^>"{]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*)>/g)) {
-      const classes = /\bclassName=(?:"([^"]*)"|\{((?:[^{}]|\{[^{}]*\})*)\})/.exec(one[2]);
-      const named = classes?.[1] ?? [...(classes?.[2] ?? "").matchAll(/["`]([^"`$]*)/g)].map((said) => said[1]).join(" ");
-      const selector = [one[1], ...unique(named.split(/\s+/).filter((said) => /^[a-z][\w-]*$/.test(said)))].join(".");
-      if (subjects.some((said) => covers(said, selector))) continue;
-      say({ file, line: lineOf(one.index), where: "the code", property: "element", found: `<${selector}>`, expected: "an element with a role: the browser gives it a size or a weight of its own, so name it in the «selectors» of one in scripts/design-standard.json" });
-    }
     const loose = (at, found) => {
       if (!copied.has(`${file}:${at}`)) say({ file, line: lineOf(at), where: "the code", property: "color", found, expected: "a colour with a name in :root" });
     };
@@ -663,26 +655,68 @@ function checkContrast(norm, roots, tests, say) {
   }
 }
 
+const OWN_FACE = /^(?:h[1-6]|b|strong|small|code|kbd|button|select|textarea)$/;
+const plainly = (selector) => compoundsOf(selector).map((one) => one.filter((said) => /^[a-z.#]/i.test(said)));
+
+export function matcherOf(components) {
+  const named = new Map();
+  for (const one of components) named.set(one.name, [...(named.get(one.name) ?? []), one]);
+  const uses = new Map();
+  for (const element of components.flatMap((one) => one.elements)) {
+    if (/^[A-Z]/.test(element.tag)) uses.set(element.tag, [...(uses.get(element.tag) ?? []), element]);
+  }
+  const face = (element) => [element.tag, ...element.classes.map((one) => `.${one}`)];
+  const around = (element, seen = new Set()) => {
+    const said = [];
+    let top = element;
+    for (let up = element.parent; up; up = up.parent) {
+      top = up;
+      if (/^[A-Z]/.test(up.tag)) said.push(...(named.get(up.tag) ?? []).flatMap((one) => one.elements.map(face)));
+      else said.push(face(up));
+    }
+    if (seen.has(element.component)) return said;
+    seen.add(element.component);
+    const roots = element.component.elements.filter((one) => one.parent === null);
+    if (roots.length > 1) said.push(...element.component.elements.filter((one) => one !== top).map(face));
+    return [...said, ...(uses.get(element.component.name) ?? []).flatMap((use) => around(use, seen))];
+  };
+  return (selector, element) => {
+    const compounds = plainly(selector);
+    if (!has(compounds.at(-1), face(element))) return false;
+    if (compounds.length === 1) return true;
+    const above = around(element);
+    return compounds.slice(0, -1).every((one) => above.some((said) => has(one, said)));
+  };
+}
+
+function checkElements(norm, components, say) {
+  const matches = matcherOf(components);
+  const selectors = [...bound(norm.roles, "settings", "selectors").keys()].filter((one) => !/::/.test(one));
+  for (const element of components.flatMap((one) => one.elements).filter((one) => OWN_FACE.test(one.tag) && (one.speaks || one.tag === "select" || one.tag === "textarea"))) {
+    if (selectors.some((one) => matches(one, element))) continue;
+    say({
+      file: element.component.file,
+      line: element.line,
+      where: element.component.name,
+      property: "element",
+      found: `<${[element.tag, ...element.classes].join(".")}>`,
+      expected: "an element with a role: the browser gives it a size or a weight of its own, so name it in the «selectors» of one in scripts/design-standard.json",
+    });
+  }
+}
+
 const DRAWN = new Set("svg path circle rect line g polyline polygon ellipse defs mask use".split(" "));
 
-export function screensOf(slint, scripts) {
+export function screensOf(slint, components) {
   const panel = slint
     .flatMap((sheet) => [...sheet.components.values()])
     .filter((one) => !one.global && !/^(?:Image|Icon)$/.test(one.base ?? ""))
     .map((one) => ({ name: one.name, file: one.file, line: one.root.line, base: one.base, props: one.root.props }));
-  const written = scripts.flatMap(({ file, text }) => {
-    const starts = [...text.matchAll(/^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\s+([A-Z]\w*)|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:\w+\(\s*)*(?:function\b|\([^)]*\)[^=\n]*=>|\w+\s*=>))/gm)];
-    return starts.map((one, at) => {
-      const body = text.slice(one.index, starts[at + 1]?.index);
-      return {
-        name: `${file.replace(/^.*\/|\.tsx?$/g, "")}.${one[1] ?? one[2]}`,
-        file,
-        line: text.slice(0, one.index).split("\n").length,
-        body,
-        tags: [...body.matchAll(/(?<![\w)])<([A-Za-z]\w*)(?=[\s/>])/g)].map((tag) => tag[1]),
-      };
-    });
-  });
+  const written = components.map((one) => ({
+    ...one,
+    name: `${one.file.replace(/^.*\/|\.tsx?$/g, "")}.${one.name}`,
+    tags: one.elements.map((element) => element.tag).filter(Boolean),
+  }));
   const icons = new Set(DRAWN);
   for (let grown = true; grown; ) {
     const more = written.filter((one) => !icons.has(one.name.split(".")[1]) && one.tags.every((tag) => icons.has(tag)));
@@ -690,6 +724,24 @@ export function screensOf(slint, scripts) {
     grown = more.length > 0;
   }
   return { panel, settings: written.filter((one) => one.tags.some((tag) => !icons.has(tag))) };
+}
+
+const placed = /\bwhere === "([\w-]+)" && \(?\s*<([A-Z]\w*)/g;
+
+function checkSections(norm, scripts, say) {
+  const { file, text } = scripts.find((one) => one.file === `${WINDOW}/App.tsx`) ?? {};
+  if (!text) return;
+  const rail = /\bconst WHERE = \[([\s\S]*?)\] as const/.exec(text);
+  const keys = [...(rail?.[1] ?? "").matchAll(/\bkey: "([\w-]+)"/g)].map((one) => ({ key: one[1], at: rail.index + rail[0].indexOf(rail[1]) + one.index }));
+  const shown = [...text.matchAll(placed)].map((one) => ({ key: one[1], name: `${one[2]}.${one[2]}`, at: one.index }));
+  const line = (at) => text.slice(0, at).split("\n").length;
+  if (keys.length === 0 || shown.length === 0) say({ file, line: 1, where: "the reader", property: "WHERE", found: "nothing", expected: "the list of sections and what each one shows" });
+  for (const one of keys.filter(({ key }) => !shown.some((other) => other.key === key))) {
+    say({ file, line: line(one.at), where: one.key, property: "the section", found: "without a screen", expected: `where === "${one.key}" && a screen of the kind «section»` });
+  }
+  for (const one of shown.filter(({ name }) => !norm.screens.settings.section.names.includes(name))) {
+    say({ file, line: line(one.at), where: one.key, property: "the section", found: one.name, expected: "a screen of the kind «section» in scripts/design-standard.json" });
+  }
 }
 
 function checkScreens(norm, found, say) {
@@ -740,9 +792,12 @@ export function faultsOf(norm, files) {
   for (const one of checkSettings(norm, sheet, say)) played.add(one);
   checkMeasures(norm, theme, roots, say);
   checkColors(norm, palette, roots, say);
-  checkInline(norm, scripts, checkCopies(norm, palette, scripts, say), say);
+  checkInline(scripts, checkCopies(norm, palette, scripts, say), say);
   checkContrast(norm, roots, files, say);
-  checkScreens(norm, screensOf(slint, scripts), say);
+  const components = scripts.filter((one) => one.file.endsWith(".tsx")).flatMap((one) => readJsx(one.file, one.source));
+  checkElements(norm, components, say);
+  checkSections(norm, scripts, say);
+  checkScreens(norm, screensOf(slint, components), say);
 
   const kept = new Set();
   const left = faults.filter((one) => {

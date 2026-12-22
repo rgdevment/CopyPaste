@@ -198,6 +198,70 @@ export function readObjects(file, source) {
   return { file, text, said };
 }
 
+const DECLARES =
+  /^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\s+([A-Z]\w*)|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:\w+\(\s*)*(?:function\b|\([^)]*\)[^=\n]*=>|\w+\s*=>))/gm;
+
+function tagEnd(mask, from) {
+  for (let at = from; at < mask.length; at += 1) {
+    if (mask[at] === "{") at = closing(mask, at);
+    else if (mask[at] === ">") return at;
+  }
+  return -1;
+}
+
+const classesIn = (attributes) => {
+  let said = null;
+  for (let at = 0; at < attributes.length && !said; at += 1) {
+    if (attributes[at] === "{") at = closing(attributes, at);
+    else if (attributes.startsWith("className=", at)) said = /^className=(?:"([^"]*)"|\{)/.exec(attributes.slice(at));
+    if (said) said.index = at;
+  }
+  if (!said) return [];
+  const code = said[1] === undefined ? attributes.slice(said.index + said[0].length, closing(attributes, said.index + said[0].length - 1)) : null;
+  const quoted = [...(code ?? "").matchAll(/"([^"]*)"/g)].map((one) => one[1]);
+  const plain = [...(code ?? "").matchAll(/`([^`]*)`/g)].map((one) => one[1].replace(/\$\{[^}]*\}/g, " "));
+  const words = said[1] ?? [...quoted, ...plain].join(" ");
+  return [...new Set(words.split(/\s+/).filter((one) => /^[a-z][\w-]*$/.test(one)))];
+};
+
+const speech = (between) => {
+  const said = between.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^[^{]*?\}|\{(?![\s\S]*\})[\s\S]*$/g, "");
+  return /\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/.test(said) || /[\p{L}\p{N}]/u.test(said.replace(/\{[\s\S]*\}/g, ""));
+};
+
+export function readJsx(file, source) {
+  const text = source.replaceAll("\r\n", "\n");
+  const mask = text.replace(/"[^"\n]*"/g, (said) => `"${blank(said.slice(1, -1))}"`);
+  const starts = [...text.matchAll(DECLARES)];
+  return starts.map((one, index) => {
+    const to = starts[index + 1]?.index ?? text.length;
+    const component = { name: one[1] ?? one[2], file, line: lineAt(text, one.index), body: text.slice(one.index, to), elements: [] };
+    const open = [];
+    let read = one.index;
+    const speaks = (upTo) => {
+      const holder = open.at(-1);
+      if (holder && read > holder.ends && speech(mask.slice(read, upTo))) holder.element.speaks = true;
+    };
+    for (const tag of mask.slice(one.index, to).matchAll(/(?:(?<![\w)\]])<|<(?=\/|(?:b|br|code|em|i|kbd|small|span|strong)\b))(\/?)([A-Za-z][\w.]*)?(?=[\s/>])/g)) {
+      const at = one.index + tag.index;
+      while (open.at(-1)?.single && open.at(-1).ends < at) open.pop();
+      speaks(at);
+      if (tag[1]) {
+        open.pop();
+        read = mask.indexOf(">", at) + 1;
+        continue;
+      }
+      const ends = tagEnd(mask, at + tag[0].length);
+      if (ends < 0) continue;
+      read = ends + 1;
+      const made = { tag: tag[2] ?? "", classes: classesIn(text.slice(at, ends)), line: lineAt(text, at), parent: open.at(-1)?.element ?? null, component, speaks: false };
+      component.elements.push(made);
+      open.push({ element: made, ends, single: mask[ends - 1] === "/" });
+    }
+    return component;
+  });
+}
+
 const hex = (digits) => `#${digits.toUpperCase().padStart(6, "0")}`;
 
 export function readRust(file, source) {

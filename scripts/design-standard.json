@@ -155,7 +155,7 @@
       "panel": { "size": "fs-title", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["big.domain"] }
     },
     "notice": {
-      "panel": { "size": "fs-small", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["Chooser.subject", "NewerStrip.line", "Panel.empty-title"] },
+      "panel": { "size": "fs-small", "weight": "fw-title", "family": "font", "inks": ["body", "hue", "danger"], "texts": ["card.name", "Chooser.subject", "NewerStrip.line", "Panel.empty-title"] },
       "settings": {
         "size": "--fs-small",
         "weight": "--fw-title",
@@ -166,7 +166,7 @@
       }
     },
     "card title": {
-      "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["hue", "body", "danger"], "texts": ["card.title", "card.name", "card.shape-said", "Bubble.head"] }
+      "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["hue", "body", "danger"], "texts": ["card.title", "card.shape-said", "Bubble.head"] }
     },
     "row title": {
       "settings": {
@@ -307,7 +307,6 @@
           "BigView.at-said",
           "Panel.count-text",
           "Panel.way-said",
-          "Panel.empty-hint",
           "Panel.sheet-wait",
           "Chooser.wait",
           "row.count"
@@ -358,6 +357,9 @@
           ".welcome-where dd"
         ]
       }
+    },
+    "support": {
+      "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["muted"], "texts": ["Panel.empty-hint"] }
     },
     "tags": {
       "panel": { "size": "fs-meta", "weight": "fw-body", "family": "font", "inks": ["accent"], "texts": ["card.tags"] }

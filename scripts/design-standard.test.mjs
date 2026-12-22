@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { branches, readCss, readObjects, readSlint } from "./design-readers.mjs";
+import { branches, readCss, readJsx, readObjects, readSlint } from "./design-readers.mjs";
 import { NORM, REPO, colorsIn, contrast, covers, faultsOf, said, shapeOf, sourcesOf } from "./design-standard.mjs";
 
 const THEME = "crates/cp-panel/ui/theme.slint";
@@ -201,6 +201,16 @@ test("a style of Settings that nobody gave a role fails", () => {
   only(saidBy({ [SHEET]: sheet({ rules: ".new-title { font-size: var(--fs-title); }" }) }), ".new-title", "a role");
   only(saidBy({ [SCREEN]: files()[SCREEN].replace(' className="sheet-title"', "") }), `${SCREEN}:1`, "<h2>", "an element with a role");
   only(saidBy({ [SCREEN]: files()[SCREEN].replace("<i ", "<strong>Now</strong><i ") }), "<strong>", "a size or a weight of its own");
+  const inside = (one) => {
+    one.roles.text.settings.selectors.push(".card b");
+    return one;
+  };
+  const bold = sheet({ rules: ".card b { font-weight: var(--fw-body); }" });
+  const shows = (markup) => ({ [SHEET]: bold, [SCREEN]: files()[SCREEN].replace("<i ", `${markup}<i `) });
+  assert.deepEqual(saidBy(shows('<div className="card"><p><b>In</b></p></div>'), inside), []);
+  assert.deepEqual(saidBy(shows('<button className="shut"><svg /></button>'), inside), []);
+  only(saidBy(shows("<div><b>Out</b></div>"), inside), "<b>", "an element with a role");
+  only(saidBy(shows("<button>{words}</button>"), inside), "<button>");
 });
 
 test("the weight a browser gives on its own is not a measure", () => {
@@ -363,6 +373,25 @@ test("a screen nobody classified fails, on both sides", () => {
     only(saidBy({ "app/src/ui/Extra.tsx": `${one}\n` }), "app/src/ui/Extra.tsx:1", "Extra.Extra", "section, piece");
   }
   assert.deepEqual(saidBy({ "app/src/ui/Icons.tsx": "function Stroke() { return <svg />; }\nexport function Gear() { return <Stroke><path /></Stroke>; }\n" }), []);
+});
+
+test("a section of the rail is a screen of its kind, and has one", () => {
+  const app = (rail, shown) => ({ "app/src/App.tsx": `const WHERE = [${rail}] as const;\nexport default function App() {\n  return <main>${shown}</main>;\n}\n` });
+  const framed = (one) => {
+    one.screens.settings.piece.names.push("App.App");
+    return one;
+  };
+  const one = '{ key: "one", says: "one" }';
+  const first = '{where === "one" && <Screen />}';
+  assert.deepEqual(saidBy(app(one, first), framed), []);
+  only(saidBy(app(`${one}, { key: "two", says: "two" }`, first), framed), "app/src/App.tsx:1", "two", "without a screen");
+  only(saidBy(app(one, `${first}{where === "new" && <App />}`), framed), "App.App", "«section»");
+  only(saidBy(app("", ""), framed), "the reader", "WHERE");
+});
+
+test("the markup of a window is read with who holds it", () => {
+  const [one] = readJsx("x.tsx", 'function One() {\n  const [a] = useState<string>("");\n  return <A more={a > 1 ? <p className={`x ${a ? "y" : ""}`}>t</p> : null}><b /></A>;\n}');
+  assert.deepEqual(one.elements.map((said) => [said.tag, said.classes, said.parent?.tag, said.speaks]), [["A", [], undefined, false], ["p", ["y", "x"], "A", true], ["b", [], "A", false]]);
 });
 
 test("a screen keeps what its kind asks for, and a kind only what exists", () => {
