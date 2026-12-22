@@ -10,7 +10,7 @@ The first time you open CoPanda it shows a short welcome. You can skip it, but i
 
 If you're coming from CopyPaste 2, it also offers to bring your old history over. You can say *Not now* and do it later from **Settings › Backup**. More in [[Backup and migration|Backup-and-Migration]].
 
-Want to see it again? **Settings › About › Show the welcome again**.
+Want to see it again? **Settings › About › Show the welcome**.
 
 ## On a Mac: permission to paste
 

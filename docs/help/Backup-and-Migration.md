@@ -48,7 +48,7 @@ Before it starts, it tells you what will happen:
 
 While it crosses over, the panel pauses for a moment and comes back on its own when it is done.
 
-**CopyPaste 2 is only read.** Its files stay where they are. When you no longer want them, **Delete CopyPaste 2's data** (in the same place, behind a confirmation) deletes its history, its pictures and its settings. The files you copied are never touched: those are yours.
+**CopyPaste 2 is only read.** Its files stay where they are. When you no longer want them, **Delete its data…** (in the same place, behind a confirmation) deletes its history, its pictures and its settings. The files you copied are never touched: those are yours.
 
 **The Windows installer notices CopyPaste 2** and offers to close and uninstall it, so the two do not fight over the same shortcut. Your history is left untouched either way. If version 2 came from the Microsoft Store and keeps its history inside its package, it is only closed, never uninstalled.
 
@@ -59,7 +59,7 @@ While it crosses over, the panel pauses for a moment and comes back on its own w
 ## A completely clean slate
 
 1. Quit CoPanda: right click the icon › *Quit CoPanda*.
-2. Delete the data folder. **Settings › History › Data folder › Open folder** takes you there:
+2. Delete the data folder. **Settings › Backup › Data folder › Open folder** takes you there:
    - Windows: `%USERPROFILE%\.copanda\`. Versions before 3.12 left a copy of your history in `%LOCALAPPDATA%\CopyPaste\`; delete it too
    - macOS: `~/Library/Application Support/CopyPaste/`
 3. Open CoPanda again. It is like a fresh installation, welcome tour included.

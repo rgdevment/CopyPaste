@@ -6,39 +6,52 @@ Abre **Ajustes** desde el ícono de la bandeja o de la barra de menús (clic der
 
 No hay botones de *Guardar* ni *Cancelar*: cada cambio se aplica y se guarda en el momento.
 
-Ajustes tiene seis secciones.
+Lo que borra elementos del historial pregunta antes: una barra al pie de la ventana dice cuántos son y cuánto ocupan, y no se borra nada hasta que lo confirmas. **Cancelar**, `Esc` o cambiar de sección lo dejan todo como estaba.
+
+Ajustes tiene siete secciones.
 
 ## General
 
-**Idioma**
+**Sistema**
 
-- **Idioma**: español o inglés. Por defecto, *El del sistema*: si tu equipo está en español (de cualquier país), CoPanda habla español; en cualquier otro idioma, habla inglés.
-
-**Comportamiento**
-
+- **Idioma**: por defecto, *El del sistema*. También puedes elegir español, inglés, chino simplificado o chino tradicional.
 - **Arranca con la sesión**: CoPanda se abre al iniciar sesión y espera en la bandeja. Viene activado desde el primer inicio. No necesita permisos de administrador.
-- **Ocultar al hacer clic fuera**: el panel se va solo en cuanto haces clic en otra ventana.
 - **Permiso para pegar** (solo Mac): muestra si macOS le dio a CoPanda el permiso de Accesibilidad. Sin él, lo que eliges queda en el portapapeles y lo pegas tú. El botón **Conceder** te lleva a Ajustes del Sistema. Más en [[Primeros pasos|Primeros-pasos#en-mac-el-permiso-para-pegar]].
+
+**Panel**
+
+- **Abrir el panel en**: *Lo más reciente* o *Donde lo dejé*, el elemento que tenías elegido al cerrarlo.
+- **Pegar con**: *Un clic* o *Doble clic*. Con un clic, `Mayús + clic` pega en texto plano y la flecha derecha abre la tarjeta.
+- **Ocultar al hacer clic fuera**: el panel se va solo en cuanto haces clic en otra ventana.
 
 ## Apariencia
 
-**Tema y color**
+La **vista previa** queda siempre a la vista, junto a los controles, y cambia mientras ajustas.
+
+**Tema**
 
 - **Tema**: *El del sistema*, *Claro* u *Oscuro*.
 - **Color de acento**: el que marca la tarjeta elegida y lo que encuentras al buscar. Índigo, Azul, Verde azulado, Verde, Ámbar o Rosa.
-- **Colores del panel**: un color tuyo para cada parte del panel (acento, fondo, texto, tarjeta, borde y resaltado), en claro y en oscuro. Lo que dejes vacío sigue el acento y el tema. Si dos colores quedan con poco contraste, un aviso te lo dice. *Restablecer los colores* los quita todos. Con *Contraste alto* activo, el panel usa sus propios colores y deja estos de lado.
+- **Contraste alto**: texto más marcado y tarjetas con borde.
+- **Colores del panel**: **Personalizar** abre un color para cada parte del panel (acento, fondo, texto, tarjeta, borde y resaltado), en claro y en oscuro. Lo que dejes vacío sigue el acento y el tema. Si dos colores quedan con poco contraste, un aviso te lo dice. *Restablecer los colores* los quita todos. Con *Contraste alto* activo, el panel usa sus propios colores y deja estos de lado.
 
 **Texto**
 
-- **Tamaño**: agranda o achica el panel completo, texto incluido. Pequeño, Normal, Grande o Más grande.
-- **Fuente**: la del texto de las tarjetas.
+- **Tamaño del texto**: agranda o achica el panel completo, texto incluido. Pequeño, Normal, Grande o Más grande.
+- **Fuente**: la del texto de las tarjetas y de estos ajustes.
 - **Fuente del código**: la de los fragmentos de código y JSON.
 
-**Tarjetas**
+**Panel**
 
-- **Altura de las tarjetas**: cuántas líneas muestra una tarjeta cerrada. Compacta, Normal o Amplia. El código muestra hasta dos.
+- **Tamaño del panel**: Normal, Grande o Alto, que ocupa todo el alto de la pantalla.
+- **Densidad**: cuántas líneas muestra una tarjeta cerrada. Compacta, Normal o Amplia; *Lista* muestra una fila por elemento.
+- **Calidad de las vistas previas**: qué tan nítidas se ven las imágenes en las tarjetas. Más calidad usa más memoria y disco.
 
-La **vista previa** cambia mientras ajustas. **Restablecer la apariencia** vuelve todo a como venía.
+**Burbuja**
+
+- **Burbuja de texto completo**: muestra entero el texto largo de la tarjeta elegida, junto al panel. Puedes cambiar su color, su forma y su tamaño.
+
+**Restablecer la apariencia** devuelve el tamaño, las fuentes, los colores, la densidad y el tamaño del panel a como venían.
 
 ## Atajos de teclado
 
@@ -53,58 +66,77 @@ Los dos últimos también tienen **Quitar**, que los deja *Sin asignar*; entonce
 
 Si eliges una combinación que ya usa otro atajo de CoPanda, no se acepta y un mensaje te dice por qué. Si otro programa ya la usa, en esa línea aparece un aviso y una lista de combinaciones libres en este momento.
 
-- **Lo que responde el panel**: la lista de teclas que funcionan con el panel abierto. Está completa en [[Atajos de teclado|Atajos-de-teclado]].
+- **Con el panel abierto**: la lista de teclas que funcionan mientras lo ves. Está completa en [[Atajos de teclado|Atajos-de-teclado]].
+
+## Filtros
+
+Eliges qué tipos y cuáles de tus etiquetas aparecen como filtros sobre la lista del panel. *Así se verá* muestra el resultado.
+
+- **El ojo** oculta un filtro o lo vuelve a mostrar. Ocultarlo no borra nada: CoPanda guarda siempre todos los tipos y los sigue contando.
+- **Orden**: *Por uso* o *A mano*, arrastrándolos o con las flechas. *Restablecer* vuelve al orden y a los filtros de siempre.
+- **Tus etiquetas**: *+ Nueva* crea una antes de ponérsela a algo. La que no tiene ningún recorte se puede quitar.
 
 ## Historial
 
-**Filtros del panel**
+Junto al título ves cuántos elementos hay y cuánto ocupan.
 
-Eliges qué tipos y cuáles de tus etiquetas aparecen como filtros sobre la lista, y en qué orden: *Por uso* o *A mano*, arrastrándolos o con las flechas. El ojo oculta un filtro; ocultarlo no borra nada y el recorte se sigue guardando. *+ Nueva* crea una etiqueta antes de ponérsela a algo, y *Restablecer* vuelve al orden y a los filtros de siempre.
-
-**Tipos que guarda CoPanda**
-
-Cada tipo de recorte tiene su interruptor, encendido por defecto. Apaga uno y CoPanda deja de guardarlo desde ese momento. El portapapeles del sistema sigue igual: lo que copias se pega donde quieras. Lo que ya estaba guardado no se borra.
-
-**Cuánto se guarda cada tipo**
-
-Cada tipo que guardas puede tener su propio tiempo en vez del del historial: *Hasta que se reinicie el equipo*, 1 hora, 1 día, 3 días, 1 semana, 30 días, 90 días, *Siempre*, *Como el historial* (por defecto) u *Otro…* para un número de horas, días o semanas. Junto a cada tipo ves cuántos elementos tiene y cuánto ocupan. Si dejas de guardar un tipo que tiene su propio tiempo, ese tiempo sigue valiendo para lo ya guardado, y el tipo sigue en la lista hasta que lo devuelvas a *Como el historial*. Lo anclado nunca se borra y el límite de espacio del historial sigue valiendo.
-
-*Por aplicación* agrega una regla para una aplicación, para todos sus tipos o solo uno, y gana a la regla del tipo. Una regla de aplicación también puede ser *No guardar*. La aplicación es la que dejó la copia en el portapapeles; si no lo dice, se usa la ventana de delante, así que una herramienta de capturas puede aparecer con el nombre del juego en el que estabas. Cuando un tiempo más corto borraría elementos al momento, CoPanda te dice antes cuántos y cuánto ocupan, y pregunta.
-
-**Qué se guarda**
+**Límites**
 
 - **Conservar**: 7 días, 30 días (por defecto), 90 días o Siempre. Lo más antiguo se borra solo. Lo anclado nunca caduca.
 - **Espacio del historial**: 512 MB, 1, 2, 5 (por defecto) o 10 GB, o sin límite. Al llegar al tope se borra lo más antiguo, sea lo que sea; lo anclado se queda. Debajo ves cuánto ocupa hoy.
 
-**Tus datos**
+**Por tipo**
 
-- **Carpeta de datos**: dónde vive tu historial. **Abrir carpeta** la abre.
-- **Borrar el historial**: borra lo que copiaste en la última hora, semana o mes, o todo, y **conserva lo anclado**. Pide confirmación y no se puede deshacer.
+Una fila por cada tipo, con cuántos elementos tiene y cuánto ocupan.
+
+- **Conservar**: cada tipo puede tener su propio tiempo en vez del del historial: *Hasta que se reinicie el equipo*, 1 hora, 1 día, 3 días, 1 semana, 30 días, 90 días, *Siempre*, *Como el historial* (por defecto) u *Otro…* para un número de horas, días o semanas. El límite de espacio del historial sigue valiendo.
+- **La papelera** borra ese tipo ahora, sin cambiar su tiempo. Lo anclado se queda.
+
+**Por aplicación**
+
+Una regla para una aplicación, para todos sus tipos o solo uno, que gana a la del tipo. También puede ser *No guardar*, útil para dejar fuera un gestor de contraseñas. La aplicación es la que dejó la copia en el portapapeles; si no lo dice, se usa la ventana de delante, así que una herramienta de capturas puede aparecer con el nombre del juego en el que estabas.
+
+**Ventanas privadas** (solo Windows)
+
+- **Guardar lo copiado en ventanas privadas**: apagado por defecto. Al encenderlo eliges cuánto se conserva lo privado. Más en [[Privacidad|Privacidad]].
+
+**Capturas de pantalla** (solo Mac)
+
+- **Guardar las capturas de pantalla**: las que macOS guarda como archivo entran a tu historial. Apagado por defecto.
+
+**Borrar el historial**
+
+- **Borrar lo copiado**: lo de la última hora, semana o mes, o todo, y **conserva lo anclado**. No se puede deshacer.
 
 ## Copia de seguridad
 
+**Carpeta de datos**
+
+- Dónde vive tu historial. **Abrir carpeta** la abre y **Mover…** lleva el historial, las imágenes y los ajustes a una carpeta vacía. Si la moviste, **Volver a la de siempre** los trae de vuelta.
+
 **Exportar e importar**
 
-- **Exportar…**: escribe un archivo `.cpbackup` con todo tu historial: textos, imágenes y lo anclado.
+- **Exportar…**: escribe un archivo `.cpbackup` con todo tu historial: textos, imágenes y lo anclado. **Proteger con contraseña** lo cifra.
 - **Elegir archivo…**: importa un `.cpbackup` y **suma** lo que trae a lo que ya tienes. Nada se pierde ni se duplica.
-
-**La versión anterior**
-
-- **Traer el historial**: importa lo que guardaste en CopyPaste 2.
-- **Borrar los datos de CopyPaste 2**: cuando ya no los quieras.
+- **Datos de CopyPaste 2**: solo aparece si quedan en este equipo. **Traer el historial** los importa y **Borrar sus datos…** los quita cuando ya no los quieras.
 
 Todo esto se explica en [[Respaldo y migración|Respaldo-y-migración]].
 
 ## Acerca de
 
-- La versión que tienes y, fuera de la Microsoft Store, si hay una más nueva: **Buscar ahora** y **Actualizar**.
+**Actualizaciones**
+
+- La versión que tienes y si hay una más nueva: **Buscar ahora** y **Actualizar**, con el avance de la descarga. La copia de la Microsoft Store la actualiza la Store.
+- **Actualizar automáticamente**: la versión nueva se instala al arrancar, nunca mientras la usas.
 - **Recibir versiones candidatas**: **Actualizar** te ofrece también las versiones de prueba, que salen antes de que una versión esté terminada. Viene activado si la copia que tienes es de prueba. Si lo desactivas, la que tienes se queda hasta que la reemplace la siguiente versión estable. No está en la copia de la Microsoft Store.
 - **Buscar actualizaciones por mi cuenta**: viene activado. Si lo desactivas, CoPanda no pregunta nada en segundo plano ni descarga nada por adelantado; **Buscar ahora** sigue funcionando. No está en la copia de la Microsoft Store.
-- **Tu propia fuente de actualizaciones**: una opción avanzada, plegada. Una dirección https que sirve el feed firmado de CoPanda y se consulta antes que las nuestras; lo que dice solo se cree con nuestra firma. Déjala vacía para usar las nuestras. Mira [[Privacidad|Privacidad#la-única-petición-de-red]].
+- **Tu propia fuente de actualizaciones**: una opción avanzada, detrás de **Configurar**. Una dirección https que sirve el feed firmado de CoPanda y se consulta antes que las nuestras; lo que dice solo se cree con nuestra firma. Déjala vacía para usar las nuestras. Mira [[Privacidad|Privacidad#la-única-petición-de-red]].
+
+**Lo demás**
+
 - **Si algo va mal**: **Guardar informe…** y **Abrir el registro**. Ver [[Solución de problemas|Solución-de-problemas#armar-un-informe]].
-- Enlaces al repositorio, la política de privacidad, los avisos de terceros y los textos de las licencias.
 - **Apoyar**: dar una estrella, valorarla en la Store, patrocinar el proyecto o invitar un café.
-- **Ver la bienvenida de nuevo**.
+- **Ver la bienvenida**, y enlaces al repositorio, la política de privacidad, los avisos de terceros y los textos de las licencias.
 
 ## Dónde se guardan los ajustes
 

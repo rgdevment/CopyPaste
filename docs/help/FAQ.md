@@ -32,7 +32,7 @@ No, and it will not. The text in your screenshots is read by the operating syste
 No, on purpose. To take your history to another computer, [[export a `.cpbackup` and import it there|Backup-and-Migration#moving-to-another-computer]].
 
 **Where is my history stored?**
-On Windows, in `%USERPROFILE%\.copanda\`; on macOS, in `~/Library/Application Support/CopyPaste/`. **Settings › History › Data folder › Open folder** takes you there.
+On Windows, in `%USERPROFILE%\.copanda\`; on macOS, in `~/Library/Application Support/CopyPaste/`. **Settings › Backup › Data folder › Open folder** takes you there.
 
 ## Using it
 
