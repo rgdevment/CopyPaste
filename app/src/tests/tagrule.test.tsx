@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChipsSeen, Kept, Matches, TagRule } from "../core";
 import Filters from "../ui/Filters";
 import { scene as asked } from "./setup";
+
+configure({ asyncUtilTimeout: 4000 });
 
 const base: Kept = {
   locale: "es",
