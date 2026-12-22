@@ -198,11 +198,11 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
   };
 
   const closeRule = (key: string) => {
-    setEditing(null);
-    [...(tagList.current?.children ?? [])]
+    const pencil = [...(tagList.current?.children ?? [])]
       .find((one) => one instanceof HTMLElement && one.dataset.key === key)
-      ?.querySelector<HTMLButtonElement>("[data-rule]")
-      ?.focus();
+      ?.querySelector<HTMLButtonElement>("[data-rule]");
+    if (pencil?.getAttribute("aria-expanded") === "true") pencil.focus();
+    setEditing((now) => (now === key ? null : now));
   };
 
   const forget = (key: string) => {

@@ -332,6 +332,28 @@ describe("the editor of the rule of a tag", () => {
     expect(save()).toBeEnabled();
   });
 
+  it("leaves open the editor of another tag when a slow one finishes", async () => {
+    asked.chipsSeen = {
+      kinds: [],
+      tags: [
+        { key: "#casa", count: 1 },
+        { key: "#work", count: 0 },
+      ],
+    };
+    let finish = () => {};
+    answers.tag_kept = () => new Promise<number>((done) => (finish = () => done(1)));
+    await shown();
+    await typed("casa");
+    await counted();
+    await userEvent.click(save());
+    await waitFor(() => expect(callsOf("tag_kept")).toHaveLength(1));
+    await userEvent.click(pencil("#work"));
+    await userEvent.type(field(), "W-1");
+    await act(async () => finish());
+    expect(field()).toHaveValue("W-1");
+    expect(field()).toHaveFocus();
+  });
+
   it("removes the rule and takes no tag off", async () => {
     const { change } = await shown({ ...base, "tag-rules": [casa, work] });
     await userEvent.click(pencil());
