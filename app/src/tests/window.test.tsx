@@ -569,6 +569,29 @@ describe("the window", () => {
     }
   });
 
+  it("takes the question about the 2.x data back when it starts being imported", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const real = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockClear();
+    vi.mocked(invoke).mockImplementation((what: string, args?: unknown) =>
+      what === "bring_former"
+        ? new Promise(() => {})
+        : (real as (a: string, b?: unknown) => Promise<unknown>)(what, args),
+    );
+    try {
+      render(<App />);
+      await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Borrar sus datos…" }));
+      await screen.findByRole("alertdialog");
+      await userEvent.click(screen.getByRole("button", { name: "Traer el historial" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(invoke).toHaveBeenCalledWith("bring_former", expect.anything());
+      expect(invoke).not.toHaveBeenCalledWith("drop_former");
+    } finally {
+      vi.mocked(invoke).mockImplementation(real as never);
+    }
+  });
+
   it("has no CopyPaste 2 row when nothing of it is on this computer", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     asked.former = false;

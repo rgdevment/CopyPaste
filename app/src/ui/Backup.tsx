@@ -234,6 +234,11 @@ export default function Backup() {
     };
   }, []);
 
+  const { asked, cancel } = room;
+  useEffect(() => {
+    if (busy !== null && asked === "former") cancel();
+  }, [busy, asked, cancel]);
+
   const out = async () => {
     if (!ready) {
       return;
