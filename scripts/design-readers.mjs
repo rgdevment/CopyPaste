@@ -1,7 +1,7 @@
 const blank = (text) => text.replace(/[^\n]/g, " ");
 
 export const uncomment = (text) =>
-  text.replace(/"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\/|(?<![:\w])\/\/[^\n]*/g, (said) => (said[0] === '"' ? said : blank(said)));
+  text.replace(/"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|(?<=[=(,:?[{&|]\s*)'(?:\\.|[^'\\\n])*'|\/\*[\s\S]*?\*\/|(?<![:\w])\/\/[^\n]*/g, (said) => (said[0] === "/" ? blank(said) : said));
 
 const masked = (text) => text.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, (said) => `"${blank(said.slice(1, -1))}"`);
 
@@ -210,25 +210,28 @@ function tagEnd(mask, from) {
   return -1;
 }
 
-const classesIn = (attributes) => {
+const classesIn = (attributes, mask) => {
   let said = null;
   for (let at = 0; at < attributes.length && !said; at += 1) {
-    if (attributes[at] === "{") at = closing(attributes, at);
+    if (mask[at] === "{") at = closing(mask, at);
     else if (attributes.startsWith("className=", at)) said = /^className=(?:"([^"]*)"|\{)/.exec(attributes.slice(at));
     if (said) said.index = at;
   }
   if (!said) return [];
-  const code = said[1] === undefined ? attributes.slice(said.index + said[0].length, closing(attributes, said.index + said[0].length - 1)) : null;
+  const code = said[1] === undefined ? attributes.slice(said.index + said[0].length, closing(mask, said.index + said[0].length - 1)) : null;
   const quoted = [...(code ?? "").matchAll(/"([^"]*)"/g)].map((one) => one[1]);
   const plain = [...(code ?? "").matchAll(/`([^`]*)`/g)].map((one) => one[1].replace(/\$\{[^}]*\}/g, " "));
   const words = said[1] ?? [...quoted, ...plain].join(" ");
   return [...new Set(words.split(/\s+/).filter((one) => /^[a-z][\w-]*$/.test(one)))];
 };
 
+const quiet = (text) => text.replace(/"[^"\n]*"/g, (said) => `"${blank(said.slice(1, -1))}"`);
+
 export function stylesIn(text) {
+  const mask = quiet(text);
   return [...text.matchAll(/\bstyle=\{/g)].map((one) => {
     const from = one.index + one[0].length - 1;
-    return { at: from, text: text.slice(from, closing(text, from)) };
+    return { at: from, text: text.slice(from, closing(mask, from)) };
   });
 }
 
@@ -239,9 +242,10 @@ const speech = (between) => {
 
 export function readJsx(file, source) {
   const text = uncomment(source.replaceAll("\r\n", "\n"));
-  const mask = text.replace(/"[^"\n]*"/g, (said) => `"${blank(said.slice(1, -1))}"`);
+  const mask = quiet(text);
   const starts = [...text.matchAll(DECLARES)];
-  return starts.map((one, index) => {
+  const before = /(?<![\w)\]])<([a-z][a-z0-9]*)(?=[\s/>])/.exec(mask.slice(0, starts[0]?.index ?? mask.length));
+  const components = starts.map((one, index) => {
     const to = starts[index + 1]?.index ?? text.length;
     const component = { name: one[1] ?? one[2], file, line: lineAt(text, one.index), body: text.slice(one.index, to), elements: [] };
     const open = [];
@@ -262,12 +266,13 @@ export function readJsx(file, source) {
       const ends = tagEnd(mask, at + tag[0].length);
       if (ends < 0) continue;
       read = ends + 1;
-      const made = { tag: tag[2] ?? "", classes: classesIn(text.slice(at, ends)), line: lineAt(text, at), parent: open.at(-1)?.element ?? null, component, speaks: false };
+      const made = { tag: tag[2] ?? "", classes: classesIn(text.slice(at, ends), mask.slice(at, ends)), line: lineAt(text, at), parent: open.at(-1)?.element ?? null, component, attributes: text.slice(at, ends), speaks: false };
       component.elements.push(made);
       open.push({ element: made, ends, single: mask[ends - 1] === "/" });
     }
     return component;
   });
+  return Object.assign(components, { outside: before && { tag: before[1], line: lineAt(text, before.index) } });
 }
 
 const hex = (digits) => `#${digits.toUpperCase().padStart(6, "0")}`;

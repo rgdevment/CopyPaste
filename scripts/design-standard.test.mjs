@@ -402,6 +402,50 @@ test("what the reader cannot see fails instead of passing", () => {
   assert.throws(() => faultsOf(norm(), left), /index\.css is not there/);
 });
 
+test("a field without a style fails, and one without words does not", () => {
+  const holds = (markup) => ({ [SCREEN]: files()[SCREEN].replace("<i ", `${markup}<i `) });
+  only(saidBy(holds("<input />")), "<input>", "an element with a role");
+  only(saidBy(holds('<input type="search" title="{" />')), "<input>");
+  assert.deepEqual(saidBy(holds('<input type="checkbox" />')), []);
+});
+
+test("markup outside a named component fails", () => {
+  only(saidBy({ "app/src/ui/Extra.tsx": "export default () => <b>Title</b>;\n" }), "app/src/ui/Extra.tsx:1", "the reader", "<b> outside a named component");
+});
+
+test("a comment mark inside a string hides nothing", () => {
+  only(saidBy({ [SCREEN]: `${files()[SCREEN]}const a = \`/*\`; const c = "#ff0000"; const d = '*/';\n` }), "#ff0000");
+  only(saidBy({ [SCREEN]: `${files()[SCREEN]}const a = '/*'; const c = "#ff0000"; const d = '*/';\n` }), "#ff0000");
+});
+
+test("one plain size does not excuse a hidden one on its line", () => {
+  const extra = "Text { text: card.said; color: Theme.body; font-size: Theme.fs-body; states [ on when mono: { t.font-size: 30px; } ] }";
+  only(saidBy({ [VIEW]: view({ extra }) }), "the reader", "30px");
+});
+
+test("a colour by name fails in a property that another component declares as one", () => {
+  const extra = `Named { tint: red; }
+}
+component Named inherits Rectangle {
+    in property <color> tint: Theme.body;`;
+  const listed = (one) => {
+    one.screens.panel.view.names.push("Named");
+    return one;
+  };
+  only(saidBy({ [VIEW]: view({ extra }) }, listed), "tint is red");
+});
+
+test("a difference or a free role without a reason fails", () => {
+  const mute = (one) => {
+    delete one.measures.text.differs.why;
+    one.corners.inset.panel.radius = "free";
+    return one;
+  };
+  const found = saidBy({}, mute);
+  assert.equal(found.length, 2, found.join("\n"));
+  assert.ok(found.every((one) => one.includes("without its «why»")));
+});
+
 test("a screen nobody classified fails, on both sides", () => {
   only(saidBy({ "crates/cp-panel/ui/new.slint": "export component Settled inherits Rectangle { }" }), "new.slint:1", "Settled", "one of the «screens»", "window, view");
   for (const one of ["function Extra() {\n  return <p>Hello</p>;\n}", "export const Extra = memo(() => <p>Hello</p>);", "export default function Extra() { return <Screen />; }"]) {

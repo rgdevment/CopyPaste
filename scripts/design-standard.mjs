@@ -28,6 +28,7 @@ export function colorsIn(value, paints = true) {
   const hard = [...text.matchAll(COLOR)].map((one) => one[0]).filter((one) => !/^\w+\(\s*from\s+var\(/.test(one));
   return paints ? [...hard, ...[...text.replace(COLOR, "").matchAll(NAME)].map((one) => one[0])] : hard;
 }
+const squeeze = (text) => text.replace(/\s+/g, " ").trim();
 const list = (one) => (one === undefined ? [] : Array.isArray(one) ? one : [one]);
 const unique = (many) => [...new Set(many)];
 
@@ -144,7 +145,7 @@ function combined(parts) {
 }
 
 function checkPanel(norm, sheets, say) {
-  const { everything, themed, resolved, writes, prop } = panelReader(sheets);
+  const { components, everything, themed, resolved, writes, prop } = panelReader(sheets);
   const texts = bound(norm.roles, "panel", "texts");
   const shapes = bound(norm.corners, "panel", "shapes");
   const played = new Set();
@@ -252,7 +253,9 @@ function checkPanel(norm, sheets, say) {
     for (const element of sheet.elements.filter((one) => !themes(one))) {
       for (const [name, said] of element.props) {
         if (/^(?:text|title|source|accessible-label|commands)$/.test(name)) continue;
-        const paints = PAINTS.test(name) || /^(?:color|brush)$/.test(said.type ?? element.component.root.declared.get(name)?.type ?? "");
+        const holders = [components.get(element.type)?.root, element.component.root];
+        const type = said.type ?? holders.map((one) => one?.declared.get(name)?.type).find(Boolean) ?? "";
+        const paints = PAINTS.test(name) || /^(?:color|brush)$/.test(type);
         for (const color of unique(colorsIn(said.value, paints)).filter((one) => !element.component.root.declared.has(one))) {
           say({ file: sheet.file, line: said.line, where: shapeOf(element, themed), property: name, found: color, expected: `a colour with a name in ${THEME}` });
         }
@@ -263,10 +266,14 @@ function checkPanel(norm, sheets, say) {
         }
       }
     }
-    const read = new Set(sheet.elements.flatMap((element) => [...element.props].map(([name, one]) => `${name}:${one.line}`)));
+    const read = sheet.elements.flatMap((element) => [...element.props].map(([name, one]) => `${name}:${one.line}:${squeeze(one.value)}`));
     for (const one of sheet.mask.matchAll(/(?<![\w-])(font-size|font-weight|font-family|border-(?:[a-z]+-[a-z]+-)?radius)\s*:\s*([^;}]*)/g)) {
       const line = sheet.mask.slice(0, one.index).split("\n").length;
-      if (read.has(`${one[1]}:${line}`)) continue;
+      const at = read.findIndex((said) => said.startsWith(`${one[1]}:${line}:`) && bare(said).endsWith(squeeze(one[2])));
+      if (at >= 0) {
+        read.splice(at, 1);
+        continue;
+      }
       say({ file: sheet.file, line, where: "the reader", property: one[1], found: `${one[2].trim()}, where it cannot be judged`, expected: "a plain property of its element" });
     }
     const judged = sheet.elements.flatMap((element) => [...element.props.values()].flatMap((one) => colorsIn(one.value, false)));
@@ -676,7 +683,9 @@ function checkContrast(norm, roots, tests, say) {
   }
 }
 
-const OWN_FACE = /^(?:h[1-6]|b|strong|small|code|kbd|button|select|textarea)$/;
+const OWN_FACE = /^(?:h[1-6]|b|strong|small|code|kbd|button)$/;
+const WRITTEN_IN = /^(?:select|textarea|input)$/;
+const WORDLESS = /\btype="(?:checkbox|radio|color|range|hidden)"/;
 const plainly = (selector) => compoundsOf(selector).map((one) => one.filter((said) => /^[a-z.#]/i.test(said)));
 
 export function matcherOf(components) {
@@ -713,7 +722,7 @@ export function matcherOf(components) {
 function checkElements(norm, components, say) {
   const matches = matcherOf(components);
   const selectors = [...bound(norm.roles, "settings", "selectors").keys()].filter((one) => !/::/.test(one));
-  for (const element of components.flatMap((one) => one.elements).filter((one) => OWN_FACE.test(one.tag) && (one.speaks || one.tag === "select" || one.tag === "textarea"))) {
+  for (const element of components.flatMap((one) => one.elements).filter((one) => (OWN_FACE.test(one.tag) && one.speaks) || (WRITTEN_IN.test(one.tag) && !WORDLESS.test(one.attributes)))) {
     if (selectors.some((one) => matches(one, element))) continue;
     say({
       file: element.component.file,
@@ -815,7 +824,11 @@ export function faultsOf(norm, files) {
   checkColors(norm, palette, roots, say);
   checkInline(scripts, checkCopies(norm, palette, scripts, say), say);
   checkContrast(norm, roots, files, say);
-  const components = scripts.filter((one) => one.file.endsWith(".tsx")).flatMap((one) => readJsx(one.file, one.source));
+  const components = scripts.filter((one) => one.file.endsWith(".tsx")).flatMap((one) => {
+    const read = readJsx(one.file, one.source);
+    if (read.outside) say({ file: one.file, line: read.outside.line, where: "the reader", property: "markup", found: `<${read.outside.tag}> outside a named component`, expected: "every element inside a component with a name" });
+    return read;
+  });
   checkElements(norm, components, say);
   checkSections(norm, scripts, say);
   checkScreens(norm, screensOf(slint, components), say);
@@ -826,6 +839,13 @@ export function faultsOf(norm, files) {
     if (pardon >= 0) kept.add(pardon);
     return pardon < 0;
   });
+  const reasoned = [
+    ...["measures", "colors"].flatMap((key) => Object.entries(norm[key]).filter(([, one]) => one.differs).map(([name, one]) => [name, "differs", one.differs.why])),
+    ...["roles", "corners"].flatMap((key) => Object.entries(norm[key]).filter(([, one]) => [one.panel?.size, one.panel?.radius].includes("free")).map(([name, one]) => [name, "free", one.why])),
+  ];
+  for (const [name, property] of reasoned.filter(([, , why]) => !why)) {
+    left.push({ file: "scripts/design-standard.json", line: 1, where: name, property, found: "without its «why»", expected: "a reason" });
+  }
   norm.exceptions.forEach((one, at) => {
     if (!kept.has(at)) left.push({ file: "scripts/design-standard.json", line: 1, where: one.where, property: one.property, found: `an exception for ${one.found} in ${one.file}`, expected: "no exception: nothing needs it any more" });
     if (!one.why) left.push({ file: "scripts/design-standard.json", line: 1, where: one.where, property: one.property, found: "an exception without its «why»", expected: "a reason" });
