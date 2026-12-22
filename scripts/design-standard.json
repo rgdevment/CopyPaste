@@ -8,7 +8,7 @@
     "code": { "panel": "fs-mono", "settings": "--fs-mono", "windows": "13px", "macos": "12px" },
     "lead": { "settings": "--fs-lead", "value": "14px" },
     "title": { "settings": "--fs-title", "value": "20px" },
-    "view title": { "panel": "fs-title", "value": "16px" },
+    "view title": { "panel": "fs-title", "settings": "--fs-figure", "value": "16px" },
     "hero": { "settings": "--fs-hero", "value": "26px" },
     "plain weight": { "panel": "fw-body", "settings": "--fw-body", "value": "400", "strong": "500" },
     "middle weight": { "panel": "fw-mid", "settings": "--fw-mid", "value": "500", "strong": "600" },
@@ -127,7 +127,7 @@
     },
     "figure": {
       "settings": {
-        "size": "--fs-title",
+        "size": "--fs-figure",
         "weight": "--fw-title",
         "family": "--display",
         "line": "--lh-title",
@@ -139,7 +139,7 @@
       "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["GroupHead.said", "card.group-said"] },
       "settings": {
         "size": "--fs-meta",
-        "weight": "--fw-title",
+        "weight": ["--fw-title", "--fw-strong"],
         "family": "--ui",
         "line": "--lh-note",
         "inks": ["--muted", "--title"],
@@ -408,7 +408,7 @@
       },
       "settings": {
         "size": "--fs-caption",
-        "weight": "--fw-body",
+        "weight": ["--fw-body", "--fw-mid"],
         "family": "--ui",
         "line": ["--lh-text", "--lh-title"],
         "inks": ["--muted", "--title"],
@@ -591,7 +591,7 @@
     "badge": {
       "panel": {
         "radius": "radius-badge",
-        "shapes": ["FilesPill", "CardLine/tile", "CardLine/alert-back", "CardView/tile", "CardView/alert-back", "CardView/#000000", "JsonBody/card", "MediaBody/card", "Check"]
+        "shapes": ["FilesPill", "CardLine/tile", "CardLine/alert-back", "CardView/tile", "CardView/alert-back", "CardView/scrim", "JsonBody/card", "MediaBody/card", "Check"]
       }
     },
     "mark": {
