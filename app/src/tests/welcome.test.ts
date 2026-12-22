@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { landing } from "../App";
 import { asKeys, caps } from "../core";
@@ -72,6 +73,18 @@ describe("the welcome", () => {
     expect(onAMac.told.some((one) => one.said.includes("⌘E"))).toBe(true);
     const [onWindows] = toldFor([first.version], "es", false);
     expect(onWindows.told.some((one) => one.said.includes("F2"))).toBe(true);
+  });
+
+  it("starts without the byte order mark that the app and the release cannot read", () => {
+    expect(readFileSync("src/news.json", "utf8").startsWith("[")).toBe(true);
+  });
+
+  it("names every version once, the way a release is tagged", () => {
+    const versions = news.map((one) => one.version);
+    for (const version of versions) {
+      expect(version).toMatch(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc[1-9])?$/);
+    }
+    expect(new Set(versions).size).toBe(versions.length);
   });
 
   it("says the same in Spanish, English and Chinese for every version", () => {
