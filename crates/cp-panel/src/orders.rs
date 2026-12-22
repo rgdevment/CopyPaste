@@ -88,6 +88,14 @@ pub fn listen(
                     shelf.renew();
                     let _ = ui.upgrade_in_event_loop(|panel| panel.invoke_sweep_asked());
                 }
+                "tagged" => {
+                    shelf.renew();
+                    let _ = ui.upgrade_in_event_loop(|panel| {
+                        if panel.window().is_visible() && !panel.get_sheet_open() {
+                            panel.invoke_arrived();
+                        }
+                    });
+                }
                 "hide" => {
                     ahead.store(0, Ordering::Relaxed);
                     let _ = ui.upgrade_in_event_loop(|panel| {
