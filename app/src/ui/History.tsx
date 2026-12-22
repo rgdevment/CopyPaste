@@ -190,7 +190,7 @@ function Emptying() {
           onChange={(event) => {
             setSpan(event.target.value as Span);
             setSaid(null);
-            if (room.asked === "empty") room.cancel();
+            if (room.asked === null || room.asked === "empty") room.cancel();
           }}
         >
           {SPANS.map((one) => (

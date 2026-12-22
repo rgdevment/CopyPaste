@@ -117,11 +117,12 @@ export default function EraseRoom({
             ask(null, work);
             setSaid(work.nothing);
           } else if (fine) {
-            ask(null, work);
+            if (granted !== null || open.current?.work.origin === work.origin) ask(null, work);
             await work.apply();
           } else if (here === visit.current) {
             ask({ work, taking }, work);
           } else {
+            setDropped((times) => times + 1);
             work.dropped?.();
           }
         })
@@ -165,7 +166,10 @@ export default function EraseRoom({
         drop();
         setSaid(what);
       },
-      cancel: drop,
+      cancel: () => {
+        visit.current += 1;
+        drop();
+      },
     };
   }, [question, dropped, weigh, drop]);
 
