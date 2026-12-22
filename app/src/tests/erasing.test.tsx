@@ -132,7 +132,7 @@ const history = () => {
     </EraseRoom>
   );
   const { rerender } = render(view("history"));
-  return { change, go: (section: string) => rerender(view(section)) };
+  return { change, visit: (section: string) => rerender(view(section)) };
 };
 
 const keep = () => screen.getByRole("combobox", { name: "Conservar" });
@@ -189,10 +189,10 @@ describe("a question that is open", () => {
 
   it("is cancelled by leaving the section", async () => {
     asked.taking = { items: 4, bytes: 0 };
-    const { change, go } = history();
+    const { change, visit } = history();
     await userEvent.selectOptions(keep(), "7");
     await screen.findByRole("alert");
-    go("general");
+    visit("general");
     await settled();
     expect(bar()).toBeNull();
     expect(keep()).toHaveValue("30");
@@ -207,10 +207,10 @@ describe("a question that is open", () => {
             answer = done;
           })
         : real(what, args)) as never);
-    const { change, go } = history();
+    const { change, visit } = history();
     await userEvent.selectOptions(keep(), "7");
     await waitFor(() => expect(calls("would_erase")).toHaveLength(1));
-    go("general");
+    visit("general");
     answer({ items: 4, bytes: 0, extra: 4 });
     await settled();
     expect(bar()).toBeNull();
@@ -283,8 +283,8 @@ describe("a question that is open", () => {
   });
 
   it("still applies what was confirmed when the section is left right after", async () => {
-    const { change, go, answer } = await confirming();
-    go("general");
+    const { change, visit, answer } = await confirming();
+    visit("general");
     answer();
     await waitFor(() => expect(change).toHaveBeenCalledWith({ "keeps-days": 7 }));
   });
