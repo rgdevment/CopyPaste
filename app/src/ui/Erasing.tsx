@@ -108,7 +108,7 @@ export default function EraseRoom({
   }, [close]);
 
   const weigh = useCallback(
-    (work: Erase, granted: number | null) => {
+    (work: Erase, granted: number | null, from?: HTMLElement | null) => {
       const here = visit.current;
       const standing = cancelled.current;
       setSaid(null);
@@ -127,6 +127,7 @@ export default function EraseRoom({
             if (granted !== null || open.current?.work.origin === work.origin) ask(null, work);
             await work.apply();
           } else if (here === visit.current) {
+            if (from !== undefined) cameFrom.current = from;
             ask({ work, taking }, work);
           } else {
             setDropped((times) => times + 1);
@@ -148,8 +149,8 @@ export default function EraseRoom({
   const room = useMemo<Room>(() => {
     const propose = (work: Erase) => {
       const active = document.activeElement;
-      cameFrom.current = active instanceof HTMLElement ? active : null;
-      weigh(work, null);
+      const held = active instanceof HTMLElement && active !== document.body;
+      weigh(work, null, held ? active : null);
     };
     return {
       asked: question?.work.origin ?? null,

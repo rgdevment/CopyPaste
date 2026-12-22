@@ -164,6 +164,29 @@ describe("a question that is open", () => {
     expect(keep()).not.toHaveFocus();
   });
 
+  it("does not swallow Shift+Tab when nothing held the focus as it was asked", async () => {
+    asker({ items: 2, bytes: 0, extra: 2 });
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+    const confirm = await screen.findByRole("button", { name: "Borrar y aplicar" });
+    confirm.focus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Tell" })).toHaveFocus();
+  });
+
+  it("goes back to the list that asked, even after another control saves", async () => {
+    asked.taking = { items: 4, bytes: 0 };
+    const { change } = history();
+    await userEvent.selectOptions(keep(), "7");
+    await screen.findByRole("alert");
+    asked.taking = { items: 0, bytes: 0 };
+    const quota = screen.getByRole("combobox", { name: "Espacio del historial" });
+    await userEvent.selectOptions(quota, "512");
+    await waitFor(() => expect(change).toHaveBeenCalledWith({ "images-quota-mb": 512 }));
+    screen.getByRole("button", { name: "Borrar y aplicar" }).focus();
+    await userEvent.tab({ shift: true });
+    expect(keep()).toHaveFocus();
+  });
+
   it("leaves Tab alone once it is answered", async () => {
     asked.taking = { items: 4, bytes: 0 };
     history();
