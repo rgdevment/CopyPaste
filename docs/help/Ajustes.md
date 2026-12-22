@@ -94,7 +94,7 @@ Junto al título ves cuántos elementos hay y cuánto ocupan.
 
 Una fila por cada tipo, con cuántos elementos tiene y cuánto ocupan.
 
-- **Conservar**: cada tipo puede tener su propio tiempo en vez del del historial: *Hasta que se reinicie el equipo*, 1 hora, 1 día, 3 días, 1 semana, 30 días, 90 días, *Siempre*, *Como el historial* (por defecto) u *Otro…* para un número de horas, días o semanas. El límite de espacio del historial sigue valiendo.
+- **Conservar**: cada tipo puede tener su propio tiempo en vez del del historial: *Hasta que se reinicie el equipo*, 1 hora, 1 día, 3 días, 1 semana, 30 días, 90 días, *Siempre*, *Como el historial* (por defecto) u *Otro…* para un número de horas, días o semanas. El límite de espacio del historial sigue valiendo. En Windows, *Hasta que se reinicie el equipo* cuenta cuando eliges **Reiniciar**; apagar con el **inicio rápido** activado no cuenta, así que esos elementos siguen ahí al volver a encender.
 - **La papelera** borra ese tipo ahora, sin cambiar su tiempo. Lo anclado se queda.
 
 **Por aplicación**

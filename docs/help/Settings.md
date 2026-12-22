@@ -94,7 +94,7 @@ Beside the title you see how many items there are and how much space they take.
 
 One row for each kind, with how many items it holds and how much space they take.
 
-- **Keep**: each kind can have its own time instead of the history's: *Until the computer restarts*, 1 hour, 1 day, 3 days, 1 week, 30 days, 90 days, *Forever*, *Like the history* (default) or *Other…* for a number of hours, days or weeks. The history size limit still applies.
+- **Keep**: each kind can have its own time instead of the history's: *Until the computer restarts*, 1 hour, 1 day, 3 days, 1 week, 30 days, 90 days, *Forever*, *Like the history* (default) or *Other…* for a number of hours, days or weeks. The history size limit still applies. On Windows, *Until the computer restarts* counts when you choose **Restart**; shutting down with **fast startup** on does not count, so those items are still there when you turn it back on.
 - **The bin** deletes that kind now, without changing its time. Pinned items stay.
 
 **By app**

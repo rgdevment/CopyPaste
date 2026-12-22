@@ -141,6 +141,7 @@
   "rulesCancel": "Cancel",
   "keepLike": "Like the history ({{span}})",
   "keepRestart": "Until the computer restarts",
+  "keepRestartWhy": "Turning the computer off with Windows fast startup on does not count as a restart: choose Restart.",
   "keepSkip": "Don't save",
   "keepHours_one": "{{count}} hour",
   "keepHours_other": "{{count}} hours",
