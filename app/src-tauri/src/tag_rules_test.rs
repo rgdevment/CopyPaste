@@ -21,7 +21,10 @@ fn holding(texts: &[&str]) -> Store {
 #[test]
 fn without_a_history_nothing_of_nothing_matches() {
     let matcher = Mode::Contains.read("casa").expect("read");
-    assert_eq!(matched(None, &matcher), Ok(Matches { items: 0, of: 0 }));
+    assert_eq!(
+        matched(None, &matcher, || true),
+        Ok(Some(Matches { items: 0, of: 0 }))
+    );
 }
 
 #[test]
@@ -29,8 +32,8 @@ fn what_matches_is_counted_among_what_has_text() {
     let store = holding(&["casa uno", "otra", "CASA dos"]);
     let matcher = Mode::Contains.read("casa").expect("read");
     assert_eq!(
-        matched(Some(&store), &matcher),
-        Ok(Matches { items: 2, of: 3 })
+        matched(Some(&store), &matcher, || true),
+        Ok(Some(Matches { items: 2, of: 3 }))
     );
 }
 

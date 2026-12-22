@@ -1,8 +1,12 @@
 use cp_config::tag_rules::{Mode, TagRule};
 use cp_core::matching::Matcher;
 use cp_store::Store;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const NOT_COUNTED: &str = "not-counted";
+const SUPERSEDED: &str = "superseded";
+
+static ASKED: AtomicU64 = AtomicU64::new(0);
 
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Matches {
@@ -12,9 +16,14 @@ pub struct Matches {
 
 #[tauri::command(async)]
 pub fn tag_matches(how: Mode, text: String) -> Result<Matches, &'static str> {
+    let mine = ASKED.fetch_add(1, Ordering::Relaxed) + 1;
     let matcher = how.read(&text).map_err(|why| why.key())?;
     let store = crate::settings::history_if_any().map_err(uncounted)?;
-    matched(store.as_ref(), &matcher).map_err(uncounted)
+    matched(store.as_ref(), &matcher, || {
+        ASKED.load(Ordering::Relaxed) == mine
+    })
+    .map_err(uncounted)?
+    .ok_or(SUPERSEDED)
 }
 
 fn uncounted(why: String) -> &'static str {
@@ -22,15 +31,21 @@ fn uncounted(why: String) -> &'static str {
     NOT_COUNTED
 }
 
-fn matched(store: Option<&Store>, matcher: &Matcher) -> Result<Matches, String> {
+fn matched(
+    store: Option<&Store>,
+    matcher: &Matcher,
+    still_asked: impl Fn() -> bool,
+) -> Result<Option<Matches>, String> {
     let found = match store {
-        Some(store) => store.would_match(matcher).map_err(|why| why.to_string())?,
-        None => cp_store::Matched::default(),
+        Some(store) => store
+            .would_match(matcher, still_asked)
+            .map_err(|why| why.to_string())?,
+        None => Some(cp_store::Matched::default()),
     };
-    Ok(Matches {
+    Ok(found.map(|found| Matches {
         items: found.items,
         of: found.of,
-    })
+    }))
 }
 
 #[tauri::command(async)]

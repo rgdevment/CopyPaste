@@ -313,7 +313,10 @@ fn what_would_match_is_what_gets_tagged() {
         }
         let gone = put(&store, "gone", "Factura vieja", 50);
         store.mark_deleted(gone, 60).expect("deleted");
-        let found = store.would_match(&wanted.matcher).expect("counted");
+        let found = store
+            .would_match(&wanted.matcher, || true)
+            .expect("counted")
+            .expect("still asked");
         assert_eq!(found.of, 4);
         assert!(found.items > 0);
         assert_eq!(
@@ -327,8 +330,9 @@ fn what_would_match_is_what_gets_tagged() {
 fn an_empty_history_matches_nothing_of_nothing() {
     let store = Store::in_memory().expect("store");
     let found = store
-        .would_match(&holds("t", "a").matcher)
-        .expect("counted");
+        .would_match(&holds("t", "a").matcher, || true)
+        .expect("counted")
+        .expect("still asked");
     assert_eq!(found, Matched::default());
 }
 
@@ -386,4 +390,23 @@ fn a_private_copy_is_tagged_stays_private_and_still_runs_out() {
             .expect("expired"),
         3
     );
+}
+
+#[test]
+fn a_count_nobody_asks_for_any_more_stops_at_once() {
+    let store = Store::in_memory().expect("store");
+    for at in 0..5 {
+        store
+            .insert_text(&format!("u{at}"), "casa", at)
+            .expect("stored");
+    }
+    let looked = std::cell::Cell::new(0);
+    let found = store
+        .would_match(&holds("t", "casa").matcher, || {
+            looked.set(looked.get() + 1);
+            looked.get() < 3
+        })
+        .expect("counted");
+    assert_eq!(found, None);
+    assert_eq!(looked.get(), 3);
 }

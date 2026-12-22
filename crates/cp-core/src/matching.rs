@@ -4,7 +4,7 @@ use regex_syntax::ast::ErrorKind;
 
 pub const TEXT_ROOM: usize = 1_000;
 
-const COMPILED_ROOM: usize = 8 * 1024 * 1024;
+const COMPILED_ROOM: usize = 4 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum How {

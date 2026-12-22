@@ -42,13 +42,20 @@ impl Store {
         Ok(tagged)
     }
 
-    pub fn would_match(&self, matcher: &Matcher) -> Result<Matched> {
+    pub fn would_match(
+        &self,
+        matcher: &Matcher,
+        still_asked: impl Fn() -> bool,
+    ) -> Result<Option<Matched>> {
         let mut stmt = self.raw().prepare(
             "SELECT preview_text FROM items WHERE deleted_at IS NULL AND preview_text <> ''",
         )?;
         let mut rows = stmt.query([])?;
         let mut found = Matched::default();
         while let Some(row) = rows.next()? {
+            if !still_asked() {
+                return Ok(None);
+            }
             found.of += 1;
             if row
                 .get_ref(0)?
@@ -58,7 +65,7 @@ impl Store {
                 found.items += 1;
             }
         }
-        Ok(found)
+        Ok(Some(found))
     }
 
     pub fn tag_kept(&self, rule: &TagRule, at: i64) -> Result<usize> {
