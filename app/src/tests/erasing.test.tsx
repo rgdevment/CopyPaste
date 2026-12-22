@@ -148,6 +148,32 @@ describe("a question that is open", () => {
     expect(keep()).toHaveFocus();
   });
 
+  it("is one Tab away from the list it was born from, and Shift+Tab goes back", async () => {
+    asked.taking = { items: 4, bytes: 0 };
+    history();
+    await userEvent.selectOptions(keep(), "7");
+    await screen.findByRole("alert");
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Borrar y aplicar" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    expect(keep()).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(keep()).not.toHaveFocus();
+  });
+
+  it("leaves Tab alone once it is answered", async () => {
+    asked.taking = { items: 4, bytes: 0 };
+    history();
+    await userEvent.selectOptions(keep(), "7");
+    await userEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    keep().focus();
+    await userEvent.tab();
+    expect(screen.getByRole("combobox", { name: "Espacio del historial" })).toHaveFocus();
+  });
+
   it("is cancelled by Escape, and the control goes back", async () => {
     asked.taking = { items: 4, bytes: 0 };
     const { change } = history();

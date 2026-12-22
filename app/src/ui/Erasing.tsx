@@ -1,6 +1,7 @@
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -216,6 +217,7 @@ export default function EraseRoom({
           question={question}
           confirm={() => weigh(question.work, question.taking.items)}
           cancel={drop}
+          cameFrom={cameFrom}
         />
       )}
       {said && (
@@ -240,12 +242,15 @@ function Bar({
   question: { work, taking },
   confirm,
   cancel,
+  cameFrom,
 }: {
   question: Question;
   confirm: () => void;
   cancel: () => void;
+  cameFrom: RefObject<HTMLElement | null>;
 }) {
   const named = useId();
+  const yes = useRef<HTMLButtonElement>(null);
   const no = useRef<HTMLButtonElement>(null);
   const answered = useRef(false);
   const button = work.from === "button";
@@ -255,6 +260,21 @@ function Bar({
     if (button || lost) no.current?.focus();
     document.querySelector(".hot")?.scrollIntoView({ block: "nearest" });
   }, [button]);
+
+  // the bar is last in the page, so Tab jumps to it from what asked and Shift+Tab goes back there
+  useEffect(() => {
+    const jump = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || event.defaultPrevented) return;
+      const [from, to] = event.shiftKey
+        ? [yes.current, cameFrom.current]
+        : [cameFrom.current, yes.current];
+      if (!to?.isConnected || document.activeElement !== from) return;
+      event.preventDefault();
+      to.focus();
+    };
+    window.addEventListener("keydown", jump);
+    return () => window.removeEventListener("keydown", jump);
+  }, [cameFrom]);
 
   return (
     <div
@@ -266,6 +286,7 @@ function Bar({
       <button
         type="button"
         className="grave"
+        ref={yes}
         onClick={() => {
           if (answered.current) return;
           answered.current = true;
