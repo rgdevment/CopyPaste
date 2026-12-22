@@ -11,7 +11,7 @@ import {
   useKeys,
 } from "../core";
 import { panelKeys, t } from "../locales";
-import { Band, Line } from "./Bits";
+import { Card, Line } from "./Bits";
 
 const FIELD: Record<Role, "shortcut" | "plain-shortcut" | "forms-shortcut"> = {
   panel: "shortcut",
@@ -28,50 +28,55 @@ export default function Keys({
 }) {
   const mac = onMac();
 
+  const rows = panelKeys(mac, (kept["paste-with"] ?? "single-click") === "single-click");
+  const half = Math.ceil(rows.length / 2);
+
   return (
     <>
       <h1>{t("railKeys")}</h1>
 
-      <Band says={t("bandAnywhere")} />
+      <Card says={t("bandAnywhere")}>
+        <Shortcut which="panel" says={t("keys")} why={t("keysWhy")} kept={kept} change={change} />
 
-      <Shortcut which="panel" says={t("keys")} why={t("keysWhy")} kept={kept} change={change} />
+        <Line says={t("keysAsCopied")}>
+          <span className="keys">{asKeys(mac ? "Cmd+V" : "Ctrl+V", mac)}</span>
+        </Line>
 
-      <Line says={t("keysAsCopied")} why={t("keysAsCopiedWhy")}>
-        <span className="keys">{asKeys(mac ? "Cmd+V" : "Ctrl+V", mac)}</span>
-      </Line>
+        <Shortcut
+          which="plain"
+          says={t("keysPlain")}
+          why={t("keysPlainWhy")}
+          kept={kept}
+          change={change}
+        />
 
-      <Shortcut
-        which="plain"
-        says={t("keysPlain")}
-        why={t("keysPlainWhy")}
-        kept={kept}
-        change={change}
-      />
+        <Shortcut
+          which="forms"
+          says={t("keysForms")}
+          why={t("keysFormsWhy")}
+          kept={kept}
+          change={change}
+        />
+      </Card>
 
-      <Shortcut
-        which="forms"
-        says={t("keysForms")}
-        why={t("keysFormsWhy")}
-        kept={kept}
-        change={change}
-      />
-
-      <Band says={t("keysTable")} />
-
-      <p className="said-plain">{t("keysTableWhy")}</p>
-
-      <table className="bindings">
-        <tbody>
-          {panelKeys(mac, (kept["paste-with"] ?? "single-click") === "single-click").map((one) => (
-            <tr key={one.id}>
-              <th scope="row" aria-label={one.said}>
-                {one.keys}
-              </th>
-              <td>{one.does}</td>
-            </tr>
+      <Card says={t("keysTable")}>
+        <div className="two bindings-two">
+          {[rows.slice(0, half), rows.slice(half)].map((some) => (
+            <table key={some[0].id} className="bindings">
+              <tbody>
+                {some.map((one) => (
+                  <tr key={one.id}>
+                    <th scope="row" aria-label={one.said}>
+                      {one.keys}
+                    </th>
+                    <td>{one.does}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </Card>
     </>
   );
 }
