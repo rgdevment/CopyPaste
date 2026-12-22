@@ -19,6 +19,8 @@ image.workspace = true
 icu_locale.workspace = true
 icu_plurals.workspace = true
 rust-stemmers.workspace = true
+regex.workspace = true
+regex-syntax.workspace = true
 
 [build-dependencies]
 serde_json.workspace = true
