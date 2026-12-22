@@ -171,7 +171,7 @@ describe("the panel filters in Settings", () => {
   const shown = async (kept: Kept, change = vi.fn()) => {
     asked.chipsSeen = seen;
     const view = render(<Filters kept={kept} change={change} />);
-    await screen.findByRole("list", { name: "Tipos" });
+    await screen.findByRole("button", { name: "Regla de #Work" });
     return { change, view };
   };
 
