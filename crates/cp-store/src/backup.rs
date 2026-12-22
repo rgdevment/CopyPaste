@@ -229,6 +229,7 @@ struct Crib {
 
 const CRIB: &str = "cp-backup-";
 const IN_USE: &str = "in-use";
+const NEVER_A_DATE: usize = 5;
 
 impl Crib {
     fn within(base: &Path, secrecy: Secrecy) -> Result<Self> {
@@ -290,6 +291,31 @@ fn was_abandoned(dir: &Path) -> bool {
         .is_ok_and(|held| !matches!(held.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
 }
 
+fn left_by_an_older_version(dir: &Path) -> bool {
+    named_by_us(dir)
+        && dir.join("history.db").is_file()
+        && std::fs::read_dir(dir).is_ok_and(|held| {
+            held.flatten().all(|one| {
+                let name = one.file_name();
+                name == "blobs" || name.to_string_lossy().starts_with("history.db")
+            })
+        })
+}
+
+fn named_by_us(dir: &Path) -> bool {
+    let name = dir.file_name().unwrap_or_default().to_string_lossy();
+    let parts: Vec<&str> = name
+        .strip_prefix(CRIB)
+        .map_or_else(Vec::new, |rest| rest.split('-').collect());
+    let [pid, turn, nanos] = parts[..] else {
+        return false;
+    };
+    pid.parse::<u32>().is_ok()
+        && turn.parse::<u64>().is_ok()
+        && nanos.len() >= NEVER_A_DATE
+        && u32::from_str_radix(nanos, 16).is_ok()
+}
+
 fn sweep_left_behind(base: &Path) {
     let ours = format!("{CRIB}{}-", std::process::id());
     let_go_in(base, |name| !name.starts_with(&ours));
@@ -315,7 +341,7 @@ fn let_go_in(base: &Path, may_go: impl Fn(&str) -> bool) -> usize {
         if name.starts_with(CRIB)
             && may_go(&name)
             && is_folder
-            && was_abandoned(&at)
+            && (was_abandoned(&at) || left_by_an_older_version(&at))
             && cleared(&at, Secrecy::Sealed)
         {
             gone += 1;

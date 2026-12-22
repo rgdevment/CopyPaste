@@ -1857,3 +1857,22 @@ fn a_folder_of_theirs_named_like_a_scratch_one_is_left_alone() {
     assert_eq!(sweep_unfinished(base.path()), 0);
     assert!(holds(&theirs.join("mine.cpbackup"), TRACE));
 }
+
+#[test]
+fn what_an_older_version_left_goes_but_a_history_they_put_aside_does_not() {
+    let base = tempfile::tempdir().expect("a folder");
+    let kept = ["2026-12-21", "4120-0-2faf080x", "4120-0-1a2b3c4"].map(|name| {
+        let dir = base.path().join(format!("{CRIB}{name}"));
+        std::fs::create_dir_all(dir.join("blobs")).expect("made");
+        std::fs::write(dir.join("history.db"), TRACE).expect("written");
+        dir
+    });
+    std::fs::write(kept[2].join("notes.txt"), b"theirs").expect("written");
+    let left = base.path().join(format!("{CRIB}4120-0-2faf080"));
+    std::fs::create_dir_all(left.join("blobs").join("ab")).expect("made");
+    std::fs::write(left.join("history.db"), TRACE).expect("written");
+    std::fs::write(left.join("history.db-journal"), TRACE).expect("written");
+    assert_eq!(sweep_unfinished(base.path()), 1);
+    assert!(!left.exists());
+    assert!(kept.iter().all(|dir| holds(&dir.join("history.db"), TRACE)));
+}
