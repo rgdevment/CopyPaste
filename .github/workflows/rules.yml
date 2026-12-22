@@ -137,6 +137,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/licence-file.test.mjs
 
+      - name: The design check does what its tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/design-standard.test.mjs
+
+      - name: The panel and Settings keep to the design standard
+        if: ${{ !cancelled() }}
+        run: node scripts/design-standard.mjs
+
       - name: The commit check does what its tests say
         if: ${{ !cancelled() }}
         run: bash scripts/commits.test.sh
