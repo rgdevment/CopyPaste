@@ -75,6 +75,11 @@ Choose which kinds and which of your tags show up as filters above the panel's l
 - **The eye** hides a filter or shows it again. Hiding it deletes nothing: CoPanda always saves every kind and keeps counting them.
 - **Order**: *By use* or *By hand*, dragging them or with the arrows. *Reset* brings back the usual order and filters.
 - **Your tags**: *+ New* creates one before you put it on anything. A tag no item has can be removed.
+- **The pencil** opens a tag's rule, so it is added on its own. Each tag has one:
+  - *Contains* looks for a text, whatever its case or accents. *Regex* uses a regular expression, which does tell them apart: `FAC-\d{4,}` finds `FAC-20481`. Start it with `(?i)` to ignore case. It doesn't support `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)` or `\1`.
+  - Before you save it you see how many items in your history it matches. It looks at the copied text or the file's path, up to the first 64 KB; the text CoPanda reads inside a picture doesn't count.
+  - It works on what you copy from then on, also when you copy again something you already had. With *Add it to what is already saved too*, what is already there gets it as well.
+  - If you take the tag off a card, the rule doesn't put it back. *Remove the rule* leaves the tag where it already was. A tag only sorts: it doesn't change how long anything lasts.
 
 ## History
 

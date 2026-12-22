@@ -26,6 +26,7 @@
   "failedEmpty": "No se pudo vaciar el historial",
   "failedMove": "No se pudieron mover tus datos",
   "failedWeigh": "No se pudo contar lo que esto borraría, así que no se cambió nada",
+  "failedTag": "No se pudo poner la etiqueta a lo ya guardado",
   "inTheLog": "el registro dice por qué",
   "betaTake": "Recibir versiones de prueba",
   "betaWarns": "Llegan antes que a nadie y pueden fallar. Puedes salir cuando quieras.",

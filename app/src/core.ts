@@ -66,10 +66,26 @@ export type Kept = {
   "hidden-chips"?: string[];
   "own-tags"?: string[];
   rules?: KeepRule[];
+  "tag-rules"?: TagRule[];
   colors?: Colors | null;
 };
 
 export type KeepRule = { app?: string; kind?: string; keep: string };
+
+export type TagHow = "contains" | "regex";
+
+export const TAG_HOWS: TagHow[] = ["contains", "regex"];
+
+export type TagRule = { tag: string; how: TagHow; text: string };
+
+export type Matches = { items: number; of: number };
+
+export const tagMatches = (how: TagHow, text: string): Promise<Matches> =>
+  invoke<Matches>("tag_matches", { how, text });
+
+export const tagKept = (rule: TagRule): Promise<number> => invoke<number>("tag_kept", { rule });
+
+export const tagForgotten = (tag: string): Promise<void> => invoke<void>("tag_forgotten", { tag });
 
 export type Held = { kind: string | null; app: string | null; items: number; bytes: number };
 
@@ -864,7 +880,7 @@ export const CHIPS_ORDERS: ChipsOrder[] = ["by-use", "by-hand"];
 
 export type Counted = { key: string; count: number };
 
-export type ChipsSeen = { kinds: Counted[]; tags: Counted[] };
+export type ChipsSeen = { kinds: Counted[]; tags: Counted[]; unread?: string[] };
 
 export type ChipRow = Counted & { hidden: boolean };
 
@@ -944,7 +960,20 @@ export function chipsForgotten(kept: Kept, key: string): Partial<Kept> {
     chips: without(kept.chips),
     "hidden-chips": without(kept["hidden-chips"]),
     "own-tags": (kept["own-tags"] ?? []).filter((one) => !sameChip(chipOf(one), key)),
+    "tag-rules": tagUnruled(kept, key),
   };
+}
+
+export function tagRuleOf(kept: Kept, key: string): TagRule | undefined {
+  return (kept["tag-rules"] ?? []).find((one) => sameChip(chipOf(one.tag), key));
+}
+
+export function tagUnruled(kept: Kept, key: string): TagRule[] {
+  return (kept["tag-rules"] ?? []).filter((one) => !sameChip(chipOf(one.tag), key));
+}
+
+export function tagRuled(kept: Kept, rule: TagRule): TagRule[] {
+  return [...tagUnruled(kept, chipOf(rule.tag)), rule];
 }
 
 export function chipsReset(): Partial<Kept> {

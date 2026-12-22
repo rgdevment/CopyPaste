@@ -44,7 +44,7 @@ Besides the kinds CoPanda recognises, you can put your own tags on any card. The
 
 Each tag shows on the card and gets its own filter, after the kinds. You can also filter with `#work` in the search box, as long as it isn't the name of a kind or a colour, or with `tag:work`, which always reaches the tag. Several tags together add up, just like kinds. A name that already belongs to a kind or a colour isn't accepted as a tag.
 
-In [[Settings|Settings#filters]] you choose the order of the filters and hide the ones you don't use.
+In [[Settings|Settings#filters]] you choose the order of the filters, hide the ones you don't use and give a tag a rule so it is added on its own.
 
 ## The list
 

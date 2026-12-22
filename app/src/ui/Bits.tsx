@@ -10,7 +10,8 @@ export function wentWrong(
     | "failedDrop"
     | "failedEmpty"
     | "failedMove"
-    | "failedWeigh",
+    | "failedWeigh"
+    | "failedTag",
   why: unknown,
 ): string {
   console.error(key, why);

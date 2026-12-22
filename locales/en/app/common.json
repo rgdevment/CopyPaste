@@ -26,6 +26,7 @@
   "failedEmpty": "The history could not be emptied",
   "failedMove": "Your data could not be moved",
   "failedWeigh": "What this would remove could not be counted, so nothing was changed",
+  "failedTag": "The tag could not be added to what was already saved",
   "inTheLog": "the log says why",
   "betaTake": "Get test versions",
   "betaWarns": "They arrive before anyone else's and they can break. You can leave whenever you like.",
