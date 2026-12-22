@@ -86,6 +86,7 @@ export default function EraseRoom({
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const open = useRef<Question | null>(null);
   const visit = useRef(0);
+  const cancelled = useRef(0);
   const cameFrom = useRef<HTMLElement | null>(null);
 
   const ask = useCallback((next: Question | null, by?: Work) => {
@@ -97,20 +98,27 @@ export default function EraseRoom({
     if (was.work !== by) was.work.dropped?.();
   }, []);
 
-  const drop = useCallback(() => {
+  const close = useCallback(() => {
     setSaid(null);
     ask(null);
   }, [ask]);
 
+  const drop = useCallback(() => {
+    cancelled.current += 1;
+    close();
+  }, [close]);
+
   const weigh = useCallback(
     (work: Work, granted: number | null) => {
       const here = visit.current;
+      const standing = cancelled.current;
       setSaid(null);
       if (waiting.current === 0) latest.current = now.current;
       waiting.current += 1;
       queue.current = queue.current
         .then(async () => {
           const taking = await work.count();
+          if (granted !== null && standing !== cancelled.current) return;
           const fine =
             granted === null ? taking.extra === 0 && !work.always : taking.items <= granted;
           if (taking.extra === 0 && work.nothing) {
@@ -163,7 +171,7 @@ export default function EraseRoom({
       },
       erase: propose,
       tell: (what) => {
-        drop();
+        close();
         setSaid(what);
       },
       cancel: () => {
@@ -171,15 +179,15 @@ export default function EraseRoom({
         drop();
       },
     };
-  }, [question, dropped, weigh, drop]);
+  }, [question, dropped, weigh, drop, close]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: leaving a section answers its question with a no
   useEffect(
     () => () => {
       visit.current += 1;
-      drop();
+      close();
     },
-    [section, drop],
+    [section, close],
   );
 
   const shown = question !== null || said !== null;

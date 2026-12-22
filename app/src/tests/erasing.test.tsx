@@ -228,6 +228,41 @@ describe("a question that is open", () => {
     await waitFor(() => expect(change).toHaveBeenCalledWith({ "keeps-days": 7 }));
   });
 
+  const confirming = async () => {
+    asked.taking = { items: 4, bytes: 0 };
+    const shown = history();
+    await userEvent.selectOptions(keep(), "7");
+    const confirm = await screen.findByRole("button", { name: "Borrar y aplicar" });
+    let answer = (_: Taking) => {};
+    vi.mocked(invoke).mockClear();
+    vi.mocked(invoke).mockImplementation(((what: string, args?: unknown) =>
+      what === "would_erase"
+        ? new Promise<Taking>((done) => {
+            answer = done;
+          })
+        : real(what, args)) as never);
+    await userEvent.click(confirm);
+    await waitFor(() => expect(calls("would_erase")).toHaveLength(1));
+    return { ...shown, answer: () => answer({ items: 4, bytes: 0, extra: 4 }) };
+  };
+
+  it("deletes nothing when it is cancelled while what was confirmed is counted again", async () => {
+    const { change, answer } = await confirming();
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    answer();
+    await settled();
+    expect(bar()).toBeNull();
+    expect(change).not.toHaveBeenCalled();
+    expect(keep()).toHaveValue("30");
+  });
+
+  it("still applies what was confirmed when the section is left right after", async () => {
+    const { change, go, answer } = await confirming();
+    go("general");
+    answer();
+    await waitFor(() => expect(change).toHaveBeenCalledWith({ "keeps-days": 7 }));
+  });
+
   it("counts the second of two changes only once the first one is saved", async () => {
     let save = () => {};
     vi.mocked(invoke).mockImplementation(((what: string, args?: unknown) =>
