@@ -270,7 +270,7 @@
       "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["muted", "field-border"], "texts": ["\"‹\"", "\"›\""] }
     },
     "field": {
-      "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Panel.query", "NameField.seed", "TagSheet.text"] },
+      "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Panel.query", "TagSheet.text"] },
       "settings": {
         "size": "--fs-body",
         "weight": "--fw-body",
@@ -278,6 +278,9 @@
         "inks": ["--ink", "--muted"],
         "selectors": [".field", "select", ".font-picked", ".font-drop input", ".secret input"]
       }
+    },
+    "field in a card": {
+      "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["NameField.seed"] }
     },
     "placeholder": {
       "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["placeholder", "accent"], "texts": ["Words.hint", "Words.tags-hint", "Panel.kind-hint"] }
@@ -405,7 +408,7 @@
         "size": "fs-caption",
         "weight": "fw-title",
         "family": "font",
-        "inks": ["hue", "muted", "alert-ink", "danger"],
+        "inks": ["hue", "muted", "alert-ink", "danger", "accent"],
         "texts": ["card.badge", "card.alert", "card.papers-format", "FilesPill.more", "Panel.at", "Chooser.at"]
       },
       "settings": { "size": "--fs-caption", "weight": "--fw-title", "family": "--ui", "inks": ["--on-accent"], "selectors": [".welcome-tray .ours i"] }
@@ -471,7 +474,7 @@
   "corners": {
     "window": { "panel": { "radius": "radius", "shapes": ["Panel.panel"] } },
     "card": {
-      "panel": { "radius": "radius-card", "shapes": ["CardView", "GridCell", "BigView/card", "Chooser/panel", "Panel/card", "TagSheet", "Bubble.box", "Bubble/gradient"] },
+      "panel": { "radius": "radius-card", "shapes": ["CardView", "GridCell", "BigView/card", "Chooser/panel", "Panel/card", "TagSheet"] },
       "settings": {
         "radius": "--r-card",
         "selectors": [
@@ -496,7 +499,7 @@
     "control": {
       "panel": {
         "radius": "radius-control",
-        "shapes": ["NewerStrip", "Panel.search-box", "BigView.frame", "TagSheet/tile", "TagSheet/selected+row-hover", "Panel/selected+row-hover", "Chooser/selected+row-hover", "NameField"]
+        "shapes": ["NewerStrip", "Panel.search-box", "BigView.frame", "TagSheet/tile", "TagSheet/selected+row-hover", "Panel/selected+row-hover", "Chooser/selected+row-hover", "Pile/back", "Pile/under", "Pile/tile", "CardView/paint"]
       },
       "settings": {
         "radius": "--r-control",
@@ -527,7 +530,7 @@
     "inset": {
       "panel": {
         "radius": "radius-inset",
-        "shapes": ["SpotAction", "SpotCell.frame", "Panel/tile", "Chooser/tile", "Pile/back", "Pile/under", "Pile/tile", "Action", "Fold", "Step", "Labelled", "KeyChip", "StripButton", "ShowAll", "Tag", "SpotCell", "CardView", "CardView/tile", "CardView/paint"]
+        "shapes": ["NameField", "SpotAction", "SpotCell.frame", "Panel/tile", "Chooser/tile", "Pile/back", "Pile/under", "Pile/tile", "Action", "Fold", "Step", "Labelled", "KeyChip", "StripButton", "ShowAll", "Tag", "SpotCell", "CardView", "CardView/tile", "CardView/paint"]
       },
       "settings": {
         "radius": "--r-inset",
@@ -552,6 +555,10 @@
           ".ready-cap kbd"
         ]
       }
+    },
+    "bubble": {
+      "why": "the person chooses its shape in Settings",
+      "panel": { "radius": "free", "shapes": ["Bubble.box", "Bubble/gradient"] }
     },
     "badge": {
       "panel": { "radius": "radius-badge", "shapes": ["FilesPill", "CardLine/tile", "CardLine/alert-back", "CardView/tile", "CardView/alert-back", "CardView/#000000", "JsonBody/card", "MediaBody/card", "Check"] }

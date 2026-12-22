@@ -232,7 +232,7 @@ function checkPanel(norm, sheets, say) {
       if (roles) played.add(key);
       for (const one of values) {
         const got = measureIn(one.value);
-        if (got !== null && roles?.length && allowed.includes(got)) continue;
+        if (roles?.length && (allowed.includes("free") || (got !== null && allowed.includes(got)))) continue;
         reported.add(`${one.file}:${one.line}:${name}`);
         say({
           file: one.file,
