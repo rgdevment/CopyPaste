@@ -186,7 +186,7 @@ describe("the keep rules in Settings", () => {
       { kind: "image", app: "ShareX", items: 326, bytes: 1.8 * GB },
       { kind: "image", app: "Super Animal Royale", items: 250, bytes: 2 * GB },
     ];
-    shown({ ...base, "skipped-kinds": ["token"] });
+    shown({ ...base, "hidden-chips": ["token"] });
     const image = screen.getByLabelText("Keep Image").closest("tr") as HTMLElement;
     expect(await within(image).findAllByText("576 items · 3.8 GB")).toHaveLength(2);
     for (const kind of KINDS) {

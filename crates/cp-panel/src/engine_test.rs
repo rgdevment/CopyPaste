@@ -2261,26 +2261,9 @@ fn private_windows_are_kept_only_where_the_settings_say_so() {
 }
 
 #[test]
-fn a_kind_the_settings_skip_is_left_out() {
-    fn skipping() -> Option<cp_config::Config> {
-        Some(cp_config::Config {
-            skipped_kinds: vec!["image".into(), "token".into()],
-            ..cp_config::Config::default()
-        })
-    }
-    assert!(left_out(&of_kind(Kind::Image), skipping));
-    assert!(left_out(&of_kind(Kind::Token), skipping));
-    assert!(!left_out(&of_kind(Kind::Text), skipping));
-    assert!(!left_out(&text("hello"), skipping));
-}
-
-#[test]
 fn nothing_is_left_out_without_a_kind_or_without_settings() {
     fn skipping() -> Option<cp_config::Config> {
-        Some(cp_config::Config {
-            skipped_kinds: vec!["text".into()],
-            ..cp_config::Config::default()
-        })
+        Some(ruled(vec![keep_rule(Some("ShareX"), Some("text"), "skip")]))
     }
     fn unreadable() -> Option<cp_config::Config> {
         None
@@ -2292,32 +2275,37 @@ fn nothing_is_left_out_without_a_kind_or_without_settings() {
         kind: None,
         formats: Vec::new(),
     };
-    assert!(!left_out(&unknown, skipping));
-    assert!(!left_out(&text("hello"), unreadable));
-    assert!(!left_out(&text("hello"), default));
+    assert!(!left_out(&unknown, Some("ShareX"), skipping));
+    assert!(!left_out(&text("hello"), Some("ShareX"), unreadable));
+    assert!(!left_out(&text("hello"), Some("ShareX"), default));
+}
+
+#[test]
+fn a_kind_left_unsaved_in_3_15_is_stored_again_and_its_filter_stays_hidden() {
+    fn from_3_15() -> Option<cp_config::Config> {
+        let dir = tempfile::tempdir().expect("a folder");
+        let path = cp_config::at(dir.path());
+        std::fs::write(
+            &path,
+            "skipped-kinds = [\"image\"]\n[[rules]]\nkind = \"token\"\nkeep = \"skip\"",
+        )
+        .expect("writes");
+        cp_config::read(&path).ok()
+    }
+    for kind in [Kind::Image, Kind::Token] {
+        assert!(!left_out(&of_kind(kind), Some("ShareX"), from_3_15));
+        assert!(!left_out(&of_kind(kind), None, from_3_15));
+    }
+    assert_eq!(
+        from_3_15().expect("reads").hidden_chips,
+        vec!["image", "token"]
+    );
 }
 
 #[test]
 fn the_settings_are_the_ones_in_the_history_folder() {
     let wanted = here::data_dir().and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok());
     assert_eq!(settings(), wanted);
-}
-
-#[test]
-fn a_kind_left_out_is_told_in_the_log() {
-    fn skipping() -> Option<cp_config::Config> {
-        Some(cp_config::Config {
-            skipped_kinds: vec!["image".into()],
-            ..cp_config::Config::default()
-        })
-    }
-    let said = noted_during(|| assert!(left_out(&of_kind(Kind::Image), skipping)));
-    assert!(
-        said.contains("a copy of kind image was not stored"),
-        "{said}"
-    );
-    let quiet = noted_during(|| assert!(!left_out(&of_kind(Kind::Text), skipping)));
-    assert!(!quiet.contains("was not stored"), "{quiet}");
 }
 
 fn ruled(rules: Vec<cp_config::rules::KeepRule>) -> cp_config::Config {
@@ -2341,7 +2329,7 @@ fn an_app_a_rule_skips_is_left_out_and_told_without_its_name() {
         Some(ruled(vec![keep_rule(Some("ShareX"), None, "skip")]))
     }
     let said = noted_during(|| {
-        assert!(left_out_from(
+        assert!(left_out(
             &of_kind(Kind::Image),
             Some("sharex"),
             skipping_sharex
@@ -2349,13 +2337,12 @@ fn an_app_a_rule_skips_is_left_out_and_told_without_its_name() {
     });
     assert!(said.contains("its app is one a rule leaves out"), "{said}");
     assert!(!said.to_lowercase().contains("sharex"), "{said}");
-    assert!(!left_out_from(
+    assert!(!left_out(
         &of_kind(Kind::Image),
         Some("Vivaldi"),
         skipping_sharex
     ));
-    assert!(!left_out_from(&of_kind(Kind::Image), None, skipping_sharex));
-    assert!(!left_out(&of_kind(Kind::Image), skipping_sharex));
+    assert!(!left_out(&of_kind(Kind::Image), None, skipping_sharex));
 }
 
 #[test]
@@ -2367,16 +2354,12 @@ fn an_app_rule_for_one_kind_lets_its_other_kinds_through() {
             "skip",
         )]))
     }
-    assert!(left_out_from(
+    assert!(left_out(
         &of_kind(Kind::Image),
         Some("Vivaldi"),
         skipping_images
     ));
-    assert!(!left_out_from(
-        &text("hello"),
-        Some("Vivaldi"),
-        skipping_images
-    ));
+    assert!(!left_out(&text("hello"), Some("Vivaldi"), skipping_images));
 }
 
 #[test]

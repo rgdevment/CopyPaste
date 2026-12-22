@@ -65,7 +65,6 @@ export type Kept = {
   chips?: string[];
   "hidden-chips"?: string[];
   "own-tags"?: string[];
-  "skipped-kinds"?: string[];
   rules?: KeepRule[];
   colors?: Colors | null;
 };
@@ -969,12 +968,3 @@ export const KINDS = [
   "video",
   "token",
 ] as const;
-
-export function kindSkipped(kept: Kept, kind: string): boolean {
-  return (kept["skipped-kinds"] ?? []).includes(kind);
-}
-
-export function kindsSkipping(kept: Kept, kind: string, skip: boolean): string[] {
-  const skipped = (kept["skipped-kinds"] ?? []).filter((one) => one !== kind);
-  return skip ? [...skipped, kind] : skipped;
-}

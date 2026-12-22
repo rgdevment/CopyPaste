@@ -164,9 +164,6 @@ fn screenshots(db: &Path, waking: Arc<Rest>, fresh: Told) -> Option<crate::shots
         }
     };
     crate::shots::start(move |item| {
-        if left_out(&item, settings) {
-            return;
-        }
         if let Some(kept) = keep(&store, &item, crate::app::now_ms(), None, None) {
             waking.wake();
             fresh(kept.id, None);
@@ -857,7 +854,7 @@ fn kept(store: &Store, notice: &mut Notice) -> Option<(Kept, Option<Copied>)> {
         here::tell_the_stuck_read();
     }
     let (item, private) = taken?;
-    if left_out_from(&item, from.as_deref(), settings) {
+    if left_out(&item, from.as_deref(), settings) {
         return None;
     }
     let window = private.and_then(|owner| here::tie(front, owner));
@@ -884,27 +881,10 @@ fn settings() -> Option<cp_config::Config> {
     here::data_dir().and_then(|dir| cp_config::read(&cp_config::at(&dir)).ok())
 }
 
-fn left_out(item: &Item, settings: fn() -> Option<cp_config::Config>) -> bool {
-    left_out_from(item, None, settings)
-}
-
-fn left_out_from(
-    item: &Item,
-    from: Option<&str>,
-    settings: fn() -> Option<cp_config::Config>,
-) -> bool {
+fn left_out(item: &Item, from: Option<&str>, settings: fn() -> Option<cp_config::Config>) -> bool {
     let Some(kept) = settings() else {
         return false;
     };
-    if let Some(kind) = item.kind
-        && kept.skips(kind.as_str())
-    {
-        note(&format!(
-            "a copy of kind {} was not stored, it is one the settings leave out",
-            kind.as_str()
-        ));
-        return true;
-    }
     if from.is_some() && cp_core::keeping::left_out(&kept.keep_rules(), from, item.kind) {
         note("a copy was not stored, its app is one a rule leaves out");
         return true;

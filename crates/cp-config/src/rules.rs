@@ -30,8 +30,28 @@ impl KeepRule {
     }
 }
 
+// 3.15 could stop saving a kind; that kind is saved again and only its filter stays out of the panel
 #[must_use]
-pub fn tidied(rules: Vec<KeepRule>, skipped_kinds: &mut Vec<String>) -> Vec<KeepRule> {
+pub fn once_unsaved(said: &toml::Table, rules: &[KeepRule]) -> Vec<Kind> {
+    let listed = said
+        .get("skipped-kinds")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str);
+    let ruled = rules
+        .iter()
+        .filter(|rule| rule.app.as_deref().is_none_or(|app| app.trim().is_empty()))
+        .filter(|rule| Lasts::read(&rule.keep) == Some(Lasts::Skip))
+        .filter_map(|rule| rule.kind.as_deref());
+    listed
+        .chain(ruled)
+        .filter_map(|named| Kind::from_name(&named.trim().to_ascii_lowercase()))
+        .collect()
+}
+
+#[must_use]
+pub fn tidied(rules: Vec<KeepRule>) -> Vec<KeepRule> {
     let mut kept: Vec<KeepRule> = Vec::with_capacity(rules.len());
     for rule in rules {
         let app = rule
@@ -53,17 +73,8 @@ pub fn tidied(rules: Vec<KeepRule>, skipped_kinds: &mut Vec<String>) -> Vec<Keep
         let Some(understood) = tidy.understood() else {
             continue;
         };
-        if understood.app.is_none() {
-            let named = tidy.kind.clone().unwrap_or_default();
-            if lasts == Lasts::Skip {
-                if !skipped_kinds.contains(&named) {
-                    skipped_kinds.push(named);
-                }
-                continue;
-            }
-            if lasts == Lasts::History {
-                continue;
-            }
+        if understood.app.is_none() && matches!(lasts, Lasts::Skip | Lasts::History) {
+            continue;
         }
         let same = |one: &KeepRule| {
             one.kind == tidy.kind

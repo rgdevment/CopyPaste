@@ -143,7 +143,7 @@ fn settings_that_do_not_say_what_is_kept_move_nothing() {
             ..Config::default()
         },
         Config {
-            skipped_kinds: vec!["text".into()],
+            hidden_chips: vec!["text".into()],
             ..Config::default()
         },
     ] {
