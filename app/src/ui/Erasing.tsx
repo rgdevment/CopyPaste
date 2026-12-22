@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import type { Kept, Taking } from "../core";
-import { sized, t } from "../locales";
+import { sizeSaid, t } from "../locales";
 import { wentWrong } from "./Bits";
 import { Cross, Warn } from "./Icons";
 
@@ -103,7 +103,7 @@ export default function EraseRoom({
   }, [ask]);
 
   const weigh = useCallback(
-    (work: Work, granted: number) => {
+    (work: Work, granted: number | null) => {
       const here = visit.current;
       setSaid(null);
       if (waiting.current === 0) latest.current = now.current;
@@ -111,10 +111,12 @@ export default function EraseRoom({
       queue.current = queue.current
         .then(async () => {
           const taking = await work.count();
+          const fine =
+            granted === null ? taking.extra === 0 && !work.always : taking.items <= granted;
           if (taking.extra === 0 && work.nothing) {
             ask(null, work);
             setSaid(work.nothing);
-          } else if (taking.extra <= granted) {
+          } else if (fine) {
             ask(null, work);
             await work.apply();
           } else if (here === visit.current) {
@@ -139,7 +141,7 @@ export default function EraseRoom({
     const propose = (work: Work) => {
       const active = document.activeElement;
       cameFrom.current = active instanceof HTMLElement ? active : null;
-      weigh(work, work.always ? -1 : 0);
+      weigh(work, null);
     };
     return {
       asked: question?.work.origin ?? null,
@@ -198,9 +200,9 @@ export default function EraseRoom({
       {children}
       {question && (
         <Bar
-          key={`${question.work.origin}-${question.taking.extra}`}
+          key={`${question.work.origin}-${question.taking.items}`}
           question={question}
-          confirm={() => weigh(question.work, question.taking.extra)}
+          confirm={() => weigh(question.work, question.taking.items)}
           cancel={drop}
         />
       )}
@@ -215,6 +217,11 @@ export default function EraseRoom({
       )}
     </Erasing.Provider>
   );
+}
+
+function takes({ items: count, bytes }: Taking): string {
+  const size = sizeSaid(bytes);
+  return size ? t("rulesTakes", { count, size }) : t("rulesTakesBare", { count });
 }
 
 function Bar({
@@ -243,9 +250,7 @@ function Bar({
       {...(button ? { role: "alertdialog", "aria-labelledby": named } : { role: "alert" })}
     >
       <Warn />
-      <span id={named}>
-        {work.says?.(taking) ?? t("rulesTakes", { count: taking.items, size: sized(taking.bytes) })}
-      </span>
+      <span id={named}>{(work.says ?? takes)(taking)}</span>
       <button
         type="button"
         className="grave"

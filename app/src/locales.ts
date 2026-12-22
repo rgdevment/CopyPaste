@@ -175,3 +175,8 @@ export function sized(bytes: number) {
   const said = count.toLocaleString(currentLanguage(), { maximumFractionDigits: 1 });
   return `${said} ${unit}`;
 }
+
+// what rounds to nothing says nothing, so no one reads «0 MB»
+export function sizeSaid(bytes: number): string | null {
+  return bytes * 20 >= 1024 ** 2 ? sized(bytes) : null;
+}

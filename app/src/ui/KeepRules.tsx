@@ -18,7 +18,7 @@ import {
   sameRule,
   wouldErase,
 } from "../core";
-import { items, sized, t } from "../locales";
+import { items, sizeSaid, t } from "../locales";
 import { Card, wentWrong } from "./Bits";
 import { hot, useErasing } from "./Erasing";
 import { chipName, Mark } from "./Filters";
@@ -173,12 +173,11 @@ function AppName({
 }
 
 function holding(holds: Holds): string {
-  if (holds.items === 0) return t("rulesNone");
-  return holds.bytes === 0 ? items(holds.items) : heldSaid(holds);
+  return holds.items === 0 ? t("rulesNone") : heldSaid(holds);
 }
 
 export function heldSaid(holds: Holds): string {
-  return `${items(holds.items)} · ${sized(holds.bytes)}`;
+  return [items(holds.items), sizeSaid(holds.bytes)].filter(Boolean).join(" · ");
 }
 
 export function sum(rows: Held[]): Holds {
@@ -217,7 +216,12 @@ export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
     room.erase({
       origin: `kind:${kind}`,
       from: "button",
-      says: ({ items: count, bytes }) => t("rulesTakesKind", { count, name, size: sized(bytes) }),
+      says: ({ items: count, bytes }) => {
+        const size = sizeSaid(bytes);
+        return size
+          ? t("rulesTakesKind", { count, name, size })
+          : t("rulesTakesKindBare", { count, name });
+      },
       does: t("emptyNow"),
       nothing: t("emptyNothing"),
       count: () => wouldErase({ kind }),

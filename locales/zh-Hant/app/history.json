@@ -100,6 +100,8 @@
   "rulesTaken": "{{name}} 已有該規則",
   "rulesTakes_other": "這會立即刪除 {{count}} 項（{{size}}），無法復原",
   "rulesTakesKind_other": "這會立即刪除 {{count}} 項{{name}}（{{size}}），無法復原",
+  "rulesTakesBare_other": "這會立即刪除 {{count}} 項，無法復原",
+  "rulesTakesKindBare_other": "這會立即刪除 {{count}} 項{{name}}，無法復原",
   "rulesApply": "刪除並套用",
   "rulesCancel": "取消",
   "keepLike": "與歷史記錄相同（{{span}}）",

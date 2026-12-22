@@ -100,6 +100,8 @@
   "rulesTaken": "{{name}} 已有该规则",
   "rulesTakes_other": "这会立即删除 {{count}} 项（{{size}}），无法撤销",
   "rulesTakesKind_other": "这会立即删除 {{count}} 项{{name}}（{{size}}），无法撤销",
+  "rulesTakesBare_other": "这会立即删除 {{count}} 项，无法撤销",
+  "rulesTakesKindBare_other": "这会立即删除 {{count}} 项{{name}}，无法撤销",
   "rulesApply": "删除并应用",
   "rulesCancel": "取消",
   "keepLike": "与历史记录相同（{{span}}）",
