@@ -1,6 +1,15 @@
+[profile.default]
+slow-timeout = { period = "60s", terminate-after = 10 }
+
 [test-groups]
 clipboard = { max-threads = 1 }
 
 [[profile.default.overrides]]
 filter = 'test(/chain_tests::/) | (package(cp-win) & test(/^capture::tests::/)) | (package(cp-win-sys) & test(/^clipboard::tests::/))'
 test-group = 'clipboard'
+
+# passing output is hidden by default, and this test says there when it was skipped
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'package(cp-store) & test(=blobs::tests::a_symlink_named_like_a_digest_is_unlinked_never_followed)'
+success-output = "immediate"
