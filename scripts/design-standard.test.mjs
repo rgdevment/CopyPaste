@@ -18,12 +18,12 @@ const SCREEN = "app/src/ui/Screen.tsx";
 
 const norm = () => ({
   measures: {
-    text: { panel: "fs-body", settings: "--fs-body", windows: "14px", macos: "13px", differs: "the window has one scale for both" },
+    text: { panel: "fs-body", settings: "--fs-body", windows: "14px", macos: "13px", differs: { settings: "13px", why: "the window has one scale for both" } },
     title: { panel: "fs-title", settings: "--fs-title", value: "20px" },
     "plain weight": { panel: "fw-body", settings: "--fw-body", value: "400", strong: "500" },
     "title weight": { panel: "fw-title", settings: "--fw-title", value: "600", strong: "700" },
     line: { settings: "--lh-text", value: "1.45" },
-    card: { panel: "radius-card", settings: "--r-card", windows: "4px", macos: "10px", differs: "the window has one shape for both" },
+    card: { panel: "radius-card", settings: "--r-card", windows: "4px", macos: "10px", differs: { settings: "10px", why: "the window has one shape for both" } },
     inset: { panel: "radius-inset", settings: "--r-inset", value: "4px" },
   },
   colors: {
@@ -49,6 +49,10 @@ const norm = () => ({
   corners: {
     card: { panel: { radius: "radius-card", shapes: ["View"] }, settings: { radius: "--r-card", selectors: [".card"] } },
     inset: { panel: { radius: "radius-inset", shapes: ["View/tile"] } },
+  },
+  screens: {
+    panel: { window: { sets: { "default-font-family": "Theme.font" }, names: [] }, view: { names: ["View", "Line"] } },
+    settings: { section: { holds: "h1", names: ["Screen.Screen"] }, piece: { names: [] } },
   },
   contrast: {
     least: 4.5,
@@ -122,7 +126,7 @@ const DARK_SURFACE: Surface = Surface { background: 0x171925, text: 0xE3E4E8 };
 };
 const HUES = { code: ["#0369A1", "#7DD3FC"] };
 `,
-  [SCREEN]: 'export const Screen = () => <main><h1>One</h1><h2 className="sheet-title">Two</h2><i style={{ fill: "#0078d4", fontSize: "var(--fs-body)" }} /></main>;\n',
+  [SCREEN]: 'export const Screen = () => <main><h1>One</h1><h2 id="two" className="sheet-title">Two</h2><i style={{ fill: "#0078d4", fontSize: "var(--fs-body)" }} /></main>;\n',
   ...over,
 });
 
@@ -176,6 +180,7 @@ component Named inherits Rectangle {
     Text { text: Words.title; color: Theme.body; font-weight: Theme.fw-title; font-size: root.size; }`;
   const titled = (one) => {
     one.roles.title.panel.texts.push("Words.title");
+    one.screens.panel.view.names.push("Named");
     return one;
   };
   only(saidBy({ [VIEW]: view({ extra }) }, titled), `${VIEW}:25`, "11px", "Theme.fs-title");
@@ -194,7 +199,8 @@ test("a title of Settings with another size fails, on any screen", () => {
 
 test("a style of Settings that nobody gave a role fails", () => {
   only(saidBy({ [SHEET]: sheet({ rules: ".new-title { font-size: var(--fs-title); }" }) }), ".new-title", "a role");
-  only(saidBy({ [SCREEN]: files()[SCREEN].replace(' className="sheet-title"', "") }), `${SCREEN}:1`, "<h2>", "a heading with a role");
+  only(saidBy({ [SCREEN]: files()[SCREEN].replace(' className="sheet-title"', "") }), `${SCREEN}:1`, "<h2>", "an element with a role");
+  only(saidBy({ [SCREEN]: files()[SCREEN].replace("<i ", "<strong>Now</strong><i ") }), "<strong>", "a size or a weight of its own");
 });
 
 test("the weight a browser gives on its own is not a measure", () => {
@@ -207,7 +213,12 @@ test("the weight a browser gives on its own is not a measure", () => {
 
 test("a loose colour fails wherever it is written", () => {
   only(saidBy({ [VIEW]: view({ extra: "Rectangle { background: #123456; }" }) }), "#123456", THEME);
-  only(saidBy({ [VIEW]: view({ extra: "Rectangle { background: Colors.red; border-color: red; }" }) }), "border-color is red");
+  only(saidBy({ [VIEW]: view({ extra: "Rectangle { background: Colors.red; }" }) }), "background is Colors.red");
+  only(saidBy({ [VIEW]: view({ extra: "Rectangle { border-color: red; }" }) }), "border-color is red");
+  only(saidBy({ [THEME]: `${files()[THEME]}\ncomponent Line inherits Rectangle { background: #654321; }` }).filter((one) => one.startsWith(THEME)), "#654321");
+  for (const one of ['fill="white"', 'style={{ color: "#fff" }}', "style={{ borderColor: 'rgb(1, 2, 3)' }}"]) {
+    only(saidBy({ [SCREEN]: `${files()[SCREEN]}const Icon = () => <path ${one} />;\n` }), `${SCREEN}:2`, "a colour with a name");
+  }
   only(saidBy({ [SHEET]: sheet({ rules: ".veil { box-shadow: 0 0 2px rgb(0 0 0 / 0.2); }" }) }), "rgb(0 0 0 / 0.2)");
   only(saidBy({ [SHEET]: sheet({ rules: ".veil { background: white; }" }) }), "background is white");
   only(saidBy({ [SCREEN]: `${files()[SCREEN]}const loose = "#ABCDEF";\n` }), `${SCREEN}:2`, "#ABCDEF");
@@ -237,6 +248,43 @@ test("a measure that differs between the panel and Settings fails", () => {
   only(saidBy({ [SHEET]: sheet({ root: "--fs-new: 17px;" }) }), "--fs-new is 17px");
 });
 
+test("only the themes say what a measure or a colour is", () => {
+  only(saidBy({ [SHEET]: sheet({ rules: ".other { --fs-title: 16px; }" }) }), ".other", "--fs-title is 16px", "only the themes");
+  only(saidBy({ [SHEET]: sheet({ rules: ".other { --ink: #000000; }" }) }), ".other", "--ink is #000000");
+  only(saidBy({ [SHEET]: sheet({ rules: "@media (max-width: 9px) { :root { --muted: #000000; } }" }) }), "--muted is #000000");
+  const night = saidBy({ [SHEET]: sheet({ dark: "--fs-title: 22px;" }) });
+  assert.equal(night.length, 2, night.join("\n"));
+  assert.ok(night.every((one) => one.includes("the same in every theme")));
+});
+
+test("every style sheet of the window is read", () => {
+  only(saidBy({ "app/src/ui/extra.css": ".extra h1 { font-size: 16px; }" }), "app/src/ui/extra.css:1", "font-size is 16px");
+  only(saidBy({ [SHEET]: sheet({ rules: ".note { &:hover { font-size: 30px; } }" }) }).slice(0, 1), "one with others inside");
+  assert.deepEqual(saidBy({ [SHEET]: sheet({ rules: '@font-face { font-family: "Own"; } h1 { font-size: var(--fs-title) !important; }' }) }), []);
+});
+
+test("of two rules that weigh the same the last one counts", () => {
+  const both = ".note h1 { font-size: var(--fs-body); } .card h1 { font-size: var(--fs-title); } .note.card h1 { font-weight: var(--fw-title); }";
+  only(saidBy({ [SHEET]: sheet({ rules: both }) }), ".note h1");
+});
+
+test("a size that a derived component hands down is judged", () => {
+  const extra = `Small { }
+}
+component Named inherits Rectangle {
+    in property <length> size: Theme.fs-title;
+    Text { text: Words.title; color: Theme.body; font-weight: Theme.fw-title; font-size: root.size; }
+}
+component Small inherits Named {
+    size: 9px;`;
+  const titled = (one) => {
+    one.roles.title.panel.texts.push("Words.title");
+    one.screens.panel.view.names.push("Named", "Small");
+    return one;
+  };
+  only(saidBy({ [VIEW]: view({ extra }) }, titled), "font-size is 9px");
+});
+
 test("a difference declared is accepted only while it is one", () => {
   const undeclared = (one) => {
     delete one.measures.text.differs;
@@ -244,10 +292,18 @@ test("a difference declared is accepted only while it is one", () => {
   };
   only(saidBy({}, undeclared), "--fs-body is 13px", "14px on windows");
   const needless = (one) => {
-    one.measures.title.differs = "for no reason";
+    one.measures.title.differs = { settings: "20px", why: "for no reason" };
     return one;
   };
   only(saidBy({}, needless), "--fs-title", "there is none, so take it out");
+  only(saidBy({ [SHEET]: sheet().replace("--fs-body: 13px", "--fs-body: 99px") }), "--fs-body is 99px", "13px");
+  const apart = (one) => {
+    one.colors.good.differs = { light: "#0369a2", dark: "#7dd3f0", why: "on purpose" };
+    return one;
+  };
+  const green = sheet().replaceAll("#0369a1", "#0369a2").replaceAll("#7dd3fc", "#7dd3f0");
+  assert.deepEqual(saidBy({ [SHEET]: green }, apart), []);
+  only(saidBy({ [SHEET]: green.replace("#0369a2", "#0369a3") }, apart), "--good is #0369a3", "#0369a2");
 });
 
 test("a colour that differs from the panel fails, in the sheet and in its copies", () => {
@@ -257,8 +313,8 @@ test("a colour that differs from the panel fails, in the sheet and in its copies
 });
 
 test("the two dark themes say the same", () => {
-  const apart = sheet({ dark: "--fs-body: 13px;", system: "" });
-  only(saidBy({ [SHEET]: apart }), "--fs-body is nothing");
+  const apart = sheet({ dark: "--extra: none;", system: "" });
+  only(saidBy({ [SHEET]: apart }), "--extra is nothing");
 });
 
 test("a text that reads badly fails in the theme where it does", () => {
@@ -299,6 +355,26 @@ test("what the reader cannot see fails instead of passing", () => {
   assert.ok(saidBy({ [VIEW]: view({ extra: "changed mono => { self.background = #123456; }" }) }).some((one) => one.includes("the reader")), "a colour inside a callback");
   const { [SHEET]: _, ...left } = files();
   assert.throws(() => faultsOf(norm(), left), /index\.css is not there/);
+});
+
+test("a screen nobody classified fails, on both sides", () => {
+  only(saidBy({ "crates/cp-panel/ui/new.slint": "export component Settled inherits Rectangle { }" }), "new.slint:1", "Settled", "one of the «screens»", "window, view");
+  for (const one of ["function Extra() {\n  return <p>Hello</p>;\n}", "export const Extra = memo(() => <p>Hello</p>);", "export default function Extra() { return <Screen />; }"]) {
+    only(saidBy({ "app/src/ui/Extra.tsx": `${one}\n` }), "app/src/ui/Extra.tsx:1", "Extra.Extra", "section, piece");
+  }
+  assert.deepEqual(saidBy({ "app/src/ui/Icons.tsx": "function Stroke() { return <svg />; }\nexport function Gear() { return <Stroke><path /></Stroke>; }\n" }), []);
+});
+
+test("a screen keeps what its kind asks for, and a kind only what exists", () => {
+  only(saidBy({ [SCREEN]: files()[SCREEN].replace("<h1>One</h1>", "") }), "Screen.Screen", "without <h1>", "«section»");
+  const windowed = (one) => {
+    one.screens.panel.window.names.push("Shell");
+    return one;
+  };
+  const shell = (font) => ({ "crates/cp-panel/ui/shell.slint": `export component Shell inherits Window { ${font} }` });
+  assert.deepEqual(saidBy(shell("default-font-family: Theme.font;"), windowed), []);
+  only(saidBy(shell(""), windowed), "default-font-family is nothing", "Theme.font");
+  only(saidBy({}, windowed), "Shell", "no screen has that name any more");
 });
 
 test("the readers tell the pieces apart", () => {

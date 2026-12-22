@@ -7,6 +7,7 @@
     "code": { "panel": "fs-mono", "settings": "--fs-mono", "windows": "13px", "macos": "12px" },
     "lead": { "settings": "--fs-lead", "value": "14px" },
     "title": { "settings": "--fs-title", "value": "20px" },
+    "view title": { "panel": "fs-title", "value": "16px" },
     "hero": { "settings": "--fs-hero", "value": "26px" },
     "plain weight": { "panel": "fw-body", "settings": "--fw-body", "value": "400", "strong": "500" },
     "middle weight": { "panel": "fw-mid", "settings": "--fw-mid", "value": "500", "strong": "600" },
@@ -20,7 +21,6 @@
     "card corner": { "panel": "radius-card", "settings": "--r-card", "windows": "4px", "macos": "10px" },
     "control corner": { "panel": "radius-control", "settings": "--r-control", "windows": "4px", "macos": "8px" },
     "inset corner": { "panel": "radius-inset", "settings": "--r-inset", "windows": "4px", "macos": "6px" },
-    "small corner": { "panel": "radius-small", "settings": "--r-small", "windows": "4px", "macos": "5px" },
     "badge corner": { "panel": "radius-badge", "value": "4px" },
     "mark corner": { "panel": "radius-mark", "settings": "--r-mark", "value": "2px" }
   },
@@ -151,6 +151,9 @@
         "selectors": [".welcome-over", ".welcome-news-older"]
       }
     },
+    "view title": {
+      "panel": { "size": "fs-title", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["big.domain"] }
+    },
     "notice": {
       "panel": { "size": "fs-small", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["Chooser.subject", "NewerStrip.line", "Panel.empty-title"] },
       "settings": {
@@ -221,7 +224,7 @@
       }
     },
     "strong text": {
-      "panel": { "size": "fs-body", "weight": "fw-title", "family": "font", "inks": ["body", "accent"], "texts": ["card.hit", "card.link-domain", "big.domain", "\"+\""] },
+      "panel": { "size": "fs-body", "weight": "fw-title", "family": "font", "inks": ["body", "accent"], "texts": ["card.hit", "card.link-domain", "\"+\""] },
       "settings": { "size": "--fs-body", "weight": "--fw-title", "family": "--ui", "inks": ["--ink", "--accent"], "selectors": [".line.newer .what > b", ".welcome-news b"] }
     },
     "lead": {
@@ -522,7 +525,7 @@
     "inset": {
       "panel": {
         "radius": "radius-inset",
-        "shapes": ["Action", "Fold", "Step", "Labelled", "KeyChip", "StripButton", "ShowAll", "Tag", "SpotCell", "CardView", "CardView/tile", "CardView/paint"]
+        "shapes": ["SpotAction", "SpotCell.frame", "Panel/tile", "Chooser/tile", "Pile/back", "Pile/under", "Pile/tile", "Action", "Fold", "Step", "Labelled", "KeyChip", "StripButton", "ShowAll", "Tag", "SpotCell", "CardView", "CardView/tile", "CardView/paint"]
       },
       "settings": {
         "radius": "--r-inset",
@@ -541,13 +544,12 @@
           ".welcome-hidden span",
           ".welcome-tray .ours",
           ".welcome-bar.mac",
-          ".welcome-bar .arrow"
+          ".welcome-bar .arrow",
+          ".welcome-tray .ours i",
+          ".welcome-bar .glyph",
+          ".ready-cap kbd"
         ]
       }
-    },
-    "small": {
-      "panel": { "radius": "radius-small", "shapes": ["SpotAction", "SpotCell.frame", "Panel/tile", "Chooser/tile", "Pile/back", "Pile/under", "Pile/tile"] },
-      "settings": { "radius": "--r-small", "selectors": [".welcome-tray .ours i", ".welcome-bar .glyph", ".ready-cap kbd"] }
     },
     "badge": {
       "panel": { "radius": "radius-badge", "shapes": ["FilesPill", "CardLine/tile", "CardLine/alert-back", "CardView/tile", "CardView/alert-back", "CardView/#000000", "JsonBody/card", "MediaBody/card", "Check"] }
@@ -555,6 +557,95 @@
     "mark": {
       "panel": { "radius": "radius-mark", "shapes": ["BigView/hue", "Pill/hue", "Tag/hue", "CardView/hue", "Chooser/hue", "Panel/hue", "TagSheet/hue", "Panel/muted+grip", "SpreadGrid/grip"] },
       "settings": { "radius": "--r-mark", "selectors": [".dot", ".chip-hue"] }
+    }
+  },
+  "screens": {
+    "panel": {
+      "window": { "sets": { "default-font-family": "Theme.font", "default-font-weight": "Theme.fw-body" }, "names": ["Panel", "Chooser", "Bubble"] },
+      "view": { "names": ["BigView", "TagSheet", "SpreadGrid"] },
+      "card": { "names": ["CardView", "CardLine", "GridCell", "SpotCell"] },
+      "body of a card": { "names": ["JsonBody", "FolderBody", "LinkBody", "MediaBody", "PapersBody", "TokenBody"] },
+      "piece": {
+        "names": [
+          "Action",
+          "CardActions",
+          "Check",
+          "FilesPill",
+          "Fold",
+          "GroupHead",
+          "HeadActions",
+          "KeyChip",
+          "Labelled",
+          "LineText",
+          "NameField",
+          "NewerStrip",
+          "Pile",
+          "Pill",
+          "Rail",
+          "Section",
+          "ShowAll",
+          "SpotAction",
+          "Step",
+          "StripButton",
+          "Tag",
+          "Unfold"
+        ]
+      }
+    },
+    "settings": {
+      "frame": { "names": ["App.App", "Chrome.Chrome"] },
+      "section": {
+        "holds": "h1",
+        "names": ["General.General", "Appearance.Appearance", "Keys.Keys", "Filters.Filters", "History.History", "Backup.Backup", "About.About"]
+      },
+      "part of a section": {
+        "names": [
+          "About.AsksItself",
+          "About.Newer",
+          "About.OwnSource",
+          "About.Notices",
+          "Appearance.Preview",
+          "Appearance.PreviewRows",
+          "Backup.Crossing",
+          "DataFolder.DataFolder",
+          "History.Limits",
+          "History.Emptying",
+          "History.Private",
+          "History.Shots",
+          "KeepRules.KindRules",
+          "KeepRules.AppRules",
+          "Keys.Shortcut",
+          "TagRule.TagRuleEditor",
+          "Tokens.Tokens"
+        ]
+      },
+      "question": { "names": ["Backup.Lock", "Backup.Unlock", "Erasing.EraseRoom", "Erasing.Bar"] },
+      "notice": { "names": ["Ready.Ready", "About.Status"] },
+      "welcome": {
+        "names": ["Welcome.Welcome", "Welcome.Tour", "Welcome.TryIt", "Welcome.Permission", "Welcome.Bring", "Welcome.News", "Welcome.Screen", "Welcome.Tray", "Welcome.MenuBar"]
+      },
+      "title of the welcome": { "holds": "h1", "names": ["Welcome.Heading"] },
+      "piece": {
+        "names": [
+          "About.Action",
+          "Bits.Band",
+          "Bits.Card",
+          "Bits.Line",
+          "Bits.Knob",
+          "Bits.Segments",
+          "Filters.Mark",
+          "FontPicker.FontPicker",
+          "KeepRules.SpanPicker",
+          "KeepRules.AppName",
+          "TagRule.TagRuleSaid",
+          "Tokens.Pick",
+          "Welcome.Dots",
+          "Welcome.Waiting",
+          "Welcome.Done",
+          "Welcome.Quiet",
+          "Welcome.Strong"
+        ]
+      }
     }
   },
   "contrast": {

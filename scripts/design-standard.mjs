@@ -15,7 +15,7 @@ const SHEET = `${WINDOW}/index.css`;
 const NAMED =
   "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen";
 const COLOR = new RegExp(
-  `#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch)\\([^()]*\\)|(?<![\\w.-])(?:${NAMED.split(" ").join("|")})(?![\\w(-])`,
+  `#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|hsv|hwb|oklch|oklab|lab|lch)\\([^()]*\\)|\\bColors\\.\\w+|(?<![\\w.-])(?:${NAMED.split(" ").join("|")})(?![\\w(-])`,
   "g",
 );
 const TYPE = { "font-size": "size", "font-weight": "weight", "font-family": "family", "line-height": "line" };
@@ -71,7 +71,7 @@ function panelReader(sheets) {
   const passed = (component, name) => {
     const own = component.root.declared.get(name) ?? component.root.props.get(name);
     if (!own) return [];
-    const given = everything.filter((one) => one.type === component.name && one.parent && one.props.has(name));
+    const given = everything.filter((one) => one.type === component.name && one.props.has(name));
     return [
       ...(own.value ? [{ ...own, component, file: component.file }] : []),
       ...given.map((one) => ({ ...one.props.get(name), component: one.component, file: one.file })),
@@ -145,9 +145,9 @@ function checkPanel(norm, sheets, say) {
   const shapes = bound(norm.corners, "panel", "shapes");
   const played = new Set();
   const reported = new Set();
-  const inner = sheets.filter((one) => one.file !== THEME);
+  const themes = (element) => element.file === THEME && element.component.global;
 
-  for (const element of everything.filter((one) => one.file !== THEME && writes(one))) {
+  for (const element of everything.filter((one) => !themes(one) && writes(one))) {
     const source = prop(element, "text");
     if (!source && !element.parent) continue;
     const where = element.component.name;
@@ -216,7 +216,7 @@ function checkPanel(norm, sheets, say) {
     return branches(source.said.value).map((one) => ({ ...one, line: source.said.line }));
   }
 
-  for (const element of everything.filter((one) => one.file !== THEME)) {
+  for (const element of everything.filter((one) => !themes(one))) {
     for (const [name, said] of element.props) {
       if (!RADIUS.test(name)) continue;
       const own = ["width", "height"].map((side) => Number.parseFloat(element.props.get(side)?.value ?? "NaN"));
@@ -244,8 +244,8 @@ function checkPanel(norm, sheets, say) {
     }
   }
 
-  for (const sheet of inner) {
-    for (const element of sheet.elements) {
+  for (const sheet of sheets) {
+    for (const element of sheet.elements.filter((one) => !themes(one))) {
       for (const [name, said] of element.props) {
         if (/^(?:text|title|source|accessible-label|commands)$/.test(name)) continue;
         for (const color of unique(colorsIn(said.value))) {
@@ -312,7 +312,7 @@ export function covers(wide, narrow) {
 const weightOf = (selector) => compoundsOf(selector).flat().reduce((sum, one) => sum + (/^[a-z*]/i.test(one) ? 1 : 100), 0);
 
 const nearest = (names, selector) =>
-  names.filter((one) => one === selector || covers(one, selector)).sort((a, b) => Number(b === selector) - Number(a === selector) || weightOf(b) - weightOf(a));
+  names.filter((one) => one === selector || covers(one, selector)).reverse().sort((a, b) => Number(b === selector) - Number(a === selector) || weightOf(b) - weightOf(a));
 
 const above = (selector) => {
   const at = selector.replace(/\([^()]*\)|\[[^\]]*\]/g, (one) => "_".repeat(one.length)).search(/\s*[\s>+~]\s*[^\s>+~]+$/);
@@ -365,29 +365,46 @@ const cornerOf = (value) => {
   const inside = /^calc\(\s*var\((--[\w-]+)\)\s*-\s*[\d.]+px\s*\)$/.exec(value)?.[1];
   return inside ?? variable(value);
 };
-const themesIn = (norm) => new Set(Object.values(norm.contrast.themes));
+const MEASURE = /^--(?:fs|fw|lh|r)-/;
+const NIGHT = "@media (prefers-color-scheme: dark)";
+
+function themeOf(norm, rule) {
+  const [name] = Object.entries(norm.contrast.themes).find(([, selector]) => rule.selectors.every((one) => one === selector)) ?? [];
+  const system = /:not\(/.test(rule.selectors[0]);
+  return name && rule.file === SHEET && rule.within.join() === (system ? NIGHT : "") ? name : null;
+}
 
 function checkSettings(norm, sheet, say) {
   const reader = settingsReader(sheet);
   const roles = bound(norm.roles, "settings", "selectors");
   const corners = bound(norm.corners, "settings", "selectors");
-  const themes = themesIn(norm);
+  const owned = new Set([...Object.values(norm.measures), ...Object.values(norm.colors)].map((one) => one.settings).filter(Boolean));
   const played = new Set();
-  const settle = (map, selector) => nearest([...map.keys()], selector)[0];
+  const settle = (map, selector) => {
+    const names = nearest([...map.keys()], selector);
+    const tied = map.has(selector) ? [selector] : names.filter((one) => weightOf(one) === weightOf(names[0]));
+    for (const one of tied) played.add(one);
+    return unique(tied.flatMap((one) => map.get(one)));
+  };
 
   for (const rule of sheet.rules) {
-    if (rule.selectors.every((one) => themes.has(one))) continue;
+    if (rule.nests) {
+      say({ file: rule.file, line: rule.line, where: rule.selectors[0], property: "the rule", found: "one with others inside", expected: "each rule on its own, where the reader can see it" });
+    }
+    if (themeOf(norm, rule)) continue;
+    for (const one of rule.declared.filter((said) => owned.has(said.name) || MEASURE.test(said.name))) {
+      say({ file: rule.file, line: one.line, where: rule.selectors[0], property: one.name, found: one.value, expected: `nothing: only the themes at the top of ${SHEET} say what it is` });
+    }
     const types = rule.declared.filter((one) => (one.name in TYPE || one.name === "font") && !FREE.has(one.value));
     const inked = rule.declared.find((one) => one.name === "color");
     const face = facesIn(rule);
     for (const selector of rule.selectors) {
       const known = settle(roles, selector);
-      if (known) played.add(known);
-      if (types.length > 0 && !known) {
+      if (types.length > 0 && known.length === 0) {
         say({ file: rule.file, line: types[0].line, where: selector, property: types[0].name, found: types[0].value, expected: "a role: add the selector to the «selectors» of one in scripts/design-standard.json" });
       }
-      if (!known) continue;
-      const faults = types.length === 0 ? [] : closest(roles.get(known), (role) => {
+      if (known.length === 0) continue;
+      const faults = types.length === 0 ? [] : closest(known, (role) => {
         const wants = norm.roles[role].settings;
         return Object.entries(TYPE).flatMap(([property, part]) => {
           if (wants[part] === undefined) return [];
@@ -395,14 +412,14 @@ function checkSettings(norm, sheet, say) {
           if (part === "line" && !face.line) return [];
           const got = rule.within.length > 0 && face[part] && !FREE.has(face[part].value) ? face[part] : reader.effective(selector, part);
           if (allowed.includes(variable(got.value))) return [];
-          return [{ line: got.line && rule.declared.some((one) => one.line === got.line) ? got.line : rule.line, property, found: got.value, expected: `${allowed.map((name) => `var(${name})`).join(" or ")}, as every «${role}»` }];
+          return [{ line: rule.declared.some((one) => one === got || (one.name === "font" && one.line === got.line)) ? got.line : rule.line, property, found: got.value, expected: `${allowed.map((name) => `var(${name})`).join(" or ")}, as every «${role}»` }];
         });
       });
       for (const one of faults) say({ file: rule.file, where: selector, ...one });
-      const inks = unique(roles.get(known).flatMap((role) => norm.roles[role].settings.inks));
+      const inks = unique(known.flatMap((role) => norm.roles[role].settings.inks));
       const ink = inked && variable(inked.value);
       if (ink && !inks.includes(ink)) {
-        say({ file: rule.file, line: inked.line, where: selector, property: "color", found: inked.value, expected: `${inks.map((name) => `var(${name})`).join(" or ")}, as every «${roles.get(known).join("» or «")}»` });
+        say({ file: rule.file, line: inked.line, where: selector, property: "color", found: inked.value, expected: `${inks.map((name) => `var(${name})`).join(" or ")}, as every «${known.join("» or «")}»` });
       }
     }
     for (const one of rule.declared.filter((said) => RADIUS.test(said.name))) {
@@ -412,8 +429,7 @@ function checkSettings(norm, sheet, say) {
       if (values.every(round)) continue;
       for (const selector of rule.selectors) {
         const known = settle(corners, selector);
-        if (known) played.add(known);
-        const allowed = known ? corners.get(known).map((name) => norm.corners[name].settings.radius) : [];
+        const allowed = known.map((name) => norm.corners[name].settings.radius);
         const wrong = values.find((said) => !round(said) && !allowed.includes(cornerOf(said)));
         if (wrong) {
           say({
@@ -422,8 +438,8 @@ function checkSettings(norm, sheet, say) {
             where: selector,
             property: one.name,
             found: wrong,
-            expected: known
-              ? `${allowed.map((name) => `var(${name})`).join(" or ")}, as every «${corners.get(known).join("» or «")}»`
+            expected: known.length > 0
+              ? `${allowed.map((name) => `var(${name})`).join(" or ")}, as every «${known.join("» or «")}»`
               : "a corner: add the selector to the «selectors» of one in scripts/design-standard.json",
           });
         }
@@ -431,11 +447,11 @@ function checkSettings(norm, sheet, say) {
     }
     const forced = rule.within.some((one) => /forced-colors/.test(one));
     for (const one of rule.declared) {
-      for (const color of forced ? [] : unique(colorsIn(one.value))) {
+      for (const color of forced || owned.has(one.name) ? [] : unique(colorsIn(one.value))) {
         say({ file: rule.file, line: one.line, where: rule.selectors[0], property: one.name, found: color, expected: "a colour with a name in :root" });
       }
       const type = TYPE[one.name];
-      if (type && rule.selectors.every((selector) => !roles.get(settle(roles, selector))?.every((role) => norm.roles[role].settings[type] !== undefined)) && !FREE.has(one.value) && !/^var\(--[\w-]+(?:, var\(--[\w-]+\))?\)$/.test(one.value)) {
+      if (type && rule.selectors.every((selector) => !(settle(roles, selector).length > 0 && settle(roles, selector).every((role) => norm.roles[role].settings[type] !== undefined))) && !FREE.has(one.value) && !/^var\(--[\w-]+(?:, var\(--[\w-]+\))?\)$/.test(one.value)) {
         say({ file: rule.file, line: one.line, where: rule.selectors[0], property: one.name, found: one.value, expected: "a measure with a name in :root" });
       }
     }
@@ -444,17 +460,22 @@ function checkSettings(norm, sheet, say) {
 }
 
 function checkInline(norm, scripts, copied, say) {
-  const roles = [...bound(norm.roles, "settings", "selectors").keys()];
+  const subjects = [...bound(norm.roles, "settings", "selectors").keys()].map((one) => one.split(/\s*[\s>+~]\s*(?![^([]*[)\]])/).at(-1));
   for (const { file, text } of scripts) {
     const lineOf = (at) => text.slice(0, at).split("\n").length;
-    for (const one of text.matchAll(/<(h[1-6])\b(?:\s+className="([^"]*)")?/g)) {
-      const selector = [one[1], ...(one[2] ?? "").split(" ").filter(Boolean)].join(".");
-      if (nearest(roles, selector).length > 0) continue;
-      say({ file, line: lineOf(one.index), where: "the code", property: "heading", found: `<${selector}>`, expected: "a heading with a role: give it a class of the «selectors» of one in scripts/design-standard.json" });
+    for (const one of text.matchAll(/<(h[1-6]|b|strong|small|code|kbd|button|select|textarea)\b((?:[^>"{]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*)>/g)) {
+      const classes = /\bclassName=(?:"([^"]*)"|\{((?:[^{}]|\{[^{}]*\})*)\})/.exec(one[2]);
+      const named = classes?.[1] ?? [...(classes?.[2] ?? "").matchAll(/["`]([^"`$]*)/g)].map((said) => said[1]).join(" ");
+      const selector = [one[1], ...unique(named.split(/\s+/).filter((said) => /^[a-z][\w-]*$/.test(said)))].join(".");
+      if (subjects.some((said) => covers(said, selector))) continue;
+      say({ file, line: lineOf(one.index), where: "the code", property: "element", found: `<${selector}>`, expected: "an element with a role: the browser gives it a size or a weight of its own, so name it in the «selectors» of one in scripts/design-standard.json" });
     }
-    for (const one of text.matchAll(/#[0-9a-fA-F]{6}\b/g)) {
-      if (copied.has(`${file}:${one.index}`)) continue;
-      say({ file, line: lineOf(one.index), where: "the code", property: "color", found: one[0], expected: "a colour with a name in :root" });
+    const loose = (at, found) => {
+      if (!copied.has(`${file}:${at}`)) say({ file, line: lineOf(at), where: "the code", property: "color", found, expected: "a colour with a name in :root" });
+    };
+    for (const one of text.matchAll(/#[0-9a-fA-F]{6}\b|(?<=["'`])#[0-9a-fA-F]{3,4}(?=["'`])|\b(?:rgba?|hsla?)\([^()]*\)/g)) loose(one.index, one[0]);
+    for (const one of text.matchAll(/\b(?:fill|stroke|color|background|boxShadow|outline|border|\w+Color)\s*[:=]\s*\{?\s*(["'`])([^"'`]*)\1/g)) {
+      for (const said of colorsIn(one[2]).filter((color) => /^[a-z]+$/i.test(color))) loose(one.index, said);
     }
     for (const one of text.matchAll(/\b(fontSize|fontWeight|fontFamily|lineHeight|borderRadius)\s*:\s*("[^"]*"|`[^`]*`|[\d.]+)/g)) {
       if (/^["`]var\(--[\w-]+\)["`]$/.test(one[2])) continue;
@@ -476,11 +497,14 @@ function themeTable(sheet) {
 
 function rootsOf(norm, sheet) {
   const said = {};
-  for (const [name, selector] of Object.entries(norm.contrast.themes)) {
-    said[name] = new Map(sheet.rules.filter((one) => one.selectors.includes(selector)).flatMap((one) => one.declared.map((said) => [said.name, said])));
+  for (const name of Object.keys(norm.contrast.themes)) {
+    said[name] = new Map(sheet.rules.filter((one) => themeOf(norm, one) === name).flatMap((one) => one.declared.map((said) => [said.name, said])));
   }
   return said;
 }
+
+const needless = (got, property, say) =>
+  say({ file: SHEET, line: got.line, where: ":root", property, found: got.value, expected: "a difference, as its «differs» says; there is none, so take it out" });
 
 function checkMeasures(norm, theme, roots, say) {
   const worn = theme.names.filter((one) => /^(?:fs|fw|radius)(?:-|$)/.test(one));
@@ -503,11 +527,10 @@ function checkMeasures(norm, theme, roots, say) {
       known.settings.add(one.settings);
       const got = base.get(one.settings);
       const apart = Object.entries(systems).filter(([, wants]) => got?.value !== wants);
-      if (one.differs && got && apart.length === 0) {
-        say({ file: SHEET, line: got.line, where: ":root", property: one.settings, found: got.value, expected: `a difference, as its «differs» says; there is none, so take it out` });
-      }
-      if (!got || (apart.length > 0 && !one.differs)) {
-        say({ file: SHEET, line: got?.line ?? 1, where: ":root", property: one.settings, found: got?.value ?? "nothing", expected: `${unique(apart.map(([system, wants]) => (one.value ? wants : `${wants} on ${system}`))).join(" and ")}, the measure of «${name}»` });
+      const wants = one.differs ? one.differs.settings : unique(apart.map(([system, value]) => (one.value ? value : `${value} on ${system}`))).join(" and ");
+      if (one.differs && apart.length === 0) needless(got, one.settings, say);
+      else if (one.differs ? got?.value !== wants : apart.length > 0) {
+        say({ file: SHEET, line: got?.line ?? 1, where: ":root", property: one.settings, found: got?.value ?? "nothing", expected: `${wants}, the measure of «${name}»` });
       }
     }
   }
@@ -515,8 +538,13 @@ function checkMeasures(norm, theme, roots, say) {
     say({ file: THEME, line: theme.read(one, {}).line, where: "Theme", property: one, found: theme.read(one, {}).value, expected: "a measure of scripts/design-standard.json" });
   }
   for (const [name, one] of base) {
-    if (/^--(?:fs|fw|lh|r)-/.test(name) && !known.settings.has(name)) {
+    if (MEASURE.test(name) && !known.settings.has(name)) {
       say({ file: SHEET, line: one.line, where: ":root", property: name, found: one.value, expected: "a measure of scripts/design-standard.json" });
+    }
+  }
+  for (const [theme, own] of Object.entries(roots).filter(([one]) => one !== "light")) {
+    for (const [name, one] of [...own].filter(([one]) => MEASURE.test(one))) {
+      say({ file: SHEET, line: one.line, where: norm.contrast.themes[theme], property: name, found: one.value, expected: "nothing: a measure is the same in every theme" });
     }
   }
 }
@@ -551,6 +579,8 @@ function paletteOf(norm, rust, theme, slint) {
   return said;
 }
 
+const alike = (one, other) => one?.toUpperCase() === other.toUpperCase();
+
 function checkColors(norm, palette, roots, say) {
   const known = new Set();
   for (const [name, one] of Object.entries(norm.colors)) {
@@ -562,18 +592,18 @@ function checkColors(norm, palette, roots, say) {
         continue;
       }
       const wants = palette[mode].get(one.panel);
-      const same = got && wants && got.value.toUpperCase() === wants.value.toUpperCase();
+      const own = one.differs?.[mode];
       if (!wants) say({ file: PALETTE[0], line: 1, where: mode, property: one.panel, found: "nothing", expected: `the panel's colour for «${name}», where the reader can find it` });
-      else if (!got || (!same && !one.differs)) {
-        say({ file: SHEET, line: got?.line ?? 1, where: norm.contrast.themes[mode], property: one.settings, found: got?.value ?? "nothing", expected: `${wants.value.toLowerCase()}, as the panel's «${one.panel}» in ${wants.file}:${wants.line}` });
-      }
-    }
-    if (one.differs && ["light", "dark"].every((mode) => roots[mode].get(one.settings)?.value.toUpperCase() === palette[mode].get(one.panel)?.value.toUpperCase())) {
-      say({ file: SHEET, line: roots.light.get(one.settings)?.line ?? 1, where: ":root", property: one.settings, found: roots.light.get(one.settings)?.value, expected: "a difference, as its «differs» says; there is none, so take it out" });
+      else if (!alike(got?.value, own ?? wants.value)) {
+        const why = own ? `${own}, the window's own «${name}»` : `${wants.value.toLowerCase()}, as the panel's «${one.panel}» in ${wants.file}:${wants.line}`;
+        say({ file: SHEET, line: got?.line ?? 1, where: norm.contrast.themes[mode], property: one.settings, found: got?.value ?? "nothing", expected: why });
+      } else if (own && alike(own, wants.value)) needless(got, one.settings, say);
     }
   }
-  for (const [name, one] of roots.light) {
-    if (channels(one.value) && !known.has(name)) say({ file: SHEET, line: one.line, where: ":root", property: name, found: one.value, expected: "a colour of scripts/design-standard.json" });
+  for (const [theme, own] of Object.entries(roots)) {
+    for (const [name, one] of own) {
+      if (channels(one.value) && !known.has(name)) say({ file: SHEET, line: one.line, where: norm.contrast.themes[theme], property: name, found: one.value, expected: "a colour of scripts/design-standard.json" });
+    }
   }
   const [first, second] = Object.keys(roots).filter((one) => one !== "light");
   for (const name of new Set([...roots[first].keys(), ...roots[second].keys()])) {
@@ -633,6 +663,61 @@ function checkContrast(norm, roots, tests, say) {
   }
 }
 
+const DRAWN = new Set("svg path circle rect line g polyline polygon ellipse defs mask use".split(" "));
+
+export function screensOf(slint, scripts) {
+  const panel = slint
+    .flatMap((sheet) => [...sheet.components.values()])
+    .filter((one) => !one.global && !/^(?:Image|Icon)$/.test(one.base ?? ""))
+    .map((one) => ({ name: one.name, file: one.file, line: one.root.line, base: one.base, props: one.root.props }));
+  const written = scripts.flatMap(({ file, text }) => {
+    const starts = [...text.matchAll(/^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\s+([A-Z]\w*)|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:\w+\(\s*)*(?:function\b|\([^)]*\)[^=\n]*=>|\w+\s*=>))/gm)];
+    return starts.map((one, at) => {
+      const body = text.slice(one.index, starts[at + 1]?.index);
+      return {
+        name: `${file.replace(/^.*\/|\.tsx?$/g, "")}.${one[1] ?? one[2]}`,
+        file,
+        line: text.slice(0, one.index).split("\n").length,
+        body,
+        tags: [...body.matchAll(/(?<![\w)])<([A-Za-z]\w*)(?=[\s/>])/g)].map((tag) => tag[1]),
+      };
+    });
+  });
+  const icons = new Set(DRAWN);
+  for (let grown = true; grown; ) {
+    const more = written.filter((one) => !icons.has(one.name.split(".")[1]) && one.tags.every((tag) => icons.has(tag)));
+    for (const one of more) icons.add(one.name.split(".")[1]);
+    grown = more.length > 0;
+  }
+  return { panel, settings: written.filter((one) => one.tags.some((tag) => !icons.has(tag))) };
+}
+
+function checkScreens(norm, found, say) {
+  for (const [side, screens] of Object.entries(found)) {
+    const kinds = Object.entries(norm.screens[side]);
+    const known = new Map(kinds.flatMap(([kind, one]) => one.names.map((name) => [name, kind])));
+    for (const one of screens) {
+      const kind = known.get(one.name);
+      const fault = (property, said, expected) => say({ file: one.file, line: one.line, where: one.name, property, found: said, expected });
+      if (!kind) {
+        fault("the screen", "new", `one of the «screens» of scripts/design-standard.json: ${kinds.map(([name]) => name).join(", ")}`);
+        continue;
+      }
+      known.set(one.name, null);
+      const { holds, sets } = norm.screens[side][kind];
+      if (holds && !new RegExp(`<${holds}\\b`).test(one.body)) fault("the screen", `without <${holds}>`, `one <${holds}>, as every «${kind}»`);
+      for (const [name, value] of Object.entries(sets ?? {})) {
+        const got = one.props.get(name)?.value;
+        if (got !== value) fault(name, got ?? "nothing", `${value}, as every «${kind}»`);
+      }
+      if (side === "panel" && (one.base === "Window") !== (kind === "window")) fault("the screen", kind, `«window» only for what inherits Window`);
+    }
+    for (const [name, kind] of [...known].filter(([, left]) => left)) {
+      say({ file: "scripts/design-standard.json", line: 1, where: kind, property: "names", found: name, expected: "only what exists: no screen has that name any more" });
+    }
+  }
+}
+
 export function faultsOf(norm, files) {
   const faults = [];
   const say = (one) => faults.push(one);
@@ -643,7 +728,8 @@ export function faultsOf(norm, files) {
   const slint = Object.keys(files).filter((one) => one.startsWith(`${PANEL}/`)).map((one) => readSlint(one, files[one]));
   const theme = themeTable(slint.find((one) => one.file === THEME) ?? need(THEME));
   const rust = PALETTE.map((one) => readRust(one, need(one)));
-  const sheet = readCss(SHEET, need(SHEET));
+  need(SHEET);
+  const sheet = { rules: Object.keys(files).filter((one) => /^app\/src\/.*\.css$/.test(one)).flatMap((one) => readCss(one, files[one]).rules) };
   const scripts = Object.keys(files)
     .filter((one) => /^app\/src\/.*\.tsx?$/.test(one))
     .map((file) => ({ file, source: files[file], text: files[file].replaceAll("\r\n", "\n") }));
@@ -656,6 +742,7 @@ export function faultsOf(norm, files) {
   checkColors(norm, palette, roots, say);
   checkInline(norm, scripts, checkCopies(norm, palette, scripts, say), say);
   checkContrast(norm, roots, files, say);
+  checkScreens(norm, screensOf(slint, scripts), say);
 
   const kept = new Set();
   const left = faults.filter((one) => {

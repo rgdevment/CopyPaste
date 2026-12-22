@@ -72,7 +72,7 @@ export function readSlint(file, source) {
 
   for (const found of mask.matchAll(/\b(component|global)\s+([\w-]+)(?:\s+inherits\s+([\w-]+))?\s*\{/g)) {
     const opens = found.index + found[0].length - 1;
-    const component = { name: found[2], base: found[3], file };
+    const component = { name: found[2], base: found[3], file, global: found[1] === "global" };
     component.root = make(found[3] ?? found[2], found.index, null, component, undefined);
     components.set(component.name, component);
     body(component.root, opens + 1, closing(mask, opens));
@@ -123,7 +123,7 @@ export function readCss(file, source) {
       const ends = closing(mask, at);
       const starts = begins + head.length - head.trimStart().length;
       if (/^\s*@(?!font-face|page)/.test(head)) walk(at + 1, ends, [...within, squeeze(head)]);
-      else rules.push(rule(squeeze(head), starts, at + 1, ends, within));
+      else if (!/^\s*@/.test(head)) rules.push(rule(squeeze(head), starts, at + 1, ends, within));
       begins = ends + 1;
       at = ends;
     }
@@ -139,13 +139,13 @@ export function readCss(file, source) {
         const lead = mask.slice(begins, at).search(/\S/);
         declared.push({
           name: text.slice(begins, begins + colon).trim(),
-          value: squeeze(text.slice(begins + colon + 1, at)),
+          value: squeeze(text.slice(begins + colon + 1, at)).replace(/\s*!important$/, ""),
           line: lineAt(text, begins + lead),
         });
       }
       begins = at + 1;
     }
-    return { file, selectors: selectorsOf(head), declared, within, line: lineAt(text, starts) };
+    return { file, selectors: selectorsOf(head), declared, within, line: lineAt(text, starts), nests: mask.slice(from, to).includes("{") };
   };
   walk(0, text.length, []);
   return { file, text, rules };
