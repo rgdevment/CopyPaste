@@ -304,7 +304,7 @@ h1 {
   font-size: var(--fs-title);
   font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 24px;
+  line-height: 1.2;
 }
 
 .band {
