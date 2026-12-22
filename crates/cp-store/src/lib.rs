@@ -8,6 +8,7 @@ pub mod legacy;
 pub mod query;
 pub mod recover;
 pub mod regroup;
+mod ruled;
 pub mod schema;
 mod seek;
 pub mod store;
@@ -17,6 +18,7 @@ pub use blobs::Blobs;
 pub use enrich::{MetaByItem, OCR_ROUND, RETHUMB, THUMB_SIDE};
 pub use query::{Clock, parse};
 pub use recover::{Opened, open_or_set_aside};
+pub use ruled::{Matched, TagRule};
 pub use schema::SCHEMA_VERSION;
 pub use store::restrict;
 pub use store::{

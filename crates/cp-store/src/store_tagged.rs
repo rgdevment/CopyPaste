@@ -2,33 +2,24 @@ use super::{Clauses, Filter, FoundIn, Listed, Store, snippet_of};
 use crate::Result;
 use crate::enrich::MetaByItem;
 use crate::seek::terms_for;
-use cp_core::search::fold;
+use cp_core::tag::folded;
+pub use cp_core::tag::{TAG_ROOM, same_tag, tag_of};
 use rusqlite::types::ToSql;
 use rusqlite::{OptionalExtension, params, params_from_iter};
 
 pub const TAG: &str = "tag:";
-pub const TAG_ROOM: usize = 40;
+
+pub const UNTAGGED: &str = "untag:";
 
 pub(crate) const TAGGED: &str = "(key >= 'tag:' AND key < 'tag;')";
+
+pub(crate) const BY_HAND: &str =
+    "((key >= 'tag:' AND key < 'tag;') OR (key >= 'untag:' AND key < 'untag;'))";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TagCount {
     pub tag: String,
     pub count: i64,
-}
-
-pub fn tag_of(said: &str) -> Option<String> {
-    let bare = said.trim().trim_start_matches('#');
-    let joined = bare.split_whitespace().collect::<Vec<_>>().join("-");
-    let kept: String = joined
-        .chars()
-        .filter(|c| *c != ',' && *c != '"' && !c.is_control())
-        .take(TAG_ROOM)
-        .collect();
-    let kept = kept.trim_matches('-');
-    kept.chars()
-        .any(char::is_alphanumeric)
-        .then(|| kept.to_owned())
 }
 
 pub fn tags_in(said: &str) -> Vec<String> {
@@ -42,11 +33,11 @@ pub fn tags_in(said: &str) -> Vec<String> {
 }
 
 pub fn key_of(tag: &str) -> String {
-    format!("{TAG}{}", fold(&tag_of(tag).unwrap_or_default()))
+    format!("{TAG}{}", folded(tag))
 }
 
-pub fn same_tag(one: &str, other: &str) -> bool {
-    key_of(one) == key_of(other)
+pub(crate) fn untagged_key(tag: &str) -> String {
+    format!("{UNTAGGED}{}", folded(tag))
 }
 
 pub fn tag_refused(said: &str) -> bool {
@@ -67,14 +58,7 @@ impl Store {
             return Ok(false);
         };
         let key = key_of(&tag);
-        let spelled: Option<String> = self
-            .db
-            .query_row(
-                "SELECT value FROM item_meta WHERE key = ?1 LIMIT 1",
-                [&key],
-                |row| row.get(0),
-            )
-            .optional()?;
+        let spelled = self.spelled(&key, tag.clone())?;
         let transaction = self.db.unchecked_transaction()?;
         let live = self.db.execute(
             "UPDATE items SET updated_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
@@ -86,7 +70,11 @@ impl Store {
         self.db.execute(
             "INSERT INTO item_meta (item_id, key, value) VALUES (?1, ?2, ?3)
              ON CONFLICT(item_id, key) DO NOTHING",
-            params![id, key, spelled.unwrap_or(tag)],
+            params![id, key, spelled],
+        )?;
+        self.db.execute(
+            "DELETE FROM item_meta WHERE item_id = ?1 AND key = ?2",
+            params![id, untagged_key(&tag)],
         )?;
         transaction.commit()?;
         Ok(true)
@@ -105,8 +93,21 @@ impl Store {
             "UPDATE items SET updated_at = ?2 WHERE id = ?1",
             params![id, at],
         )?;
+        self.set_meta(id, &untagged_key(tag), &at.to_string())?;
         transaction.commit()?;
         Ok(true)
+    }
+
+    pub(crate) fn spelled(&self, key: &str, otherwise: String) -> Result<String> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT value FROM item_meta WHERE key = ?1 LIMIT 1",
+                [key],
+                |row| row.get(0),
+            )
+            .optional()?
+            .unwrap_or(otherwise))
     }
 
     pub fn tags_of(&self, id: i64) -> Result<Vec<String>> {
