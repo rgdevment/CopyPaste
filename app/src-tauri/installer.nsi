@@ -996,10 +996,12 @@ FunctionEnd
 Var DeepLinkCommand
 {{/if}}
 
-!macro ForgetFoldersLike DIR LIKE
+!macro ForgetFoldersLike DIR LIKE HOLDING
   FindFirst $R7 $R8 "${DIR}\${LIKE}"
   ${DoWhile} $R8 != ""
-    RmDir /r "${DIR}\$R8"
+    ${If} ${FileExists} "${DIR}\$R8\${HOLDING}"
+      RmDir /r "${DIR}\$R8"
+    ${EndIf}
     FindNext $R7 $R8
   ${Loop}
   FindClose $R7
@@ -1008,9 +1010,9 @@ Var DeepLinkCommand
 ; Only names of ours: the 2.x keeps its own files in one of these folders.
 !macro ForgetTheRestOf DIR
   Delete "${DIR}\history.corrupt-*"
-  !insertmacro ForgetFoldersLike "${DIR}" "blobs.corrupt-*"
-  !insertmacro ForgetFoldersLike "${DIR}" "thumbs.corrupt-*"
-  !insertmacro ForgetFoldersLike "${DIR}" "cp-backup-*"
+  !insertmacro ForgetFoldersLike "${DIR}" "blobs.corrupt-*" "*.*"
+  !insertmacro ForgetFoldersLike "${DIR}" "thumbs.corrupt-*" "*.*"
+  !insertmacro ForgetFoldersLike "${DIR}" "cp-backup-*" "in-use"
   Delete "${DIR}\config.broken-*.toml"
   Delete "${DIR}\config.toml.*.new"
   Delete "${DIR}\feed.json"
@@ -1218,7 +1220,7 @@ Section Uninstall
       RmDir "$LOCALAPPDATA\${HOMENAME}\logs"
       Delete "$LOCALAPPDATA\${HOMENAME}\MOVED.txt"
       RmDir "$LOCALAPPDATA\${HOMENAME}"
-      !insertmacro ForgetFoldersLike "$PROFILE" ".copanda.part-*"
+      !insertmacro ForgetFoldersLike "$PROFILE" ".copanda.part-*" "*.*"
       RmDir /r "$TEMP\CopyPaste"
       RmDir /r "$TEMP\cp-homing"
     ${EndIf}
