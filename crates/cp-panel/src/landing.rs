@@ -9,6 +9,7 @@ pub struct Landing {
     pub towards: Towards,
     pub files: Vec<std::path::PathBuf>,
     pub only_over: Option<i64>,
+    pub private: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +25,7 @@ impl Landing {
             towards: Towards::Elsewhere,
             files: Vec::new(),
             only_over: None,
+            private: false,
         }
     }
 

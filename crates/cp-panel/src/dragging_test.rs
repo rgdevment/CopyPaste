@@ -1,4 +1,10 @@
 use super::*;
+use crate::copies::{KEPT_FOR, last_touched, let_go};
+use std::time::Duration;
+
+fn room() -> PathBuf {
+    crate::copies::dragged(false)
+}
 
 fn a_png(tag: u8) -> Vec<u8> {
     vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, tag]
@@ -32,7 +38,7 @@ fn a_file_card_whose_file_is_gone_has_nothing_to_hand_over() {
         !can_drag(Some(Kind::File), &[]),
         "a card with no path at all is not a file card"
     );
-    assert!(files_for(Some(Kind::File), &said, None, None, now()).is_empty());
+    assert!(files_for(Some(Kind::File), &said, None, None, &room(), now()).is_empty());
 }
 
 #[test]
@@ -48,6 +54,7 @@ fn a_file_that_is_there_is_dragged_as_itself_and_never_copied() {
             &said,
             Some(&a_png(1)),
             Some("whatever"),
+            &room(),
             now()
         ),
         vec![at.clone()],
@@ -85,6 +92,7 @@ fn bytes_that_are_no_image_are_named_by_nobody() {
             &[],
             Some(b"this is not an image"),
             None,
+            &room(),
             now()
         )
         .is_empty(),
@@ -144,8 +152,22 @@ fn a_name_longer_than_a_person_would_type_is_cut_without_breaking_a_letter() {
 fn two_images_sharing_a_name_never_share_a_file() {
     let same = "logo final";
     let (mine, yours) = (a_png(10), a_png(11));
-    let one = files_for(Some(Kind::Image), &[], Some(&mine), Some(same), now());
-    let two = files_for(Some(Kind::Image), &[], Some(&yours), Some(same), now());
+    let one = files_for(
+        Some(Kind::Image),
+        &[],
+        Some(&mine),
+        Some(same),
+        &room(),
+        now(),
+    );
+    let two = files_for(
+        Some(Kind::Image),
+        &[],
+        Some(&yours),
+        Some(same),
+        &room(),
+        now(),
+    );
     assert_eq!(one.len(), 1);
     assert_eq!(two.len(), 1);
     assert_eq!(
@@ -168,8 +190,22 @@ fn two_images_sharing_a_name_never_share_a_file() {
 fn the_same_image_is_written_once_and_handed_over_again() {
     let at = now();
     let bytes = a_png(20);
-    let first = files_for(Some(Kind::Image), &[], Some(&bytes), Some("once"), at);
-    let again = files_for(Some(Kind::Image), &[], Some(&bytes), Some("once"), at);
+    let first = files_for(
+        Some(Kind::Image),
+        &[],
+        Some(&bytes),
+        Some("once"),
+        &room(),
+        at,
+    );
+    let again = files_for(
+        Some(Kind::Image),
+        &[],
+        Some(&bytes),
+        Some("once"),
+        &room(),
+        at,
+    );
     assert_eq!(first, again);
     for one in first {
         let _ = std::fs::remove_dir_all(one.parent().expect("it lives under its content"));
@@ -183,7 +219,7 @@ fn what_was_dragged_an_hour_ago_is_swept_and_what_was_dragged_now_is_not() {
     std::fs::create_dir_all(&old).expect("the directory has to exist for this to mean anything");
     std::fs::write(old.join("old.png"), a_png(30)).expect("the file has to exist");
     let long_ago = SystemTime::now() + KEPT_FOR + Duration::from_secs(60);
-    assert_eq!(sweep_dragged(&dir, long_ago), 1);
+    assert_eq!(let_go(&dir, KEPT_FOR, long_ago), 1);
     assert!(
         !old.exists(),
         "a folder past its hour goes whole, with what it held"
@@ -191,7 +227,7 @@ fn what_was_dragged_an_hour_ago_is_swept_and_what_was_dragged_now_is_not() {
 
     let fresh = dir.join("1111111111111111");
     std::fs::create_dir_all(&fresh).expect("the directory has to exist");
-    assert_eq!(sweep_dragged(&dir, SystemTime::now()), 0);
+    assert_eq!(let_go(&dir, KEPT_FOR, SystemTime::now()), 0);
     assert!(fresh.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -220,11 +256,11 @@ fn a_card_whose_kind_is_not_draggable_is_refused_on_the_real_item_too() {
     std::fs::write(&at, b"text").expect("the file has to exist");
     let said = vec![at.to_string_lossy().into_owned()];
     assert!(
-        files_for(Some(Kind::Text), &said, None, None, now()).is_empty(),
+        files_for(Some(Kind::Text), &said, None, None, &room(), now()).is_empty(),
         "the view gates on a preview string; the handler has the item, and has to agree with it"
     );
     assert_eq!(
-        files_for(Some(Kind::File), &said, None, None, now()),
+        files_for(Some(Kind::File), &said, None, None, &room(), now()),
         vec![at.clone()]
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -234,7 +270,7 @@ fn a_card_whose_kind_is_not_draggable_is_refused_on_the_real_item_too() {
 fn sweeping_a_folder_that_was_never_made_takes_nothing_and_says_so() {
     let nowhere = std::env::temp_dir().join("cp-drag-never-made-this-one");
     let _ = std::fs::remove_dir_all(&nowhere);
-    assert_eq!(sweep_dragged(&nowhere, now()), 0);
+    assert_eq!(let_go(&nowhere, KEPT_FOR, now()), 0);
 }
 
 #[test]
@@ -252,7 +288,7 @@ fn a_folder_whose_file_was_used_lately_outlives_the_hour_since_it_was_made() {
         .and_then(|one| one.set_modified(later))
         .expect("the file takes a later date");
     assert_eq!(
-        sweep_dragged(&dir, later + Duration::from_secs(60)),
+        let_go(&dir, KEPT_FOR, later + Duration::from_secs(60)),
         0,
         "a path still pasted somewhere points at a file used a minute ago, whatever the folder's age"
     );
@@ -263,9 +299,9 @@ fn a_folder_whose_file_was_used_lately_outlives_the_hour_since_it_was_made() {
 #[test]
 fn handing_the_same_image_over_again_renews_its_hour() {
     let bytes = a_png(21);
-    let first = files_for(Some(Kind::Image), &[], Some(&bytes), None, now());
+    let first = files_for(Some(Kind::Image), &[], Some(&bytes), None, &room(), now());
     let later = SystemTime::now() + Duration::from_secs(1800);
-    let again = files_for(Some(Kind::Image), &[], Some(&bytes), None, later);
+    let again = files_for(Some(Kind::Image), &[], Some(&bytes), None, &room(), later);
     assert_eq!(first, again);
     let touched = std::fs::metadata(&again[0])
         .and_then(|meta| meta.modified())
@@ -291,17 +327,21 @@ fn a_folder_dragged_exactly_as_long_ago_as_it_is_kept_stays() {
     std::fs::create_dir_all(&one).expect("made");
     std::fs::write(one.join("a.png"), a_png(1)).expect("written");
     let touched = last_touched(&one).expect("a time");
-    assert_eq!(sweep_dragged(dir.path(), touched + KEPT_FOR), 0);
+    assert_eq!(let_go(dir.path(), KEPT_FOR, touched + KEPT_FOR), 0);
     assert!(one.exists());
     assert_eq!(
-        sweep_dragged(dir.path(), touched + KEPT_FOR + Duration::from_secs(1)),
+        let_go(
+            dir.path(),
+            KEPT_FOR,
+            touched + KEPT_FOR + Duration::from_secs(1)
+        ),
         1
     );
 }
 
 #[test]
 fn what_is_dragged_goes_to_its_own_folder_in_the_temporary_one() {
-    let at = where_dragged_go();
+    let at = room();
     assert!(at.starts_with(std::env::temp_dir()));
     assert!(at.ends_with(Path::new("CopyPaste").join("dragged")));
 }

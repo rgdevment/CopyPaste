@@ -238,14 +238,21 @@ fn what_was_spilled_long_ago_is_swept_and_what_is_fresh_stays() {
     let bytes = [b"\x89PNG\r\n\x1a\n".to_vec(), vec![3u8; 16]].concat();
     let at = spilled(dir.path(), &bytes).expect("written");
     assert_eq!(
-        super::sweep_seen(dir.path(), std::time::SystemTime::now()),
+        crate::copies::let_go(
+            dir.path(),
+            crate::copies::KEPT_FOR,
+            std::time::SystemTime::now()
+        ),
         0
     );
     assert!(at.exists(), "what was just opened is still being looked at");
 
     let later =
-        std::time::SystemTime::now() + super::SEEN_KEPT_FOR + std::time::Duration::from_secs(60);
-    assert_eq!(super::sweep_seen(dir.path(), later), 1);
+        std::time::SystemTime::now() + crate::copies::KEPT_FOR + std::time::Duration::from_secs(60);
+    assert_eq!(
+        crate::copies::let_go(dir.path(), crate::copies::KEPT_FOR, later),
+        1
+    );
     assert!(
         !at.exists(),
         "clipboard content written out in the clear must not outlive the look at it"
@@ -253,30 +260,31 @@ fn what_was_spilled_long_ago_is_swept_and_what_is_fresh_stays() {
 }
 
 #[test]
-fn spilling_the_same_picture_twice_writes_it_once() {
+fn spilling_the_same_picture_twice_writes_it_once_and_renews_its_time() {
     let dir = tempfile::tempdir().expect("a folder");
     let bytes = [b"\x89PNG\r\n\x1a\n".to_vec(), vec![9u8; 24]].concat();
     let at = spilled(dir.path(), &bytes).expect("written");
-    let first = std::fs::metadata(&at)
-        .expect("there")
-        .modified()
-        .expect("when");
-    std::thread::sleep(std::time::Duration::from_millis(40));
+    let marked = vec![7u8; bytes.len()];
+    std::fs::write(&at, &marked).expect("marked");
+    let earlier = std::time::SystemTime::now() - std::time::Duration::from_secs(240);
+    crate::copies::renewed(&at, earlier);
     let again = spilled(dir.path(), &bytes).expect("found");
     assert_eq!(at, again);
     assert_eq!(
-        std::fs::metadata(&again)
-            .expect("there")
-            .modified()
-            .expect("when"),
-        first,
+        std::fs::read(&again).expect("read"),
+        marked,
         "a picture already written out is handed over as it is, not written again"
+    );
+    let touched = crate::copies::last_touched(&again).expect("a time");
+    assert!(
+        touched > earlier + std::time::Duration::from_secs(200),
+        "a copy opened again is not swept from under who is opening it"
     );
 }
 
 #[test]
-fn where_previews_go_is_a_folder_of_ours_inside_the_temporary_one() {
-    let at = super::where_previews_go();
+fn what_is_opened_goes_to_a_folder_of_ours_inside_the_temporary_one() {
+    let at = crate::copies::opened(false);
     assert!(at.starts_with(std::env::temp_dir()));
     assert!(at.ends_with("seen"));
     assert!(
@@ -324,7 +332,14 @@ fn only_a_file_that_is_really_gone_is_marked_as_gone() {
 fn sweeping_previews_that_were_never_written_takes_nothing_and_says_so() {
     let nowhere = std::env::temp_dir().join("cp-seen-never-written-here");
     let _ = std::fs::remove_dir_all(&nowhere);
-    assert_eq!(sweep_seen(&nowhere, std::time::SystemTime::now()), 0);
+    assert_eq!(
+        crate::copies::let_go(
+            &nowhere,
+            crate::copies::KEPT_FOR,
+            std::time::SystemTime::now()
+        ),
+        0
+    );
 }
 
 #[test]
@@ -390,23 +405,18 @@ fn a_text_is_written_with_its_extension_and_its_exact_bytes() {
 }
 
 #[test]
-fn spilling_the_same_text_twice_writes_it_once() {
+fn spilling_the_same_text_twice_hands_over_one_file_and_renews_its_time() {
     let dir = tempfile::tempdir().expect("a folder");
     let at = spilled_text(dir.path(), "hola ñandú 🐼", "txt").expect("written");
-    let first = std::fs::metadata(&at)
-        .expect("there")
-        .modified()
-        .expect("when");
-    std::thread::sleep(std::time::Duration::from_millis(40));
+    let earlier = std::time::SystemTime::now() - std::time::Duration::from_secs(240);
+    crate::copies::renewed(&at, earlier);
     let again = spilled_text(dir.path(), "hola ñandú 🐼", "txt").expect("found");
     assert_eq!(at, again);
-    assert_eq!(
-        std::fs::metadata(&again)
-            .expect("there")
-            .modified()
-            .expect("when"),
-        first,
-        "a text already written out is handed over as it is, not written again"
+    assert_eq!(std::fs::read_dir(dir.path()).expect("listed").count(), 1);
+    let touched = crate::copies::last_touched(&again).expect("a time");
+    assert!(
+        touched > earlier + std::time::Duration::from_secs(200),
+        "a copy opened again is not swept from under who is opening it"
     );
 }
 
@@ -452,10 +462,21 @@ fn a_text_edited_in_the_editor_is_put_back_as_the_clip_says() {
 fn a_text_written_out_is_swept_like_a_picture() {
     let dir = tempfile::tempdir().expect("a folder");
     let at = spilled_text(dir.path(), "secreto", "txt").expect("written");
-    assert_eq!(sweep_seen(dir.path(), std::time::SystemTime::now()), 0);
+    assert_eq!(
+        crate::copies::let_go(
+            dir.path(),
+            crate::copies::KEPT_FOR,
+            std::time::SystemTime::now()
+        ),
+        0
+    );
     assert!(at.exists(), "what was just opened is still being looked at");
-    let later = std::time::SystemTime::now() + SEEN_KEPT_FOR + std::time::Duration::from_secs(60);
-    assert_eq!(sweep_seen(dir.path(), later), 1);
+    let later =
+        std::time::SystemTime::now() + crate::copies::KEPT_FOR + std::time::Duration::from_secs(60);
+    assert_eq!(
+        crate::copies::let_go(dir.path(), crate::copies::KEPT_FOR, later),
+        1
+    );
     assert!(
         !at.exists(),
         "clipboard text written out in the clear must not outlive the look at it"
@@ -476,12 +497,20 @@ fn a_preview_seen_exactly_as_long_ago_as_it_is_kept_stays() {
     let touched = std::fs::metadata(&one)
         .and_then(|meta| meta.modified())
         .expect("a time");
-    assert_eq!(sweep_seen(dir.path(), touched + SEEN_KEPT_FOR), 0);
+    assert_eq!(
+        crate::copies::let_go(
+            dir.path(),
+            crate::copies::KEPT_FOR,
+            touched + crate::copies::KEPT_FOR
+        ),
+        0
+    );
     assert!(one.exists());
     assert_eq!(
-        sweep_seen(
+        crate::copies::let_go(
             dir.path(),
-            touched + SEEN_KEPT_FOR + std::time::Duration::from_secs(1)
+            crate::copies::KEPT_FOR,
+            touched + crate::copies::KEPT_FOR + std::time::Duration::from_secs(1)
         ),
         1
     );

@@ -157,6 +157,7 @@ fn landing(towards: Towards, files: &[&str]) -> Landing {
         towards,
         files: files.iter().map(std::path::PathBuf::from).collect(),
         only_over: None,
+        private: false,
     }
 }
 

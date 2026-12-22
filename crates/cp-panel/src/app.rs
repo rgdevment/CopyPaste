@@ -814,6 +814,7 @@ impl App {
                 &content.paths,
                 content.image,
                 label.as_deref(),
+                &crate::copies::dragged(crate::reaching::is_private(&store, i64::from(id))),
                 std::time::SystemTime::now(),
             );
             if files.is_empty() {

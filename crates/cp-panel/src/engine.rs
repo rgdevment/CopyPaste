@@ -390,7 +390,9 @@ fn forget_private(store: &Store) {
         note(&format!(
             "{gone} copied in a private window went, their window closed or their time was up"
         ));
+        crate::copies::drop_private(&crate::copies::root());
     }
+    crate::copies::sweep(&crate::copies::root(), std::time::SystemTime::now());
 }
 
 fn rehashed_some(store: &Store) -> bool {
@@ -1042,8 +1044,10 @@ fn keep(
         note("a copy with nothing readable in it was not stored, there was nothing to paste back");
         return None;
     }
-    if let Some((_, span)) = private {
-        crate::private::forget(store, at, span, here::still_open);
+    if let Some((_, span)) = private
+        && crate::private::forget(store, at, span, here::still_open) > 0
+    {
+        crate::copies::drop_private(&crate::copies::root());
     }
     match store.find_kept(item) {
         Ok(Some(found)) => {

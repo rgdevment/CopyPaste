@@ -48,8 +48,13 @@ pub(super) fn remove_asked(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
 }
 
 pub(super) fn remove_now(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
-    let removed = state.borrow().store.mark_deleted(id, now_ms());
+    let store = state.borrow().store.clone();
+    let private = crate::reaching::is_private(&store, id);
+    let removed = store.mark_deleted(id, now_ms());
     if removed.is_ok() {
+        if private {
+            crate::copies::drop_private(&crate::copies::root());
+        }
         crate::forming::forget(id);
     }
     keeping_place(ui, state);

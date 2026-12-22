@@ -95,6 +95,7 @@ pub(super) fn empty_out(
         Ok(gone) => {
             note(&format!("{gone} unpinned items were emptied out"));
             crate::note::tell(&format!("emptied {gone}"));
+            crate::copies::drop_private(&crate::copies::root());
             Some(i64::try_from(gone).unwrap_or(i64::MAX))
         }
         Err(why) => {

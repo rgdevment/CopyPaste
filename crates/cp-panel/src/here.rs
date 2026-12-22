@@ -288,7 +288,7 @@ mod platform {
         ours: impl FnOnce(),
         abandon: impl FnOnce(),
     ) -> Landed {
-        let mut ready = cp_win::restore::ready_for(item);
+        let mut ready = cp_win::restore::ready_in(item, &crate::copies::pasted(landing.private));
         match landing.offer() {
             crate::landing::Offer::Files(paths) => ready.offer_files(&paths),
             crate::landing::Offer::Text(text) => ready.offer_text(&text),

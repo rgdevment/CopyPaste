@@ -9,13 +9,13 @@ pub fn reach_for(store: &Store, id: i64) -> Reached {
         return Reached::Refused;
     };
     let content = here::content_of(&item, None);
+    let seen = crate::copies::opened(is_private(store, id));
     if let Some(extension) = crate::opening::written_as(item.kind) {
         let Some(text) = content.text.as_deref().filter(|said| !said.is_empty()) else {
             note(&format!("{id} has no text to write out"));
             return Reached::Refused;
         };
-        let seen = crate::opening::where_previews_go();
-        crate::opening::sweep_seen(&seen, std::time::SystemTime::now());
+        crate::copies::sweep(&crate::copies::root(), std::time::SystemTime::now());
         let Some(spilled) = crate::opening::spilled_text(&seen, text, extension) else {
             note(&format!("{id} could not be written out to be read"));
             return Reached::Refused;
@@ -49,8 +49,7 @@ pub fn reach_for(store: &Store, id: i64) -> Reached {
                 note(&format!("{id} has nothing a viewer could be given"));
                 return Reached::Refused;
             };
-            let seen = crate::opening::where_previews_go();
-            crate::opening::sweep_seen(&seen, std::time::SystemTime::now());
+            crate::copies::sweep(&crate::copies::root(), std::time::SystemTime::now());
             let Some(spilled) = crate::opening::spilled(&seen, bytes) else {
                 note(&format!("{id} could not be written out to be seen"));
                 return Reached::Refused;
@@ -59,6 +58,15 @@ pub fn reach_for(store: &Store, id: i64) -> Reached {
         }
     };
     opened(path, on_disk)
+}
+
+pub fn is_private(store: &Store, id: i64) -> bool {
+    store.is_private(id).unwrap_or_else(|why| {
+        note(&format!(
+            "whether {id} is private could not be looked up, so its copy goes as if it were: {why}"
+        ));
+        true
+    })
 }
 
 pub fn opened(path: std::path::PathBuf, on_disk: bool) -> Reached {
