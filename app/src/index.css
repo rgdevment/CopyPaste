@@ -198,6 +198,7 @@ body {
 .shell {
   display: grid;
   grid-template-columns: 186px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: calc(100% - 34px);
 }
 
@@ -214,6 +215,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+
+.rail > * {
+  flex-shrink: 0;
 }
 
 .rail button {
