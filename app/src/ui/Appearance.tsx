@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import {
   BUBBLE_COLORS,
   BUBBLE_SHAPES,
@@ -14,13 +14,25 @@ import {
   SHUT_LINES,
   SIZES,
   type TextSize,
+  THUMB_QUALITIES,
+  type ThumbQuality,
   ZOOM,
 } from "../core";
 import { t } from "../locales";
-import { huesOn, MODES, ownOf, withoutAccent, wornOf } from "../tokens";
-import { Band, Knob, Line, Segments } from "./Bits";
+import { huesOn, MODES, ownOf, owns, withoutAccent, wornOf } from "../tokens";
+import { Band, Card, Knob, Line, Segments } from "./Bits";
 import FontPicker from "./FontPicker";
 import Tokens from "./Tokens";
+
+const LOOKS: Look[] = ["system", "light", "dark"];
+
+const LOOK_SAYS = { system: "lookTheirs", light: "lookLight", dark: "lookDark" } as const;
+
+const THUMBS_SAID = {
+  low: "thumbsLow",
+  medium: "thumbsMedium",
+  high: "thumbsHigh",
+} as const satisfies Record<ThumbQuality, string>;
 
 const SIZE_SAYS = {
   small: "sizeSmall",
@@ -95,184 +107,229 @@ export default function Appearance({
   const contrast = kept["high-contrast"] ?? false;
   const bubble = kept.bubble ?? !onMac();
   const bubbleColor = kept["bubble-color"] ?? "panel";
+  const [painting, setPainting] = useState(() => owns(kept));
 
   return (
     <>
       <h1>{t("railLook")}</h1>
 
-      <Preview kept={kept} choices={choices} />
-
-      <Band says={t("bandTheme")} />
-
-      <Line says={t("look")} why={t("lookWhy")}>
-        <select
-          aria-label={t("look")}
-          value={kept.theme}
-          onChange={(event) => change({ theme: event.target.value as Look })}
-        >
-          <option value="system">{t("lookTheirs")}</option>
-          <option value="light">{t("lookLight")}</option>
-          <option value="dark">{t("lookDark")}</option>
-        </select>
-      </Line>
-
-      <Line says={t("accent")} why={t("accentWhy")}>
-        <div className="swatches" role="radiogroup" aria-label={t("accent")}>
-          {(choices?.accents ?? []).map((one, at) => (
-            <label
-              key={one.id}
-              className="swatch"
-              style={{ "--light": one.light, "--dark": one.dark } as CSSProperties}
-            >
-              <input
-                type="radio"
-                name="accent"
-                value={one.id}
-                checked={accent === one.id}
-                tabIndex={accent === one.id ? 0 : -1}
-                aria-label={accentSaid(one.id, at === 0)}
-                onChange={() => change({ accent: one.id, colors: withoutAccent(kept) })}
+      <div className="look">
+        <div className="first">
+          <Card says={t("bandTheme")}>
+            <Line says={t("look")}>
+              <Segments
+                name="theme"
+                says={t("look")}
+                all={LOOKS}
+                chosen={kept.theme}
+                label={(one) => t(LOOK_SAYS[one])}
+                pick={(one) => change({ theme: one })}
               />
-            </label>
-          ))}
-        </div>
-      </Line>
+            </Line>
 
-      <Line says={t("contrast")} why={t("contrastWhy")}>
-        <Knob
-          on={contrast}
-          says={t("contrast")}
-          onPress={() => void change({ "high-contrast": !contrast })}
-        />
-      </Line>
+            <Line says={t("accent")}>
+              <div className="swatches" role="radiogroup" aria-label={t("accent")}>
+                {(choices?.accents ?? []).map((one, at) => (
+                  <label
+                    key={one.id}
+                    className="swatch"
+                    style={{ "--light": one.light, "--dark": one.dark } as CSSProperties}
+                  >
+                    <input
+                      type="radio"
+                      name="accent"
+                      value={one.id}
+                      checked={accent === one.id}
+                      tabIndex={accent === one.id ? 0 : -1}
+                      aria-label={accentSaid(one.id, at === 0)}
+                      onChange={() => change({ accent: one.id, colors: withoutAccent(kept) })}
+                    />
+                  </label>
+                ))}
+              </div>
+            </Line>
 
-      <Line says={t("colors")} why={t("colorsWhy")} stacked>
-        <Tokens kept={kept} choices={choices} change={change} />
-      </Line>
+            <Line says={t("contrast")} why={t("contrastWhy")}>
+              <Knob
+                on={contrast}
+                says={t("contrast")}
+                onPress={() => void change({ "high-contrast": !contrast })}
+              />
+            </Line>
 
-      <Band says={t("bandText")} />
+            <Line says={t("colors")}>
+              <button
+                type="button"
+                className="mild"
+                aria-expanded={painting}
+                onClick={() => setPainting(!painting)}
+              >
+                {t("colorsOpen")}
+              </button>
+            </Line>
 
-      <Line says={t("size")} why={t("sizeWhy")}>
-        <Segments
-          name="text-size"
-          says={t("size")}
-          all={SIZES}
-          chosen={size}
-          label={(one) => t(SIZE_SAYS[one])}
-          pick={(one) => change({ "text-size": one })}
-        />
-      </Line>
+            {painting && (
+              <div className="unfolded">
+                <p className="note" id="colors-why">
+                  {t("colorsWhy")}
+                </p>
+                <Tokens
+                  kept={kept}
+                  choices={choices}
+                  change={change}
+                  aria-describedby="colors-why"
+                />
+              </div>
+            )}
+          </Card>
 
-      {choices && (
-        <Line says={t("font")} why={t("fontWhy")}>
-          <FontPicker
-            says={t("font")}
-            first={systemSaid(choices)}
-            others={choices.texts}
-            chosen={kept.font ?? null}
-            pick={(id) => change({ font: id })}
-          />
-        </Line>
-      )}
+          <Card says={t("bandText")}>
+            <Line says={t("size")}>
+              <Segments
+                name="text-size"
+                says={t("size")}
+                all={SIZES}
+                chosen={size}
+                label={(one) => t(SIZE_SAYS[one])}
+                pick={(one) => change({ "text-size": one })}
+              />
+            </Line>
 
-      {choices && (
-        <Line says={t("codeFont")} why={t("codeFontWhy")}>
-          <FontPicker
-            says={t("codeFont")}
-            first={`${choices.code.label} · ${t("byDefault")}`}
-            others={choices.codes}
-            chosen={kept["code-font"] ?? null}
-            pick={(id) => change({ "code-font": id })}
-          />
-        </Line>
-      )}
+            {choices && (
+              <Line says={t("font")} why={t("fontWhy")}>
+                <FontPicker
+                  says={t("font")}
+                  first={systemSaid(choices)}
+                  others={choices.texts}
+                  chosen={kept.font ?? null}
+                  pick={(id) => change({ font: id })}
+                />
+              </Line>
+            )}
 
-      <Band says={t("bandPanel")} />
+            {choices && (
+              <Line says={t("codeFont")}>
+                <FontPicker
+                  says={t("codeFont")}
+                  first={`${choices.code.label} · ${t("byDefault")}`}
+                  others={choices.codes}
+                  chosen={kept["code-font"] ?? null}
+                  pick={(id) => change({ "code-font": id })}
+                />
+              </Line>
+            )}
+          </Card>
 
-      <Line says={t("panelSize")} why={t("panelSizeWhy")}>
-        <Segments
-          name="panel-size"
-          says={t("panelSize")}
-          all={PANEL_SIZES}
-          chosen={panelSize}
-          label={(one) => t(PANEL_SAYS[one])}
-          pick={(one) => change({ "panel-size": one })}
-        />
-      </Line>
+          <Card says={t("bandPanel")}>
+            <Line says={t("panelSize")} why={t("panelSizeWhy")}>
+              <Segments
+                name="panel-size"
+                says={t("panelSize")}
+                all={PANEL_SIZES}
+                chosen={panelSize}
+                label={(one) => t(PANEL_SAYS[one])}
+                pick={(one) => change({ "panel-size": one })}
+              />
+            </Line>
 
-      <Line says={t("density")} why={t("densityWhy")}>
-        <Segments
-          name="density"
-          says={t("density")}
-          all={DENSITIES}
-          chosen={density}
-          label={(one) => t(DENSITY_SAYS[one])}
-          pick={(one) => change({ density: one })}
-        />
-      </Line>
+            <Line says={t("density")}>
+              <Segments
+                name="density"
+                says={t("density")}
+                all={DENSITIES}
+                chosen={density}
+                label={(one) => t(DENSITY_SAYS[one])}
+                pick={(one) => change({ density: one })}
+              />
+            </Line>
 
-      <Band says={t("bandBubble")} />
+            <Line says={t("thumbs")} why={t("thumbsWhy")}>
+              <select
+                aria-label={t("thumbs")}
+                value={kept["thumb-quality"] ?? "medium"}
+                onChange={(event) =>
+                  change({ "thumb-quality": event.target.value as ThumbQuality })
+                }
+              >
+                {THUMB_QUALITIES.map((one) => (
+                  <option key={one} value={one}>
+                    {t(THUMBS_SAID[one])}
+                  </option>
+                ))}
+              </select>
+            </Line>
+          </Card>
 
-      <Line says={t("bubble")} why={t("bubbleWhy")}>
-        <Knob on={bubble} says={t("bubble")} onPress={() => void change({ bubble: !bubble })} />
-      </Line>
+          <Card says={t("bandBubble")}>
+            <Line says={t("bubble")} why={t("bubbleWhy")}>
+              <Knob
+                on={bubble}
+                says={t("bubble")}
+                onPress={() => void change({ bubble: !bubble })}
+              />
+            </Line>
 
-      {bubble && (
-        <>
-          <Line says={t("bubbleColor")} why={t("bubbleColorWhy")}>
-            <div className="swatches" role="radiogroup" aria-label={t("bubbleColor")}>
-              {BUBBLE_COLORS.map((one, at) => (
-                <label
-                  key={one.id}
-                  className="swatch"
-                  style={{ "--light": one.light, "--dark": one.dark } as CSSProperties}
-                >
-                  <input
-                    type="radio"
-                    name="bubble-color"
-                    value={one.id}
-                    checked={bubbleColor === one.id}
-                    tabIndex={bubbleColor === one.id ? 0 : -1}
-                    aria-label={
-                      at === 0
-                        ? `${t(BUBBLE_COLOR_SAYS[one.id])} · ${t("byDefault")}`
-                        : t(BUBBLE_COLOR_SAYS[one.id])
-                    }
-                    onChange={() => change({ "bubble-color": one.id })}
+            {bubble && (
+              <>
+                <Line says={t("bubbleColorRow")}>
+                  <div className="swatches" role="radiogroup" aria-label={t("bubbleColor")}>
+                    {BUBBLE_COLORS.map((one, at) => (
+                      <label
+                        key={one.id}
+                        className="swatch"
+                        style={{ "--light": one.light, "--dark": one.dark } as CSSProperties}
+                      >
+                        <input
+                          type="radio"
+                          name="bubble-color"
+                          value={one.id}
+                          checked={bubbleColor === one.id}
+                          tabIndex={bubbleColor === one.id ? 0 : -1}
+                          aria-label={
+                            at === 0
+                              ? `${t(BUBBLE_COLOR_SAYS[one.id])} · ${t("byDefault")}`
+                              : t(BUBBLE_COLOR_SAYS[one.id])
+                          }
+                          onChange={() => change({ "bubble-color": one.id })}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </Line>
+
+                <Line says={t("bubbleShapeRow")}>
+                  <Segments
+                    name="bubble-shape"
+                    says={t("bubbleShape")}
+                    all={BUBBLE_SHAPES}
+                    chosen={kept["bubble-shape"] ?? "pointed"}
+                    label={(one) => t(BUBBLE_SHAPE_SAYS[one])}
+                    pick={(one) => change({ "bubble-shape": one })}
                   />
-                </label>
-              ))}
-            </div>
-          </Line>
+                </Line>
 
-          <Line says={t("bubbleShape")} why={t("bubbleShapeWhy")}>
-            <Segments
-              name="bubble-shape"
-              says={t("bubbleShape")}
-              all={BUBBLE_SHAPES}
-              chosen={kept["bubble-shape"] ?? "pointed"}
-              label={(one) => t(BUBBLE_SHAPE_SAYS[one])}
-              pick={(one) => change({ "bubble-shape": one })}
-            />
-          </Line>
+                <Line says={t("bubbleSizeRow")}>
+                  <Segments
+                    name="bubble-size"
+                    says={t("bubbleSize")}
+                    all={BUBBLE_SIZES}
+                    chosen={kept["bubble-size"] ?? "medium"}
+                    label={(one) => t(BUBBLE_SIZE_SAYS[one])}
+                    pick={(one) => change({ "bubble-size": one })}
+                  />
+                </Line>
+              </>
+            )}
+          </Card>
 
-          <Line says={t("bubbleSize")} why={t("bubbleSizeWhy")}>
-            <Segments
-              name="bubble-size"
-              says={t("bubbleSize")}
-              all={BUBBLE_SIZES}
-              chosen={kept["bubble-size"] ?? "medium"}
-              label={(one) => t(BUBBLE_SIZE_SAYS[one])}
-              pick={(one) => change({ "bubble-size": one })}
-            />
-          </Line>
-        </>
-      )}
+          <div className="look-reset">
+            <button type="button" className="mild" onClick={() => void change(PLAIN_LOOK)}>
+              {t("lookReset")}
+            </button>
+          </div>
+        </div>
 
-      <div className="look-reset">
-        <button type="button" className="mild" onClick={() => void change(PLAIN_LOOK)}>
-          {t("lookReset")}
-        </button>
+        <Preview kept={kept} choices={choices} />
       </div>
     </>
   );
@@ -319,6 +376,7 @@ function Preview({ kept, choices }: { kept: Kept; choices: Choices | null }) {
   const strong = kept["high-contrast"] ?? false;
   return (
     <figure className="preview" aria-label={t("preview")} style={previewStyle(kept, choices)}>
+      <Band says={t("preview")} />
       <div className={strong ? "mock strong" : "mock"}>
         <div className="mock-search">{t("previewSearch")}</div>
         <div className="mock-chips">

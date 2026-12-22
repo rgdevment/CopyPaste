@@ -32,7 +32,7 @@ No, y no lo hará. El texto de tus capturas lo lee el propio sistema operativo, 
 No, a propósito. Para llevar tu historial a otro equipo, [[exporta un `.cpbackup` e impórtalo allá|Respaldo-y-migración#pasar-a-otro-equipo]].
 
 **¿Dónde está guardado mi historial?**
-En Windows, en `%USERPROFILE%\.copanda\`; en macOS, en `~/Library/Application Support/CopyPaste/`. **Ajustes › Historial › Carpeta de datos › Abrir carpeta** te lleva ahí.
+En Windows, en `%USERPROFILE%\.copanda\`; en macOS, en `~/Library/Application Support/CopyPaste/`. **Ajustes › Copia de seguridad › Carpeta de datos › Abrir carpeta** te lleva ahí.
 
 ## Uso
 

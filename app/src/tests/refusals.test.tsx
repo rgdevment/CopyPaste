@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -36,11 +36,11 @@ describe("when the backend says no", () => {
     );
     render(<App />);
     await who.click(await screen.findByRole("button", { name: "Apariencia" }));
-    const look = await screen.findByLabelText("Tema");
+    const look = await screen.findByRole("radiogroup", { name: "Tema" });
     const { invoke } = await import("@tauri-apps/api/core");
     const asked = vi.mocked(invoke).mock.calls.filter(([what]) => what === "settings").length;
 
-    await who.selectOptions(look, "dark");
+    await who.click(within(look).getByRole("radio", { name: "Oscuro" }));
 
     expect(await screen.findByText(/el sistema no cedió esa tecla/)).toBeDefined();
     await waitFor(() => {

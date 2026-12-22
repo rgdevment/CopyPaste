@@ -336,7 +336,8 @@ describe("updates", () => {
       await said.say("updating", { stage: "getting", far: 40 });
       const bar = await screen.findByRole("progressbar");
       expect(bar).toHaveAttribute("value", "40");
-      expect(screen.getByText("Descargando… 40 %")).toBeInTheDocument();
+      expect(screen.getByText("Descargando la 3.6.0… 40 %")).toBeInTheDocument();
+      expect(screen.queryByText("La versión 3.6.0 ya está disponible")).toBeNull();
     });
 
     it("says the Store is installing once the download is done", async () => {
@@ -523,6 +524,7 @@ describe("updates", () => {
   describe("the own source and the looking alone in About", () => {
     const alone = "Buscar actualizaciones por mi cuenta";
     const own = "Tu propia fuente de actualizaciones";
+    const setUp = () => screen.findByRole("button", { name: "Configurar" });
 
     it("shows looking alone as on unless it was turned off, and flips it", async () => {
       const who = userEvent.setup();
@@ -554,11 +556,24 @@ describe("updates", () => {
       expect(screen.queryByLabelText(own)).toBeNull();
     });
 
+    it("keeps the own source folded until it is set up", async () => {
+      const who = userEvent.setup();
+      await given(looked({}));
+      render(<About kept={{} as Kept} change={nothing} />);
+      const button = await setUp();
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByLabelText(own)).toBeNull();
+      await who.click(button);
+      expect(button).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByLabelText(own)).toHaveValue("");
+    });
+
     it("warns of an address it would refuse and sends nothing", async () => {
       const who = userEvent.setup();
       await given(looked({}));
       const change = vi.fn(nothing);
       render(<About kept={{} as Kept} change={change} />);
+      await who.click(await setUp());
       const field = await screen.findByLabelText(own);
       await who.type(field, "http://mirror.example.org/");
       await who.click(screen.getByRole("button", { name: "Guardar" }));
@@ -572,6 +587,7 @@ describe("updates", () => {
       await given(looked({}));
       const change = vi.fn(nothing);
       render(<About kept={{} as Kept} change={change} />);
+      await who.click(await setUp());
       const field = await screen.findByLabelText(own);
       vi.mocked(invoke).mockClear();
       await who.type(field, "https://mirror.example.org/copanda");
@@ -610,6 +626,7 @@ describe("updates", () => {
       await given(looked({}));
       const change = vi.fn(nothing);
       render(<About kept={{} as Kept} change={change} />);
+      await who.click(await setUp());
       const field = await screen.findByLabelText(own);
       await who.type(field, "https://mirror.example.org/{Enter}");
       expect(change).toHaveBeenCalledWith({ "update-source": "https://mirror.example.org/" });

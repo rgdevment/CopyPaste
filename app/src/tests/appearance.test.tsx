@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { type Kept, reachable } from "../core";
 import { adopt } from "../locales";
-import { accentSaid, previewStyle } from "../ui/Appearance";
+import Appearance, { accentSaid, previewStyle } from "../ui/Appearance";
 
 async function opened() {
   const who = userEvent.setup();
@@ -14,6 +14,15 @@ async function opened() {
   await screen.findByRole("button", { name: /^Fuente:/ });
   return who;
 }
+
+async function painting() {
+  const who = await opened();
+  await who.click(screen.getByRole("button", { name: "Personalizar" }));
+  return who;
+}
+
+const theme = (name: string) =>
+  within(screen.getByRole("radiogroup", { name: "Tema" })).getByRole("radio", { name });
 
 async function saved() {
   const { invoke } = await import("@tauri-apps/api/core");
@@ -109,7 +118,7 @@ describe("the appearance", () => {
   it("resetting brings back size, fonts, height and colour but leaves the theme alone", async () => {
     const who = await opened();
     const invoke = await saved();
-    await who.selectOptions(screen.getByLabelText("Tema"), "dark");
+    await who.click(theme("Oscuro"));
     await who.click(
       within(screen.getByRole("radiogroup", { name: "Tamaño del texto" })).getByRole("radio", {
         name: "Grande",
@@ -228,7 +237,7 @@ describe("reaching every control with Tab", () => {
 });
 
 describe("supporting it", () => {
-  it("the star takes the whole row and sponsoring and the coffee share the next one", async () => {
+  it("offers the star first, then sponsoring and the coffee, side by side", async () => {
     adopt("es");
     const who = userEvent.setup();
     render(<App />);
@@ -236,9 +245,7 @@ describe("supporting it", () => {
     const star = await screen.findByRole("button", { name: /estrella/i });
     const sponsor = screen.getByRole("button", { name: /Patrocina/i });
     const coffee = screen.getByRole("button", { name: /café/i });
-    expect(star).toHaveClass("wide");
-    expect(sponsor).not.toHaveClass("wide");
-    expect(coffee).not.toHaveClass("wide");
+    expect([...(star.closest(".gives") as HTMLElement).children]).toEqual([star, sponsor, coffee]);
   });
 });
 
@@ -271,9 +278,7 @@ describe("the full-text bubble", () => {
 
   it("shows its section with the switch on and the three choices", async () => {
     await opened();
-    expect(
-      screen.getByText("Burbuja de texto completo", { selector: "h2, h3, div, span" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Burbuja" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Burbuja de texto completo" })).toBeChecked();
     expect(screen.getByRole("radiogroup", { name: "Color de la burbuja" })).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Forma de la burbuja" })).toBeInTheDocument();
@@ -368,8 +373,39 @@ describe("the colours of the panel", () => {
     }
   });
 
-  it("a colour picked is kept in uppercase, and the cross clears it", async () => {
+  it("keeps them folded behind a button until there are colours of your own", async () => {
     const who = await opened();
+    const button = screen.getByRole("button", { name: "Personalizar" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Fondo · Claro")).toBeNull();
+    await who.click(button);
+    expect(screen.getByLabelText("Fondo · Claro")).toBeInTheDocument();
+    await who.click(button);
+    expect(screen.queryByLabelText("Fondo · Claro")).toBeNull();
+  });
+
+  it("starts with them open when there are colours of your own", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const real = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation((what, args) =>
+      what === "settings"
+        ? Promise.resolve({ ...KEPT, colors: { light: { background: "#102030" } } })
+        : (real?.(what, args) as Promise<unknown>),
+    );
+    try {
+      await opened();
+      expect(screen.getByRole("button", { name: "Personalizar" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(screen.getByLabelText("Fondo · Claro")).toHaveValue("#102030");
+    } finally {
+      vi.mocked(invoke).mockImplementation(real as never);
+    }
+  });
+
+  it("a colour picked is kept in uppercase, and the cross clears it", async () => {
+    const who = await painting();
     const invoke = await saved();
     const picker = screen.getByLabelText("Fondo · Claro");
     fireEvent.change(picker, { target: { value: "#ff8800" } });
@@ -386,7 +422,7 @@ describe("the colours of the panel", () => {
   });
 
   it("resetting the colours, or the whole look, sends no colours", async () => {
-    const who = await opened();
+    const who = await painting();
     const invoke = await saved();
     fireEvent.change(screen.getByLabelText("Texto · Claro"), { target: { value: "#112233" } });
     await who.click(await screen.findByRole("button", { name: "Restablecer los colores" }));
@@ -399,7 +435,7 @@ describe("the colours of the panel", () => {
   });
 
   it("an unreadable pair is warned about and the high contrast says it wins", async () => {
-    const who = await opened();
+    const who = await painting();
     fireEvent.change(screen.getByLabelText("Texto · Claro"), { target: { value: "#ffffff" } });
     const warning = await screen.findByText(/Texto sobre Tarjeta \(Claro\): 1\.0:1, se lee mal/);
     expect(warning).toBeInTheDocument();
@@ -410,7 +446,7 @@ describe("the colours of the panel", () => {
   });
 
   it("picking a preset accent takes back your own accent and leaves the rest", async () => {
-    const who = await opened();
+    const who = await painting();
     const invoke = await saved();
     fireEvent.change(screen.getByLabelText("Acento · Claro"), { target: { value: "#ff8800" } });
     await screen.findByRole("button", { name: "Acento: quitar tu color" });
@@ -428,10 +464,10 @@ describe("the colours of the panel", () => {
   });
 
   it("the colours edited follow the theme chosen", async () => {
-    const who = await opened();
+    const who = await painting();
     const modes = screen.getByRole("radiogroup", { name: "Colores para" });
     expect(within(modes).getByRole("radio", { name: "Claro" })).toBeChecked();
-    await who.selectOptions(screen.getByRole("combobox", { name: "Tema" }), "dark");
+    await who.click(theme("Oscuro"));
     await waitFor(() => expect(within(modes).getByRole("radio", { name: "Oscuro" })).toBeChecked());
   });
 });
@@ -493,7 +529,7 @@ describe("the colours follow the system and the other windows", () => {
 
   it("with the theme on System, the colours edited follow the system going dark", async () => {
     const system = systemDark(false);
-    await opened();
+    await painting();
     const modes = screen.getByRole("radiogroup", { name: "Colores para" });
     expect(within(modes).getByRole("radio", { name: "Claro" })).toBeChecked();
     system.flip(true);
@@ -503,8 +539,8 @@ describe("the colours follow the system and the other windows", () => {
 
   it("with the theme set to light, the system going dark does not switch the colours edited", async () => {
     const system = systemDark(false);
-    const who = await opened();
-    await who.selectOptions(screen.getByRole("combobox", { name: "Tema" }), "light");
+    const who = await painting();
+    await who.click(theme("Claro"));
     const modes = screen.getByRole("radiogroup", { name: "Colores para" });
     system.flip(true);
     expect(within(modes).getByRole("radio", { name: "Claro" })).toBeChecked();
@@ -512,7 +548,7 @@ describe("the colours follow the system and the other windows", () => {
   });
 
   it("a colour being chosen survives another window saving a different background", async () => {
-    await opened();
+    await painting();
     const input = screen.getByLabelText("Fondo · Claro") as HTMLInputElement;
     input.focus();
     input.value = "#123456";
@@ -535,7 +571,7 @@ describe("the colours follow the system and the other windows", () => {
   });
 
   it("a colour drafted in a chooser that outlives the focus is still the one saved", async () => {
-    await opened();
+    await painting();
     const input = screen.getByLabelText("Fondo · Claro") as HTMLInputElement;
     const plain = input.value;
     input.focus();
@@ -556,7 +592,7 @@ describe("the colours follow the system and the other windows", () => {
   });
 
   it("a colour being chosen survives another window saving a different accent", async () => {
-    await opened();
+    await painting();
     const input = screen.getByLabelText("Acento · Claro") as HTMLInputElement;
     input.focus();
     input.value = "#123456";
@@ -575,7 +611,7 @@ describe("the colours follow the system and the other windows", () => {
   });
 
   it("a colour not being edited follows what another window saved", async () => {
-    await opened();
+    await painting();
     act(() => {
       keptHandler()({
         payload: { ...KEPT, colors: { light: { background: "#ABCDEF" } } },
@@ -587,7 +623,7 @@ describe("the colours follow the system and the other windows", () => {
   });
 
   it("the cross and the reset give the plain value back to the inputs", async () => {
-    const who = await opened();
+    const who = await painting();
     const plain = (screen.getByLabelText("Fondo · Claro") as HTMLInputElement).value;
     fireEvent.change(screen.getByLabelText("Fondo · Claro"), { target: { value: "#fafafa" } });
     fireEvent.change(screen.getByLabelText("Texto · Claro"), { target: { value: "#112233" } });
@@ -606,7 +642,7 @@ describe("the colours follow the system and the other windows", () => {
   });
 
   it("picking a preset accent shows the accent of that preset in the input", async () => {
-    const who = await opened();
+    const who = await painting();
     fireEvent.change(screen.getByLabelText("Acento · Claro"), { target: { value: "#ff8800" } });
     await screen.findByRole("button", { name: "Acento: quitar tu color" });
     await who.click(screen.getByRole("radio", { name: "Verde azulado" }));
@@ -616,9 +652,35 @@ describe("the colours follow the system and the other windows", () => {
   });
 
   it("every colour input is described by what the colours are for", async () => {
-    await opened();
+    await painting();
     for (const token of ["Acento", "Fondo", "Texto", "Tarjeta", "Borde", "Resaltado"]) {
       expect(screen.getByLabelText(`${token} · Claro`)).toHaveAccessibleDescription(COLORS_WHY);
     }
+  });
+});
+
+describe("the quality of the previews", () => {
+  beforeEach(() => {
+    adopt("es");
+    vi.clearAllMocks();
+  });
+
+  it("shows medium by default and saves the quality that is chosen", async () => {
+    const who = await opened();
+    const invoke = await saved();
+    const select = screen.getByRole("combobox", { name: "Calidad de las vistas previas" });
+    expect(select).toHaveValue("medium");
+    await who.selectOptions(select, "high");
+    expect(invoke).toHaveBeenCalledWith("keep", {
+      config: expect.objectContaining({ "thumb-quality": "high" }),
+    });
+  });
+
+  it("shows the quality that was saved", () => {
+    const kept: Kept = { ...KEPT, "thumb-quality": "low" };
+    render(<Appearance kept={kept} change={vi.fn()} choices={null} />);
+    expect(screen.getByRole("combobox", { name: "Calidad de las vistas previas" })).toHaveValue(
+      "low",
+    );
   });
 });

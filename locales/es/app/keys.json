@@ -1,17 +1,16 @@
 {
-  "keysWhy": "Presiónalo en cualquier parte: lo que elijas se pega donde estabas escribiendo",
+  "keysWhy": "Lo que elijas se pega donde estabas escribiendo",
   "keysChange": "Cambiar",
   "keysAsk": "Presiona la combinación que quieres",
   "keysStop": "Dejarlo como está",
   "keysTaken": "Otro programa ya usa esa combinación, así que el panel no se abre con ella. Elige otra cuando puedas cambiarla",
   "keysFree": "Estas están libres ahora mismo:",
-  "bandAnywhere": "EN CUALQUIER PARTE",
+  "bandAnywhere": "En cualquier parte",
   "keysAsCopied": "Pegar como se copió",
-  "keysAsCopiedWhy": "El de siempre: pega lo último tal cual lo copiaste",
   "keysPlain": "Pegar en texto plano",
-  "keysPlainWhy": "Pega lo último solo como texto, sin formato y sin abrir el panel",
+  "keysPlainWhy": "Pega lo último sin formato y sin abrir el panel",
   "keysForms": "Pegar como…",
-  "keysFormsWhy": "Muestra junto al puntero las formas de pegar lo último; eliges con un número",
+  "keysFormsWhy": "Muestra junto al puntero las formas de pegar lo último",
   "keysOff": "Sin asignar",
   "keysSet": "Asignar",
   "keysClear": "Quitar",
@@ -19,6 +18,5 @@
   "keysSystem": "Esa combinación es la de copiar, cortar o pegar de todas las apps. Elige otra",
   "keysTakenPaste": "Otro programa ya usa esa combinación, así que este atajo no responde. Elige otra cuando puedas cambiarla",
   "keysTakenWindows": "Windows se reserva esa combinación, así que CoPanda no puede usarla. Para usarla, libérala antes en Windows: la página de ayuda sobre atajos de teclado explica cómo",
-  "keysTable": "Lo que responde el panel",
-  "keysTableWhy": "Estas teclas funcionan mientras el panel está abierto"
+  "keysTable": "Con el panel abierto"
 }

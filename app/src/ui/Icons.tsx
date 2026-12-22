@@ -139,3 +139,27 @@ export function Cross() {
     </Stroke>
   );
 }
+
+export function Funnel() {
+  return (
+    <Stroke>
+      <path d="M3 5h18l-7 8.5V20l-4-2v-4.5z" />
+    </Stroke>
+  );
+}
+
+export function Warn() {
+  return (
+    <Stroke>
+      <path d="M12 3L1.8 20.5h20.4zM12 10v4.5M12 17.5h.01" />
+    </Stroke>
+  );
+}
+
+export function Bin() {
+  return (
+    <Stroke>
+      <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" />
+    </Stroke>
+  );
+}

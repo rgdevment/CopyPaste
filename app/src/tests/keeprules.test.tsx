@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AT_MOST_HOURS,
@@ -14,7 +13,9 @@ import {
   ruleTaken,
 } from "../core";
 import { adopt } from "../locales";
-import KeepRules, { spanSaid } from "../ui/KeepRules";
+import { chipName } from "../ui/Filters";
+import { AppRules, KindRules, spanSaid, useHeld } from "../ui/KeepRules";
+import { inRoom, Living } from "./room";
 import { scene as asked } from "./setup";
 
 const base: Kept = {
@@ -28,26 +29,46 @@ const base: Kept = {
 
 const GB = 1024 ** 3;
 
+function Rules({ kept }: { kept: Kept }) {
+  const rows = useHeld();
+  return (
+    <>
+      <KindRules kept={kept} rows={rows} />
+      <AppRules kept={kept} rows={rows} />
+    </>
+  );
+}
+
 const shown = (kept: Kept, change = vi.fn()) => {
   adopt("en");
-  render(<KeepRules kept={kept} change={change} />);
+  render(inRoom(kept, change, <Rules kept={kept} />));
   return change;
 };
 
-function Living({ first, written }: { first: Kept; written: unknown[] }) {
-  const [kept, setKept] = useState(first);
-  const change = (what: Partial<Kept>) => {
-    written.push(what.rules);
-    setKept((was) => ({ ...was, ...what }));
-  };
-  return <KeepRules kept={kept} change={change} />;
-}
-
-const living = (first: Kept) => {
+const living = (first: Kept, keeping: () => Promise<void> | void = () => {}) => {
   adopt("en");
   const written: unknown[] = [];
-  render(<Living first={first} written={written} />);
+  render(
+    <Living
+      first={first}
+      written={(what) => {
+        written.push(what.rules);
+        return keeping();
+      }}
+    >
+      {(kept) => <Rules kept={kept} />}
+    </Living>,
+  );
   return written;
+};
+
+const bar = () => document.querySelector(".foot");
+
+const styleOf = (selector: string) => {
+  const sheet = readFileSync("src/index.css", "utf8").replaceAll("\r\n", "\n");
+  const from = sheet.indexOf(`\n${selector} {`);
+  expect(from, selector).toBeGreaterThan(-1);
+  return sheet.slice(from, sheet.indexOf("}", from));
 };
 
 const newApp = () =>
@@ -59,8 +80,6 @@ async function asksOf(name: string) {
 }
 
 afterEach(async () => {
-  asked.held = [];
-  asked.taking = { items: 0, bytes: 0 };
   const { invoke } = await import("@tauri-apps/api/core");
   vi.mocked(invoke).mockClear();
 });
@@ -162,15 +181,19 @@ describe("an app that already has rules", () => {
 });
 
 describe("the keep rules in Settings", () => {
-  it("lists only the kinds CoPanda saves, with what each holds", async () => {
+  it("always lists all fifteen kinds, with what each holds", async () => {
     asked.held = [
       { kind: "image", app: "ShareX", items: 326, bytes: 1.8 * GB },
       { kind: "image", app: "Super Animal Royale", items: 250, bytes: 2 * GB },
     ];
-    shown({ ...base, "skipped-kinds": ["token"] });
-    expect(await screen.findByText("576 items · 3.8 GB")).toBeInTheDocument();
-    expect(screen.getByLabelText("Keep Image")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Keep Token")).toBeNull();
+    shown({ ...base, "hidden-chips": ["token"] });
+    const image = screen.getByLabelText("Keep Image").closest("tr") as HTMLElement;
+    expect(await within(image).findAllByText("576 items · 3.8 GB")).toHaveLength(2);
+    for (const kind of KINDS) {
+      expect(screen.getByLabelText(`Keep ${chipName(kind)}`)).toBeInTheDocument();
+    }
+    const token = screen.getByLabelText("Keep Token").closest("tr") as HTMLElement;
+    expect(within(token).getAllByText("Nothing yet")).toHaveLength(2);
   });
 
   it("saves a span that removes nothing at once", async () => {
@@ -199,13 +222,20 @@ describe("the keep rules in Settings", () => {
   it("holds the warning in view however far down the list was, and announces it", async () => {
     asked.taking = { items: 4, bytes: 0 };
     shown({ ...base, rules: [{ app: "ShareX", keep: "forever" }] });
+    const scrolled = vi.mocked(Element.prototype.scrollIntoView);
+    scrolled.mockClear();
     await userEvent.selectOptions(screen.getByLabelText("What to do with ShareX"), "1h");
     const warning = await screen.findByRole("alert");
     expect(warning).toHaveTextContent("This removes 4 items");
-    expect(warning).toHaveClass("keep-said");
-    const sheet = readFileSync("src/index.css", "utf8").replaceAll("\r\n", "\n");
-    const held = sheet.slice(sheet.indexOf("\n.keep-said {"));
-    expect(held.slice(0, held.indexOf("}"))).toContain("position: sticky");
+    expect(warning).toHaveClass("foot");
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+    expect(scrolled.mock.contexts.at(-1)).toBe(
+      screen.getByLabelText("What to do with ShareX").closest("li"),
+    );
+    expect(screen.getByRole("main")).not.toContainElement(warning);
+    expect(styleOf(".foot")).toContain("flex: none");
+    expect(styleOf(".stage")).toContain("flex-direction: column");
+    expect(styleOf(".pane")).toContain("overflow-y: auto");
   });
 
   it("keeps the answers together and lets a row fold when the window is narrow", async () => {
@@ -213,17 +243,17 @@ describe("the keep rules in Settings", () => {
     shown({ ...base, rules: [{ app: "ShareX", keep: "forever" }] });
     await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
     const cancel = await screen.findByRole("button", { name: "Cancel" });
-    const answers = cancel.closest(".keep-answers") as HTMLElement;
+    const answers = cancel.closest(".foot") as HTMLElement;
     expect(within(answers).getByRole("button", { name: "Remove and apply" })).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("What to do with ShareX"), "custom");
     const custom = screen.getByLabelText("How many").closest(".keep-custom") as HTMLElement;
     expect(within(custom).getByRole("button", { name: "Set" })).toBeInTheDocument();
-    for (const label of ["Keep Image", "What to do with ShareX"]) {
-      expect(screen.getByLabelText(label).closest("li")).toHaveClass("keep-row");
-    }
+    expect(screen.getByLabelText("What to do with ShareX").closest("li")).toHaveClass("line");
+    expect(styleOf(".foot")).toContain("flex-wrap: wrap");
+    expect(styleOf(".line")).toContain("flex-wrap: wrap");
     const sheet = readFileSync("src/index.css", "utf8").replaceAll("\r\n", "\n");
-    const row = sheet.slice(sheet.indexOf("\n.keep-row {"));
-    expect(row.slice(0, row.indexOf("}"))).toContain("flex-wrap: wrap");
+    const narrow = sheet.slice(sheet.indexOf("@container (max-width: 699px) {"));
+    expect(narrow.slice(0, narrow.indexOf("\n}"))).toMatch(/\.kinds \.slim \{\s+display: block;/);
   });
 
   it("sets another span in the unit chosen", async () => {
@@ -246,21 +276,21 @@ describe("the keep rules in Settings", () => {
     await waitFor(() =>
       expect(change).toHaveBeenCalledWith({ rules: [{ app: "ShareX", keep: "history" }] }),
     );
-    expect((await asksOf("would_take")).at(-1)?.[1]).toEqual({
-      rules: [{ app: "ShareX", keep: "history" }],
+    expect((await asksOf("would_erase")).at(-1)?.[1]).toEqual({
+      proposal: { rules: [{ app: "ShareX", keep: "history" }] },
     });
   });
 
   it("adds the app with Enter, and does nothing while the field is empty", async () => {
     const change = shown(base);
     await userEvent.type(newApp(), "   {Enter}");
-    expect(await asksOf("would_take")).toHaveLength(0);
+    expect(await asksOf("would_erase")).toHaveLength(0);
     await userEvent.type(newApp(), "ShareX{Enter}");
     await waitFor(() =>
       expect(change).toHaveBeenCalledWith({ rules: [{ app: "ShareX", keep: "history" }] }),
     );
     expect(newApp()).toHaveValue("");
-    expect(await asksOf("would_take")).toHaveLength(1);
+    expect(await asksOf("would_erase")).toHaveLength(1);
   });
 
   it("changes, narrows and removes an app rule", async () => {
@@ -336,7 +366,7 @@ describe("the keep rules in Settings", () => {
     await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
     expect(await screen.findByText("ShareX already has that rule")).toBeInTheDocument();
     expect(change).not.toHaveBeenCalled();
-    expect(await asksOf("would_take")).toHaveLength(0);
+    expect(await asksOf("would_erase")).toHaveLength(0);
   });
 
   it("refuses a name that lands on a rule already there, and the field goes back", async () => {
@@ -382,18 +412,6 @@ describe("the keep rules in Settings", () => {
     expect(within(any).getByRole("option", { name: "Text" })).toBeEnabled();
     expect(within(image).getByRole("option", { name: "Any kind" })).toBeDisabled();
     expect(within(image).getByRole("option", { name: "Image" })).toBeEnabled();
-  });
-
-  it("lists a kind left unsaved only while it has a rule of its own", async () => {
-    const kept = {
-      ...base,
-      "skipped-kinds": ["image", "token"],
-      rules: [{ kind: "image", keep: "72h" }],
-    };
-    shown(kept);
-    expect(screen.getByLabelText("Keep Image")).toBeInTheDocument();
-    expect(await screen.findByText("Not saved · Nothing yet")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Keep Token")).toBeNull();
   });
 
   it("holds a span of any size to ten years", async () => {
@@ -445,6 +463,36 @@ describe("the keep rules in Settings", () => {
     );
   });
 
+  it("opens the card of the apps straight on the row that adds one, with their names at hand", () => {
+    shown(base);
+    const field = screen.getByLabelText("App");
+    const row = field.closest(".line") as HTMLElement;
+    expect(row.parentElement).toHaveClass("card");
+    expect(row.parentElement?.firstElementChild).toBe(row);
+    expect(document.getElementById(field.getAttribute("list") ?? "")?.tagName).toBe("DATALIST");
+  });
+
+  it("keeps the removal being confirmed while the press that leaves a renamed field is held", async () => {
+    asked.taking = { items: 5, bytes: 0 };
+    const written = living({ ...base, rules: [{ app: "ShareX", keep: "skip" }] });
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "24h");
+    const confirm = await screen.findByRole("button", { name: "Remove and apply" });
+    asked.taking = { items: 0, bytes: 0 };
+    const field = screen.getAllByLabelText("App")[0];
+    await userEvent.clear(field);
+    await userEvent.type(field, "Greenshot");
+    const who = userEvent.setup();
+    await who.pointer({ keys: "[MouseLeft>]", target: confirm });
+    await new Promise((done) => setTimeout(done, 50));
+    await who.pointer({ keys: "[/MouseLeft]" });
+    await waitFor(() =>
+      expect(written.at(-1)).toEqual([
+        { app: "Greenshot", keep: "skip" },
+        { kind: "image", keep: "24h" },
+      ]),
+    );
+  });
+
   const guarded: Kept = {
     ...base,
     rules: [
@@ -460,6 +508,7 @@ describe("the keep rules in Settings", () => {
         { app: "ShareX", keep: "forever" },
         { kind: "image", keep: "1h" },
       ],
+      proposes: ["Keep Image", "1h", "tr"],
     },
     {
       what: "the time of an app",
@@ -468,6 +517,7 @@ describe("the keep rules in Settings", () => {
         { app: "ShareX", keep: "1h" },
         { kind: "image", keep: "forever" },
       ],
+      proposes: ["What to do with ShareX", "1h", "li"],
     },
     {
       what: "the kind of an app rule",
@@ -476,6 +526,7 @@ describe("the keep rules in Settings", () => {
         { app: "ShareX", kind: "text", keep: "forever" },
         { kind: "image", keep: "forever" },
       ],
+      proposes: ["Which kind from ShareX", "text", "li"],
     },
     {
       what: "the name of an app rule",
@@ -525,9 +576,14 @@ describe("the keep rules in Settings", () => {
     await one.act();
     await screen.findByText(/This removes 3 items/);
     expect(written).toEqual([]);
+    if (one.proposes) {
+      const [label, value, holder] = one.proposes as [string, string, string];
+      expect(screen.getByLabelText(label)).toHaveValue(value);
+      expect(screen.getByLabelText(label).closest(holder)).toHaveClass("hot");
+    }
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await new Promise((done) => setTimeout(done, 50));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(bar()).toBeNull();
     expect(written).toEqual([]);
     expect(screen.getByLabelText("Keep Image")).toHaveValue("forever");
     expect(screen.getByLabelText("What to do with ShareX")).toHaveValue("forever");
@@ -569,6 +625,71 @@ describe("the keep rules in Settings", () => {
     await waitFor(() => expect(written).toHaveLength(1));
   });
 
+  it("asks again on the whole figure, even when only what was going anyway grew", async () => {
+    asked.taking = { items: 3, bytes: 0, extra: 3 };
+    const written = living(guarded);
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
+    const confirm = await screen.findByRole("button", { name: "Remove and apply" });
+    asked.taking = { items: 9, bytes: 0, extra: 3 };
+    await userEvent.click(confirm);
+    expect(await screen.findByText(/This removes 9 items/)).toBeInTheDocument();
+    expect(written).toEqual([]);
+  });
+
+  it("applies what was confirmed when no more would go, whatever part is new", async () => {
+    asked.taking = { items: 9, bytes: 0, extra: 3 };
+    const written = living(guarded);
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
+    const confirm = await screen.findByRole("button", { name: "Remove and apply" });
+    asked.taking = { items: 9, bytes: 0, extra: 9 };
+    await userEvent.click(confirm);
+    await waitFor(() => expect(written).toHaveLength(1));
+    expect(bar()).toBeNull();
+  });
+
+  it("leaves out of the question a size that rounds to nothing", async () => {
+    asked.taking = { items: 4, bytes: 120 };
+    shown(base);
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
+    expect(
+      await screen.findByText("This removes 4 items right now. It cannot be undone"),
+    ).toBeInTheDocument();
+  });
+
+  it("applies without asking what takes nothing beyond what was already going", async () => {
+    asked.taking = { items: 40, bytes: 0, extra: 0 };
+    const written = living(guarded);
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "1h");
+    await waitFor(() => expect(written).toHaveLength(1));
+    expect(bar()).toBeNull();
+  });
+
+  it("counts the second of two changes only once the first one is written", async () => {
+    let settle = () => {};
+    const written = living(
+      base,
+      () =>
+        new Promise<void>((done) => {
+          settle = done;
+        }),
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "72h");
+    await waitFor(() => expect(written).toHaveLength(1));
+    await userEvent.selectOptions(screen.getByLabelText("Keep Text"), "72h");
+    await new Promise((done) => setTimeout(done, 50));
+    expect(await asksOf("would_erase")).toHaveLength(1);
+    settle();
+    await waitFor(() => expect(written).toHaveLength(2));
+    expect((await asksOf("would_erase")).at(-1)?.[1]).toEqual({
+      proposal: {
+        rules: [
+          { kind: "image", keep: "72h" },
+          { kind: "text", keep: "72h" },
+        ],
+      },
+    });
+  });
+
   it("asks once about a rename made with Enter, and cancelling puts the name back", async () => {
     asked.taking = { items: 12, bytes: 0 };
     const written = living({ ...base, rules: [{ app: "ShareX", keep: "forever" }] });
@@ -578,7 +699,7 @@ describe("the keep rules in Settings", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await new Promise((done) => setTimeout(done, 50));
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-    expect(await asksOf("would_take")).toHaveLength(1);
+    expect(await asksOf("would_erase")).toHaveLength(1);
     expect(screen.getAllByLabelText("App")[0]).toHaveValue("ShareX");
     expect(written).toEqual([]);
   });
@@ -588,7 +709,11 @@ describe("the keep rules in Settings", () => {
     const written = living(base);
     vi.mocked(invoke).mockImplementationOnce(() => Promise.reject(new Error("busy")));
     await userEvent.selectOptions(screen.getByLabelText("Keep Image"), "72h");
-    expect(await screen.findByText(/The rules could not be weighed/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /What this would remove could not be counted, so nothing was changed/,
+      ),
+    ).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Keep Text"), "72h");
     await waitFor(() => expect(written).toEqual([[{ kind: "text", keep: "72h" }]]));
   });

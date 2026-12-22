@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactNode, useId } from "react";
 import { t } from "../locales";
 
 export function wentWrong(
@@ -10,7 +10,7 @@ export function wentWrong(
     | "failedDrop"
     | "failedEmpty"
     | "failedMove"
-    | "failedRules",
+    | "failedWeigh",
   why: unknown,
 ): string {
   console.error(key, why);
@@ -25,8 +25,35 @@ export function asProse(parts: string[]): string {
     .join(t("sentenceGap"));
 }
 
-export function Band({ says }: { says: string }) {
-  return <div className="band">{says}</div>;
+export function Band({ says, named }: { says: string; named?: string }) {
+  return (
+    <h2 className="band" id={named}>
+      {says}
+    </h2>
+  );
+}
+
+export function Card({
+  says,
+  note,
+  children,
+}: {
+  says: string;
+  note?: ReactNode;
+  children: ReactNode;
+}) {
+  const named = useId();
+  return (
+    <section aria-labelledby={named} aria-describedby={note ? `${named}-note` : undefined}>
+      <Band says={says} named={named} />
+      <div className="card">{children}</div>
+      {note && (
+        <p className="note" id={`${named}-note`}>
+          {note}
+        </p>
+      )}
+    </section>
+  );
 }
 
 export function Line({
@@ -34,25 +61,29 @@ export function Line({
   why,
   more,
   stacked,
+  hot,
   children,
 }: {
   says: string;
   why?: ReactNode;
   more?: ReactNode;
   stacked?: boolean;
+  hot?: string;
   children?: ReactNode;
 }) {
   const named = `why-${says.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}`;
   return (
-    <div className={stacked ? "line stacked" : "line"}>
+    <div className={`${stacked ? "line stacked" : "line"}${hot ?? ""}`}>
       <div className="what">
         <b>{says}</b>
         {why && <span id={named}>{why}</span>}
         {more}
       </div>
-      <div className="does">
-        {children && <Told named={why ? named : undefined}>{children}</Told>}
-      </div>
+      {children && (
+        <div className="does">
+          <Told named={why ? named : undefined}>{children}</Told>
+        </div>
+      )}
     </div>
   );
 }

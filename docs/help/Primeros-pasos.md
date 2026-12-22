@@ -10,7 +10,7 @@ La primera vez que abres CoPanda te muestra una bienvenida corta. Puedes omitirl
 
 Si vienes de CopyPaste 2, también te ofrece traer tu historial anterior. Puedes decir *Ahora no* y hacerlo después desde **Ajustes › Copia de seguridad**. Más en [[Respaldo y migración|Respaldo-y-migración]].
 
-¿Quieres verla otra vez? **Ajustes › Acerca de › Ver la bienvenida de nuevo**.
+¿Quieres verla otra vez? **Ajustes › Acerca de › Ver la bienvenida**.
 
 ## En Mac: el permiso para pegar
 

@@ -199,7 +199,6 @@ pub struct Config {
     pub chips: Vec<String>,
     pub hidden_chips: Vec<String>,
     pub own_tags: Vec<String>,
-    pub skipped_kinds: Vec<String>,
     pub rules: Vec<rules::KeepRule>,
     #[serde(default)]
     pub revised: u32,
@@ -302,7 +301,6 @@ impl Default for Config {
             chips: Vec::new(),
             hidden_chips: Vec::new(),
             own_tags: Vec::new(),
-            skipped_kinds: Vec::new(),
             rules: Vec::new(),
             revised: REVISED,
             colors: look::Colors::default(),
@@ -374,8 +372,7 @@ impl Config {
         self.font = trimmed(self.font.take());
         self.code_font = trimmed(self.code_font.take());
         self.updates_itself_put_off = trimmed(self.updates_itself_put_off.take());
-        self.skipped_kinds = named_once(std::mem::take(&mut self.skipped_kinds));
-        self.rules = rules::tidied(std::mem::take(&mut self.rules), &mut self.skipped_kinds);
+        self.rules = rules::tidied(std::mem::take(&mut self.rules));
         self
     }
 
@@ -385,11 +382,6 @@ impl Config {
             .iter()
             .filter_map(rules::KeepRule::understood)
             .collect()
-    }
-
-    #[must_use]
-    pub fn skips(&self, kind: &str) -> bool {
-        self.skipped_kinds.iter().any(|one| one == kind)
     }
 }
 
@@ -438,17 +430,6 @@ pub fn the_systems(said: &str) -> bool {
     THE_SYSTEMS.iter().any(|one| same_keys(one, said))
 }
 
-fn named_once(said: Vec<String>) -> Vec<String> {
-    let mut kept: Vec<String> = Vec::with_capacity(said.len());
-    for one in said {
-        let one = one.trim().to_ascii_lowercase();
-        if !one.is_empty() && !kept.contains(&one) {
-            kept.push(one);
-        }
-    }
-    kept
-}
-
 fn trimmed(said: Option<String>) -> Option<String> {
     said.map(|one| one.trim().to_owned())
         .filter(|one| !one.is_empty())
@@ -491,13 +472,23 @@ pub fn at(dir: &Path) -> PathBuf {
     dir.join(FILE)
 }
 
+fn parsed(said: &str) -> Result<Config, toml::de::Error> {
+    let mut kept: Config = toml::from_str(said)?;
+    for kind in rules::once_unsaved(&toml::from_str(said)?, &kept.rules) {
+        if !kept.hidden_chips.iter().any(|one| one == kind.as_str()) {
+            kept.hidden_chips.push(kind.as_str().to_owned());
+        }
+    }
+    Ok(kept)
+}
+
 pub fn read(path: &Path) -> Result<Config, Error> {
     let said = match std::fs::read_to_string(path) {
         Ok(said) => said,
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(Config::default()),
         Err(why) => return Err(why.into()),
     };
-    Ok(toml::from_str::<Config>(&said)?.revised().sane())
+    Ok(parsed(&said)?.revised().sane())
 }
 
 pub fn revise(path: &Path) -> Result<bool, Error> {
@@ -506,7 +497,7 @@ pub fn revise(path: &Path) -> Result<bool, Error> {
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(why) => return Err(why.into()),
     };
-    let kept = toml::from_str::<Config>(&said)?;
+    let kept = parsed(&said)?;
     if kept.revised >= REVISED {
         return Ok(false);
     }

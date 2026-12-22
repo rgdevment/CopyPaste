@@ -18,7 +18,7 @@ Run a network monitor against it if you like.
 ## What is stored, and how
 
 Your history sits in one folder, unless you choose another in Settings ›
-History:
+Backup:
 
 | System | Folder |
 | :-- | :-- |

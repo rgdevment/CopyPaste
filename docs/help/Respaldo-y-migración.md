@@ -48,7 +48,7 @@ Antes de empezar te dice qué va a pasar:
 
 Mientras cruza, el panel se detiene un momento y vuelve solo al terminar.
 
-**CopyPaste 2 solo se lee.** Sus archivos se quedan donde están. Cuando ya no los quieras, **Borrar los datos de CopyPaste 2** (en el mismo lugar y con confirmación) borra su historial, sus imágenes y sus ajustes. Los archivos que copiaste nunca se tocan: esos son tuyos.
+**CopyPaste 2 solo se lee.** Sus archivos se quedan donde están. Cuando ya no los quieras, **Borrar sus datos…** (en el mismo lugar y con confirmación) borra su historial, sus imágenes y sus ajustes. Los archivos que copiaste nunca se tocan: esos son tuyos.
 
 **El instalador de Windows detecta CopyPaste 2** y te ofrece cerrarlo y desinstalarlo, para que los dos no peleen por el mismo atajo. Tu historial queda intacto de cualquier forma. Si la 2 era de la Microsoft Store y guarda su historial dentro de su paquete, solo se cierra, no se desinstala.
 
@@ -59,7 +59,7 @@ Mientras cruza, el panel se detiene un momento y vuelve solo al terminar.
 ## Empezar de cero por completo
 
 1. Sal de CoPanda: clic derecho en el ícono › *Salir de CoPanda*.
-2. Borra la carpeta de datos. **Ajustes › Historial › Carpeta de datos › Abrir carpeta** te lleva a ella:
+2. Borra la carpeta de datos. **Ajustes › Copia de seguridad › Carpeta de datos › Abrir carpeta** te lleva a ella:
    - Windows: `%USERPROFILE%\.copanda\`. Las versiones anteriores a la 3.12 dejaron una copia de tu historial en `%LOCALAPPDATA%\CopyPaste\`; bórrala también
    - macOS: `~/Library/Application Support/CopyPaste/`
 3. Abre CoPanda otra vez. Es como una instalación nueva, bienvenida incluida.

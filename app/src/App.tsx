@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   useChoices,
   useKept,
@@ -14,15 +14,18 @@ import About from "./ui/About";
 import Appearance from "./ui/Appearance";
 import Backup from "./ui/Backup";
 import Chrome from "./ui/Chrome";
+import EraseRoom from "./ui/Erasing";
+import Filters from "./ui/Filters";
 import General from "./ui/General";
 import History from "./ui/History";
-import { Brush, Clock, Gear, Info, Key, Vault } from "./ui/Icons";
+import { Brush, Clock, Funnel, Gear, Info, Key, Vault } from "./ui/Icons";
 import Keys from "./ui/Keys";
 
 const WHERE = [
   { key: "general", says: "railGeneral", icon: Gear },
   { key: "look", says: "railLook", icon: Brush },
   { key: "keys", says: "railKeys", icon: Key },
+  { key: "filters", says: "railFilters", icon: Funnel },
   { key: "history", says: "railHistory", icon: Clock },
   { key: "backup", says: "railBackup", icon: Vault },
 ] as const;
@@ -56,7 +59,7 @@ export default function App() {
       .then((lives) => {
         if (current && lives.unreachable) {
           setAway(lives.unreachable);
-          setWhere("history");
+          setWhere("backup");
         }
       })
       .catch(() => {});
@@ -84,15 +87,17 @@ export default function App() {
           {WHERE.map((one) => {
             const Icon = one.icon;
             return (
-              <button
-                key={one.key}
-                type="button"
-                aria-current={where === one.key}
-                onClick={() => setWhere(one.key)}
-              >
-                <Icon />
-                {t(one.says)}
-              </button>
+              <Fragment key={one.key}>
+                {one.key === "filters" && <span className="gap" />}
+                <button
+                  type="button"
+                  aria-current={where === one.key}
+                  onClick={() => setWhere(one.key)}
+                >
+                  <Icon />
+                  {t(one.says)}
+                </button>
+              </Fragment>
             );
           })}
           <span className="spacer" />
@@ -113,31 +118,40 @@ export default function App() {
           </button>
         </nav>
 
-        <main className="pane">
-          {panelTrouble && <p className="alarm">{panelTroubleSaid(panelTrouble)}</p>}
-          {trouble && !away && (
-            <p className="alarm">
-              {trouble}
-              <button type="button" className="mild" onClick={look}>
-                {t("tryAgain")}
-              </button>
-            </p>
-          )}
-          {away && where !== "history" && (
-            <p className="alarm">
-              {t("whereUnreachable", { path: away })}
-              <button type="button" className="mild" onClick={look}>
-                {t("tryAgain")}
-              </button>
-            </p>
-          )}
-          {kept && where === "general" && <General kept={kept} change={change} />}
-          {kept && where === "look" && <Appearance kept={kept} change={change} choices={choices} />}
-          {kept && where === "keys" && <Keys kept={kept} change={change} />}
-          {where === "history" && <History kept={kept} change={change} />}
-          {where === "backup" && <Backup />}
-          {where === "about" && <About kept={kept} change={change} />}
-        </main>
+        <div className="stage">
+          <EraseRoom kept={kept} change={change} section={where}>
+            <main className="pane">
+              <div className="sheet">
+                {panelTrouble && <p className="alarm">{panelTroubleSaid(panelTrouble)}</p>}
+                {trouble && !away && (
+                  <p className="alarm">
+                    {trouble}
+                    <button type="button" className="mild" onClick={look}>
+                      {t("tryAgain")}
+                    </button>
+                  </p>
+                )}
+                {away && where !== "backup" && (
+                  <p className="alarm">
+                    {t("whereUnreachable", { path: away })}
+                    <button type="button" className="mild" onClick={look}>
+                      {t("tryAgain")}
+                    </button>
+                  </p>
+                )}
+                {kept && where === "general" && <General kept={kept} change={change} />}
+                {kept && where === "look" && (
+                  <Appearance kept={kept} change={change} choices={choices} />
+                )}
+                {kept && where === "keys" && <Keys kept={kept} change={change} />}
+                {kept && where === "filters" && <Filters kept={kept} change={change} />}
+                {kept && where === "history" && <History kept={kept} change={change} />}
+                {where === "backup" && <Backup />}
+                {where === "about" && <About kept={kept} change={change} />}
+              </div>
+            </main>
+          </EraseRoom>
+        </div>
       </div>
     </>
   );

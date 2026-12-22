@@ -142,7 +142,7 @@ describe("plurals", () => {
   it("fills named variables", () => {
     adopt("en");
     expect(t("quotaUsed", { used: "1 GB", total: "5 GB" })).toBe(
-      "The history takes up 1 GB of 5 GB",
+      "1 GB of 5 GB · when it is full the oldest goes",
     );
   });
 });

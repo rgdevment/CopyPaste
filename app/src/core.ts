@@ -65,7 +65,6 @@ export type Kept = {
   chips?: string[];
   "hidden-chips"?: string[];
   "own-tags"?: string[];
-  "skipped-kinds"?: string[];
   rules?: KeepRule[];
   colors?: Colors | null;
 };
@@ -74,14 +73,25 @@ export type KeepRule = { app?: string; kind?: string; keep: string };
 
 export type Held = { kind: string | null; app: string | null; items: number; bytes: number };
 
-export type Taking = { items: number; bytes: number };
+export type Holds = { items: number; bytes: number };
+
+// extra counts only what goes because of the change, not what the current settings were about to remove
+export type Taking = Holds & { extra: number };
+
+export type Proposal =
+  | { "keeps-days": number }
+  | { "images-quota-mb": number }
+  | { "private-for": PrivateFor }
+  | { rules: KeepRule[] }
+  | { span: Span }
+  | { kind: string };
 
 export function held() {
   return invoke<Held[]>("held");
 }
 
-export function wouldTake(rules: KeepRule[]) {
-  return invoke<Taking>("would_take", { rules });
+export function wouldErase(proposal: Proposal) {
+  return invoke<Taking>("would_erase", { proposal });
 }
 
 export const KEEP_PRESETS = [
@@ -516,6 +526,10 @@ export type Span = (typeof SPANS)[number];
 
 export function empty(span: Span): Promise<void> {
   return invoke<void>("empty", { span });
+}
+
+export function emptyKind(kind: string): Promise<void> {
+  return invoke<void>("empty_kind", { kind });
 }
 
 export type Keys = { wanted: string; bound: boolean };
@@ -954,12 +968,3 @@ export const KINDS = [
   "video",
   "token",
 ] as const;
-
-export function kindSkipped(kept: Kept, kind: string): boolean {
-  return (kept["skipped-kinds"] ?? []).includes(kind);
-}
-
-export function kindsSkipping(kept: Kept, kind: string, skip: boolean): string[] {
-  const skipped = (kept["skipped-kinds"] ?? []).filter((one) => one !== kind);
-  return skip ? [...skipped, kind] : skipped;
-}

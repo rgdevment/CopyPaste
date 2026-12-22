@@ -22,17 +22,13 @@ fn a_rule_is_understood_only_with_something_to_match_and_a_span() {
 
 #[test]
 fn tidying_trims_drops_the_unreadable_and_keeps_the_last_of_twins() {
-    let mut skipped = Vec::new();
-    let rules = tidied(
-        vec![
-            written(Some("  ShareX "), Some(" Image "), "72H"),
-            written(Some("sharex"), Some("image"), "24h"),
-            written(Some("   "), None, "24h"),
-            written(Some("Vivaldi"), None, "nonsense"),
-            written(None, Some("video"), "forever"),
-        ],
-        &mut skipped,
-    );
+    let rules = tidied(vec![
+        written(Some("  ShareX "), Some(" Image "), "72H"),
+        written(Some("sharex"), Some("image"), "24h"),
+        written(Some("   "), None, "24h"),
+        written(Some("Vivaldi"), None, "nonsense"),
+        written(None, Some("video"), "forever"),
+    ]);
     assert_eq!(
         rules,
         vec![
@@ -40,54 +36,24 @@ fn tidying_trims_drops_the_unreadable_and_keeps_the_last_of_twins() {
             written(None, Some("video"), "forever"),
         ]
     );
-    assert!(skipped.is_empty());
 }
 
 #[test]
-fn skipping_a_kind_goes_to_the_kinds_left_unsaved_and_history_rules_drop() {
-    let mut skipped = vec!["token".to_owned()];
-    let rules = tidied(
+fn a_rule_that_skips_a_whole_kind_or_only_says_the_history_drops() {
+    let rules = tidied(vec![
+        written(None, Some("image"), "skip"),
+        written(None, Some("image"), "72h"),
+        written(None, Some("text"), "history"),
+        written(Some(" "), Some("token"), "skip"),
+        written(Some("ShareX"), Some("token"), "skip"),
+    ]);
+    assert_eq!(
+        rules,
         vec![
-            written(None, Some("image"), "skip"),
-            written(None, Some("text"), "history"),
+            written(None, Some("image"), "72h"),
             written(Some("ShareX"), Some("token"), "skip"),
-        ],
-        &mut skipped,
+        ]
     );
-    assert_eq!(skipped, vec!["token".to_owned(), "image".to_owned()]);
-    assert_eq!(rules, vec![written(Some("ShareX"), Some("token"), "skip")]);
-}
-
-#[test]
-fn a_span_for_a_kind_left_unsaved_stays_to_govern_what_is_already_saved() {
-    let mut skipped = vec!["token".to_owned()];
-    let rules = tidied(vec![written(None, Some("token"), "72h")], &mut skipped);
-    assert_eq!(skipped, vec!["token".to_owned()]);
-    assert_eq!(rules, vec![written(None, Some("token"), "72h")]);
-}
-
-#[test]
-fn a_span_and_a_skip_for_one_kind_stay_and_skip_in_either_order() {
-    let mut span_first = Vec::new();
-    let rules = tidied(
-        vec![
-            written(None, Some("image"), "72h"),
-            written(None, Some("image"), "skip"),
-        ],
-        &mut span_first,
-    );
-    assert_eq!(span_first, vec!["image".to_owned()]);
-    assert_eq!(rules, vec![written(None, Some("image"), "72h")]);
-    let mut skip_first = Vec::new();
-    let rules = tidied(
-        vec![
-            written(None, Some("image"), "skip"),
-            written(None, Some("image"), "72h"),
-        ],
-        &mut skip_first,
-    );
-    assert_eq!(skip_first, vec!["image".to_owned()]);
-    assert_eq!(rules, vec![written(None, Some("image"), "72h")]);
 }
 
 #[test]

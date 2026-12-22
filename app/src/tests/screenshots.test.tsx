@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FILES_PANE, type Kept, type Screenshots } from "../core";
 import { adopt } from "../locales";
 import History from "../ui/History";
+import { inRoom } from "./room";
 
 const kept = (on?: boolean): Kept => ({
   locale: "en",
@@ -35,6 +36,10 @@ function answering(shown: Screenshots | Promise<Screenshots>) {
   });
 }
 
+function shown(one: Kept, change: (what: Partial<Kept>) => void) {
+  return inRoom(one, change, <History kept={one} change={change} />);
+}
+
 function onSystem(agent: string) {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(agent);
 }
@@ -57,7 +62,7 @@ describe("keeping the screenshots macOS saves as files", () => {
   it("is not shown on Windows", async () => {
     onSystem(WINDOWS);
     answering(looked("granted"));
-    render(<History kept={kept()} change={vi.fn()} />);
+    render(shown(kept(), vi.fn()));
     await screen.findByRole("switch", { name: /private windows/i });
     expect(screen.queryByRole("switch", { name: "Keep screenshots" })).toBeNull();
   });
@@ -65,7 +70,7 @@ describe("keeping the screenshots macOS saves as files", () => {
   it("is shown on a Mac as a switch that starts off", async () => {
     onSystem(MAC);
     answering(looked("granted"));
-    render(<History kept={kept()} change={vi.fn()} />);
+    render(shown(kept(), vi.fn()));
     const knob = await screen.findByRole("switch", { name: "Keep screenshots" });
     expect(knob).toHaveAttribute("aria-checked", "false");
     expect(screen.queryByRole("switch", { name: /private windows/i })).toBeNull();
@@ -76,7 +81,7 @@ describe("keeping the screenshots macOS saves as files", () => {
     onSystem(MAC);
     answering(looked("granted"));
     const change = vi.fn();
-    render(<History kept={kept()} change={change} />);
+    render(shown(kept(), change));
     await userEvent.click(await screen.findByRole("switch", { name: "Keep screenshots" }));
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
     expect(calls("screenshots")).toHaveLength(0);
@@ -87,7 +92,7 @@ describe("keeping the screenshots macOS saves as files", () => {
     onSystem(MAC);
     answering(looked("granted"));
     const change = vi.fn();
-    render(<History kept={kept()} change={change} />);
+    render(shown(kept(), change));
     await userEvent.click(await screen.findByRole("switch", { name: "Keep screenshots" }));
     await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -104,7 +109,7 @@ describe("keeping the screenshots macOS saves as files", () => {
       }),
     );
     const change = vi.fn();
-    render(<History kept={kept()} change={change} />);
+    render(shown(kept(), change));
     await userEvent.click(await screen.findByRole("switch", { name: "Keep screenshots" }));
     await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
     expect(calls("screenshots")).toHaveLength(1);
@@ -117,7 +122,7 @@ describe("keeping the screenshots macOS saves as files", () => {
   it("shows the switch on when it is wanted and the folder is readable", async () => {
     onSystem(MAC);
     answering(looked("granted"));
-    render(<History kept={kept(true)} change={vi.fn()} />);
+    render(shown(kept(true), vi.fn()));
     await waitFor(() =>
       expect(screen.getByRole("switch", { name: "Keep screenshots" })).toHaveAttribute(
         "aria-checked",
@@ -131,7 +136,7 @@ describe("keeping the screenshots macOS saves as files", () => {
     onSystem(MAC);
     answering(looked("granted"));
     const change = vi.fn();
-    render(<History kept={kept(true)} change={change} />);
+    render(shown(kept(true), change));
     await waitFor(() =>
       expect(screen.getByRole("switch", { name: "Keep screenshots" })).toHaveAttribute(
         "aria-checked",
@@ -145,7 +150,7 @@ describe("keeping the screenshots macOS saves as files", () => {
   it("replaces the switch with a button to the privacy settings when macOS says no", async () => {
     onSystem(MAC);
     answering(looked("denied"));
-    render(<History kept={kept(true)} change={vi.fn()} />);
+    render(shown(kept(true), vi.fn()));
     const button = await screen.findByRole("button", { name: /No permission/ });
     expect(screen.queryByRole("switch", { name: "Keep screenshots" })).toBeNull();
     await userEvent.click(button);
@@ -156,7 +161,7 @@ describe("keeping the screenshots macOS saves as files", () => {
     onSystem(MAC);
     answering(looked("denied"));
     const change = vi.fn();
-    render(<History kept={kept(true)} change={change} />);
+    render(shown(kept(true), change));
     await screen.findByRole("button", { name: /No permission/ });
     await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
     expect(change).toHaveBeenCalledWith({ "keeps-screenshots": false });
@@ -165,7 +170,7 @@ describe("keeping the screenshots macOS saves as files", () => {
   it("says the folder is missing, with no privacy button", async () => {
     onSystem(MAC);
     answering(looked("missing"));
-    render(<History kept={kept(true)} change={vi.fn()} />);
+    render(shown(kept(true), vi.fn()));
     expect(await screen.findByText(/cannot be found or read/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /No permission/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Open Privacy/ })).toBeNull();
@@ -179,7 +184,7 @@ describe("keeping the screenshots macOS saves as files", () => {
       return original?.(what, ...rest) ?? Promise.resolve(null);
     });
     const change = vi.fn();
-    render(<History kept={kept(true)} change={change} />);
+    render(shown(kept(true), change));
     expect(await screen.findByText(/cannot be found or read/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
     expect(change).toHaveBeenCalledWith({ "keeps-screenshots": false });
