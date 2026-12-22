@@ -305,7 +305,8 @@ fn let_go_in(base: &Path, may_go: impl Fn(&str) -> bool) -> usize {
         let name = entry.file_name();
         let name = name.to_string_lossy();
         let at = entry.path();
-        if name.starts_with(CRIB) && may_go(&name) && at.is_dir() && !is_in_use(&at) {
+        let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        if name.starts_with(CRIB) && may_go(&name) && is_folder && !is_in_use(&at) {
             overwritten(&at);
             if std::fs::remove_dir_all(&at).is_ok() {
                 gone += 1;

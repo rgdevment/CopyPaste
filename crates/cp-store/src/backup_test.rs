@@ -1817,3 +1817,30 @@ fn a_sealed_copy_that_cannot_land_leaves_nothing_behind() {
     assert!(leftovers_in(there.path()).is_empty());
     assert!(leftovers_in(&out).is_empty());
 }
+
+#[cfg(windows)]
+fn linked_folder(target: &Path, link: &Path) {
+    let made = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .arg(link)
+        .arg(target)
+        .output()
+        .expect("ran");
+    assert!(made.status.success(), "{made:?}");
+}
+
+#[cfg(unix)]
+fn linked_folder(target: &Path, link: &Path) {
+    std::os::unix::fs::symlink(target, link).expect("a link");
+}
+
+#[test]
+fn a_link_named_like_a_scratch_folder_is_never_followed() {
+    let base = tempfile::tempdir().expect("a folder");
+    let elsewhere = tempfile::tempdir().expect("another folder");
+    let theirs = elsewhere.path().join("letter.txt");
+    std::fs::write(&theirs, TRACE).expect("written");
+    linked_folder(elsewhere.path(), &base.path().join(format!("{CRIB}1-0-a")));
+    assert_eq!(sweep_unfinished(base.path()), 0);
+    assert!(holds(&theirs, TRACE));
+}
