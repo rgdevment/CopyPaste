@@ -355,13 +355,6 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
 
   return (
     <Card says={t("rulesApps")} note={t("rulesAppsWhy")}>
-      <datalist id={appsId}>
-        {recorded.map(([app, holds]) => (
-          <option key={app} value={app}>
-            {holding(holds)}
-          </option>
-        ))}
-      </datalist>
       {appRules.length > 0 && (
         <ul className="rows" aria-label={t("rulesApps")}>
           {appRules.map((rule) => {
@@ -441,6 +434,13 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
         <button type="button" className="mild" disabled={adding.trim() === ""} onClick={addApp}>
           {t("rulesAdd")}
         </button>
+        <datalist id={appsId}>
+          {recorded.map(([app, holds]) => (
+            <option key={app} value={app}>
+              {holding(holds)}
+            </option>
+          ))}
+        </datalist>
       </div>
     </Card>
   );

@@ -463,6 +463,15 @@ describe("the keep rules in Settings", () => {
     );
   });
 
+  it("opens the card of the apps straight on the row that adds one, with their names at hand", () => {
+    shown(base);
+    const field = screen.getByLabelText("App");
+    const row = field.closest(".line") as HTMLElement;
+    expect(row.parentElement).toHaveClass("card");
+    expect(row.parentElement?.firstElementChild).toBe(row);
+    expect(document.getElementById(field.getAttribute("list") ?? "")?.tagName).toBe("DATALIST");
+  });
+
   it("keeps the removal being confirmed while the press that leaves a renamed field is held", async () => {
     asked.taking = { items: 5, bytes: 0 };
     const written = living({ ...base, rules: [{ app: "ShareX", keep: "skip" }] });
