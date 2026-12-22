@@ -124,7 +124,7 @@ export component Panel inherits Window {
     property <length> first-above;
     property <bool> aiming;
     property <bool> aim-waits;
-    property <int> aim-steps;
+    out property <int> aim-steps;
     in-out property <bool> sheet-open: false;
     in-out property <int> sheet-current: 0;
     in property <string> sheet-making;
@@ -224,9 +224,6 @@ export component Panel inherits Window {
     changed current => {
         root.spread-check();
         root.aiming = false;
-        if (root.gridded && root.current >= 0) {
-            grid.ensure-row-visible(floor(root.current / 2), ScrollBehavior.instant);
-        }
     }
     changed spread => { root.spot-keyed = false; }
     changed sheet-open => {
@@ -290,12 +287,19 @@ export component Panel inherits Window {
         root.moved(root.current);
     }
 
+    function reveal-picture() {
+        if (root.gridded && root.current >= 0) {
+            grid.ensure-row-visible(floor(root.current / 2), ScrollBehavior.instant);
+        }
+    }
+
     function widen-by(step: int) {
         let next = clamp(root.current + step, 0, root.cards.length - 1);
         if (next == root.current) {
             return;
         }
         root.current = next;
+        root.reveal-picture();
         root.opened = !root.gridded;
         root.moved(root.current);
         root.widen(root.current);
@@ -351,8 +355,9 @@ export component Panel inherits Window {
 
     function step-to-aim() {
         let average = list.content-height / max(1, root.cards.length);
+        let had = root.cards.length;
         let to = root.aim-at(root.gridded, rail.aim, root.gridded ? grid.visible-height : list.visible-height, root.total);
-        root.aim-steps += 1;
+        root.aim-steps = root.cards.length > had ? 0 : root.aim-steps + 1;
         root.aiming = root.aim-steps < 60;
         if (root.gridded) {
             grid.content-y = -to.top;
@@ -752,6 +757,7 @@ export component Panel inherits Window {
                                         root.opened = false;
                                         root.sheet-open = false;
                                         root.current = min(root.current + 1, root.cards.length - 1);
+                                        root.reveal-picture();
                                         root.moved(root.current);
                                         return accept;
                                     }
@@ -768,6 +774,7 @@ export component Panel inherits Window {
                                         root.opened = false;
                                         root.sheet-open = false;
                                         root.current = root.cards.length == 0 ? -1 : max(root.current - 1, 0);
+                                        root.reveal-picture();
                                         root.moved(root.current);
                                         return accept;
                                     }

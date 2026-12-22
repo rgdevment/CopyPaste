@@ -278,3 +278,73 @@ fn both_columns_are_as_wide_whichever_picture_is_chosen() {
         assert!(widths.iter().all(|wide| *wide == widths[0]), "{widths:?}");
     }
 }
+
+#[test]
+fn a_double_click_on_a_picture_cut_by_the_edge_pastes_that_one() {
+    let bench = pictures(45);
+    bench.panel.set_one_click(false);
+    let pasted = Rc::new(RefCell::new(Vec::new()));
+    let seen = pasted.clone();
+    bench.panel.on_paste(move |id| seen.borrow_mut().push(id));
+    let cell = bench.panel.global::<crate::Theme>().get_cell();
+    let grip = one(&bench.panel, "Rail::grip").absolute_position().y;
+    let line = (knob(&bench.panel).2 / cell).floor();
+    let at = LogicalPosition::new(60.0, grip + line * cell + 6.0);
+    let wanted = bench
+        .panel
+        .get_cards()
+        .row_data(line as usize * 2)
+        .expect("a picture there");
+    point(&bench.panel, at);
+    for _ in 0..2 {
+        press(&bench.panel, at, true);
+        press(&bench.panel, at, false);
+        frames(5);
+    }
+    assert_eq!(*pasted.borrow(), [wanted.id]);
+}
+
+#[test]
+fn a_new_copy_leaves_the_grid_where_the_wheel_took_it() {
+    let bench = pictures(45);
+    bench.panel.set_current(5);
+    frames(5);
+    let at = over_the_list(&bench.panel);
+    point(&bench.panel, at);
+    for _ in 0..8 {
+        notch(&bench.panel, at, -240.0);
+        frames(20);
+    }
+    let before = standing_now(&bench, true);
+    assert!(before > 1_000.0, "the wheel left it at {before}");
+    let store = Store::open(&bench.db).expect("another hand on the store");
+    let item = cp_core::item::Item {
+        kind: Some(Kind::Image),
+        formats: vec![cp_core::item::Format {
+            id: "public.png".into(),
+            payload: cp_core::item::Payload::Inline(b"new picture".to_vec()),
+        }],
+    };
+    store
+        .insert_item("picture new", &item, "", 901)
+        .expect("a picture");
+    bench.panel.invoke_arrived();
+    bench.panel.set_total(46);
+    frames(20);
+    assert_eq!(bench.panel.get_current(), 6);
+    let after = standing_now(&bench, true);
+    assert!((after - before).abs() < 2.0, "from {before} to {after}");
+}
+
+#[test]
+fn a_drag_spends_no_steps_while_it_still_loads_rows() {
+    let bench = mixed(1_500);
+    hold(&bench.panel, 15.0);
+    let rail = knob(&bench.panel).2;
+    point(&bench.panel, on_the_rail(&bench.panel, rail + 50.0));
+    let loaded = bench.panel.get_cards().row_count();
+    assert!((481..1_500).contains(&loaded), "{loaded} rows");
+    assert_eq!(bench.panel.get_aim_steps(), 0);
+    frames(60);
+    assert_eq!(bench.panel.get_last_seen(), 1_499);
+}
