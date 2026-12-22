@@ -12,10 +12,12 @@ aside+='|scripts/(branches|commits|mutants-report|news|rules|signed_for|verify_m
 aside+='|scripts/(fill_manifest|generations|mutants_cover|mutants_score|oversized|workflows_parse)\.py$'
 aside+='|scripts/(locales|translate)(\.test)?\.mjs$|scripts/(third-party|licence-file)(\.test)?\.mjs$|scripts/stryker-vite-glob\.mjs$|scripts/licences/|locales/)'
 # English names every word the crates ask for, so a word added or dropped there can break any crate
-read_by_rust='^(app/src/(news\.json|locales\.ts)|THIRD-PARTY-(BUNDLED|LICENSES)\.md|\.github/updater-retired\.pub'
+read_by_rust='^(app/src/locales\.ts|THIRD-PARTY-(BUNDLED|LICENSES)\.md|\.github/updater-retired\.pub'
 read_by_rust+='|locales/en/shell/.+)$'
 words_in='^locales/[^/]+/(shell/.+|meta\.json)$'
 read_by_window='^locales/'
+# Rust only carries these words to the window, whose tests read every version and language in them
+news='^app/src/news\.json$'
 read_by_installer='^(locales/[^/]+/shell/installer\.json|\.github/workflows/(bundle|release)\.yml)$'
 read_by_notices='^(app/package(-lock)?\.json|package(-lock)?\.json|scripts/(third-party|licence-file)\.mjs|scripts/licences/)'
 
@@ -25,13 +27,14 @@ first=$( { echo "$changed" | grep -E "$read_by_rust"; echo "$changed" | grep -vE
   | grep -v '^$' | head -1 || true)
 [ -n "$first" ] && rust=true || rust=false
 window=$rust
-grep -qE '^app/' <<< "$changed" && window=true
+[ -n "$(grep -E '^app/' <<< "$changed" | grep -vE "$news" | head -1)" ] && window=true
 words=false
 [ "$rust" = "false" ] && grep -qE "$words_in" <<< "$changed" && words=true
 front=$window
 grep -qE "$read_by_window" <<< "$changed" && front=true
 installer=$front
 grep -qE "$read_by_installer" <<< "$changed" && installer=true
+grep -qE "$news" <<< "$changed" && front=true
 notices=$rust
 grep -qE "$read_by_notices" <<< "$changed" && notices=true
 
