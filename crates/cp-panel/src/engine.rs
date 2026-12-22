@@ -160,7 +160,7 @@ const REHASH_AT_A_TIME: usize = 16;
 type Changed = Box<dyn Fn(i64) + Send>;
 
 fn screenshots(db: &Path, waking: Arc<Rest>, fresh: Told) -> Option<crate::shots::Shots> {
-    let store = match Store::open(db) {
+    let store = match Store::join(db) {
         Ok(store) => store,
         Err(why) => {
             note(&format!("nobody watches for screenshots: {why}"));
@@ -181,7 +181,7 @@ fn errands(
     asked: Arc<Asked>,
     changed: Changed,
 ) -> Option<std::thread::JoinHandle<()>> {
-    let store = match Store::open(db) {
+    let store = match Store::join(db) {
         Ok(store) => store,
         Err(why) => {
             note(&format!("nobody enriches what was copied: {why}"));
