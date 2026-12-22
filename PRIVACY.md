@@ -36,10 +36,10 @@ users.
 | The paths of files and folders. On Windows, a file that arrives without a path, such as an attachment copied from a mail program, a zip or a remote desktop, is kept whole | `history.db`, `blobs/` |
 | The address of the web page a copy came from, when the browser gives it. Never for a private copy (below) | `history.db`, `blobs/` |
 | The application it came from, when you copied and used it, how many times you pasted it and whether it is pinned | `history.db` |
-| The name, the colour and the tags you gave it | `history.db` |
+| The name, the colour and the tags you gave it or a rule put on it, and the tags you took off it | `history.db` |
 | Details read from it, such as its size or duration, and the text the system read in an image, for the search | `history.db` |
 | Previews of images, video, audio and files you copied | `thumbs/` |
-| Your settings | `config.toml` |
+| Your settings, with the text the rules of your tags look for | `config.toml` |
 | The log (below), and when CoPanda started, updated and made a backup | `logs/` |
 | The last version check and the newest feed accepted, and an update downloaded ahead | `update.json`, `feed.json`, `update-package` |
 | A history or settings that got damaged, set aside whole. CoPanda does not delete them on its own; the Windows uninstaller does, if you ask it to delete the application data | `history.corrupt-*`, `blobs.corrupt-*`, `thumbs.corrupt-*`, `config.broken-*` |
@@ -254,7 +254,7 @@ It holds:
   and when it last updated and made a backup.
 - Your system and its version.
 - Your settings, the names of the tags you created and your own update source
-  included.
+  included, but not the text the rules of your tags look for.
 - How many items the history holds and how much they take, never what they are.
 - The crashes, restarts and failed pastes of the last day, and the log.
 
