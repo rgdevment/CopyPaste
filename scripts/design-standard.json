@@ -1,8 +1,9 @@
 {
+  "macos": ":root[data-system=\"mac\"]",
   "measures": {
     "text": { "panel": "fs-body", "settings": "--fs-body", "windows": "14px", "macos": "13px" },
     "secondary": { "panel": "fs-small", "settings": "--fs-small", "value": "12px" },
-    "meta": { "panel": "fs-meta", "windows": "12px", "macos": "11px" },
+    "meta": { "panel": "fs-meta", "settings": "--fs-meta", "windows": "12px", "macos": "11px" },
     "caption": { "panel": "fs-caption", "settings": "--fs-caption", "windows": "12px", "macos": "10px" },
     "code": { "panel": "fs-mono", "settings": "--fs-mono", "windows": "13px", "macos": "12px" },
     "lead": { "settings": "--fs-lead", "value": "14px" },
@@ -12,11 +13,14 @@
     "plain weight": { "panel": "fw-body", "settings": "--fw-body", "value": "400", "strong": "500" },
     "middle weight": { "panel": "fw-mid", "settings": "--fw-mid", "value": "500", "strong": "600" },
     "title weight": { "panel": "fw-title", "settings": "--fw-title", "value": "600", "strong": "700" },
+    "strong weight": { "settings": "--fw-strong", "value": "700" },
     "text line": { "settings": "--lh-text", "value": "1.45" },
     "reading line": { "settings": "--lh-read", "value": "1.5" },
     "title line": { "settings": "--lh-title", "value": "1.2" },
-    "row line": { "settings": "--lh-row", "value": "18px" },
-    "note line": { "settings": "--lh-note", "value": "16px" },
+    "row line": { "panel": "line-body", "settings": "--lh-row", "windows": "20px", "macos": "19px" },
+    "note line": { "panel": "line-note", "settings": "--lh-note", "windows": "16px", "macos": "15px" },
+    "code line": { "panel": "line-mono", "settings": "--lh-mono", "windows": "18px", "macos": "17px" },
+    "control line": { "settings": "--lh-control", "value": "24px" },
     "window corner": { "panel": "radius", "windows": "8px", "macos": "0px" },
     "card corner": { "panel": "radius-card", "settings": "--r-card", "windows": "4px", "macos": "10px" },
     "control corner": { "panel": "radius-control", "settings": "--r-control", "windows": "4px", "macos": "8px" },
@@ -43,8 +47,14 @@
     "good": { "panel": "hue.image", "settings": "--good" },
     "warning": { "panel": "alert-ink", "settings": "--warn" },
     "warning ground": { "panel": "alert-back", "settings": "--warn-soft" },
+    "code": { "panel": "hue.code", "settings": "--hue-code" },
     "hover": { "settings": "--hover" },
-    "text on the accent": { "settings": "--on-accent" },
+    "text on the close button": { "settings": "--on-close" },
+    "shadow": { "settings": "--shade" },
+    "soft shadow": { "settings": "--shade-soft" },
+    "glow of a dark logo": { "settings": "--glow" },
+    "halo of a dark logo": { "settings": "--halo" },
+    "text on the accent": { "panel": "background", "settings": "--on-accent" },
     "quiet accent": { "settings": "--accent-dim" },
     "accent ground": { "settings": "--accent-soft" },
     "danger ground": { "settings": "--danger-soft" },
@@ -53,7 +63,22 @@
     "close button": { "settings": "--close" },
     "control edge": { "settings": "--control-edge" }
   },
-  "hues": ["text", "code", "json", "link", "email", "phone", "paint", "plain", "token", "image", "file", "folder", "audio", "video"],
+  "hues": [
+    "text",
+    "code",
+    "json",
+    "link",
+    "email",
+    "phone",
+    "paint",
+    "plain",
+    "token",
+    "image",
+    "file",
+    "folder",
+    "audio",
+    "video"
+  ],
   "copies": {
     "app/src/tokens.ts": {
       "HUES.{mode}.text": "hue.text",
@@ -64,6 +89,9 @@
       "PLAIN_GROUND.{mode}.text": "text",
       "PLAIN_GROUND.{mode}.card": "card",
       "PLAIN_GROUND.{mode}.border": "border",
+      "PLAIN_QUIET.{mode}.footer": "footer",
+      "PLAIN_QUIET.{mode}.hover": "hover",
+      "PLAIN_QUIET.{mode}.fieldBorder": "field-border",
       "PLAIN_QUIET.{mode}.tile": "tile",
       "PLAIN_QUIET.{mode}.muted": "muted",
       "PLAIN_QUIET.{mode}.placeholder": "placeholder"
@@ -93,25 +121,9 @@
     }
   },
   "roles": {
-    "title": {
-      "settings": {
-        "size": "--fs-title",
-        "weight": "--fw-title",
-        "family": "--display",
-        "line": "--lh-title",
-        "inks": ["--ink", "--title"],
-        "selectors": ["h1"]
-      }
-    },
+    "title": { "settings": { "size": "--fs-title", "weight": "--fw-title", "family": "--display", "line": "--lh-title", "inks": ["--ink", "--title"], "selectors": ["h1"] } },
     "hero": {
-      "settings": {
-        "size": "--fs-hero",
-        "weight": "--fw-title",
-        "family": "--display",
-        "line": "--lh-title",
-        "inks": ["--ink", "--title"],
-        "selectors": [".welcome-hello h1"]
-      }
+      "settings": { "size": "--fs-hero", "weight": "--fw-title", "family": "--display", "line": "--lh-title", "inks": ["--ink", "--title"], "selectors": [".welcome-hello h1"] }
     },
     "figure": {
       "settings": {
@@ -126,12 +138,12 @@
     "group heading": {
       "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["GroupHead.said", "card.group-said"] },
       "settings": {
-        "size": "--fs-small",
+        "size": "--fs-meta",
         "weight": "--fw-title",
         "family": "--ui",
         "line": "--lh-note",
-        "inks": ["--muted"],
-        "selectors": [".band", ".kinds thead th", ".chrome-who"]
+        "inks": ["--muted", "--title"],
+        "selectors": [".band", ".kinds thead th", ".chrome-who", ".mock-day"]
       }
     },
     "sheet heading": {
@@ -151,22 +163,27 @@
         "selectors": [".welcome-over", ".welcome-news-older"]
       }
     },
-    "view title": {
-      "panel": { "size": "fs-title", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["big.domain"] }
-    },
+    "view title": { "panel": { "size": "fs-title", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["big.domain"] } },
     "notice": {
-      "panel": { "size": "fs-small", "weight": "fw-title", "family": "font", "inks": ["body", "hue", "danger"], "texts": ["card.name", "Chooser.subject", "NewerStrip.line", "Panel.empty-title"] },
+      "panel": {
+        "size": "fs-small",
+        "weight": "fw-title",
+        "family": "font",
+        "inks": ["body", "hue", "danger"],
+        "texts": ["card.name", "Chooser.subject", "NewerStrip.line", "Panel.empty-title"]
+      },
       "settings": {
         "size": "--fs-small",
         "weight": "--fw-title",
         "family": "--ui",
         "line": "--lh-note",
         "inks": ["--ink", "--accent"],
-        "selectors": [".ask b", ".ready-private b", ".chip-pill.on", ".rail button.waiting", ".welcome-line", ".welcome-pills span"]
+        "selectors": [".ask b", ".ready-private b", ".rail button.waiting", ".welcome-line", ".welcome-pills span"]
       }
     },
     "card title": {
-      "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["hue", "body", "danger"], "texts": ["card.title", "card.shape-said", "Bubble.head"] }
+      "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["hue", "body", "danger"], "texts": ["card.title", "card.shape-said", "Bubble.head"] },
+      "settings": { "size": "--fs-meta", "weight": ["--fw-title", "--fw-strong"], "family": "--ui", "inks": ["--accent", "--hue-code"], "selectors": [".mock-head b"] }
     },
     "row title": {
       "settings": {
@@ -174,7 +191,7 @@
         "weight": "--fw-mid",
         "family": "--ui",
         "line": "--lh-row",
-        "inks": ["--ink", "--title", "--muted", "--accent"],
+        "inks": ["--ink", "--title", "--muted", "--accent", "--good"],
         "selectors": [
           ".line .what b",
           ".lock b",
@@ -183,7 +200,6 @@
           ".chips-order b",
           ".chip-name",
           ".tag-rule-how b",
-          ".token.mine span",
           ".kinds th",
           ".kinds td",
           ".ready-who b",
@@ -218,9 +234,9 @@
         "size": "--fs-body",
         "weight": "--fw-body",
         "family": "--ui",
-        "line": ["--lh-text", "--lh-read"],
+        "line": ["--lh-text", "--lh-read", "--lh-row"],
         "inks": ["--ink", "--title", "--muted"],
-        "selectors": [".kinds", ".foot", ".chip-row", ".token", ".token-clear", ".tag-rule", ".welcome-steps", ".welcome-news li", ".welcome-use dd"]
+        "selectors": [".kinds", ".foot", ".chip-row", ".token", ".tag-rule", ".welcome-steps", ".welcome-news li", ".welcome-use dd", ".mock-card p"]
       }
     },
     "strong text": {
@@ -244,31 +260,30 @@
         "weight": ["--fw-body", "--fw-mid", "--fw-title"],
         "family": "--ui",
         "inks": ["--ink", "--title", "--accent"],
-        "selectors": [".rail button", ".font-options [role=\"option\"]", ".segment"]
+        "selectors": [".rail button", ".font-options [role=\"option\"]", ".segment", ".token.mine span"],
+        "line": "--lh-control"
       }
     },
-    "button": {
+    "small button": {
       "panel": {
         "size": "fs-meta",
         "weight": "fw-title",
         "family": "font",
         "inks": ["body", "accent", "on-accent", "muted"],
         "texts": ["StripButton.says", "KeyChip.says", "KeyChip.keys", "ShowAll.says", "Labelled.says", "Chooser.cancel-said", "Panel.sheet-cancel-said"]
-      },
+      }
+    },
+    "button": {
       "settings": {
         "size": "--fs-body",
         "weight": "--fw-body",
         "family": "--ui",
         "inks": ["--ink", "--muted", "--accent", "--danger"],
-        "selectors": [".mild", ".grave", ".welcome-quiet", ".welcome-link", ".links button"]
+        "selectors": [".mild", ".grave", ".token-clear", ".welcome-quiet", ".welcome-link"]
       }
     },
-    "main button": {
-      "settings": { "size": "--fs-body", "weight": "--fw-mid", "family": "--ui", "inks": ["--on-accent"], "selectors": [".strong"] }
-    },
-    "arrow": {
-      "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["muted", "field-border"], "texts": ["\"‹\"", "\"›\""] }
-    },
+    "main button": { "settings": { "size": "--fs-body", "weight": "--fw-mid", "family": "--ui", "inks": ["--on-accent"], "selectors": [".strong"] } },
+    "arrow": { "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["muted", "field-border"], "texts": ["\"‹\"", "\"›\""] } },
     "field": {
       "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Panel.query", "TagSheet.text"] },
       "settings": {
@@ -279,15 +294,13 @@
         "selectors": [".field", "select", ".font-picked", ".font-drop input", ".secret input"]
       }
     },
-    "field in a card": {
-      "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["NameField.seed"] }
-    },
+    "field in a card": { "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["NameField.seed"] } },
     "placeholder": {
       "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["placeholder", "accent"], "texts": ["Words.hint", "Words.tags-hint", "Panel.kind-hint"] }
     },
     "chip": {
       "panel": { "size": "fs-meta", "weight": ["fw-mid", "fw-title"], "family": "font", "inks": ["body", "accent"], "texts": ["chip.label", "tag.label"] },
-      "settings": { "size": "--fs-small", "weight": ["--fw-body", "--fw-mid"], "family": "--ui", "inks": ["--title", "--ink"], "selectors": [".chip-pill"] }
+      "settings": { "size": "--fs-meta", "weight": ["--fw-mid", "--fw-title"], "family": "--ui", "inks": ["--title", "--ink", "--accent"], "selectors": [".chip-pill", ".mock-chip"] }
     },
     "note": {
       "panel": {
@@ -316,11 +329,11 @@
         ]
       },
       "settings": {
-        "size": "--fs-small",
+        "size": "--fs-meta",
         "weight": "--fw-body",
         "family": "--ui",
-        "line": ["--lh-note", "--lh-row", "--lh-read"],
-        "inks": ["--muted", "--ink", "--title", "--danger", "--warn"],
+        "line": ["--lh-note", "--lh-mono", "--lh-read"],
+        "inks": ["--muted", "--ink", "--title", "--danger", "--warn", "--accent"],
         "selectors": [
           ".note",
           ".line .what > span",
@@ -357,16 +370,15 @@
           ".welcome-note",
           ".welcome-state div span",
           ".welcome-stats span",
-          ".welcome-where dd"
+          ".welcome-where dd",
+          ".links button",
+          ".mock-head",
+          ".mock-row em"
         ]
       }
     },
-    "support": {
-      "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["muted"], "texts": ["Panel.empty-hint"] }
-    },
-    "tags": {
-      "panel": { "size": "fs-meta", "weight": "fw-body", "family": "font", "inks": ["accent"], "texts": ["card.tags"] }
-    },
+    "support": { "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["muted"], "texts": ["Panel.empty-hint"] } },
+    "tags": { "panel": { "size": "fs-meta", "weight": "fw-body", "family": "font", "inks": ["accent"], "texts": ["card.tags"] } },
     "caption": {
       "panel": {
         "size": "fs-caption",
@@ -398,9 +410,9 @@
         "size": "--fs-caption",
         "weight": "--fw-body",
         "family": "--ui",
-        "line": "--lh-text",
+        "line": ["--lh-text", "--lh-title"],
         "inks": ["--muted", "--title"],
-        "selectors": [".chip-count", ".chip-name small", ".ready-stats dd", ".ready-private", ".welcome-where dt", ".welcome-bar .clock"]
+        "selectors": [".chip-count", ".chip-name small", ".ready-stats dd", ".ready-private", ".welcome-where dt", ".welcome-bar .clock", ".mock-chip small"]
       }
     },
     "badge": {
@@ -413,9 +425,7 @@
       },
       "settings": { "size": "--fs-caption", "weight": "--fw-title", "family": "--ui", "inks": ["--on-accent"], "selectors": [".welcome-tray .ours i"] }
     },
-    "clock": {
-      "panel": { "size": "fs-caption", "weight": "fw-body", "family": "font", "inks": ["on-scrim", "accent"], "texts": ["card.media-clock"] }
-    },
+    "clock": { "panel": { "size": "fs-caption", "weight": "fw-body", "family": "font", "inks": ["on-scrim", "accent"], "texts": ["card.media-clock"] } },
     "code": {
       "panel": {
         "size": "fs-mono",
@@ -440,36 +450,24 @@
         "size": "--fs-mono",
         "weight": "--fw-body",
         "family": "--mono",
-        "line": "--lh-row",
+        "line": "--lh-mono",
         "inks": ["--ink", "--muted", "--accent"],
-        "selectors": [
-          ".keys",
-          ".path",
-          ".bindings th",
-          ".tag-rule > .field",
-          ".chip-name code",
-          ".ready-cap kbd",
-          ".welcome-caps kbd",
-          ".welcome-spare button",
-          ".welcome-use dt",
-          ".welcome-version"
-        ]
+        "selectors": [".tag-rule > .field", ".chip-name code", ".welcome-caps kbd", ".mock-card code", ".mock-row span.mono"]
       }
     },
     "code note": {
-      "panel": { "size": "fs-meta", "weight": "fw-body", "family": "mono-font", "inks": ["muted", "accent"], "texts": ["form.preview", "\"• • •\"", "card.shape-root"] }
-    },
-    "bubble text": {
-      "why": "the person chooses its size in Settings",
-      "panel": { "size": "free", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Bubble.text"] }
-    },
-    "drawing of the panel": {
-      "why": "it draws the panel small, with the panel's sizes times the zoom chosen",
+      "panel": { "size": "fs-meta", "weight": "fw-body", "family": "mono-font", "inks": ["muted", "accent"], "texts": ["form.preview", "\"• • •\"", "card.shape-root"] },
       "settings": {
-        "inks": ["--ink", "--title", "--muted", "--accent"],
-        "selectors": [".mock", ".mock-chip", ".mock-chip small", ".mock-day", ".mock-head", ".mock-head b", ".mock-card p", ".mock-card code", ".mock-row span.mono", ".mock-row em", ".mock.strong"]
+        "size": "--fs-meta",
+        "weight": "--fw-body",
+        "family": "--mono",
+        "line": ["--lh-mono", "--lh-note"],
+        "inks": ["--ink", "--muted", "--accent"],
+        "selectors": [".keys", ".path", ".bindings th", ".ready-cap kbd", ".welcome-spare button", ".welcome-use dt", ".welcome-version"]
       }
-    }
+    },
+    "bubble text": { "why": "the person chooses its size in Settings", "panel": { "size": "free", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Bubble.text"] } },
+    "drawing of the panel": { "settings": { "size": "--fs-body", "weight": ["--fw-body", "--fw-mid"], "family": "--ui", "inks": ["--ink"], "selectors": [".mock"] } }
   },
   "corners": {
     "window": { "panel": { "radius": "radius", "shapes": ["Panel.panel"] } },
@@ -499,7 +497,19 @@
     "control": {
       "panel": {
         "radius": "radius-control",
-        "shapes": ["NewerStrip", "Panel.search-box", "BigView.frame", "TagSheet/tile", "TagSheet/selected+row-hover", "Panel/selected+row-hover", "Chooser/selected+row-hover", "Pile/back", "Pile/under", "Pile/tile", "CardView/paint"]
+        "shapes": [
+          "NewerStrip",
+          "Panel.search-box",
+          "BigView.frame",
+          "TagSheet/tile",
+          "TagSheet/selected+row-hover",
+          "Panel/selected+row-hover",
+          "Chooser/selected+row-hover",
+          "Pile/back",
+          "Pile/under",
+          "Pile/tile",
+          "CardView/paint"
+        ]
       },
       "settings": {
         "radius": "--r-control",
@@ -530,7 +540,28 @@
     "inset": {
       "panel": {
         "radius": "radius-inset",
-        "shapes": ["NameField", "SpotAction", "SpotCell.frame", "Panel/tile", "Chooser/tile", "Pile/back", "Pile/under", "Pile/tile", "Action", "Fold", "Step", "Labelled", "KeyChip", "StripButton", "ShowAll", "Tag", "SpotCell", "CardView", "CardView/tile", "CardView/paint"]
+        "shapes": [
+          "NameField",
+          "SpotAction",
+          "SpotCell.frame",
+          "Panel/tile",
+          "Chooser/tile",
+          "Pile/back",
+          "Pile/under",
+          "Pile/tile",
+          "Action",
+          "Fold",
+          "Step",
+          "Labelled",
+          "KeyChip",
+          "StripButton",
+          "ShowAll",
+          "Tag",
+          "SpotCell",
+          "CardView",
+          "CardView/tile",
+          "CardView/paint"
+        ]
       },
       "settings": {
         "radius": "--r-inset",
@@ -556,15 +587,18 @@
         ]
       }
     },
-    "bubble": {
-      "why": "the person chooses its shape in Settings",
-      "panel": { "radius": "free", "shapes": ["Bubble.box", "Bubble/gradient"] }
-    },
+    "bubble": { "why": "the person chooses its shape in Settings", "panel": { "radius": "free", "shapes": ["Bubble.box", "Bubble/gradient"] } },
     "badge": {
-      "panel": { "radius": "radius-badge", "shapes": ["FilesPill", "CardLine/tile", "CardLine/alert-back", "CardView/tile", "CardView/alert-back", "CardView/#000000", "JsonBody/card", "MediaBody/card", "Check"] }
+      "panel": {
+        "radius": "radius-badge",
+        "shapes": ["FilesPill", "CardLine/tile", "CardLine/alert-back", "CardView/tile", "CardView/alert-back", "CardView/#000000", "JsonBody/card", "MediaBody/card", "Check"]
+      }
     },
     "mark": {
-      "panel": { "radius": "radius-mark", "shapes": ["BigView/hue", "Pill/hue", "Tag/hue", "CardView/hue", "Chooser/hue", "Panel/hue", "TagSheet/hue", "Panel/muted+grip", "SpreadGrid/grip"] },
+      "panel": {
+        "radius": "radius-mark",
+        "shapes": ["BigView/hue", "Pill/hue", "Tag/hue", "CardView/hue", "Chooser/hue", "Panel/hue", "TagSheet/hue", "Panel/muted+grip", "SpreadGrid/grip"]
+      },
       "settings": { "radius": "--r-mark", "selectors": [".dot", ".chip-hue"] }
     }
   },
@@ -603,10 +637,7 @@
     },
     "settings": {
       "frame": { "names": ["App.App", "Chrome.Chrome"] },
-      "section": {
-        "holds": "h1",
-        "names": ["General.General", "Appearance.Appearance", "Keys.Keys", "Filters.Filters", "History.History", "Backup.Backup", "About.About"]
-      },
+      "section": { "holds": "h1", "names": ["General.General", "Appearance.Appearance", "Keys.Keys", "Filters.Filters", "History.History", "Backup.Backup", "About.About"] },
       "part of a section": {
         "names": [
           "About.AsksItself",
@@ -659,11 +690,7 @@
   },
   "contrast": {
     "least": 4.5,
-    "themes": {
-      "light": ":root",
-      "dark": ":root[data-theme=\"dark\"]",
-      "dark from the system": ":root:not([data-theme=\"light\"])"
-    },
+    "themes": { "light": ":root", "dark": ":root[data-theme=\"dark\"]", "dark from the system": ":root:not([data-theme=\"light\"])" },
     "pairs": [
       { "ink": "--ink", "on": ["--panel", "--rail", "--card", "--field", "--tile", "--selected"] },
       { "ink": "--title", "on": ["--panel", "--rail", "--card", "--field"] },

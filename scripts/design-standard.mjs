@@ -375,7 +375,11 @@ function shorthand(one) {
   return said;
 }
 
-const variable = (value) => /^var\((--[\w-]+)\)$/.exec(value)?.[1] ?? null;
+const variable = (value) => {
+  const zoomed = /^calc\((var\(--[\w-]+\)) \* var\(--zoom\)\)$/.exec(value)?.[1] ?? value;
+  const chosen = /^var\(--(?:look|m)-[\w-]+, (var\(--[\w-]+\))\)$/.exec(zoomed)?.[1] ?? zoomed;
+  return /^var\((--[\w-]+)\)$/.exec(chosen)?.[1] ?? null;
+};
 const cornerOf = (value) => {
   const inside = /^calc\(\s*var\((--[\w-]+)\)\s*-\s*[\d.]+px\s*\)$/.exec(value)?.[1];
   return inside ?? variable(value);
@@ -384,7 +388,7 @@ const MEASURE = /^--(?:fs|fw|lh|r)-/;
 const NIGHT = "@media (prefers-color-scheme: dark)";
 
 function themeOf(norm, rule) {
-  const [name] = Object.entries(norm.contrast.themes).find(([, selector]) => rule.selectors.every((one) => one === selector)) ?? [];
+  const [name] = [...Object.entries(norm.contrast.themes), ["macos", norm.macos]].find(([, selector]) => rule.selectors.every((one) => one === selector)) ?? [];
   const system = /:not\(/.test(rule.selectors[0]);
   return name && rule.file === SHEET && rule.within.join() === (system ? NIGHT : "") ? name : null;
 }
@@ -474,7 +478,7 @@ function checkSettings(norm, sheet, say) {
         say({ file: rule.file, line: one.line, where: rule.selectors[0], property: one.name, found: color, expected: "a colour with a name in :root" });
       }
       const type = TYPE[one.name];
-      if (type && rule.selectors.every((selector) => !(settle(roles, selector).length > 0 && settle(roles, selector).every((role) => norm.roles[role].settings[type] !== undefined))) && !FREE.has(one.value) && !/^var\(--[\w-]+(?:, var\(--[\w-]+\))?\)$/.test(one.value)) {
+      if (type && rule.selectors.every((selector) => !(settle(roles, selector).length > 0 && settle(roles, selector).every((role) => norm.roles[role].settings[type] !== undefined))) && !FREE.has(one.value) && !variable(one.value)) {
         say({ file: rule.file, line: one.line, where: rule.selectors[0], property: one.name, found: one.value, expected: "a measure with a name in :root" });
       }
     }
@@ -515,9 +519,11 @@ function themeTable(sheet) {
   return { read, names: [...(theme?.props.keys() ?? [])] };
 }
 
+const themed = (roots) => Object.entries(roots).filter(([name]) => name !== "macos");
+
 function rootsOf(norm, sheet) {
   const said = {};
-  for (const name of Object.keys(norm.contrast.themes)) {
+  for (const name of [...Object.keys(norm.contrast.themes), "macos"]) {
     said[name] = new Map(sheet.rules.filter((one) => themeOf(norm, one) === name).flatMap((one) => one.declared.map((said) => [said.name, said])));
   }
   return said;
@@ -545,24 +551,28 @@ function checkMeasures(norm, theme, roots, say) {
     }
     if (one.settings) {
       known.settings.add(one.settings);
-      const got = base.get(one.settings);
-      const apart = Object.entries(systems).filter(([, wants]) => got?.value !== wants);
-      const wants = one.differs ? one.differs.settings : unique(apart.map(([system, value]) => (one.value ? value : `${value} on ${system}`))).join(" and ");
-      if (one.differs && apart.length === 0) needless(got, one.settings, say);
-      else if (one.differs ? got?.value !== wants : apart.length > 0) {
-        say({ file: SHEET, line: got?.line ?? 1, where: ":root", property: one.settings, found: got?.value ?? "nothing", expected: `${wants}, the measure of «${name}»` });
+      for (const [system, wants] of Object.entries(systems)) {
+        const got = (system === "macos" ? roots.macos.get(one.settings) : undefined) ?? base.get(one.settings);
+        const own = one.differs?.[system];
+        if (got?.value !== (own ?? wants)) {
+          say({ file: SHEET, line: got?.line ?? 1, where: `:root on ${system}`, property: one.settings, found: got?.value ?? "nothing", expected: `${own ?? wants}, the measure of «${name}»` });
+        } else if (own === wants) needless(got, one.settings, say);
       }
     }
   }
   for (const one of worn.filter((name) => !known.panel.has(name))) {
     say({ file: THEME, line: theme.read(one, {}).line, where: "Theme", property: one, found: theme.read(one, {}).value, expected: "a measure of scripts/design-standard.json" });
   }
-  for (const [name, one] of base) {
+  for (const [name, one] of roots.macos) {
+    if (!MEASURE.test(name)) say({ file: SHEET, line: one.line, where: norm.macos, property: name, found: one.value, expected: "nothing: only a measure changes with the system" });
+    else if (one.value === base.get(name)?.value) say({ file: SHEET, line: one.line, where: norm.macos, property: name, found: one.value, expected: "nothing: it is already so on every system" });
+  }
+  for (const [name, one] of [...base, ...roots.macos]) {
     if (MEASURE.test(name) && !known.settings.has(name)) {
       say({ file: SHEET, line: one.line, where: ":root", property: name, found: one.value, expected: "a measure of scripts/design-standard.json" });
     }
   }
-  for (const [theme, own] of Object.entries(roots).filter(([one]) => one !== "light")) {
+  for (const [theme, own] of themed(roots).filter(([one]) => one !== "light")) {
     for (const [name, one] of [...own].filter(([one]) => MEASURE.test(one))) {
       say({ file: SHEET, line: one.line, where: norm.contrast.themes[theme], property: name, found: one.value, expected: "nothing: a measure is the same in every theme" });
     }
@@ -620,12 +630,12 @@ function checkColors(norm, palette, roots, say) {
       } else if (own && alike(own, wants.value)) needless(got, one.settings, say);
     }
   }
-  for (const [theme, own] of Object.entries(roots)) {
+  for (const [theme, own] of themed(roots)) {
     for (const [name, one] of own) {
       if (channels(one.value) && !known.has(name)) say({ file: SHEET, line: one.line, where: norm.contrast.themes[theme], property: name, found: one.value, expected: "a colour of scripts/design-standard.json" });
     }
   }
-  const [first, second] = Object.keys(roots).filter((one) => one !== "light");
+  const [first, second] = themed(roots).map(([one]) => one).filter((one) => one !== "light");
   for (const name of new Set([...roots[first].keys(), ...roots[second].keys()])) {
     const [one, other] = [roots[first].get(name), roots[second].get(name)];
     if (one?.value !== other?.value) {
@@ -656,7 +666,7 @@ function checkCopies(norm, palette, scripts, say) {
 
 function checkContrast(norm, roots, tests, say) {
   const { least, pairs } = norm.contrast;
-  for (const [theme, own] of Object.entries(roots)) {
+  for (const [theme, own] of themed(roots)) {
     const color = (name) => channels((own.get(name) ?? roots.light.get(name))?.value ?? "");
     for (const { ink, on } of pairs) {
       for (const said of on) {

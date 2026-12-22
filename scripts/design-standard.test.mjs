@@ -17,13 +17,14 @@ const TOKENS = "app/src/tokens.ts";
 const SCREEN = "app/src/ui/Screen.tsx";
 
 const norm = () => ({
+  macos: ':root[data-system="mac"]',
   measures: {
-    text: { panel: "fs-body", settings: "--fs-body", windows: "14px", macos: "13px", differs: { settings: "13px", why: "the window has one scale for both" } },
+    text: { panel: "fs-body", settings: "--fs-body", windows: "14px", macos: "13px", differs: { windows: "13px", why: "the window has one scale for both" } },
     title: { panel: "fs-title", settings: "--fs-title", value: "20px" },
     "plain weight": { panel: "fw-body", settings: "--fw-body", value: "400", strong: "500" },
     "title weight": { panel: "fw-title", settings: "--fw-title", value: "600", strong: "700" },
     line: { settings: "--lh-text", value: "1.45" },
-    card: { panel: "radius-card", settings: "--r-card", windows: "4px", macos: "10px", differs: { settings: "10px", why: "the window has one shape for both" } },
+    card: { panel: "radius-card", settings: "--r-card", windows: "4px", macos: "10px", differs: { windows: "10px", why: "the window has one shape for both" } },
     inset: { panel: "radius-inset", settings: "--r-inset", value: "4px" },
   },
   colors: {
@@ -330,14 +331,33 @@ component Small inherits Named {
   only(saidBy({ [VIEW]: view({ extra }) }, titled), "font-size is 9px");
 });
 
+test("a measure may change with the system, and only a measure", () => {
+  const apart = (one) => {
+    delete one.measures.text.differs;
+    return one;
+  };
+  const both = (mac) => ({ [SHEET]: sheet({ rules: `:root[data-system="mac"] { ${mac} }` }).replace("--fs-body: 13px", "--fs-body: 14px") });
+  assert.deepEqual(saidBy(both("--fs-body: 13px;"), apart), []);
+  only(saidBy(both("--fs-body: 12px;"), apart), ":root on macos", "--fs-body is 12px", "13px");
+  only(saidBy(both("--fs-body: 13px; --ink: #000000;"), apart), "--ink is #000000", "only a measure");
+  only(saidBy(both("--fs-body: 13px; --fs-title: 20px;"), apart), "--fs-title is 20px", "already so");
+});
+
+test("the drawing of the panel is judged by the measure it enlarges", () => {
+  const drawn = (value) => ({ [SHEET]: sheet({ rules: `.drawn h1 { font-size: ${value}; font-family: var(--look-font, var(--ui)); }` }) });
+  assert.deepEqual(saidBy(drawn("calc(var(--fs-title) * var(--zoom))")), []);
+  only(saidBy(drawn("calc(20px * var(--zoom))")), "calc(20px * var(--zoom))", "var(--fs-title)");
+  only(saidBy(drawn("calc(var(--fs-body) * var(--zoom))")), "expected var(--fs-title)");
+});
+
 test("a difference declared is accepted only while it is one", () => {
   const undeclared = (one) => {
     delete one.measures.text.differs;
     return one;
   };
-  only(saidBy({}, undeclared), "--fs-body is 13px", "14px on windows");
+  only(saidBy({}, undeclared), ":root on windows", "--fs-body is 13px", "14px");
   const needless = (one) => {
-    one.measures.title.differs = { settings: "20px", why: "for no reason" };
+    one.measures.title.differs = { macos: "20px", why: "for no reason" };
     return one;
   };
   only(saidBy({}, needless), "--fs-title", "there is none, so take it out");
