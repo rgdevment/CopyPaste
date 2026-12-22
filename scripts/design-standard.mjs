@@ -775,7 +775,7 @@ export function filesIn(root) {
   const take = (folder, wanted) => {
     if (!existsSync(join(root, folder))) return;
     for (const one of readdirSync(join(root, folder), { recursive: true, withFileTypes: true })) {
-      const path = relative(root, join(one.parentPath, one.name)).replaceAll("\\", "/");
+      const path = relative(root, join(one.parentPath ?? one.path, one.name)).replaceAll("\\", "/");
       if (one.isFile() && wanted.test(path)) files[path] = readFileSync(join(root, path), "utf8");
     }
   };
