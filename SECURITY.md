@@ -152,7 +152,8 @@ encrypted when you export it.
 - **There is no recovery.** If you forget the password, nobody can open the
   backup, CoPanda included.
 - **An unencrypted copy** is made on the way. It is deleted once it has been
-  encrypted, also when something fails.
+  encrypted, also when something fails. If CoPanda closes halfway, that copy is
+  deleted the next time it starts.
 
 ## Questions
 

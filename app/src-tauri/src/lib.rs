@@ -103,6 +103,7 @@ pub fn run() {
             let fresh = settings::settle();
             report::scrub_logs();
             runs::start(&app.package_info().version.to_string());
+            backup::sweep_unfinished();
             staged::apply_at_start(app.handle());
             let kept = settings::settings().ok();
             let language = tray::language_for(kept.as_ref().and_then(|one| one.locale.as_deref()));

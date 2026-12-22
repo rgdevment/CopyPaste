@@ -51,7 +51,8 @@ pub fn write(store: &Store, to: &Path, at: i64) -> Result<Made> {
     for path in alongside(&landing) {
         remove(&path)?;
     }
-    let made = written_at(store, &landing, at);
+    let made = Crib::within(&beside_the_history(store), Secrecy::AsGiven)
+        .and_then(|crib| written_at(store, &crib, &landing, at));
     if made.is_err() {
         for path in alongside(&landing) {
             let _ = remove(&path);
@@ -92,9 +93,9 @@ fn sealed_at(store: &Store, to: &Path, at: i64, password: &SecretString, work: u
     if lives_at(store.raw()).is_some_and(|live| same_file(&live, to)) {
         return Err(Error::OntoItself);
     }
-    let crib = Crib::within(&beside_the_history(store))?;
+    let crib = Crib::within(&beside_the_history(store), Secrecy::Sealed)?;
     let plain = crib.dir.join("history.db");
-    let made = written_at(store, &plain, at)?;
+    let made = written_at(store, &crib, &plain, at)?;
     let landing = sidecar(to, ".part");
     remove(&landing)?;
     let sealed = sealed_into(&plain, &landing, password, work);
@@ -214,14 +215,24 @@ fn beside_the_history(store: &Store) -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Secrecy {
+    Sealed,
+    AsGiven,
+}
+
 struct Crib {
     dir: PathBuf,
+    secrecy: Secrecy,
+    in_use: Option<std::fs::File>,
 }
 
 const CRIB: &str = "cp-backup-";
+const IN_USE: &str = "in-use";
+const NEVER_A_DATE: usize = 5;
 
 impl Crib {
-    fn within(base: &Path) -> Result<Self> {
+    fn within(base: &Path, secrecy: Secrecy) -> Result<Self> {
         sweep_left_behind(base);
         let dir = base.join(format!(
             "{CRIB}{}-{}-{:x}",
@@ -232,39 +243,111 @@ impl Crib {
                 .map_or(0, |since| since.subsec_nanos())
         ));
         std::fs::create_dir_all(&dir).map_err(Error::Io)?;
-        let crib = Self { dir };
+        let mut crib = Self {
+            dir,
+            secrecy,
+            in_use: None,
+        };
         crate::store::restrict(&crib.dir, 0o700)?;
+        let in_use = private_file(&crib.dir.join(IN_USE))?;
+        if let Err(std::fs::TryLockError::WouldBlock) = in_use.try_lock() {
+            return Err(Error::Io(std::io::ErrorKind::ResourceBusy.into()));
+        }
+        crib.in_use = Some(in_use);
         Ok(crib)
     }
 }
 
 impl Drop for Crib {
     fn drop(&mut self) {
+        drop(self.in_use.take());
         for attempt in 0..5_u64 {
-            match std::fs::remove_dir_all(&self.dir) {
-                Ok(()) => return,
-                Err(why) if why.kind() == std::io::ErrorKind::NotFound => return,
-                Err(_) => std::thread::sleep(std::time::Duration::from_millis(40 * (attempt + 1))),
+            if cleared(&self.dir, self.secrecy) || !self.dir.exists() {
+                return;
             }
+            std::thread::sleep(std::time::Duration::from_millis(40 * (attempt + 1)));
         }
     }
 }
 
+fn cleared(dir: &Path, secrecy: Secrecy) -> bool {
+    let mark = dir.join(IN_USE);
+    for path in crate::blobs::files_under(dir) {
+        if path != mark {
+            let _ = match secrecy {
+                Secrecy::Sealed => crate::blobs::remove_at(&path),
+                Secrecy::AsGiven => std::fs::remove_file(&path).map_err(Error::Io),
+            };
+        }
+    }
+    crate::blobs::files_under(dir)
+        .iter()
+        .all(|left| *left == mark)
+        && std::fs::remove_dir_all(dir).is_ok()
+}
+
+fn was_abandoned(dir: &Path) -> bool {
+    std::fs::File::open(dir.join(IN_USE))
+        .is_ok_and(|held| !matches!(held.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
+}
+
+fn left_by_an_older_version(dir: &Path) -> bool {
+    named_by_us(dir)
+        && dir.join("history.db").is_file()
+        && std::fs::read_dir(dir).is_ok_and(|held| {
+            held.flatten().all(|one| {
+                let name = one.file_name();
+                name == "blobs" || name.to_string_lossy().starts_with("history.db")
+            })
+        })
+}
+
+fn named_by_us(dir: &Path) -> bool {
+    let name = dir.file_name().unwrap_or_default().to_string_lossy();
+    let parts: Vec<&str> = name
+        .strip_prefix(CRIB)
+        .map_or_else(Vec::new, |rest| rest.split('-').collect());
+    let [pid, turn, nanos] = parts[..] else {
+        return false;
+    };
+    pid.parse::<u32>().is_ok()
+        && turn.parse::<u64>().is_ok()
+        && nanos.len() >= NEVER_A_DATE
+        && u32::from_str_radix(nanos, 16).is_ok()
+}
+
 fn sweep_left_behind(base: &Path) {
+    let ours = format!("{CRIB}{}-", std::process::id());
+    let_go_in(base, |name| !name.starts_with(&ours));
+}
+
+pub fn sweep_unfinished(beside: &Path) -> usize {
+    let_go_in(beside, |_| true)
+}
+
+fn let_go_in(base: &Path, may_go: impl Fn(&str) -> bool) -> usize {
     if base == std::env::temp_dir() {
-        return;
+        return 0;
     }
     let Ok(found) = std::fs::read_dir(base) else {
-        return;
+        return 0;
     };
-    let ours = format!("{CRIB}{}-", std::process::id());
+    let mut gone = 0;
     for entry in found.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with(CRIB) && !name.starts_with(&ours) && entry.path().is_dir() {
-            let _ = std::fs::remove_dir_all(entry.path());
+        let at = entry.path();
+        let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        if name.starts_with(CRIB)
+            && may_go(&name)
+            && is_folder
+            && (was_abandoned(&at) || left_by_an_older_version(&at))
+            && cleared(&at, Secrecy::Sealed)
+        {
+            gone += 1;
         }
     }
+    gone
 }
 
 fn alongside(path: &Path) -> [PathBuf; 4] {
@@ -276,19 +359,23 @@ fn alongside(path: &Path) -> [PathBuf; 4] {
     ]
 }
 
-fn written_at(store: &Store, to: &Path, at: i64) -> Result<Made> {
+fn written_at(store: &Store, crib: &Crib, to: &Path, at: i64) -> Result<Made> {
+    let whole = crib.dir.join("whole.db");
     store
         .raw()
-        .execute("VACUUM INTO ?1", [&to.to_string_lossy()])?;
-    crate::store::restrict(to, 0o600)?;
+        .execute("VACUUM INTO ?1", [&whole.to_string_lossy()])?;
+    crate::store::restrict(&whole, 0o600)?;
 
-    let copy = Connection::open(to)?;
+    let copy = Connection::open(&whole)?;
     copy.execute_batch(
-        "PRAGMA secure_delete = ON;
+        "PRAGMA temp_store = MEMORY;
+         PRAGMA journal_mode = MEMORY;
+         PRAGMA secure_delete = ON;
          CREATE TABLE backup_blobs (digest TEXT PRIMARY KEY, bytes BLOB NOT NULL);
          CREATE TABLE backup_note (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
     )?;
     leave_private_out(&copy)?;
+    leave_emptied_out(&copy)?;
 
     let blobs = store.blobs();
     let mut kept = 0;
@@ -320,11 +407,8 @@ fn written_at(store: &Store, to: &Path, at: i64) -> Result<Made> {
             rusqlite::params![key, value],
         )?;
     }
-    copy.execute_batch("PRAGMA journal_mode = DELETE; VACUUM;")?;
-    drop(copy);
-    for side in [sidecar(to, "-wal"), sidecar(to, "-shm")] {
-        remove(&side)?;
-    }
+    copy.execute("VACUUM INTO ?1", [&to.to_string_lossy()])?;
+    crate::store::restrict(to, 0o600)?;
 
     Ok(Made {
         items,
@@ -350,6 +434,20 @@ fn leave_private_out(copy: &Connection) -> Result<()> {
         "DELETE FROM item_meta WHERE item_id NOT IN (SELECT id FROM items)",
         [],
     )?;
+    Ok(())
+}
+
+fn leave_emptied_out(copy: &Connection) -> Result<()> {
+    for table in ["item_formats", "item_meta", "pending_work"] {
+        copy.execute(
+            &format!(
+                "DELETE FROM {table}
+                 WHERE item_id IN (SELECT id FROM items WHERE deleted_at IS NOT NULL)"
+            ),
+            [],
+        )?;
+    }
+    copy.execute("DELETE FROM items WHERE deleted_at IS NOT NULL", [])?;
     Ok(())
 }
 
@@ -566,9 +664,15 @@ struct Opened {
 
 impl Opened {
     fn of(from: &Path, password: Option<&SecretString>, base: &Path) -> Result<Self> {
-        let crib = Crib::within(base)?;
+        let sealed = is_sealed(from)?;
+        let secrecy = if sealed {
+            Secrecy::Sealed
+        } else {
+            Secrecy::AsGiven
+        };
+        let crib = Crib::within(base, secrecy)?;
         let db = crib.dir.join("history.db");
-        let taken = if is_sealed(from)? {
+        let taken = if sealed {
             unsealed_into(from, &db, password.ok_or(Error::Sealed)?)?;
             taken_from(&db, weighed(from))?
         } else {
@@ -584,6 +688,7 @@ impl Opened {
         };
         let blobs = Blobs::at(&opened.crib.dir.join("blobs"))?;
         let coming = Connection::open(&opened.db)?;
+        coming.execute_batch("PRAGMA temp_store = MEMORY;")?;
         let mut kept = 0;
         {
             let mut stmt = coming.prepare("SELECT digest, bytes FROM backup_blobs")?;

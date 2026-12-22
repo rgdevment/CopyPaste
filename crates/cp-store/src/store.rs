@@ -347,7 +347,8 @@ impl Store {
 
     pub fn reactivate(&self, id: i64, at: i64) -> Result<()> {
         self.db.execute(
-            "UPDATE items SET modified_at = ?2, updated_at = ?2 WHERE id = ?1",
+            "UPDATE items SET modified_at = ?2, updated_at = ?2
+             WHERE id = ?1 AND deleted_at IS NULL",
             params![id, at],
         )?;
         Ok(())
@@ -357,7 +358,7 @@ impl Store {
         self.db.execute(
             "UPDATE items
              SET last_used_at = ?2, updated_at = ?2, paste_count = paste_count + 1
-             WHERE id = ?1",
+             WHERE id = ?1 AND deleted_at IS NULL",
             params![id, at],
         )?;
         Ok(())
@@ -365,7 +366,8 @@ impl Store {
 
     pub fn set_color(&self, id: i64, color: i64, at: i64) -> Result<()> {
         self.db.execute(
-            "UPDATE items SET card_color = ?2, updated_at = ?3 WHERE id = ?1",
+            "UPDATE items SET card_color = ?2, updated_at = ?3
+             WHERE id = ?1 AND deleted_at IS NULL",
             params![id, color, at],
         )?;
         Ok(())
@@ -458,7 +460,7 @@ impl Store {
         let rows = self.db.execute(
             "UPDATE items SET label = ?2, search_label = ?3, updated_at = ?4,
                               search_stems_en = ?5, search_stems_es = ?6
-             WHERE id = ?1",
+             WHERE id = ?1 AND deleted_at IS NULL",
             params![
                 id,
                 label,
@@ -485,7 +487,8 @@ impl Store {
 
     pub fn set_source(&self, id: i64, app: &str, at: i64) -> Result<()> {
         self.db.execute(
-            "UPDATE items SET app_source = ?2, search_app = ?3, updated_at = ?4 WHERE id = ?1",
+            "UPDATE items SET app_source = ?2, search_app = ?3, updated_at = ?4
+             WHERE id = ?1 AND deleted_at IS NULL",
             params![id, app, fold(app), at],
         )?;
         Ok(())
@@ -504,16 +507,7 @@ impl Store {
         }
         let mut gone = Gone::default();
         gone.thumbs.extend(self.thumb_path(id)?);
-        self.db.execute(
-            "UPDATE items
-             SET deleted_at = ?2, updated_at = ?2,
-                 preview_text = '', search_text = '', search_label = '',
-                 search_app = '', search_ocr = '', ocr_text = NULL, label = NULL,
-                 search_stems_en = '', search_stems_es = '',
-                 app_source = NULL, thumb_path = NULL, content_hash = 0
-             WHERE id = ?1",
-            params![id, at],
-        )?;
+        self.empty(id, at)?;
         gone.and(self.release(id)?);
         Ok(gone)
     }
@@ -935,7 +929,8 @@ impl Store {
 
     pub fn mark_broken(&self, id: i64, at: i64) -> Result<()> {
         self.db.execute(
-            "UPDATE items SET broken_since = ?2 WHERE id = ?1 AND broken_since IS NULL",
+            "UPDATE items SET broken_since = ?2
+             WHERE id = ?1 AND broken_since IS NULL AND deleted_at IS NULL",
             params![id, at],
         )?;
         Ok(())
@@ -970,7 +965,8 @@ impl Store {
             self.make_regular(id)?;
         }
         self.db.execute(
-            "UPDATE items SET pinned = ?2, updated_at = ?3 WHERE id = ?1",
+            "UPDATE items SET pinned = ?2, updated_at = ?3
+             WHERE id = ?1 AND deleted_at IS NULL",
             params![id, i64::from(pinned), at],
         )?;
         transaction.commit()?;
@@ -979,7 +975,8 @@ impl Store {
 
     pub fn set_thumb(&self, id: i64, path: Option<&str>, at: i64) -> Result<()> {
         self.db.execute(
-            "UPDATE items SET thumb_path = ?2, updated_at = ?3 WHERE id = ?1",
+            "UPDATE items SET thumb_path = ?2, updated_at = ?3
+             WHERE id = ?1 AND deleted_at IS NULL",
             params![id, path, at],
         )?;
         Ok(())
@@ -1415,6 +1412,9 @@ pub use upkeep::{A_DAY, Held, Policy, Swept};
 #[path = "store_weighing.rs"]
 mod weighing;
 
+#[path = "store_emptied.rs"]
+mod emptied;
+
 #[path = "store_glance.rs"]
 mod glance;
 
@@ -1486,3 +1486,7 @@ mod glancing;
 #[cfg(test)]
 #[path = "store_tagged_test.rs"]
 mod tagging;
+
+#[cfg(test)]
+#[path = "store_emptied_test.rs"]
+mod emptying;

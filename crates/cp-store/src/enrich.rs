@@ -13,7 +13,7 @@ pub const OCR_ROUND: &str = "ocr-round";
 impl Store {
     pub fn set_group(&self, id: i64, key: &str) -> Result<()> {
         self.raw().execute(
-            "UPDATE items SET group_key = ?2 WHERE id = ?1",
+            "UPDATE items SET group_key = ?2 WHERE id = ?1 AND deleted_at IS NULL",
             params![id, key],
         )?;
         Ok(())
@@ -21,7 +21,8 @@ impl Store {
 
     pub fn set_files(&self, id: i64, count: i64) -> Result<()> {
         self.raw().execute(
-            "UPDATE items SET file_count = ?2 WHERE id = ?1 AND file_count IS NOT ?2",
+            "UPDATE items SET file_count = ?2
+             WHERE id = ?1 AND file_count IS NOT ?2 AND deleted_at IS NULL",
             params![id, count],
         )?;
         Ok(())
@@ -75,7 +76,8 @@ impl Store {
 
     pub fn set_meta(&self, id: i64, key: &str, value: &str) -> Result<()> {
         self.raw().execute(
-            "INSERT INTO item_meta (item_id, key, value) VALUES (?1, ?2, ?3)
+            "INSERT INTO item_meta (item_id, key, value)
+             SELECT id, ?2, ?3 FROM items WHERE id = ?1 AND deleted_at IS NULL
              ON CONFLICT(item_id, key) DO UPDATE SET value = excluded.value",
             params![id, key, value],
         )?;
@@ -137,7 +139,8 @@ impl Store {
 
     pub fn enqueue(&self, id: i64, job: &str) -> Result<()> {
         self.raw().execute(
-            "INSERT OR IGNORE INTO pending_work (item_id, job) VALUES (?1, ?2)",
+            "INSERT OR IGNORE INTO pending_work (item_id, job)
+             SELECT id, ?2 FROM items WHERE id = ?1 AND deleted_at IS NULL",
             params![id, job],
         )?;
         Ok(())
