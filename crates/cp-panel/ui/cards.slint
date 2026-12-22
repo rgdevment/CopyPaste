@@ -590,6 +590,7 @@ export component CardView inherits Rectangle {
                     font-weight: Theme.fw-title;
                     overflow: elide;
                     wrap: no-wrap;
+                    min-width: card.alert == "" ? min(self.preferred-width, 36px) : 0px;
                     max-width: 180px;
                     vertical-alignment: center;
                 }
@@ -616,7 +617,7 @@ export component CardView inherits Rectangle {
                     color: Hue.of(card.kind);
                     font-size: Theme.fs-meta;
                     font-weight: Theme.fw-title;
-                    overflow: elide;
+                    overflow: card.name == "" && card.alert == "" && !being-named ? clip : elide;
                     wrap: no-wrap;
                     vertical-alignment: center;
                 }
@@ -626,6 +627,7 @@ export component CardView inherits Rectangle {
                     font-size: Theme.fs-meta;
                     overflow: elide;
                     wrap: no-wrap;
+                    min-width: 0px;
                     horizontal-stretch: 1;
                     vertical-alignment: center;
                 }
@@ -673,6 +675,7 @@ export component CardView inherits Rectangle {
                     font-size: Theme.fs-meta;
                     overflow: elide;
                     wrap: no-wrap;
+                    min-width: 0px;
                     max-width: 160px;
                     vertical-alignment: center;
                 }
