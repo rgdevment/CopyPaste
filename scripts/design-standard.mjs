@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { branches, readCss, readJsx, readObjects, readRust, readSlint } from "./design-readers.mjs";
+import { branches, readCss, readJsx, readObjects, readRust, readSlint, stylesIn, uncomment } from "./design-readers.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(here, "..");
@@ -14,16 +14,20 @@ const SHEET = `${WINDOW}/index.css`;
 
 const NAMED =
   "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen";
-const COLOR = new RegExp(
-  `#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|hsv|hwb|oklch|oklab|lab|lch)\\([^()]*\\)|\\bColors\\.\\w+|(?<![\\w.-])(?:${NAMED.split(" ").join("|")})(?![\\w(-])`,
-  "g",
-);
+const INSIDE = "\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)";
+const COLOR = new RegExp(`#[0-9a-f]{3,8}\\b|(?<![\\w-])(?:rgba?|hsla?|hsv|hwb|oklch|oklab|lab|lch|color)${INSIDE}|\\bColors\\.\\w+`, "gi");
+const NAME = new RegExp(`(?<![\\w.-])(?:${NAMED.split(" ").join("|")})(?![\\w(-])`, "gi");
+const PAINTS = /^--|colou?r|background|border|outline|shadow|fill|stroke|filter|decoration|brush/i;
 const TYPE = { "font-size": "size", "font-weight": "weight", "font-family": "family", "line-height": "line" };
 const RADIUS = /^border-(?:(?:top|bottom)-(?:left|right)-|(?:start|end)-(?:start|end)-)?radius$/;
 const FREE = new Set(["inherit", "initial", "unset", "currentColor", "currentcolor", "transparent", "none"]);
 
 const bare = (text) => text.replace(/"(?:\\.|[^"\\])*"|url\([^)]*\)/g, (said) => `"${" ".repeat(Math.max(0, said.length - 2))}"`);
-export const colorsIn = (value) => [...bare(value).matchAll(COLOR)].map((one) => one[0]);
+export function colorsIn(value, paints = true) {
+  const text = bare(value);
+  const hard = [...text.matchAll(COLOR)].map((one) => one[0]).filter((one) => !/^\w+\(\s*from\s+var\(/.test(one));
+  return paints ? [...hard, ...[...text.replace(COLOR, "").matchAll(NAME)].map((one) => one[0])] : hard;
+}
 const list = (one) => (one === undefined ? [] : Array.isArray(one) ? one : [one]);
 const unique = (many) => [...new Set(many)];
 
@@ -248,7 +252,8 @@ function checkPanel(norm, sheets, say) {
     for (const element of sheet.elements.filter((one) => !themes(one))) {
       for (const [name, said] of element.props) {
         if (/^(?:text|title|source|accessible-label|commands)$/.test(name)) continue;
-        for (const color of unique(colorsIn(said.value))) {
+        const paints = PAINTS.test(name) || /^(?:color|brush)$/.test(said.type ?? element.component.root.declared.get(name)?.type ?? "");
+        for (const color of unique(colorsIn(said.value, paints)).filter((one) => !element.component.root.declared.has(one))) {
           say({ file: sheet.file, line: said.line, where: shapeOf(element, themed), property: name, found: color, expected: `a colour with a name in ${THEME}` });
         }
         if (name in TYPE && element.parent && !writes(element)) {
@@ -258,17 +263,20 @@ function checkPanel(norm, sheets, say) {
         }
       }
     }
-    for (const name of ["font-size", "font-weight", "font-family", "border-radius"]) {
-      const seen = sheet.elements.filter((one) => one.props.has(name)).length;
-      const written = [...sheet.mask.matchAll(new RegExp(`(?<![\\w-])${name}\\s*:`, "g"))].length;
-      if (seen !== written) {
-        say({ file: sheet.file, line: 1, where: "the reader", property: name, found: `${written} written and ${seen} read`, expected: "every one read: write it as a plain property of its element" });
-      }
+    const read = new Set(sheet.elements.flatMap((element) => [...element.props].map(([name, one]) => `${name}:${one.line}`)));
+    for (const one of sheet.mask.matchAll(/(?<![\w-])(font-size|font-weight|font-family|border-(?:[a-z]+-[a-z]+-)?radius)\s*:\s*([^;}]*)/g)) {
+      const line = sheet.mask.slice(0, one.index).split("\n").length;
+      if (read.has(`${one[1]}:${line}`)) continue;
+      say({ file: sheet.file, line, where: "the reader", property: one[1], found: `${one[2].trim()}, where it cannot be judged`, expected: "a plain property of its element" });
     }
-    const read = sheet.elements.reduce((sum, element) => sum + [...element.props.values()].reduce((all, one) => all + colorsIn(one.value).length, 0), 0);
-    const written = colorsIn(sheet.text).length;
-    if (written > read) {
-      say({ file: sheet.file, line: 1, where: "the reader", property: "color", found: `${written} colours written and ${read} read`, expected: "every colour in a plain property, with a name" });
+    const judged = sheet.elements.flatMap((element) => [...element.props.values()].flatMap((one) => colorsIn(one.value, false)));
+    const colors = [...bare(sheet.text).matchAll(COLOR)];
+    if (colors.length > judged.length) {
+      const hidden = colors.find((one) => {
+        const at = judged.indexOf(one[0]);
+        return at < 0 || (judged.splice(at, 1), false);
+      });
+      say({ file: sheet.file, line: sheet.text.slice(0, hidden.index).split("\n").length, where: "the reader", property: "color", found: `${hidden[0]}, where it cannot be judged`, expected: `a colour with a name in ${THEME}, in a plain property` });
     }
   }
   return played;
@@ -395,6 +403,14 @@ function checkSettings(norm, sheet, say) {
     for (const one of rule.declared.filter((said) => owned.has(said.name) || MEASURE.test(said.name))) {
       say({ file: rule.file, line: one.line, where: rule.selectors[0], property: one.name, found: one.value, expected: `nothing: only the themes at the top of ${SHEET} say what it is` });
     }
+    if (rule.within.some((one) => /^@keyframes/.test(one))) {
+      for (const one of rule.declared) {
+        const measured = one.name in TYPE || RADIUS.test(one.name);
+        const loose = measured && !FREE.has(one.value) && !/^(?:0|50%|999px)$/.test(one.value) && !variable(one.value) ? [one.value] : colorsIn(one.value, PAINTS.test(one.name));
+        for (const found of loose) say({ file: rule.file, line: one.line, where: rule.within.at(-1), property: one.name, found, expected: "a measure or a colour with a name in :root" });
+      }
+      continue;
+    }
     const types = rule.declared.filter((one) => (one.name in TYPE || one.name === "font") && !FREE.has(one.value));
     const inked = rule.declared.find((one) => one.name === "color");
     const face = facesIn(rule);
@@ -447,7 +463,7 @@ function checkSettings(norm, sheet, say) {
     }
     const forced = rule.within.some((one) => /forced-colors/.test(one));
     for (const one of rule.declared) {
-      for (const color of forced || owned.has(one.name) ? [] : unique(colorsIn(one.value))) {
+      for (const color of forced || owned.has(one.name) ? [] : unique(colorsIn(one.value, PAINTS.test(one.name)))) {
         say({ file: rule.file, line: one.line, where: rule.selectors[0], property: one.name, found: color, expected: "a colour with a name in :root" });
       }
       const type = TYPE[one.name];
@@ -465,13 +481,18 @@ function checkInline(scripts, copied, say) {
     const loose = (at, found) => {
       if (!copied.has(`${file}:${at}`)) say({ file, line: lineOf(at), where: "the code", property: "color", found, expected: "a colour with a name in :root" });
     };
-    for (const one of text.matchAll(/#[0-9a-fA-F]{6}\b|(?<=["'`])#[0-9a-fA-F]{3,4}(?=["'`])|\b(?:rgba?|hsla?)\([^()]*\)/g)) loose(one.index, one[0]);
+    for (const one of text.matchAll(/(?<![\w/])#[0-9a-fA-F]{6}\b|(?<=["'`])#[0-9a-fA-F]{3,4}(?=["'`])|\b(?:rgba?|hsla?)\([^()]*\)/gi)) loose(one.index, one[0]);
     for (const one of text.matchAll(/\b(?:fill|stroke|color|background|boxShadow|outline|border|\w+Color)\s*[:=]\s*\{?\s*(["'`])([^"'`]*)\1/g)) {
       for (const said of colorsIn(one[2]).filter((color) => /^[a-z]+$/i.test(color))) loose(one.index, said);
     }
-    for (const one of text.matchAll(/\b(fontSize|fontWeight|fontFamily|lineHeight|borderRadius)\s*:\s*("[^"]*"|`[^`]*`|[\d.]+)/g)) {
-      if (/^["`]var\(--[\w-]+\)["`]$/.test(one[2])) continue;
-      say({ file, line: lineOf(one.index), where: "the code", property: one[1], found: one[2], expected: "a measure with a name in :root" });
+    const judge = (at, said, property) => {
+      const value = said.trim();
+      if (!/\d|["'`]/.test(value) || /^["'`]var\(--[\w-]+\)["'`]$/.test(value)) return;
+      say({ file, line: lineOf(at), where: "the code", property, found: value, expected: "a measure with a name in :root" });
+    };
+    for (const one of text.matchAll(/\b(fontSize|fontWeight|fontFamily|lineHeight|border(?:[A-Z][a-z]+)*Radius)\s*:\s*((?:"[^"]*"|'[^']*'|`[^`]*`|[^,;}\n])+)/g)) judge(one.index, one[2], one[1]);
+    for (const style of stylesIn(text)) {
+      for (const one of style.text.matchAll(/\b(font)\s*:\s*((?:"[^"]*"|'[^']*'|`[^`]*`|[^,;}\n])+)/g)) judge(style.at + one.index, one[2], one[1]);
     }
   }
 }
@@ -784,7 +805,7 @@ export function faultsOf(norm, files) {
   const sheet = { rules: Object.keys(files).filter((one) => /^app\/src\/.*\.css$/.test(one)).flatMap((one) => readCss(one, files[one]).rules) };
   const scripts = Object.keys(files)
     .filter((one) => /^app\/src\/.*\.tsx?$/.test(one))
-    .map((file) => ({ file, source: files[file], text: files[file].replaceAll("\r\n", "\n") }));
+    .map((file) => ({ file, source: files[file], text: uncomment(files[file].replaceAll("\r\n", "\n")) }));
   const roots = rootsOf(norm, sheet);
   const palette = paletteOf(norm, rust, theme, slint);
 

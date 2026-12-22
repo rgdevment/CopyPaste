@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { branches, readCss, readJsx, readObjects, readSlint } from "./design-readers.mjs";
+import { branches, readCss, readJsx, readObjects, readRust, readSlint } from "./design-readers.mjs";
 import { NORM, REPO, colorsIn, contrast, covers, faultsOf, said, shapeOf, sourcesOf } from "./design-standard.mjs";
 
 const THEME = "crates/cp-panel/ui/theme.slint";
@@ -242,6 +242,41 @@ test("a loose measure in an inline style fails", () => {
   only(saidBy({ [SCREEN]: `${files()[SCREEN]}const loose = { fontSize: 15 };\n` }), "fontSize is 15");
 });
 
+test("a colour in another spelling fails just the same", () => {
+  for (const one of ["Tomato", "RGB(255 0 0)", "rgb(255 0 0 / var(--a))", "color(display-p3 1 0 0)"]) {
+    only(saidBy({ [SHEET]: sheet({ rules: `.veil { background: ${one}; }` }) }), `background is ${one}`);
+  }
+  assert.deepEqual(saidBy({ [SHEET]: sheet({ rules: ".veil { background: rgb(from var(--ink) r g b / 0.2); }" }) }), []);
+});
+
+test("a word that is also a colour is not one where nothing is painted", () => {
+  assert.deepEqual(saidBy({ [SHEET]: sheet({ rules: ".veil { grid-area: tan; animation: gold 1s; }" }) }), []);
+  assert.deepEqual(saidBy({ [VIEW]: view({ extra: "property <bool> gold: true; Rectangle { visible: root.gold; }" }) }), []);
+});
+
+test("an inline measure fails in any spelling, and a comment or an address does not", () => {
+  const wears = (style) => ({ [SCREEN]: `${files()[SCREEN]}const Icon = () => <path style={{ ${style} }} />;\n` });
+  only(saidBy(wears("fontSize: '15px'")), `${SCREEN}:2`, "fontSize is '15px'");
+  only(saidBy(wears("fontSize: big ? 15 : 13")), "fontSize is big ? 15 : 13");
+  only(saidBy(wears("borderTopLeftRadius: 7")), "borderTopLeftRadius is 7");
+  only(saidBy(wears('font: "15px serif"')), 'font is "15px serif"');
+  const quiet = '// color #ff0000 fontSize: 3 {\nconst Icon = () => <path data-to="https://example.org/x#abcdef">{/* #ff0000 { fontSize: 15 } */}</path>;\n';
+  assert.deepEqual(saidBy({ [SCREEN]: files()[SCREEN] + quiet }), []);
+});
+
+test("a value on the next line reads the same", () => {
+  assert.deepEqual(saidBy({ [SHEET]: sheet({ rules: ".extra h1 { font-size: var(\n  --fs-title\n); }" }) }), []);
+  const { said: rust } = readRust(LOOK, "struct Swatch { accent: u32, lit: u32 }\nconst DARK_DANGER: u32 =\n    0xF28B82;\nfn on_dark(self) -> Swatch {\n        Self::Indigo => {\n            swatch(0xA5B4FC, 0x30365A)\n        }\n    }\n");
+  assert.equal(rust.get("DARK_DANGER").value, "#F28B82");
+  assert.equal(rust.get("on_dark.Indigo.lit").value, "#30365A");
+});
+
+test("the steps of an animation need a name, not a role", () => {
+  assert.deepEqual(saidBy({ [SHEET]: sheet({ rules: "@keyframes x { 50% { border-radius: var(--r-card); } }" }) }), []);
+  only(saidBy({ [SHEET]: sheet({ rules: "@keyframes x { 50% { border-radius: 7px; } }" }) }), "@keyframes x", "7px");
+  only(saidBy({ [SHEET]: sheet({ rules: "@keyframes x { to { background: red; } }" }) }), "@keyframes x", "red");
+});
+
 test("a corner fails when it is loose, of another role or of none, and a circle passes", () => {
   only(saidBy({ [VIEW]: view({ card: "5px" }) }), "View · border-radius is 5px", "Theme.radius-card");
   only(saidBy({ [VIEW]: view({ card: "Theme.radius-inset" }) }), "border-radius is Theme.radius-inset", "«card»");
@@ -361,8 +396,8 @@ test("a role or a corner of something that is gone fails", () => {
 
 test("what the reader cannot see fails instead of passing", () => {
   const hidden = "states [ wide when mono: { heading-text.font-size: 30px; } ]";
-  assert.ok(saidBy({ [VIEW]: view({ extra: hidden }) }).some((one) => one.includes("the reader")), "a size inside states");
-  assert.ok(saidBy({ [VIEW]: view({ extra: "changed mono => { self.background = #123456; }" }) }).some((one) => one.includes("the reader")), "a colour inside a callback");
+  only(saidBy({ [VIEW]: view({ extra: hidden }) }), `${VIEW}:25`, "the reader", "font-size is 30px");
+  only(saidBy({ [VIEW]: view({ extra: "changed mono => { self.background = #123456; }" }) }), `${VIEW}:25`, "the reader", "#123456");
   const { [SHEET]: _, ...left } = files();
   assert.throws(() => faultsOf(norm(), left), /index\.css is not there/);
 });

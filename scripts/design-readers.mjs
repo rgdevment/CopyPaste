@@ -68,6 +68,7 @@ export function readSlint(file, source) {
         at = ends;
       }
     }
+    statement(element, begins, to);
   };
 
   for (const found of mask.matchAll(/\b(component|global)\s+([\w-]+)(?:\s+inherits\s+([\w-]+))?\s*\{/g)) {
@@ -139,7 +140,7 @@ export function readCss(file, source) {
         const lead = mask.slice(begins, at).search(/\S/);
         declared.push({
           name: text.slice(begins, begins + colon).trim(),
-          value: squeeze(text.slice(begins + colon + 1, at)).replace(/\s*!important$/, ""),
+          value: squeeze(text.slice(begins + colon + 1, at)).replace(/\s*!important$/, "").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")"),
           line: lineAt(text, begins + lead),
         });
       }
@@ -224,13 +225,20 @@ const classesIn = (attributes) => {
   return [...new Set(words.split(/\s+/).filter((one) => /^[a-z][\w-]*$/.test(one)))];
 };
 
+export function stylesIn(text) {
+  return [...text.matchAll(/\bstyle=\{/g)].map((one) => {
+    const from = one.index + one[0].length - 1;
+    return { at: from, text: text.slice(from, closing(text, from)) };
+  });
+}
+
 const speech = (between) => {
   const said = between.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^[^{]*?\}|\{(?![\s\S]*\})[\s\S]*$/g, "");
   return /\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/.test(said) || /[\p{L}\p{N}]/u.test(said.replace(/\{[\s\S]*\}/g, ""));
 };
 
 export function readJsx(file, source) {
-  const text = source.replaceAll("\r\n", "\n");
+  const text = uncomment(source.replaceAll("\r\n", "\n"));
   const mask = text.replace(/"[^"\n]*"/g, (said) => `"${blank(said.slice(1, -1))}"`);
   const starts = [...text.matchAll(DECLARES)];
   return starts.map((one, index) => {
@@ -268,19 +276,19 @@ export function readRust(file, source) {
   const text = uncomment(source.replaceAll("\r\n", "\n"));
   const said = new Map();
   const put = (name, digits, at) => said.set(name, { value: hex(digits), file, line: lineAt(text, at) });
-  for (const found of text.matchAll(/\bconst (\w+): \w+ = \w+ \{([^}]*)\}/g)) {
+  for (const found of text.matchAll(/\bconst (\w+): \w+ =\s*\w+ \{([^}]*)\}/g)) {
     const from = found.index + found[0].indexOf("{") + 1;
     for (const one of found[2].matchAll(/(\w+): 0x([0-9A-Fa-f]{6})\b/g)) put(`${found[1]}.${one[1]}`, one[2], from + one.index);
   }
-  for (const found of text.matchAll(/\bconst (\w+): \[[^\]]*\] = \[([^\]]*)\]/g)) {
+  for (const found of text.matchAll(/\bconst (\w+): \[[^\]]*\] =\s*\[([^\]]*)\]/g)) {
     const from = found.index + found[0].lastIndexOf("[") + 1;
     [...found[2].matchAll(/0x([0-9A-Fa-f]{6})\b/g)].forEach((one, at) => put(`${found[1]}.${at}`, one[1], from + one.index));
   }
-  for (const found of text.matchAll(/\bconst (\w+): u32 = 0x([0-9A-Fa-f]{6})\b/g)) put(found[1], found[2], found.index);
+  for (const found of text.matchAll(/\bconst (\w+): u32 =\s*0x([0-9A-Fa-f]{6})\b/g)) put(found[1], found[2], found.index);
   const order = [...(/\bstruct Swatch \{([^}]*)\}/.exec(text)?.[1] ?? "").matchAll(/(\w+): u32/g)].map((one) => one[1]);
   for (const way of text.matchAll(/\bfn (on_light|on_dark)\b[^{]*\{([\s\S]*?)\n    \}/g)) {
     const from = way.index + way[0].indexOf(way[2]);
-    for (const arm of way[2].matchAll(/Self::(\w+) => swatch\(([^)]*)\)/g)) {
+    for (const arm of way[2].matchAll(/Self::(\w+) =>\s*\{?\s*swatch\(([^)]*)\)/g)) {
       [...arm[2].matchAll(/0x([0-9A-Fa-f]{6})\b/g)].forEach((one, at) => put(`${way[1]}.${arm[1]}.${order[at]}`, one[1], from + arm.index));
     }
   }
