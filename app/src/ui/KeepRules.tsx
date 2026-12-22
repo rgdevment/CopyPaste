@@ -14,12 +14,13 @@ import {
   KINDS,
   keepingKind,
   keepOfKind,
+  onMac,
   ruleTaken,
   sameRule,
   wouldErase,
 } from "../core";
 import { items, sizeSaid, t } from "../locales";
-import { Card, wentWrong } from "./Bits";
+import { asProse, Card, wentWrong } from "./Bits";
 import { hot, useErasing } from "./Erasing";
 import { chipName, Mark } from "./Filters";
 import { Bin, Cross } from "./Icons";
@@ -209,8 +210,14 @@ export function useHeld(): Held[] {
 
 const rulesTake = (next: Partial<Kept>) => wouldErase({ rules: next.rules ?? [] });
 
+function explained(why: string, rules: KeepRule[]): string {
+  const restarts = !onMac() && rules.some((rule) => rule.keep === "restart");
+  return asProse([why, ...(restarts ? [t("keepRestartWhy")] : [])]);
+}
+
 export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
   const room = useErasing();
+  const kindRules = (kept.rules ?? []).filter((rule) => !rule.app);
 
   const wipe = (kind: string, name: string) =>
     room.erase({
@@ -229,7 +236,7 @@ export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
     });
 
   return (
-    <Card says={t("rulesBand")} note={t("rulesWhy")}>
+    <Card says={t("rulesBand")} note={explained(t("rulesWhy"), kindRules)}>
       <table className="kinds">
         <thead>
           <tr>
@@ -354,7 +361,7 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
   };
 
   return (
-    <Card says={t("rulesApps")} note={t("rulesAppsWhy")}>
+    <Card says={t("rulesApps")} note={explained(t("rulesAppsWhy"), appRules)}>
       {appRules.length > 0 && (
         <ul className="rows" aria-label={t("rulesApps")}>
           {appRules.map((rule) => {

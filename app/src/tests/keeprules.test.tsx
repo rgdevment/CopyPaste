@@ -84,6 +84,41 @@ afterEach(async () => {
   vi.mocked(invoke).mockClear();
 });
 
+describe("what counts as a restart", () => {
+  const FAST = /fast startup/;
+  const on = (agent: string) =>
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(`Mozilla/5.0 (${agent})`);
+  const WINDOWS = "Windows NT 10.0; Win64; x64";
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is explained on Windows under the kinds that last until then", () => {
+    on(WINDOWS);
+    shown({ ...base, rules: [{ kind: "text", keep: "restart" }] });
+    expect(screen.getAllByText(FAST)).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "By kind" })).toHaveAccessibleDescription(FAST);
+  });
+
+  it("is explained on Windows under the apps that last until then", () => {
+    on(WINDOWS);
+    shown({ ...base, rules: [{ app: "Code", keep: "restart" }] });
+    expect(screen.getAllByText(FAST)).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "By app" })).toHaveAccessibleDescription(FAST);
+  });
+
+  it("is left out while nothing lasts until a restart", () => {
+    on(WINDOWS);
+    shown({ ...base, rules: [{ kind: "text", keep: "forever" }] });
+    expect(screen.queryByText(FAST)).not.toBeInTheDocument();
+  });
+
+  it("never names fast startup on a Mac", () => {
+    on("Macintosh; Intel Mac OS X 10_15_7");
+    shown({ ...base, rules: [{ kind: "text", keep: "restart" }] });
+    expect(screen.queryByText(FAST)).not.toBeInTheDocument();
+  });
+});
+
 describe("what a kind keeps", () => {
   it("is like the history until a rule says otherwise", () => {
     expect(keepOfKind(base, "image")).toBe("history");

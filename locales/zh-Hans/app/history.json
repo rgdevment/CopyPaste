@@ -133,6 +133,7 @@
   "rulesCancel": "取消",
   "keepLike": "与历史记录相同（{{span}}）",
   "keepRestart": "直到电脑重启",
+  "keepRestartWhy": "启用了 Windows 快速启动时，关机不算重启：请选择“重启”。",
   "keepSkip": "不保存",
   "keepHours_other": "{{count}} 小时",
   "keepWeeks_other": "{{count}} 周",

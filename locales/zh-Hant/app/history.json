@@ -133,6 +133,7 @@
   "rulesCancel": "取消",
   "keepLike": "與歷史記錄相同（{{span}}）",
   "keepRestart": "直到電腦重新啟動",
+  "keepRestartWhy": "啟用 Windows 快速啟動時，關機不算重新啟動：請選擇「重新啟動」。",
   "keepSkip": "不儲存",
   "keepHours_other": "{{count}} 小時",
   "keepWeeks_other": "{{count}} 週",

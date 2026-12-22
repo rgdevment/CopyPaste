@@ -141,6 +141,7 @@
   "rulesCancel": "Cancelar",
   "keepLike": "Como el historial ({{span}})",
   "keepRestart": "Hasta que se reinicie el equipo",
+  "keepRestartWhy": "Apagar el equipo con el inicio rápido de Windows activado no cuenta como reinicio: elige Reiniciar.",
   "keepSkip": "No guardar",
   "keepHours_one": "{{count}} hora",
   "keepHours_other": "{{count}} horas",
