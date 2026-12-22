@@ -38,9 +38,7 @@ export type Erase = Asked & {
   nothing?: string;
 };
 
-type Work = Erase;
-
-type Question = { work: Work; taking: Taking };
+type Question = { work: Erase; taking: Taking };
 
 type Room = {
   asked: string | null;
@@ -90,7 +88,7 @@ export default function EraseRoom({
   const cancelled = useRef(0);
   const cameFrom = useRef<HTMLElement | null>(null);
 
-  const ask = useCallback((next: Question | null, by?: Work) => {
+  const ask = useCallback((next: Question | null, by?: Erase) => {
     const was = open.current;
     open.current = next;
     setQuestion(next);
@@ -110,7 +108,7 @@ export default function EraseRoom({
   }, [close]);
 
   const weigh = useCallback(
-    (work: Work, granted: number | null) => {
+    (work: Erase, granted: number | null) => {
       const here = visit.current;
       const standing = cancelled.current;
       setSaid(null);
@@ -148,7 +146,7 @@ export default function EraseRoom({
   );
 
   const room = useMemo<Room>(() => {
-    const propose = (work: Work) => {
+    const propose = (work: Erase) => {
       const active = document.activeElement;
       cameFrom.current = active instanceof HTMLElement ? active : null;
       weigh(work, null);

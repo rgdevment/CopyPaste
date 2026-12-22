@@ -578,9 +578,6 @@ h1 + section > .band,
   .look .preview {
     order: -1;
     z-index: 2;
-  }
-
-  .look .preview {
     margin-bottom: 14px;
   }
 
@@ -1936,6 +1933,11 @@ button:disabled {
 }
 
 .preview {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  margin: 0;
+  background: var(--panel);
   --paint: var(--light);
   --paint-selected: var(--light-selected, var(--selected));
   --m-background: var(--light-background);
@@ -2063,14 +2065,6 @@ button:disabled {
 .segment:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.preview {
-  position: sticky;
-  top: -16px;
-  z-index: 1;
-  margin: 0;
-  background: var(--panel);
 }
 
 .mock {
@@ -2651,6 +2645,7 @@ button:disabled {
 
 .chip-count {
   font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 
@@ -2717,10 +2712,6 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.chip-count {
-  font-variant-numeric: tabular-nums;
 }
 
 .chip-grip {
