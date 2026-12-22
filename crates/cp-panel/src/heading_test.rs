@@ -119,3 +119,13 @@ fn the_kind_gives_way_while_the_card_is_renamed() {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
     assert!(width_of(&panel, TITLE) < whole);
 }
+
+#[test]
+fn the_name_gives_way_when_an_alert_joins_the_private_mark() {
+    let name = "Factura";
+    let calm = panel_with(card(MARK, TAG, name), State::Opened);
+    let mut expired = card(MARK, TAG, name);
+    expired.alert = "CADUCADO".into();
+    let alerted = panel_with(expired, State::Opened);
+    assert!(width_of(&alerted, name) < width_of(&calm, name));
+}
