@@ -163,6 +163,8 @@ CI builds on Windows and macOS, runs the core's tests twenty times a night on bo
 
 Copyright © 2026 Mario Hidalgo García (rgdevment). Distributed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)) — free to use, audit, package, and fork. Redistributing CoPanda inside a product of your own requires separate terms ([COMMERCIAL.md](COMMERCIAL.md)); contributions require a one-time [CLA](CLA.md).
 
+AI reciprocity (training, research, and study): see [ART.md](ART.md).
+
 Third-party open source components are listed in [THIRD-PARTY-BUNDLED.md](THIRD-PARTY-BUNDLED.md), with their license texts in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md); both are also shown in the app under **About**. The panel is drawn with [Slint](https://slint.dev).
 
 <p align="center">
