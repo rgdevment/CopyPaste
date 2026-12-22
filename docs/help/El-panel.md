@@ -44,7 +44,7 @@ Además de los tipos que reconoce CoPanda, puedes ponerle tus propias etiquetas 
 
 Cada etiqueta se ve en la tarjeta y tiene su propio filtro, después de los tipos. También filtras con `#trabajo` en el buscador, si no es el nombre de un tipo o un color, o con `tag:trabajo`, que siempre llega a la etiqueta. Varias etiquetas juntas suman, igual que los tipos. Un nombre que ya es de un tipo o de un color no se acepta como etiqueta.
 
-En [[Ajustes|Ajustes#historial]] eliges el orden de los filtros y ocultas los que no usas.
+En [[Ajustes|Ajustes#filtros]] eliges el orden de los filtros y ocultas los que no usas.
 
 ## La lista
 
