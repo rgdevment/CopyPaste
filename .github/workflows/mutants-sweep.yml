@@ -142,6 +142,9 @@ jobs:
           CARGO_INCREMENTAL: 1
           CARGO_PROFILE_DEV_DEBUG: 0
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+          # the mutants and what their tests leave behind do not fit in C:, and the workspace's disk is nearly empty
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
         run: |
           set +e
           cargo mutants -p cp-win -p cp-panel --shard $(( SHARD - 1 ))/12 --sharding round-robin --no-times -j 2
