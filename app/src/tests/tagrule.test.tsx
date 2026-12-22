@@ -66,7 +66,7 @@ const pause = (ms = 400) => act(() => new Promise<void>((done) => setTimeout(don
 
 async function shown(kept: Kept = base, change = vi.fn()) {
   const view = render(<Filters kept={kept} change={change} />);
-  await screen.findByRole("list", { name: "Tipos" });
+  await screen.findByRole("button", { name: "Regla de #casa" });
   return { change, view };
 }
 
@@ -312,7 +312,7 @@ describe("the editor of the rule of a tag", () => {
 
   it("shows the saved rule in the row", async () => {
     render(<Held />);
-    await screen.findByRole("list", { name: "Tipos" });
+    await screen.findByRole("button", { name: "Regla de #casa" });
     await typed("hogar");
     await counted();
     await userEvent.click(save());
