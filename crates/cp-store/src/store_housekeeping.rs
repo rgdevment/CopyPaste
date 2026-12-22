@@ -108,7 +108,7 @@ impl Store {
     pub fn held(&self) -> Result<Vec<Held>> {
         let mut stmt = self.db.prepare(&format!(
             "SELECT items.kind, NULLIF(items.app_source, ''), COUNT(*), COALESCE(SUM({ITEM_BYTES}), 0)
-             FROM items WHERE items.deleted_at IS NULL AND items.broken_since IS NULL
+             FROM items WHERE items.deleted_at IS NULL
              GROUP BY items.kind, items.search_app"
         ))?;
         let rows = stmt.query_map([], |row| {

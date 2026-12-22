@@ -430,6 +430,67 @@ fn clearing_one_kind_takes_its_blobs_thumbnail_and_search_and_nothing_else() {
     assert_eq!(ids, vec![pinned, note]);
 }
 
+fn held_of(store: &Store, kind: Kind) -> i64 {
+    store
+        .held()
+        .expect("held")
+        .iter()
+        .filter(|one| one.kind.as_deref() == Some(kind.as_str()))
+        .map(|one| one.items)
+        .sum()
+}
+
+#[test]
+fn what_a_kind_is_said_to_hold_less_what_is_pinned_is_what_clearing_it_takes() {
+    let (_dir, store) = on_disk();
+    for at in 1..=4 {
+        put(&store, &format!("shot {at}"), &blob(at as u8, 2_000), at);
+    }
+    for at in 5..=7 {
+        let broken = put(&store, &format!("lost {at}"), &blob(at as u8, 2_000), at);
+        store.mark_broken(broken, at).expect("broken");
+    }
+    let mut pinned = 0;
+    for (at, lost) in [(8, false), (9, true)] {
+        let id = put(&store, &format!("pinned {at}"), &blob(at as u8, 2_000), at);
+        store.set_pinned(id, true, at).expect("pinned");
+        if lost {
+            store.mark_broken(id, at).expect("broken");
+        }
+        pinned += 1;
+    }
+    put(&store, "a note", &inline(1, 10), 10);
+
+    let held = held_of(&store, Kind::Image);
+    let would = store
+        .would_clear(Span::Kind(Kind::Image))
+        .expect("weighed")
+        .items;
+    let gone = store.clear_kind(Kind::Image, NOW).expect("cleared");
+
+    assert_eq!(held, 9);
+    assert_eq!(would, held - pinned);
+    assert_eq!(gone as i64, would);
+    assert_eq!(held_of(&store, Kind::Image), pinned);
+    assert_eq!(held_of(&store, Kind::Text), 1);
+}
+
+#[test]
+fn a_kind_with_only_files_that_are_gone_still_says_what_it_holds() {
+    let (_dir, store) = on_disk();
+    for at in 1..=3 {
+        let id = put(&store, &format!("lost {at}"), &blob(at as u8, 2_000), at);
+        store.mark_broken(id, at).expect("broken");
+    }
+
+    assert_eq!(held_of(&store, Kind::Image), 3);
+    assert_eq!(
+        cleared(&store, Span::Kind(Kind::Image), NOW),
+        taking(3, 6_000)
+    );
+    assert_eq!(held_of(&store, Kind::Image), 0);
+}
+
 #[test]
 fn a_prediction_changes_nothing() {
     let (_dir, store) = on_disk();
