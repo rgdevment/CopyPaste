@@ -73,31 +73,41 @@ export function Line({
   children?: ReactNode;
 }) {
   const named = `why-${says.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}`;
+  const knob = useId();
+  const turns = Children.toArray(children).some((one) => isValidElement(one) && one.type === Knob);
+  const words = (
+    <>
+      <b>{says}</b>
+      {why && <span id={named}>{why}</span>}
+    </>
+  );
   return (
     <div className={`${stacked ? "line stacked" : "line"}${hot ?? ""}`}>
       <div className="what">
-        <b>{says}</b>
-        {why && <span id={named}>{why}</span>}
+        {turns ? <label htmlFor={knob}>{words}</label> : words}
         {more}
       </div>
       {children && (
         <div className="does">
-          <Told named={why ? named : undefined}>{children}</Told>
+          <Told named={why ? named : undefined} knob={knob}>
+            {children}
+          </Told>
         </div>
       )}
     </div>
   );
 }
 
-function Told({ named, children }: { named?: string; children: ReactNode }) {
-  if (!named) return <>{children}</>;
+function Told({ named, knob, children }: { named?: string; knob: string; children: ReactNode }) {
   return (
     <>
-      {Children.map(children, (one) =>
-        isValidElement<{ "aria-describedby"?: string }>(one)
-          ? cloneElement(one, { "aria-describedby": named })
-          : one,
-      )}
+      {Children.map(children, (one) => {
+        if (!isValidElement<{ id?: string; "aria-describedby"?: string }>(one)) return one;
+        return cloneElement(one, {
+          ...(named && { "aria-describedby": named }),
+          ...(one.type === Knob && { id: knob }),
+        });
+      })}
     </>
   );
 }
@@ -107,19 +117,25 @@ export function Knob({
   says,
   asleep,
   onPress,
+  id,
+  "aria-describedby": described,
 }: {
   on: boolean;
   says: string;
   asleep?: boolean;
   onPress: () => void;
+  id?: string;
+  "aria-describedby"?: string;
 }) {
   return (
     <button
       type="button"
+      id={id}
       className="knob"
       role="switch"
       aria-checked={on}
       aria-label={says}
+      aria-describedby={described}
       disabled={asleep}
       onClick={onPress}
     />
