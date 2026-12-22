@@ -71,7 +71,7 @@ El texto de tus capturas lo lee el propio sistema operativo: el OCR de Windows o
 
 Los registros (`logs/cp-gui.log` y `logs/cp-panel.log`) guardan eventos y errores de la app, **nunca lo que copiaste**, y no se envían a ninguna parte.
 
-**Ajustes › Acerca de › Guardar informe…** junta el registro, la versión, tu sistema y tus ajustes en un archivo, con tu nombre de usuario y tu carpeta personal tapados. Lleva los nombres de las etiquetas que creaste y tu propia fuente de actualizaciones, así que léelo antes. Se guarda donde tú elijas y solo lo adjuntas a un reporte si quieres.
+**Ajustes › Acerca de › Guardar informe…** junta el registro, la versión, tu sistema y tus ajustes en un archivo, con tu nombre de usuario y tu carpeta personal tapados. Lleva los nombres de las etiquetas que creaste, sin el texto de sus reglas, y tu propia fuente de actualizaciones, así que léelo antes. Se guarda donde tú elijas y solo lo adjuntas a un reporte si quieres.
 
 ## El historial de Windows (Win+V)
 

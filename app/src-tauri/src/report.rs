@@ -236,9 +236,10 @@ const SETTINGS_LEFT_OUT: [&str; 3] = ["welcomed", "updates-itself-put-off", "rev
 const SETTINGS_NAMED: [&str; 3] = ["font", "code-font", "colors"];
 
 pub fn settings_said(kept: &cp_config::Config) -> Vec<(String, String)> {
-    let Ok(serde_json::Value::Object(fields)) = serde_json::to_value(kept) else {
+    let Ok(serde_json::Value::Object(mut fields)) = serde_json::to_value(kept) else {
         return Vec::new();
     };
+    without_what_tags_look_for(&mut fields);
     fields
         .into_iter()
         .filter(|(key, _)| !SETTINGS_LEFT_OUT.contains(&key.as_str()))
@@ -255,6 +256,17 @@ pub fn settings_said(kept: &cp_config::Config) -> Vec<(String, String)> {
             (key, said)
         })
         .collect()
+}
+
+fn without_what_tags_look_for(fields: &mut serde_json::Map<String, serde_json::Value>) {
+    let rules = fields
+        .get_mut("tag-rules")
+        .and_then(serde_json::Value::as_array_mut);
+    for rule in rules.into_iter().flatten() {
+        if let Some(rule) = rule.as_object_mut() {
+            rule.remove("text");
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

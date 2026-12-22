@@ -2700,7 +2700,7 @@ button:disabled {
   font-size: var(--fs-body);
 }
 
-.chip-row:first-child {
+.chip-item:first-child > .chip-row {
   border-top: 0;
 }
 
@@ -2720,6 +2720,81 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.chip-name small {
+  display: block;
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip-name code,
+.tag-rule > .field {
+  font-family: var(--mono);
+}
+
+.chip-name em {
+  display: block;
+  font-style: normal;
+  color: var(--danger);
+}
+
+.tag-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--hair);
+  background: var(--panel);
+  font-size: var(--fs-body);
+}
+
+.tag-rule-how,
+.tag-rule-does {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tag-rule-how b {
+  font-weight: 500;
+}
+
+.tag-rule-does {
+  justify-content: flex-end;
+}
+
+.tag-rule-said {
+  font-size: var(--fs-small);
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.tag-rule-said.wrong {
+  color: var(--danger);
+}
+
+.tag-rule-past {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+}
+
+.tag-rule-past input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.tag-rule .alarm {
+  margin: 0;
 }
 
 .chip-grip {

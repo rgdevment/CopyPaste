@@ -71,7 +71,7 @@ The text in your screenshots is read by the operating system itself: Windows OCR
 
 The logs (`logs/cp-gui.log` and `logs/cp-panel.log`) hold application events and errors, **never what you copied**, and are not sent anywhere.
 
-**Settings › About › Save a report…** puts the log, the version, your system and your settings into one file, with your user name and home folder blanked out. The names of the tags you created and your own update source are in it, so read it first. It is saved wherever you choose, and you attach it to a bug report only if you want to.
+**Settings › About › Save a report…** puts the log, the version, your system and your settings into one file, with your user name and home folder blanked out. The names of the tags you created, without the text of their rules, and your own update source are in it, so read it first. It is saved wherever you choose, and you attach it to a bug report only if you want to.
 
 ## Windows clipboard history (Win+V)
 

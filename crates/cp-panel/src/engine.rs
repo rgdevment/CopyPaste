@@ -58,8 +58,12 @@ impl Engine {
             false => None,
         };
         let mut notice = Notice::default();
+        let mut ruler = crate::ruled::Ruler::default();
         let watching = here::watch_start(move || {
             if let Some((kept, copied)) = kept(&store, &mut notice) {
+                if let Some(config) = settings() {
+                    ruler.tag(&store, kept.id, config.tag_rules, crate::app::now_ms());
+                }
                 waking.wake();
                 fresh(kept.id, copied);
                 if let (true, Some(watches), Some(at)) = (kept.new, &watches, here::kept_at()) {
@@ -1153,3 +1157,7 @@ mod tests;
 #[cfg(all(test, target_os = "windows"))]
 #[path = "engine_chain_test.rs"]
 mod chain_tests;
+
+#[cfg(test)]
+#[path = "engine_ruled_test.rs"]
+mod ruled_tests;

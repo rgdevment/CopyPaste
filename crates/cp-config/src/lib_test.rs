@@ -66,6 +66,11 @@ fn what_goes_in_comes_back() {
             kind: Some("image".into()),
             keep: "72h".into(),
         }],
+        tag_rules: vec![crate::tag_rules::TagRule {
+            tag: "Ideas".into(),
+            how: crate::tag_rules::Mode::Regex,
+            text: "idea".into(),
+        }],
         revised: REVISED,
         colors: look::Colors {
             light: look::Tokens {

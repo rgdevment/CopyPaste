@@ -24,11 +24,14 @@ import {
   type Kept,
   ownChip,
   sameChip,
+  tagForgotten,
   tagNamed,
+  tagRuleOf,
 } from "../core";
 import { currentLanguage, type Said, t } from "../locales";
 import { Card, Segments } from "./Bits";
-import { Cross, Down, Eye, EyeOff, Grip, Up } from "./Icons";
+import { Cross, Down, Eye, EyeOff, Grip, Pencil, Up } from "./Icons";
+import TagRuleEditor, { TagRuleSaid } from "./TagRule";
 
 const HUES: Record<string, [string, string]> = {
   text: ["#4F46E5", "#A5B4FC"],
@@ -103,13 +106,14 @@ function slid(rows: ChipRows, drag: Drag | null): ChipRows {
   return drag.own ? { ...rows, tags: group } : { ...rows, kinds: group };
 }
 
-type Change = (what: Partial<Kept>) => void;
+type Change = (what: Partial<Kept>) => Promise<void> | void;
 
 export default function Filters({ kept, change }: { kept: Kept; change: Change }) {
   const [seen, setSeen] = useState<ChipsSeen | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [name, setName] = useState("");
   const [refused, setRefused] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const kindList = useRef<HTMLUListElement>(null);
   const tagList = useRef<HTMLUListElement>(null);
   const aim = useRef<Aim | null>(null);
@@ -136,7 +140,7 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
   const hand = kept["chips-order"] === "by-hand";
 
   const move = (own: boolean, from: number, to: number) => {
-    if (from !== to) change({ chips: chipsMoved(rows, own, from, to) });
+    if (from !== to) void change({ chips: chipsMoved(rows, own, from, to) });
   };
   const moving = useRef(move);
   moving.current = move;
@@ -193,6 +197,19 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
     setDrag({ own, from: at, to: at, key });
   };
 
+  const closeRule = (key: string) => {
+    const pencil = [...(tagList.current?.children ?? [])]
+      .find((one) => one instanceof HTMLElement && one.dataset.key === key)
+      ?.querySelector<HTMLButtonElement>("[data-rule]");
+    if (pencil?.getAttribute("aria-expanded") === "true") pencil.focus();
+    setEditing((now) => (now === key ? null : now));
+  };
+
+  const forget = (key: string) => {
+    void change(chipsForgotten(kept, key));
+    tagForgotten(key).catch((why) => console.error("tag_forgotten", why));
+  };
+
   const clearName = () => {
     setName("");
     setRefused(null);
@@ -202,7 +219,7 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
     tagNamed(name)
       .then((tag) => {
         if (!rows.tags.some((one) => sameChip(one.key, chipOf(tag)))) {
-          change({ "own-tags": [...(kept["own-tags"] ?? []), tag] });
+          void change({ "own-tags": [...(kept["own-tags"] ?? []), tag] });
         }
         clearName();
       })
@@ -212,17 +229,39 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
   const row = (one: ChipRow, own: boolean, at: number, all: number) => {
     const said = chipName(one.key);
     const lifted = drag !== null && drag.own === own && drag.to === at;
-    const look = ["chip-row", one.hidden && "off", lifted && "lifted"].filter(Boolean).join(" ");
-    return (
-      <li key={one.key} data-key={one.key} className={look}>
+    const worn = ["chip-row", one.hidden && "off", lifted && "lifted"].filter(Boolean).join(" ");
+    const rule = own ? tagRuleOf(kept, one.key) : undefined;
+    const open = editing === one.key;
+    const line = (
+      <div className={worn}>
         {hand && (
           <span className="chip-grip" aria-hidden="true" onPointerDown={grab(own, at, one.key)}>
             <Grip />
           </span>
         )}
         <Mark chip={one.key} />
-        <span className="chip-name">{said}</span>
+        <span className="chip-name">
+          {said}
+          {own && (
+            <TagRuleSaid
+              rule={rule}
+              unread={(seen?.unread ?? []).some((key) => sameChip(key, one.key))}
+            />
+          )}
+        </span>
         <span className="chip-count">{counted(one.count)}</span>
+        {own && (
+          <button
+            type="button"
+            className="chip-tool"
+            data-rule=""
+            aria-label={t("tagRuleOf", { name: said })}
+            aria-expanded={open}
+            onClick={() => setEditing(open ? null : one.key)}
+          >
+            <Pencil />
+          </button>
+        )}
         {hand && (
           <>
             <button
@@ -260,10 +299,24 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
             type="button"
             className="chip-tool"
             aria-label={t("chipsForget", { name: said })}
-            onClick={() => change(chipsForgotten(kept, one.key))}
+            onClick={() => forget(one.key)}
           >
             <Cross />
           </button>
+        )}
+      </div>
+    );
+    return (
+      <li key={one.key} data-key={one.key} className="chip-item">
+        {line}
+        {open && (
+          <TagRuleEditor
+            chip={one.key}
+            kept={kept}
+            change={change}
+            tagged={look}
+            close={() => closeRule(one.key)}
+          />
         )}
       </li>
     );

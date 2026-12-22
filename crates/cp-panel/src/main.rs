@@ -37,6 +37,7 @@ mod private;
 mod quick;
 mod reaching;
 mod removing;
+mod ruled;
 mod say;
 mod shape;
 mod shots;

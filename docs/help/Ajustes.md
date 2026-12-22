@@ -75,6 +75,11 @@ Eliges qué tipos y cuáles de tus etiquetas aparecen como filtros sobre la list
 - **El ojo** oculta un filtro o lo vuelve a mostrar. Ocultarlo no borra nada: CoPanda guarda siempre todos los tipos y los sigue contando.
 - **Orden**: *Por uso* o *A mano*, arrastrándolos o con las flechas. *Restablecer* vuelve al orden y a los filtros de siempre.
 - **Tus etiquetas**: *+ Nueva* crea una antes de ponérsela a algo. La que no tiene ningún recorte se puede quitar.
+- **El lápiz** abre la regla de una etiqueta, para que se ponga sola. Cada etiqueta tiene una:
+  - *Contiene* busca un texto, sin distinguir mayúsculas ni tildes. *Regex* usa una expresión regular, que sí las distingue: `FAC-\d{4,}` encuentra `FAC-20481`. Con `(?i)` delante deja de distinguir mayúsculas. No admite `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)` ni `\1`.
+  - Antes de guardarla ves con cuántos elementos del historial coincide. Mira el texto copiado o la ruta del archivo, hasta los primeros 64 KB; el texto que CoPanda lee dentro de una imagen no cuenta.
+  - Actúa sobre lo que copies desde entonces, también si vuelves a copiar algo que ya tenías. Con *Ponerla también a lo ya guardado* la recibe además lo que ya está.
+  - Si le quitas la etiqueta a una tarjeta, la regla no se la vuelve a poner. *Quitar la regla* deja la etiqueta donde ya estaba. La etiqueta solo clasifica: no cambia cuánto dura nada.
 
 ## Historial
 

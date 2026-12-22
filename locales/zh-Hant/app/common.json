@@ -26,6 +26,7 @@
   "failedEmpty": "無法清空歷史紀錄",
   "failedMove": "無法移動資料",
   "failedWeigh": "無法計算會刪除多少內容，因此沒有做任何變更",
+  "failedTag": "無法將標籤加到已儲存的內容",
   "inTheLog": "詳情見日誌",
   "betaTake": "接收測試版本",
   "betaWarns": "提前體驗新功能，但可能遇到問題。你可以隨時停止接收測試版本。",

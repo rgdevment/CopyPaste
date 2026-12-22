@@ -851,7 +851,7 @@ impl Store {
         self.db.execute(
             &format!(
                 "DELETE FROM item_meta WHERE item_id = ?1 AND key NOT IN (?2, ?3)
-                 AND NOT {TAGGED}"
+                 AND NOT {BY_HAND}"
             ),
             params![id, PRIVATE, PRIVATE_WINDOW],
         )?;
@@ -1438,7 +1438,7 @@ mod grouped;
 #[path = "store_tagged.rs"]
 mod tagged;
 
-pub(crate) use tagged::TAGGED;
+pub(crate) use tagged::{BY_HAND, untagged_key};
 pub use tagged::{
     TAG, TAG_ROOM, TagCount, key_of, same_tag, tag_of, tag_refused, tags_from, tags_in,
 };

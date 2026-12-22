@@ -140,6 +140,14 @@ export function Cross() {
   );
 }
 
+export function Pencil() {
+  return (
+    <Stroke>
+      <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+    </Stroke>
+  );
+}
+
 export function Funnel() {
   return (
     <Stroke>

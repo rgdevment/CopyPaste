@@ -25,6 +25,7 @@ mod shots;
 mod staged;
 #[cfg(windows)]
 mod store;
+mod tag_rules;
 mod tray;
 mod trust;
 mod update;
@@ -90,7 +91,10 @@ pub fn run() {
             ready::glance,
             ready::show_panel,
             chips::chips_seen,
-            chips::tag_named
+            chips::tag_named,
+            tag_rules::tag_matches,
+            tag_rules::tag_kept,
+            tag_rules::tag_forgotten
         ])
         .manage(update::Installing::default())
         .manage(backup::Crossing::default())

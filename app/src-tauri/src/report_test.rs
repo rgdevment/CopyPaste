@@ -607,6 +607,28 @@ fn the_settings_say_the_colours_are_own_and_never_which() {
 }
 
 #[test]
+fn the_settings_say_which_tags_have_a_rule_and_its_mode_and_never_what_it_looks_for() {
+    let kept = cp_config::Config {
+        tag_rules: vec![cp_config::tag_rules::TagRule {
+            tag: "facturas".to_owned(),
+            how: cp_config::tag_rules::Mode::Regex,
+            text: "secreto-4471".to_owned(),
+        }],
+        ..cp_config::Config::default()
+    };
+    let said = settings_said(&kept);
+    let rules = said
+        .iter()
+        .find(|(key, _)| key == "tag-rules")
+        .map(|(_, value)| value.as_str())
+        .expect("said");
+    assert!(rules.contains("facturas"), "{rules}");
+    assert!(rules.contains("regex"), "{rules}");
+    let all = format!("{said:?}");
+    assert!(!all.contains("secreto-4471"), "{all}");
+}
+
+#[test]
 fn the_settings_leave_out_what_says_nothing_about_a_problem() {
     let kept = cp_config::Config {
         welcomed: Some("3.0.0".to_owned()),

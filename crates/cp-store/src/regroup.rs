@@ -1,4 +1,4 @@
-use crate::store::{Gone, PRIVATE, PRIVATE_WINDOW, Store, TAGGED, head_of, stems_for};
+use crate::store::{BY_HAND, Gone, PRIVATE, PRIVATE_WINDOW, Store, head_of, stems_for};
 use crate::{Error, Result};
 use cp_core::item::Item;
 use cp_core::search::searchable;
@@ -60,7 +60,7 @@ impl Store {
             self.raw().execute(
                 &format!(
                     "DELETE FROM item_meta WHERE item_id = ?1 AND key NOT IN (?2, ?3)
-                     AND NOT {TAGGED}"
+                     AND NOT {BY_HAND}"
                 ),
                 params![id, PRIVATE, PRIVATE_WINDOW],
             )?;

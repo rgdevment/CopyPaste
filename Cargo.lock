@@ -1343,6 +1343,8 @@ dependencies = [
  "image",
  "log",
  "proptest",
+ "regex",
+ "regex-syntax",
  "rust-stemmers",
  "serde_json",
  "tempfile",

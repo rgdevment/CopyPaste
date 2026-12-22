@@ -372,6 +372,12 @@ pub fn sweep<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+pub fn tagged<R: Runtime>(app: &AppHandle<R>) {
+    if let Err(Said::Broken) = say(app, "tagged") {
+        bring_back(app);
+    }
+}
+
 const GOES_IN: std::time::Duration = std::time::Duration::from_millis(2_500);
 
 const _: () = assert!(

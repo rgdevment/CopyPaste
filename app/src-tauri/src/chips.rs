@@ -10,9 +10,13 @@ pub struct Counted {
 pub struct Seen {
     pub kinds: Vec<Counted>,
     pub tags: Vec<Counted>,
+    pub unread: Vec<String>,
 }
 
-pub fn seen(store: Option<&cp_store::Store>) -> Result<Seen, String> {
+pub fn seen(
+    store: Option<&cp_store::Store>,
+    rules: &[cp_config::tag_rules::TagRule],
+) -> Result<Seen, String> {
     let facets = match store {
         Some(store) => store
             .facets(&cp_store::Filter::default())
@@ -41,6 +45,7 @@ pub fn seen(store: Option<&cp_store::Store>) -> Result<Seen, String> {
                 count: one.count,
             })
             .collect(),
+        unread: crate::tag_rules::unread(rules),
     })
 }
 
@@ -62,7 +67,10 @@ pub fn spelled(said: &str, known: &[cp_store::TagCount]) -> Result<String, &'sta
 
 #[tauri::command(async)]
 pub fn chips_seen() -> Result<Seen, String> {
-    seen(crate::settings::history_if_any()?.as_ref())
+    let rules = crate::settings::settings()
+        .map(|kept| kept.tag_rules)
+        .unwrap_or_default();
+    seen(crate::settings::history_if_any()?.as_ref(), &rules)
 }
 
 #[tauri::command(async)]

@@ -148,6 +148,7 @@ describe("the order of the chips", () => {
       chips: ["text", "#casa"],
       "hidden-chips": [],
       "own-tags": ["Notas"],
+      "tag-rules": [],
     });
   });
 
@@ -170,7 +171,7 @@ describe("the panel filters in Settings", () => {
   const shown = async (kept: Kept, change = vi.fn()) => {
     asked.chipsSeen = seen;
     const view = render(<Filters kept={kept} change={change} />);
-    await screen.findByRole("list", { name: "Tipos" });
+    await screen.findByRole("button", { name: "Regla de #Work" });
     return { change, view };
   };
 
@@ -198,7 +199,7 @@ describe("the panel filters in Settings", () => {
     const tags = within(screen.getByRole("list", { name: "Tus etiquetas" })).getAllByRole(
       "listitem",
     );
-    expect(tags.map((one) => one.textContent)).toEqual(["#Work4", "#casa1"]);
+    expect(tags.map((one) => one.textContent)).toEqual(["#WorkSolo a mano4", "#casaSolo a mano1"]);
   });
 
   it("hides a chip with its eye and shows it again", async () => {
@@ -219,7 +220,12 @@ describe("the panel filters in Settings", () => {
     expect(screen.queryByRole("button", { name: /^Quitar #Work/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Quitar Enlace/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /^Quitar #Ideas/ }));
-    expect(change).toHaveBeenCalledWith({ chips: [], "hidden-chips": [], "own-tags": [] });
+    expect(change).toHaveBeenCalledWith({
+      chips: [],
+      "hidden-chips": [],
+      "own-tags": [],
+      "tag-rules": [],
+    });
   });
 
   it("moves nothing by use, and offers the arrows by hand", async () => {
@@ -253,7 +259,7 @@ describe("the panel filters in Settings", () => {
     const grip = rows[0]?.querySelector(".chip-grip") as HTMLElement;
     fireEvent.pointerDown(grip, { pointerId: 1, clientY: 10 });
     fireEvent.pointerMove(window, { pointerId: 1, clientY: 80 });
-    expect(rows[0]).toHaveClass("lifted");
+    expect(rows[0]?.querySelector(".chip-row")).toHaveClass("lifted");
     fireEvent.pointerUp(window, { pointerId: 1, clientY: 80 });
     expect(change).toHaveBeenCalledWith({
       chips: ["code", "text", "link", "image", "#Work", "#casa"],
@@ -371,7 +377,11 @@ describe("the panel filters in Settings", () => {
     const tags = within(screen.getByRole("list", { name: "Tus etiquetas" })).getAllByRole(
       "listitem",
     );
-    expect(tags.map((one) => one.textContent)).toEqual(["#Ideas0", "#Work4", "#casa1"]);
+    expect(tags.map((one) => one.textContent)).toEqual([
+      "#IdeasSolo a mano0",
+      "#WorkSolo a mano4",
+      "#casaSolo a mano1",
+    ]);
     await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));
     expect(change).toHaveBeenCalledWith({ "chips-order": "by-use", "hidden-chips": [], chips: [] });
   });
