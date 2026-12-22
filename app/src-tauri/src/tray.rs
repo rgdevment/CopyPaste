@@ -348,6 +348,7 @@ pub fn surface_at<R: Runtime>(app: &AppHandle<R>, rail: Option<&str>) {
             .title("CoPanda")
             .inner_size(980.0, 640.0)
             .min_inner_size(720.0, 520.0)
+            .prevent_overflow()
             .center(),
     ))
     .build();
