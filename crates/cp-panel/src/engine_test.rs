@@ -352,7 +352,9 @@ fn aside(name: &str) -> std::path::PathBuf {
 #[test]
 fn an_engine_that_started_closes_and_closing_it_twice_is_no_error() {
     let dir = aside("closing");
-    let engine = Engine::start(&dir.join("history.db"), |_, _| {}, |_| {}).expect("an engine");
+    let db = dir.join("history.db");
+    let panels_own = Store::open(&db).expect("the store the panel keeps open meanwhile");
+    let engine = Engine::start(&db, |_, _| {}, |_| {}).expect("an engine");
     let started = std::time::Instant::now();
     engine.close();
     engine.close();
@@ -361,6 +363,7 @@ fn an_engine_that_started_closes_and_closing_it_twice_is_no_error() {
         "closing cannot take longer than the patience it was given"
     );
     drop(engine);
+    drop(panels_own);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
