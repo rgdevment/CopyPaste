@@ -14,11 +14,20 @@ export const MODES: Mode[] = ["light", "dark"];
 
 export const READABLE = 4.5;
 
-export type Painted = Record<Token, string> & {
+type Inks = { text: string; muted: string; hueText: string; hueCode: string };
+
+export type Painted = Inks & {
+  accent: string;
+  background: string;
+  title: string;
+  card: string;
   tile: string;
-  muted: string;
+  border: string;
+  fieldBorder: string;
   placeholder: string;
-  lightGround: boolean;
+  highlight: string;
+  cardAccent: string;
+  lit: Inks & { accent: string };
 };
 
 const HUES = {
@@ -27,33 +36,41 @@ const HUES = {
 };
 
 export function readsLight(color: string): boolean {
-  return contrast(color, "#000000") >= contrast(color, "#FFFFFF");
+  return contrast(color, BLACK) >= contrast(color, WHITE);
 }
 
-export function huesOn(worn: Painted): { text: string; code: string } {
-  return HUES[worn.lightGround ? "light" : "dark"];
-}
+const BLACK = "#000000";
+const WHITE = "#FFFFFF";
 
 const PLAIN_ACCENT = {
   light: "#4F46E5",
   dark: "#A5B4FC",
   lightSelected: "#E9E9FB",
-  darkSelected: "#282C46",
+  darkSelected: "#30365A",
 };
 
 const PLAIN_GROUND = {
-  light: { background: "#F7F8FB", text: "#3A3D4A", card: "#FFFFFF", border: "#DCDEE8" },
-  dark: { background: "#1A1D2B", text: "#D6D7DA", card: "#1E2132", border: "#262A3C" },
-};
-
-const DERIVED = {
-  light: { selected: 0.08 },
-  dark: { selected: 0.1 },
+  light: { background: "#F1F2F8", text: "#2C2E3A", card: "#FFFFFF", border: "#D3D6E3" },
+  dark: { background: "#171925", text: "#E3E4E8", card: "#222638", border: "#353A52" },
 };
 
 const PLAIN_QUIET = {
-  light: { tile: "#EEF0F6", muted: "#6B6D7A", placeholder: "#8A8C99" },
-  dark: { tile: "#262A40", muted: "#8E90A0", placeholder: "#6D6F7B" },
+  light: {
+    footer: "#E9EBF3",
+    hover: "#EEF0F6",
+    fieldBorder: "#C9CCDB",
+    tile: "#EEF0F6",
+    muted: "#5A5C69",
+    placeholder: "#6B6D7A",
+  },
+  dark: {
+    footer: "#1C1F2D",
+    hover: "#2A2F45",
+    fieldBorder: "#3A4058",
+    tile: "#2C3047",
+    muted: "#A9ABBA",
+    placeholder: "#9A9CAC",
+  },
 };
 
 export function rgbOf(said: string | undefined | null): number | null {
@@ -70,10 +87,16 @@ export function hexOf(rgb: number): string {
   return `#${(rgb & 0xffffff).toString(16).toUpperCase().padStart(6, "0")}`;
 }
 
+// The panel mixes in f32, and one bit of difference moves a colour
 export function mix(one: string, other: string, weight: number): string {
   const [a, b] = [rgbOf(one) ?? 0, rgbOf(other) ?? 0];
-  const at = (shift: number) =>
-    Math.round(((a >> shift) & 0xff) * weight + ((b >> shift) & 0xff) * (1 - weight)) << shift;
+  const near = Math.fround(weight);
+  const far = Math.fround(1 - near);
+  const at = (shift: number) => {
+    const sum =
+      Math.fround(((a >> shift) & 0xff) * near) + Math.fround(((b >> shift) & 0xff) * far);
+    return Math.round(Math.fround(sum)) << shift;
+  };
   return hexOf(at(16) | at(8) | at(0));
 }
 
@@ -89,6 +112,42 @@ function luminance(rgb: number): number {
 export function contrast(one: string, other: string): number {
   const [a, b] = [luminance(rgbOf(one) ?? 0), luminance(rgbOf(other) ?? 0)];
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function pole(grounds: string[]): string {
+  const least = (ink: string) => Math.min(...grounds.map((ground) => contrast(ink, ground)));
+  return least(BLACK) > least(WHITE) ? BLACK : WHITE;
+}
+
+const STEP = Math.fround(0.05);
+
+export function legible(ink: string, grounds: string[]): string {
+  const reads = (one: string) => grounds.every((ground) => contrast(one, ground) >= READABLE);
+  const end = pole(grounds);
+  let weight = 1;
+  let said = ink;
+  while (!reads(said) && weight > 0) {
+    weight = Math.fround(weight - STEP);
+    said = mix(ink, end, Math.max(weight, 0));
+  }
+  return said;
+}
+
+function beside(ground: string, ink: string, weight: number): string {
+  const near = mix(ground, ink, weight);
+  const end = pole([ground]);
+  if (contrast(end, near) >= READABLE) return near;
+  return mix(ground, end === BLACK ? WHITE : BLACK, weight);
+}
+
+function inksOn(grounds: string[], text: string, muted: string): Inks {
+  const hues = HUES[readsLight(grounds[0]) ? "light" : "dark"];
+  return {
+    text,
+    muted: legible(muted, grounds),
+    hueText: legible(hues.text, grounds),
+    hueCode: legible(hues.code, grounds),
+  };
 }
 
 export function ownOf(kept: Kept, mode: Mode): Tokens {
@@ -121,57 +180,75 @@ export function plainOf(kept: Kept, choices: Choices | null, mode: Mode): Record
   };
 }
 
+// Same steps and proportions as `palette` in crates/cp-config/src/palette.rs
 export function wornOf(kept: Kept, choices: Choices | null, mode: Mode): Painted {
   const plain = plainOf(kept, choices, mode);
-  const own = kept["high-contrast"] ? {} : ownOf(kept, mode);
-  const background = own.background ?? plain.background;
-  const accent = own.accent ?? plain.accent;
-  const text = own.text ?? plain.text;
-  const card = own.card ?? plain.card;
   const quiet = PLAIN_QUIET[mode];
+  const own = kept["high-contrast"] ? {} : ownOf(kept, mode);
+  const accent = own.accent ?? plain.accent;
+  const background = own.background ?? plain.background;
+  const card = own.card ?? plain.card;
+  const text = own.text ?? legible(plain.text, [card]);
+
+  const near = own.card && beside(card, text, 0.93);
+  const tile = near ?? quiet.tile;
+  const hover = near ?? quiet.hover;
+  const tinted = own.card || own.accent;
+  const highlight =
+    own.highlight ?? (tinted ? mix(accent, card, readsLight(card) ? 0.12 : 0.16) : plain.highlight);
+
+  const onPanel = legible(own.text ?? plain.text, [background]);
+  const footer = own.background ? beside(background, onPanel, 0.95) : quiet.footer;
+  const border = own.background ? mix(background, onPanel, 0.8) : plain.border;
+  const fieldBorder = own.card || own.background ? mix(card, text, 0.78) : quiet.fieldBorder;
+
+  const softer = own.text || own.card;
+  const muted = softer ? mix(text, card, 0.75) : quiet.muted;
+  const placeholder = softer ? mix(text, card, 0.65) : quiet.placeholder;
+
+  const cardAccent = own.accent ?? legible(accent, [card, tile, hover]);
+  const keepsText = own.highlight && own.text;
+  const keepsAccent = own.highlight && own.accent;
   return {
+    ...inksOn([card, tile, hover], text, muted),
     accent,
     background,
-    text,
+    title: legible(onPanel, [background, footer]),
     card,
-    border: own.border ?? plain.border,
-    highlight:
-      own.highlight ??
-      (own.accent ? mix(own.accent, background, DERIVED[mode].selected) : plain.highlight),
-    tile: own.card ? mix(own.card, text, 0.94) : quiet.tile,
-    muted: own.text ? mix(own.text, background, 0.68) : quiet.muted,
-    placeholder: own.text ? mix(own.text, background, 0.52) : quiet.placeholder,
-    lightGround: own.card ? readsLight(own.card) : mode === "light",
+    tile,
+    border: own.border ?? border,
+    fieldBorder: own.border ?? fieldBorder,
+    placeholder: legible(placeholder, [card, tile]),
+    highlight,
+    cardAccent,
+    lit: {
+      ...inksOn([highlight], keepsText || legible(text, [highlight]), muted),
+      accent: keepsAccent || legible(accent, [highlight]),
+    },
   };
 }
 
 export type Unreadable = {
   mode: Mode;
   ink: "text" | "accent";
-  on: "background" | "card" | "highlight";
+  on: "card" | "highlight";
   ratio: number;
 };
-
-const PAIRS: { ink: Unreadable["ink"]; on: Unreadable["on"] }[] = [
-  { ink: "text", on: "background" },
-  { ink: "text", on: "card" },
-  { ink: "text", on: "highlight" },
-  { ink: "accent", on: "card" },
-  { ink: "accent", on: "highlight" },
-];
 
 export function unreadable(kept: Kept, choices: Choices | null): Unreadable[] {
   if (kept["high-contrast"]) return [];
   return MODES.flatMap((mode) => {
-    const own = ownOf(kept, mode);
-    if (Object.keys(own).length === 0) return [];
+    if (Object.keys(ownOf(kept, mode)).length === 0) return [];
     const worn = wornOf(kept, choices, mode);
-    return PAIRS.map(({ ink, on }) => ({
-      mode,
-      ink,
-      on,
-      ratio: contrast(worn[ink], worn[on]),
-    })).filter((one) => one.ratio < READABLE);
+    const pairs: [Unreadable["ink"], Unreadable["on"], string][] = [
+      ["text", "card", worn.text],
+      ["text", "highlight", worn.lit.text],
+      ["accent", "card", worn.cardAccent],
+      ["accent", "highlight", worn.lit.accent],
+    ];
+    return pairs
+      .map(([ink, on, said]) => ({ mode, ink, on, ratio: contrast(said, worn[on]) }))
+      .filter((one) => one.ratio < READABLE);
   });
 }
 

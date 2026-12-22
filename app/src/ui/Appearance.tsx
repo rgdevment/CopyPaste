@@ -19,7 +19,7 @@ import {
   ZOOM,
 } from "../core";
 import { t } from "../locales";
-import { huesOn, MODES, ownOf, owns, withoutAccent, wornOf } from "../tokens";
+import { MODES, owns, type Painted, withoutAccent, wornOf } from "../tokens";
 import { Band, Card, Knob, Line, Segments } from "./Bits";
 import FontPicker from "./FontPicker";
 import Tokens from "./Tokens";
@@ -335,6 +335,25 @@ export default function Appearance({
   );
 }
 
+function surfacesOf(worn: Painted): Record<string, string> {
+  return {
+    background: worn.background,
+    title: worn.title,
+    card: worn.card,
+    tile: worn.tile,
+    border: worn.border,
+    edge: worn.fieldBorder,
+    placeholder: worn.placeholder,
+    text: worn.text,
+    muted: worn.muted,
+    "hue-text": worn.hueText,
+    "hue-code": worn.hueCode,
+    "lit-text": worn.lit.text,
+    "lit-muted": worn.lit.muted,
+    "lit-hue-text": worn.lit.hueText,
+  };
+}
+
 export function previewStyle(kept: Kept, choices: Choices | null): CSSProperties {
   const size: TextSize = kept["text-size"] ?? "normal";
   const density: Density = kept.density ?? "normal";
@@ -348,23 +367,11 @@ export function previewStyle(kept: Kept, choices: Choices | null): CSSProperties
   };
   for (const mode of MODES) {
     const worn = wornOf(kept, choices, mode);
-    const own = kept["high-contrast"] ? {} : ownOf(kept, mode);
+    const plain = surfacesOf(wornOf({ ...kept, accent: "indigo", colors: null }, choices, mode));
     style[`--${mode}`] = worn.accent;
     style[`--${mode}-selected`] = worn.highlight;
-    const hues = huesOn(worn);
-    style[`--${mode}-hue-text`] = hues.text;
-    style[`--${mode}-hue-code`] = hues.code;
-    const surfaces = {
-      background: own.background && worn.background,
-      card: own.card && worn.card,
-      tile: own.card && worn.tile,
-      text: own.text && worn.text,
-      muted: own.text && worn.muted,
-      placeholder: own.text && worn.placeholder,
-      border: own.border && worn.border,
-    };
-    for (const [name, value] of Object.entries(surfaces)) {
-      if (value) style[`--${mode}-${name}`] = value;
+    for (const [name, value] of Object.entries(surfacesOf(worn))) {
+      if (value !== plain[name]) style[`--${mode}-${name}`] = value;
     }
   }
   return style as CSSProperties;

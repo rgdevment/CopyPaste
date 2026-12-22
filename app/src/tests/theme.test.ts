@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { wearSystem } from "../core";
 
 const sheet = readFileSync("src/index.css", "utf8");
 
 describe("the three themes", () => {
   it("light is the base, so with no choice it does not fall to dark", () => {
     const root = sheet.slice(sheet.indexOf(":root {"), sheet.indexOf("}"));
-    expect(root).toContain("--panel: #f7f8fb");
+    expect(root).toContain("--panel: #f1f2f8");
     expect(root).toContain("color-scheme: light");
   });
 
@@ -19,5 +20,31 @@ describe("the three themes", () => {
     expect(sheet).toContain(':root[data-theme="dark"]');
     const guarded = sheet.indexOf(':root:not([data-theme="light"])');
     expect(guarded).toBeGreaterThan(-1);
+  });
+});
+
+describe("the measures of each system", () => {
+  const root = document.documentElement;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete root.dataset.system;
+  });
+
+  it.each([
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15", "mac"],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", undefined],
+  ])("%s", (agent, system) => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(agent);
+    wearSystem();
+    expect(root.dataset.system).toBe(system);
+  });
+
+  it("a Mac has its own sizes and corners in the sheet", () => {
+    const from = sheet.indexOf(':root[data-system="mac"] {');
+    expect(from).toBeGreaterThan(-1);
+    const block = sheet.slice(from, sheet.indexOf("}", from));
+    expect(block).toContain("--fs-body: 13px");
+    expect(block).toContain("--r-card: 10px");
   });
 });

@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { listenForFaults, onMac, reachable } from "./core";
+import { listenForFaults, onMac, reachable, wearSystem } from "./core";
 import Ready from "./ui/Ready";
 import Welcome from "./ui/Welcome";
 import "./index.css";
@@ -13,6 +13,7 @@ const PAGES: Record<string, () => React.JSX.Element | null> = {
 const Page = PAGES[window.location.hash] ?? App;
 
 listenForFaults();
+wearSystem();
 
 const root = document.getElementById("root");
 

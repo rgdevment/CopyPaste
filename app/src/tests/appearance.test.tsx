@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { type Kept, reachable } from "../core";
 import { adopt } from "../locales";
+import { contrast } from "../tokens";
 import Appearance, { accentSaid, previewStyle } from "../ui/Appearance";
 
 async function opened() {
@@ -351,7 +352,7 @@ describe("the colours of the panel", () => {
     vi.clearAllMocks();
   });
 
-  it("the preview wears only the own tokens, and none under high contrast", () => {
+  it("the preview wears the own tokens and what they change, and none under high contrast", () => {
     const kept: Kept = {
       ...KEPT,
       colors: { light: { background: "#102030" }, dark: { card: "#405060", text: "#EEEEEE" } },
@@ -362,7 +363,9 @@ describe("the colours of the panel", () => {
     expect(style["--dark-text"]).toBe("#EEEEEE");
     expect(style["--light-card"]).toBeUndefined();
     expect(style["--dark-background"]).toBeUndefined();
-    expect(style["--light-border"]).toBeUndefined();
+    expect(style["--light-border"]).toBe("#293644");
+    expect(contrast(String(style["--light-title"]), "#102030")).toBeGreaterThanOrEqual(4.5);
+    expect(style["--dark-lit-text"]).toBe("#EEEEEE");
     const strong = previewStyle({ ...kept, "high-contrast": true }, CHOICES) as Record<
       string,
       unknown

@@ -1,9 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Choices, Kept } from "../core";
 import {
   contrast,
   hexOf,
-  huesOn,
   mix,
   ownOf,
   READABLE,
@@ -30,14 +30,14 @@ const CHOICES = {
       light: "#4F46E5",
       dark: "#A5B4FC",
       lightSelected: "#E9E9FB",
-      darkSelected: "#282C46",
+      darkSelected: "#30365A",
     },
     {
       id: "teal",
       light: "#0F766E",
       dark: "#5EEAD4",
-      lightSelected: "#DFF3F0",
-      darkSelected: "#1E3639",
+      lightSelected: "#E2EFEE",
+      darkSelected: "#2C4551",
     },
   ],
 } as unknown as Choices;
@@ -90,9 +90,9 @@ describe("the colours kept", () => {
   it("wears the preset when nothing is own, with the accent chosen", () => {
     const worn = wornOf({ ...KEPT, accent: "teal" }, CHOICES, "dark");
     expect(worn.accent).toBe("#5EEAD4");
-    expect(worn.highlight).toBe("#1E3639");
-    expect(worn.background).toBe("#1A1D2B");
-    expect(worn.card).toBe("#1E2132");
+    expect(worn.highlight).toBe("#2C4551");
+    expect(worn.background).toBe("#171925");
+    expect(worn.card).toBe("#222638");
   });
 
   it("ignores the own colours under high contrast", () => {
@@ -103,7 +103,7 @@ describe("the colours kept", () => {
     };
     const worn = wornOf(kept, CHOICES, "dark");
     expect(worn.accent).toBe("#A5B4FC");
-    expect(worn.background).toBe("#1A1D2B");
+    expect(worn.background).toBe("#171925");
   });
 
   it("derives the highlight from an own accent unless an own highlight is chosen", () => {
@@ -111,7 +111,7 @@ describe("the colours kept", () => {
       ...KEPT,
       colors: { light: { accent: "#FF8800", background: "#FFFFFF" } },
     };
-    expect(wornOf(accent, CHOICES, "light").highlight).toBe(mix("#FF8800", "#FFFFFF", 0.08));
+    expect(wornOf(accent, CHOICES, "light").highlight).toBe(mix("#FF8800", "#FFFFFF", 0.12));
     const both: Kept = { ...KEPT, colors: { light: { accent: "#FF8800", highlight: "#123456" } } };
     expect(wornOf(both, CHOICES, "light").highlight).toBe("#123456");
   });
@@ -120,7 +120,7 @@ describe("the colours kept", () => {
     const kept: Kept = { ...KEPT, colors: { dark: { accent: "#FF8800" } } };
     const worn = wornOf(kept, CHOICES, "dark");
     expect(worn.accent).toBe("#FF8800");
-    expect(worn.highlight).toBe("#312827");
+    expect(worn.highlight).toBe("#45362F");
     expect(wornOf(kept, CHOICES, "light").accent).toBe("#4F46E5");
   });
 });
@@ -179,18 +179,101 @@ describe("the colours of the kinds", () => {
     };
     const dark = wornOf(kept, CHOICES as Choices, "dark");
     const light = wornOf(kept, CHOICES as Choices, "light");
-    expect(dark.lightGround).toBe(true);
-    expect(huesOn(dark)).toEqual({ text: "#4F46E5", code: "#0369A1" });
-    expect(light.lightGround).toBe(false);
-    expect(huesOn(light)).toEqual({ text: "#A5B4FC", code: "#7DD3FC" });
-    expect(wornOf({ ...kept, "high-contrast": true }, CHOICES as Choices, "dark").lightGround).toBe(
-      false,
-    );
-    expect(wornOf(KEPT, CHOICES as Choices, "light").lightGround).toBe(true);
+    expect([dark.hueText, dark.hueCode]).toEqual(["#4F46E5", "#0369A1"]);
+    expect([light.hueText, light.hueCode]).toEqual(["#A5B4FC", "#7DD3FC"]);
+    const strong = wornOf({ ...kept, "high-contrast": true }, CHOICES as Choices, "dark");
+    expect(strong.hueText).toBe("#A5B4FC");
   });
 
   it("reads a colour as light when dark text reads better on it", () => {
     expect(readsLight("#FFFFFF")).toBe(true);
     expect(readsLight("#1E2132")).toBe(false);
+  });
+});
+
+type Seen = {
+  accent: string;
+  mode: "light" | "dark";
+  own: Record<string, string>;
+  worn: Record<string, string>;
+  onCard: Record<string, string>;
+  onLit: Record<string, string>;
+};
+
+describe("the same colours as the panel", () => {
+  const seen: Seen[] = JSON.parse(readFileSync("../fixtures/own-colors.json", "utf8"));
+  const preset = (id: string, mode: string) =>
+    seen.find(
+      (one) => one.accent === id && one.mode === mode && Object.keys(one.own).length === 0,
+    ) as Seen;
+  const choices = {
+    accents: [...new Set(seen.map((one) => one.accent))].map((id) => ({
+      id,
+      light: preset(id, "light").worn.accent,
+      dark: preset(id, "dark").worn.accent,
+      lightSelected: preset(id, "light").worn.selected,
+      darkSelected: preset(id, "dark").worn.selected,
+    })),
+  } as unknown as Choices;
+
+  it.each(
+    seen.map((one) => [`${one.accent} ${one.mode} ${JSON.stringify(one.own)}`, one] as const),
+  )("%s", (_, one) => {
+    const said = wornOf(
+      { ...KEPT, accent: one.accent, colors: { [one.mode]: one.own } } as Kept,
+      choices,
+      one.mode,
+    );
+    expect({
+      accent: said.accent,
+      panel: said.background,
+      title: said.title,
+      card: said.card,
+      tile: said.tile,
+      panelBorder: said.border,
+      fieldBorder: said.fieldBorder,
+      placeholder: said.placeholder,
+      selected: said.highlight,
+    }).toEqual(one.worn);
+    const { text, muted, hueText, hueCode, cardAccent, lit } = said;
+    expect({ text, muted, accent: cardAccent, hueText, hueCode }).toEqual(one.onCard);
+    expect(lit).toEqual(one.onLit);
+  });
+
+  it("wears the colours of the sheet when nothing is own", () => {
+    const sheet = readFileSync("src/index.css", "utf8");
+    const blocks = { light: ":root {", dark: ':root[data-theme="dark"] {' };
+    for (const mode of ["light", "dark"] as const) {
+      const from = sheet.indexOf(blocks[mode]);
+      const block = sheet.slice(from, sheet.indexOf("}", from));
+      const said = (name: string) =>
+        new RegExp(`\\s${name}:\\s*(#[0-9a-f]{6});`).exec(block)?.[1].toUpperCase();
+      const worn = wornOf(KEPT, null, mode);
+      expect({
+        accent: said("--accent"),
+        background: said("--panel"),
+        title: said("--title"),
+        text: said("--ink"),
+        card: said("--card"),
+        tile: said("--tile"),
+        border: said("--hair"),
+        fieldBorder: said("--edge"),
+        muted: said("--muted"),
+        placeholder: said("--placeholder"),
+        highlight: said("--selected"),
+      }).toEqual({
+        accent: worn.accent,
+        background: worn.background,
+        title: worn.title,
+        text: worn.text,
+        card: worn.card,
+        tile: worn.tile,
+        border: worn.border,
+        fieldBorder: worn.fieldBorder,
+        muted: worn.muted,
+        placeholder: worn.placeholder,
+        highlight: worn.highlight,
+      });
+    }
   });
 });
