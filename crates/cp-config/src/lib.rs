@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 pub mod look;
 pub mod rules;
+pub mod tag_rules;
 
 pub use look::{Accent, BubbleColor, BubbleShape, BubbleSize, Density, PanelSize, TextSize};
 
@@ -200,6 +201,8 @@ pub struct Config {
     pub hidden_chips: Vec<String>,
     pub own_tags: Vec<String>,
     pub rules: Vec<rules::KeepRule>,
+    #[serde(deserialize_with = "tag_rules::deserialize")]
+    pub tag_rules: Vec<tag_rules::TagRule>,
     #[serde(default)]
     pub revised: u32,
     #[serde(
@@ -302,6 +305,7 @@ impl Default for Config {
             hidden_chips: Vec::new(),
             own_tags: Vec::new(),
             rules: Vec::new(),
+            tag_rules: Vec::new(),
             revised: REVISED,
             colors: look::Colors::default(),
         }
@@ -373,6 +377,8 @@ impl Config {
         self.code_font = trimmed(self.code_font.take());
         self.updates_itself_put_off = trimmed(self.updates_itself_put_off.take());
         self.rules = rules::tidied(std::mem::take(&mut self.rules));
+        self.tag_rules = tag_rules::tidied(std::mem::take(&mut self.tag_rules));
+        tag_rules::listed(&self.tag_rules, &mut self.own_tags);
         self
     }
 
