@@ -1171,6 +1171,7 @@ fn a_crib_left_by_another_process_is_swept_and_one_of_this_process_is_not() {
     for dir in [&stale, &ours] {
         std::fs::create_dir_all(dir).expect("made");
         std::fs::write(dir.join("history.db"), b"left over").expect("written");
+        std::fs::write(dir.join(IN_USE), b"").expect("nobody holds it");
     }
     let backup = there.path().join("mine.cpbackup");
     sealed_at(
@@ -1188,6 +1189,7 @@ fn a_crib_left_by_another_process_is_swept_and_one_of_this_process_is_not() {
         .path()
         .join(format!("{CRIB}{}-y", std::process::id() + 7));
     std::fs::create_dir_all(&stale).expect("made");
+    std::fs::write(stale.join(IN_USE), b"").expect("nobody holds it");
     bring_with(
         &backup,
         Some(&secret("correct horse battery")),
@@ -1800,6 +1802,7 @@ fn a_start_clears_what_an_interrupted_copy_left_but_not_one_under_way() {
     let under_way = Crib::within(&base.path().join("."), Secrecy::Sealed).expect("made");
     std::fs::write(under_way.dir.join("whole.db"), TRACE).expect("written");
     std::fs::create_dir_all(&cut[1]).expect("left again");
+    std::fs::write(cut[1].join(IN_USE), b"").expect("nobody holds it");
     assert_eq!(sweep_unfinished(base.path()), 2);
     assert!(cut.iter().all(|dir| !dir.exists()));
     assert!(holds(&under_way.dir.join("whole.db"), TRACE));
@@ -1843,4 +1846,14 @@ fn a_link_named_like_a_scratch_folder_is_never_followed() {
     linked_folder(elsewhere.path(), &base.path().join(format!("{CRIB}1-0-a")));
     assert_eq!(sweep_unfinished(base.path()), 0);
     assert!(holds(&theirs, TRACE));
+}
+
+#[test]
+fn a_folder_of_theirs_named_like_a_scratch_one_is_left_alone() {
+    let base = tempfile::tempdir().expect("a folder");
+    let theirs = base.path().join(format!("{CRIB}2026-12-21"));
+    std::fs::create_dir(&theirs).expect("made");
+    std::fs::write(theirs.join("mine.cpbackup"), TRACE).expect("written");
+    assert_eq!(sweep_unfinished(base.path()), 0);
+    assert!(holds(&theirs.join("mine.cpbackup"), TRACE));
 }

@@ -260,28 +260,34 @@ impl Crib {
 impl Drop for Crib {
     fn drop(&mut self) {
         drop(self.in_use.take());
-        if self.secrecy == Secrecy::Sealed {
-            overwritten(&self.dir);
-        }
         for attempt in 0..5_u64 {
-            match std::fs::remove_dir_all(&self.dir) {
-                Ok(()) => return,
-                Err(why) if why.kind() == std::io::ErrorKind::NotFound => return,
-                Err(_) => std::thread::sleep(std::time::Duration::from_millis(40 * (attempt + 1))),
+            if cleared(&self.dir, self.secrecy) || !self.dir.exists() {
+                return;
             }
+            std::thread::sleep(std::time::Duration::from_millis(40 * (attempt + 1)));
         }
     }
 }
 
-fn overwritten(dir: &Path) {
+fn cleared(dir: &Path, secrecy: Secrecy) -> bool {
+    let mark = dir.join(IN_USE);
     for path in crate::blobs::files_under(dir) {
-        let _ = crate::blobs::remove_at(&path);
+        if path != mark {
+            let _ = match secrecy {
+                Secrecy::Sealed => crate::blobs::remove_at(&path),
+                Secrecy::AsGiven => std::fs::remove_file(&path).map_err(Error::Io),
+            };
+        }
     }
+    crate::blobs::files_under(dir)
+        .iter()
+        .all(|left| *left == mark)
+        && std::fs::remove_dir_all(dir).is_ok()
 }
 
-fn is_in_use(dir: &Path) -> bool {
+fn was_abandoned(dir: &Path) -> bool {
     std::fs::File::open(dir.join(IN_USE))
-        .is_ok_and(|held| matches!(held.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
+        .is_ok_and(|held| !matches!(held.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
 }
 
 fn sweep_left_behind(base: &Path) {
@@ -306,11 +312,13 @@ fn let_go_in(base: &Path, may_go: impl Fn(&str) -> bool) -> usize {
         let name = name.to_string_lossy();
         let at = entry.path();
         let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
-        if name.starts_with(CRIB) && may_go(&name) && is_folder && !is_in_use(&at) {
-            overwritten(&at);
-            if std::fs::remove_dir_all(&at).is_ok() {
-                gone += 1;
-            }
+        if name.starts_with(CRIB)
+            && may_go(&name)
+            && is_folder
+            && was_abandoned(&at)
+            && cleared(&at, Secrecy::Sealed)
+        {
+            gone += 1;
         }
     }
     gone
