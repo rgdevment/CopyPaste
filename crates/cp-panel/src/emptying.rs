@@ -1,42 +1,9 @@
 use crate::FormRow;
 use crate::say::Language;
+pub use cp_core::emptying::{EMPTY, HOUR, MONTH, Span, WEEK, ordered, span_of};
 use cp_core::words::panel;
 
-pub const EMPTY: &str = "empty";
 pub const KEEP: &str = "keep";
-pub const HOUR: &str = "hour";
-pub const WEEK: &str = "week";
-pub const MONTH: &str = "month";
-
-const AN_HOUR: i64 = 60 * 60 * 1000;
-const A_DAY: i64 = 24 * AN_HOUR;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Span {
-    Since(i64),
-    All,
-}
-
-pub fn span_of(key: &str, now: i64) -> Option<Span> {
-    match key {
-        HOUR => Some(Span::Since(now - AN_HOUR)),
-        WEEK => Some(Span::Since(now - 7 * A_DAY)),
-        MONTH => Some(Span::Since(now - 30 * A_DAY)),
-        EMPTY => Some(Span::All),
-        _ => None,
-    }
-}
-
-pub fn ordered(said: &str) -> Option<&str> {
-    let rest = said.strip_prefix(EMPTY)?;
-    if rest.is_empty() {
-        return Some(EMPTY);
-    }
-    let key = rest.strip_prefix(' ')?;
-    [HOUR, WEEK, MONTH, EMPTY]
-        .into_iter()
-        .find(|known| *known == key)
-}
 
 pub fn title(language: Language) -> &'static str {
     language.say(panel::EMPTY_TITLE)

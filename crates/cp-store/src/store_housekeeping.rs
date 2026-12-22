@@ -1,4 +1,4 @@
-use super::{Gone, Store};
+use super::Store;
 use crate::Result;
 
 impl Store {
@@ -121,20 +121,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    pub fn would_expire(&self, policy: &Policy, now: i64) -> Result<Held> {
-        let doomed = self.past_their_rule(policy, now)?;
-        let mut held = Held::default();
-        let mut stmt = self.db.prepare(&format!(
-            "SELECT {ITEM_BYTES} FROM items WHERE items.id = ?1"
-        ))?;
-        for id in doomed {
-            held.items += 1;
-            held.bytes += stmt.query_row([id], |row| row.get::<_, i64>(0))?;
-        }
-        Ok(held)
-    }
-
-    fn past_their_rule(&self, policy: &Policy, now: i64) -> Result<Vec<i64>> {
+    pub(super) fn past_their_rule(&self, policy: &Policy, now: i64) -> Result<Vec<i64>> {
         let mut stmt = self.db.prepare(
             "SELECT id, NULLIF(app_source, ''), kind, MAX(modified_at, COALESCE(last_used_at, 0))
              FROM items WHERE pinned = 0 AND deleted_at IS NULL",
@@ -159,45 +146,15 @@ impl Store {
     }
 
     fn evict_until_under(&self, limit: i64, at: i64) -> Result<usize> {
-        let mut evicted = 0;
-        let mut left = usize::MAX;
-        loop {
-            let usage = self.usage()?.bytes;
-            if usage <= limit {
-                return Ok(evicted);
-            }
-            let candidates = self.eviction_candidates()?;
-            if candidates.len() >= left {
-                return Ok(evicted);
-            }
-            left = candidates.len();
-            let mut freed = 0;
-            let mut gone = Gone::default();
-            let transaction = self.db.unchecked_transaction()?;
-            for (id, bytes) in candidates {
-                gone.and(self.erase(id, at)?);
-                evicted += 1;
-                freed += bytes;
-                if freed >= usage - limit {
-                    break;
-                }
-            }
-            transaction.commit()?;
-            self.forget(&gone)?;
+        if self.usage()?.bytes <= limit {
+            return Ok(0);
         }
-    }
-
-    fn eviction_candidates(&self) -> Result<Vec<(i64, i64)>> {
-        let mut stmt = self.db.prepare(
-            "SELECT items.id, COALESCE(SUM(COALESCE(LENGTH(f.inline_data), f.size_bytes, 0)), 0)
-             FROM items LEFT JOIN item_formats f
-               ON f.item_id = items.id AND (f.inline_data IS NOT NULL OR f.digest IS NOT NULL)
-             WHERE items.pinned = 0 AND items.deleted_at IS NULL
-             GROUP BY items.id
-             ORDER BY MAX(items.modified_at, COALESCE(items.last_used_at, 0)), items.id",
-        )?;
-        let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
+        let transaction = self.writing()?;
+        let doomed = self.over_the_room(limit)?;
+        let gone = self.erase_each(&doomed, at)?;
+        transaction.commit()?;
+        self.forget(&gone)?;
+        Ok(doomed.len())
     }
 
     fn referenced_blobs(&self) -> Result<std::collections::HashSet<String>> {

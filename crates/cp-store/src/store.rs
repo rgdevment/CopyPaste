@@ -93,6 +93,8 @@ pub(crate) const LIVE: &str = "((SELECT COUNT(*) FROM items)
 
 pub const TOUCHED: &str = "MAX(items.modified_at, COALESCE(items.last_used_at, 0))";
 
+pub(crate) const LOOSE: &str = "pinned = 0 AND deleted_at IS NULL";
+
 pub(crate) fn loose_since() -> String {
     format!("{TOUCHED} >= ?1 AND items.pinned = 0 AND items.deleted_at IS NULL")
 }
@@ -1200,7 +1202,7 @@ impl Store {
     }
 
     pub fn clear_all_unpinned(&self, at: i64) -> Result<usize> {
-        let removed = self.erase_where("pinned = 0 AND deleted_at IS NULL", &[], at)?;
+        let removed = self.erase_where(LOOSE, &[], at)?;
         self.checkpoint_briefly()?;
         Ok(removed)
     }
@@ -1409,6 +1411,9 @@ fn search(store: &Store, query: &str) -> Vec<String> {
 mod upkeep;
 
 pub use upkeep::{A_DAY, Held, Policy, Swept};
+
+#[path = "store_weighing.rs"]
+mod weighing;
 
 #[path = "store_glance.rs"]
 mod glance;

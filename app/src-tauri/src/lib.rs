@@ -5,6 +5,7 @@ mod backup;
 mod bundle;
 mod chips;
 mod elsewhere;
+mod erasing;
 mod feed;
 #[cfg(windows)]
 mod home;
@@ -55,6 +56,7 @@ pub fn run() {
             settings::storage_used,
             rules::held,
             rules::would_take,
+            erasing::would_erase,
             settings::former,
             settings::notices,
             settings::licences,
@@ -80,6 +82,7 @@ pub fn run() {
             update::install_route,
             update::update_install,
             empty,
+            empty_kind,
             trouble,
             relabel,
             welcome::greeting,
@@ -166,6 +169,11 @@ fn again(app: &tauri::AppHandle, argv: &[String], _cwd: &str) {
 #[tauri::command]
 fn empty(app: tauri::AppHandle, span: Option<String>) -> Result<(), String> {
     panel::empty(&app, span.as_deref())
+}
+
+#[tauri::command]
+fn empty_kind(app: tauri::AppHandle, kind: String) -> Result<(), String> {
+    panel::empty_kind(&app, &kind)
 }
 
 #[tauri::command]

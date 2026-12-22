@@ -343,6 +343,15 @@ pub fn empty_order(span: Option<&str>) -> Option<&'static str> {
 pub fn empty<R: Runtime>(app: &AppHandle<R>, span: Option<&str>) -> Result<(), String> {
     let order =
         empty_order(span).ok_or_else(|| "that span of the history is unknown".to_owned())?;
+    emptying(app, order)
+}
+
+pub fn empty_kind<R: Runtime>(app: &AppHandle<R>, kind: &str) -> Result<(), String> {
+    let kind = cp_core::Kind::from_name(kind).ok_or_else(|| "that kind is unknown".to_owned())?;
+    emptying(app, &cp_core::emptying::order_for(kind))
+}
+
+fn emptying<R: Runtime>(app: &AppHandle<R>, order: &str) -> Result<(), String> {
     say(app, order).map_err(|said| {
         if let Said::Broken = said {
             bring_back(app);
@@ -356,7 +365,7 @@ pub fn sweep<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
     crate::note::note(
-        "the panel was not listening, so what the new rules let go waits until it is back",
+        "the panel was not listening, so what the new settings let go waits until it is back",
     );
     if let Said::Broken = said {
         bring_back(app);

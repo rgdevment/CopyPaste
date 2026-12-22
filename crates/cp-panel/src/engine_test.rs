@@ -1922,7 +1922,9 @@ fn what_is_private_and_long_gone_is_forgotten_and_told() {
     )
     .expect("stored");
     keep(&store, &text("in the open"), 1_000, None, None).expect("stored");
-    let said = noted_during(|| forget_private(&store));
+    let said = noted_during(|| {
+        forget_private(&store);
+    });
     assert!(said.contains("1 copied in a private window went"), "{said}");
     assert_eq!(store.count().expect("counted"), 1);
 }
@@ -1931,7 +1933,9 @@ fn what_is_private_and_long_gone_is_forgotten_and_told() {
 fn with_nothing_private_there_is_nothing_to_forget_and_nothing_to_say() {
     let (_dir, store) = somewhere();
     keep(&store, &text("in the open"), 1_000, None, None).expect("stored");
-    let said = noted_during(|| forget_private(&store));
+    let said = noted_during(|| {
+        forget_private(&store);
+    });
     assert!(
         !said.contains("0 copied in a private window went"),
         "{said}"
@@ -2440,6 +2444,48 @@ fn a_sweep_asked_for_wakes_the_resting_loop_and_answers_once_per_ask() {
         "the loop rests a minute, the ask cannot wait for it"
     );
     assert!(heard.recv_timeout(Duration::from_millis(400)).is_err());
+    rest.close();
+    serving.join().expect("the loop ended");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_sweep_asked_for_forgets_an_overdue_private_copy_without_waiting_for_the_round() {
+    let dir = aside("sweep-private");
+    let db = dir.join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let other = Store::open(&db).expect("another hand on the store");
+    let rest = Arc::new(Rest::new());
+    let asked = Arc::new(Asked::default());
+    let thumbs = dir.join("thumbs");
+    let serving = {
+        let (rest, asked) = (rest.clone(), asked.clone());
+        std::thread::spawn(move || {
+            serve(
+                &store,
+                &thumbs,
+                &rest,
+                &asked,
+                Duration::from_secs(60),
+                &unseen,
+            )
+        })
+    };
+    let (answers, heard) = mpsc::channel();
+    let first = answers.clone();
+    ask_to_sweep(&asked, &rest, move |gone| {
+        let _ = first.send(gone);
+    });
+    assert_eq!(heard.recv_timeout(Duration::from_secs(20)), Ok(0));
+    let tomorrow = crate::app::now_ms() + A_DAY;
+    let id = other
+        .insert_private("overdue", &text("overdue"), "overdue", tomorrow, None)
+        .expect("stored");
+    ask_to_sweep(&asked, &rest, move |gone| {
+        let _ = answers.send(gone);
+    });
+    assert_eq!(heard.recv_timeout(Duration::from_secs(20)), Ok(1));
+    assert!(other.item(id).expect("read").is_none());
     rest.close();
     serving.join().expect("the loop ended");
     let _ = std::fs::remove_dir_all(&dir);

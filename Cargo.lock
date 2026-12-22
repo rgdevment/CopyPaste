@@ -1360,6 +1360,7 @@ dependencies = [
  "cp-core",
  "cp-mac-sys",
  "cp-store",
+ "cp-win",
  "cp-win-sys",
  "minisign",
  "minisign-verify",

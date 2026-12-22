@@ -51,9 +51,12 @@ fn taking(
         .iter()
         .filter_map(KeepRule::understood)
         .collect();
-    let policy = crate::settings::policy_of(kept, understood);
+    let policy = cp_store::Policy {
+        bytes_at_most: None,
+        ..crate::settings::policy_of(kept, understood)
+    };
     let would = store
-        .would_expire(&policy, now)
+        .would_sweep(&policy, Vec::new(), now)
         .map_err(|why| why.to_string())?;
     Ok(Taking {
         items: would.items,

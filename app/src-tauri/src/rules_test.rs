@@ -90,3 +90,34 @@ fn without_rules_what_is_weighed_is_the_history_span_alone() {
         1
     );
 }
+
+#[test]
+fn a_history_over_its_quota_announces_nothing_for_a_rule_that_lets_nothing_go() {
+    let store = cp_store::Store::in_memory().expect("schema");
+    for at in 1..=20 {
+        let item = cp_core::item::Item {
+            kind: Some(cp_core::Kind::Text),
+            formats: vec![cp_core::item::Format {
+                id: cp_core::item::SYNTHETIC_TEXT.into(),
+                payload: cp_core::item::Payload::Inline(vec![1; 60_000]),
+            }],
+        };
+        store
+            .insert_item(&format!("uuid-{at}"), &item, "big", at)
+            .expect("stored");
+    }
+    let kept = cp_config::Config {
+        keeps_days: None,
+        images_quota_mb: Some(1),
+        ..cp_config::Config::default()
+    };
+    assert!(store.usage().expect("usage").bytes > 1024 * 1024);
+    let taken = taking(
+        &store,
+        &kept,
+        vec![rule(None, Some("image"), "forever")],
+        6 * HOUR,
+    )
+    .expect("weighed");
+    assert_eq!(taken, Taking { items: 0, bytes: 0 });
+}

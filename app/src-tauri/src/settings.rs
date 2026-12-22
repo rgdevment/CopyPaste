@@ -194,7 +194,7 @@ pub fn keep(app: tauri::AppHandle, mut config: Config) -> Result<Config, String>
         if track_moved(was.as_ref(), landed) {
             crate::update::track_moved();
         }
-        if rules_moved(was.as_ref(), landed) {
+        if keeping_moved(was.as_ref(), landed) {
             crate::panel::sweep(&app);
         }
     }
@@ -216,8 +216,13 @@ fn track_moved(was: Option<&Config>, now: &Config) -> bool {
     was.is_none_or(|was| was.candidates != now.candidates || was.update_source != now.update_source)
 }
 
-fn rules_moved(was: Option<&Config>, now: &Config) -> bool {
-    was.is_none_or(|was| was.rules != now.rules)
+fn keeping_moved(was: Option<&Config>, now: &Config) -> bool {
+    was.is_none_or(|was| {
+        was.rules != now.rules
+            || was.keeps_days != now.keeps_days
+            || was.images_quota_mb != now.images_quota_mb
+            || was.private_span() != now.private_span()
+    })
 }
 
 #[cfg(windows)]

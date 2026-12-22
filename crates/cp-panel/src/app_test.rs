@@ -332,6 +332,29 @@ fn an_order_from_settings_empties_at_once_without_asking() {
 }
 
 #[test]
+fn an_order_for_one_kind_empties_its_loose_items_and_refreshes_the_list() {
+    let bench = bench(3, false);
+    let pinned = copied(&bench, "pinned words", 10);
+    let link = copied(&bench, "https://example.test/page", 11);
+    bench
+        .app
+        .state
+        .borrow()
+        .store
+        .set_pinned(pinned, true, 12)
+        .expect("pinned");
+    assert_eq!(bench.panel.get_cards().row_count(), 5);
+    bench.panel.invoke_emptied("kind text".into());
+    tick(600);
+    let mut left: Vec<i64> = (0..bench.panel.get_cards().row_count())
+        .map(|row| i64::from(id_at(&bench.panel, i32::try_from(row).expect("a row"))))
+        .collect();
+    left.sort_unstable();
+    assert_eq!(left, vec![pinned, link]);
+    assert!(!bench.panel.get_sheet_sure());
+}
+
+#[test]
 fn a_sweep_asked_with_no_engine_does_nothing() {
     let bench = bench(3, false);
     assert!(bench.app.state.borrow().engine.is_none());

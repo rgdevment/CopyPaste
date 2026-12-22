@@ -11,6 +11,16 @@ pub const PRIVATE_FOR: i64 = 12 * 60 * 60 * 1_000;
 
 const CLOCK_SLACK: i64 = 60 * 1_000;
 
+const PAST_PRIVATE: &str = "deleted_at IS NULL AND id IN (
+     SELECT item_id FROM item_meta
+     WHERE key = ?1
+       AND (CAST(value AS INTEGER) <= ?2 OR CAST(value AS INTEGER) > ?3)
+ )";
+
+fn private_bounds(now: i64, lasts: Option<i64>) -> (Option<i64>, i64) {
+    (lasts.map(|lasts| now - lasts), now + CLOCK_SLACK)
+}
+
 impl Store {
     pub fn insert_private(
         &self,
@@ -58,29 +68,26 @@ impl Store {
     }
 
     pub fn expire_private(&self, now: i64, lasts: Option<i64>) -> Result<usize> {
-        let removed = match lasts {
-            Some(lasts) => self.erase_where(
-                "deleted_at IS NULL AND id IN (
-                     SELECT item_id FROM item_meta
-                     WHERE key = ?1
-                       AND (CAST(value AS INTEGER) <= ?2 OR CAST(value AS INTEGER) > ?3)
-                 )",
-                &[&PRIVATE, &(now - lasts), &(now + CLOCK_SLACK)],
-                now,
-            )?,
-            None => self.erase_where(
-                "deleted_at IS NULL AND id IN (
-                     SELECT item_id FROM item_meta
-                     WHERE key = ?1 AND CAST(value AS INTEGER) > ?2
-                 )",
-                &[&PRIVATE, &(now + CLOCK_SLACK)],
-                now,
-            )?,
-        };
+        let (since, until) = private_bounds(now, lasts);
+        let removed = self.erase_where(PAST_PRIVATE, &[&PRIVATE, &since, &until], now)?;
         if removed > 0 {
             self.checkpoint_briefly()?;
         }
         Ok(removed)
+    }
+
+    pub fn past_private(&self, now: i64, lasts: Option<i64>) -> Result<Vec<i64>> {
+        let (since, until) = private_bounds(now, lasts);
+        self.ids_where(PAST_PRIVATE, &[&PRIVATE, &since, &until])
+    }
+
+    pub fn private_left(&self, still_open: impl Fn(&str) -> bool) -> Result<Vec<i64>> {
+        Ok(self
+            .private_windows()?
+            .into_iter()
+            .filter(|(_, window)| !still_open(window))
+            .map(|(id, _)| id)
+            .collect())
     }
 
     pub fn private_windows(&self) -> Result<Vec<(i64, String)>> {

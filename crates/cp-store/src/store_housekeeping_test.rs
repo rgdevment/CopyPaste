@@ -1162,7 +1162,9 @@ fn what_a_rule_would_take_is_counted_without_taking_it() {
     store.insert_text("uuid-t", "hello", 3).expect("text");
     let policy =
         Policy::default().ruled_by(vec![rule(None, Some(Kind::Image), Lasts::Hours(1))], None);
-    let would = store.would_expire(&policy, 2 * HOUR).expect("counted");
+    let would = store
+        .would_sweep(&policy, Vec::new(), 2 * HOUR)
+        .expect("counted");
     assert_eq!((would.items, would.bytes), (2, 300_000));
     assert_eq!(alive(&store).len(), 3);
     assert!(alive(&store).contains(&first) && alive(&store).contains(&second));

@@ -154,3 +154,39 @@ fn what_was_pinned_out_of_privacy_survives_every_span() {
     }
     assert!(there(&store, id));
 }
+
+#[test]
+fn what_is_looked_up_beforehand_is_what_forgetting_takes_for_every_span() {
+    let now = 1_000 * HOUR;
+    for (span, gone) in [
+        (PrivateFor::UntilClosed, 5),
+        (PrivateFor::TwelveHours, 4),
+        (PrivateFor::SevenDays, 3),
+        (PrivateFor::LikeHistory, 1),
+    ] {
+        let (_dir, store) = somewhere();
+        let all = [
+            private(&store, "open", now - HOUR, Some("1:1:1")),
+            private(&store, "shut", now - HOUR, Some("2:2:2")),
+            private(&store, "shut-and-old", 0, Some("2:2:2")),
+            private(&store, "untied-and-old", 0, None),
+            private(&store, "a-day", now - 24 * HOUR, Some("1:1:1")),
+            private(&store, "future", now + HOUR, None),
+        ];
+        let pinned = private(&store, "pinned", 0, Some("2:2:2"));
+        store.set_pinned(pinned, true, now).expect("pinned");
+        let mut looked = store.past_private(now, span.lasts_ms()).expect("looked");
+        if span == PrivateFor::UntilClosed {
+            looked.extend(store.private_left(only_open("1:1:1")).expect("left"));
+        }
+        looked.sort_unstable();
+        looked.dedup();
+        assert_eq!(looked.len(), gone, "{span:?}");
+        let took = forget(&store, now, span, only_open("1:1:1"));
+        assert_eq!(took, looked.len(), "{span:?}");
+        for id in all {
+            assert_eq!(there(&store, id), !looked.contains(&id), "{span:?} {id}");
+        }
+        assert!(there(&store, pinned), "{span:?}");
+    }
+}
