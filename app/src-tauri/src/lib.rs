@@ -55,7 +55,6 @@ pub fn run() {
             elsewhere::move_data,
             settings::storage_used,
             rules::held,
-            rules::would_take,
             erasing::would_erase,
             settings::former,
             settings::notices,
