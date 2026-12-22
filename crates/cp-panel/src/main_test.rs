@@ -34,15 +34,15 @@ fn card(id: i32) -> Card {
     }
 }
 
-struct Bench {
-    panel: Panel,
+pub struct Bench {
+    pub panel: Panel,
     cards: Rc<VecModel<Card>>,
     pasted: Rc<RefCell<Vec<i32>>>,
     moved: Rc<RefCell<Vec<i32>>>,
     tapped: Rc<RefCell<Vec<(i32, bool)>>>,
 }
 
-fn tick(ms: u64) {
+pub fn tick(ms: u64) {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
 }
 
@@ -65,7 +65,7 @@ fn open_one(panel: &Panel) -> Option<usize> {
     (panel.get_opened() && panel.get_current() >= 0).then(|| panel.get_current() as usize)
 }
 
-fn bench(count: i32) -> Bench {
+pub fn bench(count: i32) -> Bench {
     if !PLATFORM.replace(true) {
         i_slint_backend_testing::init_no_event_loop();
     }
@@ -232,7 +232,7 @@ fn shifted_click(panel: &Panel, at: LogicalPosition) {
     window.dispatch_event(WindowEvent::KeyReleased { text: shift });
 }
 
-fn grid_bench(count: i32) -> (Bench, f32) {
+pub fn grid_bench(count: i32) -> (Bench, f32) {
     let bench = one_click_bench(count);
     let top = bench.panel.get_list_top();
     bench.panel.set_layout("image".into());
@@ -518,7 +518,7 @@ fn after_the_wheel_a_new_search_lists_from_the_top() {
     );
 }
 
-fn theme_of(panel: &Panel) -> crate::Theme<'_> {
+pub fn theme_of(panel: &Panel) -> crate::Theme<'_> {
     panel.global::<crate::Theme>()
 }
 

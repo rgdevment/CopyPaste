@@ -10,6 +10,7 @@ import { Big, BigView } from "big.slint";
 import { Bubble } from "bubble.slint";
 import { GroupHead } from "heading.slint";
 import { TagSheet } from "tagsheet.slint";
+import { Rail } from "rail.slint";
 
 export { Card, Chip, FormRow, Spot, TagRow, Theme, Words, Chooser, Big, Bubble }
 
@@ -118,6 +119,8 @@ export component Panel inherits Window {
     in-out property <length> rest-x: -1px;
     in-out property <length> rest-y: -1px;
     in-out property <bool> gliding: true;
+    property <bool> rolling: false;
+    property <length> rolled-to;
     in-out property <bool> sheet-open: false;
     in-out property <int> sheet-current: 0;
     in property <string> sheet-making;
@@ -160,6 +163,7 @@ export component Panel inherits Window {
         list.content-y = 0px;
         grid.content-y = 0px;
         root.gliding = was;
+        root.rolling = false;
         root.first-seen = 0;
         root.last-seen = 0;
     }
@@ -193,6 +197,7 @@ export component Panel inherits Window {
     pure callback heading-at(length) -> string;
     pure callback heading-push(length) -> length;
     callback stirred(int);
+    callback look-again(length, length);
     callback dragged(int);
     callback widen(int);
     callback settled();
@@ -297,6 +302,51 @@ export component Panel inherits Window {
         return floor(root.spot-at / Theme.spot-columns) < floor((root.spots.length - 1) / Theme.spot-columns)
             ? root.spots.length - 1
             : root.spot-at;
+    }
+
+    function pointed-at(index: int, ax: length, ay: length) {
+        if (root.rolling) {
+            return;
+        }
+        if (root.quiet && root.rest-x < 0px) {
+            root.rest-x = ax;
+            root.rest-y = ay;
+        } else if (!root.quiet || abs(ax - root.rest-x) >= Theme.stir || abs(ay - root.rest-y) >= Theme.stir) {
+            root.quiet = false;
+            root.rest-x = -1px;
+            root.pointer-hidden = false;
+            if (!root.sheet-open) {
+                root.stirred(index);
+            }
+        }
+    }
+
+    function rolled() {
+        root.last-chosen = -1;
+        root.pointer-hidden = false;
+        root.quiet = false;
+        root.rest-x = -1px;
+        root.gliding = true;
+        root.sheet-open = false;
+        root.rolling = true;
+        root.rolled-to = 1px;
+    }
+
+    Timer {
+        interval: 50ms;
+        running: root.rolling;
+        triggered => {
+            let now = root.gridded ? grid.content-y : list.content-y;
+            if (abs(now - root.rolled-to) >= 1px) {
+                root.rolled-to = now;
+                return;
+            }
+            root.rolling = false;
+            root.stirred(-1);
+            if (wheel.has-hover) {
+                root.look-again(wheel.absolute-position.x + wheel.mouse-x, wheel.absolute-position.y + wheel.mouse-y);
+            }
+        }
     }
 
     function tapped(id: int, plain: bool) {
@@ -846,24 +896,9 @@ export component Panel inherits Window {
                 }
                 wheel := TouchArea {
                     mouse-cursor: root.pointer-hidden ? MouseCursor.none : MouseCursor.default;
-                    scroll-event(event) => {
-                        root.last-chosen = -1;
-                        root.pointer-hidden = false;
-                        root.quiet = true;
-                        root.rest-x = -1px;
-                        root.gliding = true;
-                        root.sheet-open = false;
-                        root.hovered = -1;
-                        root.stirred(-1);
-                        list.content-y = clamp(
-                            list.content-y + event.delta-y * 1.6,
-                            min(0px, list.visible-height - list.content-height),
-                            0px
-                        );
-                        return accept;
-                    }
                 grid := ListView {
                     accessible-role: AccessibleRole.list;
+                    scrolled => { root.rolled(); }
                     vertical-scrollbar-policy: ScrollBarPolicy.always-off;
                     visible: root.layout == "image" && root.way != "rows";
                     height: root.layout == "image" && root.way != "rows" ? parent.height : 0px;
@@ -884,7 +919,8 @@ export component Panel inherits Window {
                             }
                             paste => { root.paste(root.cards[line * 2].id); }
                             open-asked => { root.open-asked(root.cards[line * 2].id); }
-                            stirred => { root.stirred(line * 2); }
+                            quiet: root.quiet || root.rolling;
+                            stirred(ax, ay) => { root.pointed-at(line * 2, ax, ay); }
                             dragged => { root.dragged(root.cards[line * 2].id); }
                             unfolded => { root.unfold-at(line * 2); }
                         }
@@ -899,7 +935,8 @@ export component Panel inherits Window {
                             }
                             paste => { root.paste(root.cards[line * 2 + 1].id); }
                             open-asked => { root.open-asked(root.cards[line * 2 + 1].id); }
-                            stirred => { root.stirred(line * 2 + 1); }
+                            quiet: root.quiet || root.rolling;
+                            stirred(ax, ay) => { root.pointed-at(line * 2 + 1, ax, ay); }
                             dragged => { root.dragged(root.cards[line * 2 + 1].id); }
                             unfolded => { root.unfold-at(line * 2 + 1); }
                         }
@@ -909,6 +946,7 @@ export component Panel inherits Window {
                     }
                 }
                 list := ListView {
+                    scrolled => { root.rolled(); }
                     visible: root.layout != "image" || root.way == "rows";
                     height: root.layout != "image" || root.way == "rows" ? parent.height : 0px;
                     accessible-role: AccessibleRole.list;
@@ -1010,7 +1048,7 @@ export component Panel inherits Window {
                             shown-here: root.hovered >= 0 ? index == root.hovered : index == root.current;
                             plain-way: root.plain-way;
                             one-kind: root.one-kind;
-                            quiet: root.quiet;
+                            quiet: root.quiet || root.rolling;
                             one-click: root.one-click;
                             spots: root.spots;
                             spread-here: card.id == root.spread;
@@ -1022,19 +1060,7 @@ export component Panel inherits Window {
                             spot-copy(at) => { root.spot-copy(at); }
                             spot-drop(at) => { root.spot-drop(at); }
                             paste-clicked(id, plain) => { root.tapped(id, plain); }
-                            stirred(ax, ay) => {
-                                if (root.quiet && root.rest-x < 0px) {
-                                    root.rest-x = ax;
-                                    root.rest-y = ay;
-                                } else if (!root.quiet || abs(ax - root.rest-x) >= Theme.stir || abs(ay - root.rest-y) >= Theme.stir) {
-                                    root.quiet = false;
-                                    root.rest-x = -1px;
-                                    root.pointer-hidden = false;
-                                    if (!root.sheet-open) {
-                                        root.stirred(index);
-                                    }
-                                }
-                            }
+                            stirred(ax, ay) => { root.pointed-at(index, ax, ay); }
                             dragged(id) => { root.dragged(id); }
                             let-go => { root.let-go(index); }
                             unfold => { root.unfold-at(index); }
@@ -1110,57 +1136,21 @@ export component Panel inherits Window {
                     TouchArea { }
                     GroupHead { said: root.heading-at(-list.content-y); }
                 }
-                rail := Rectangle {
-                    property <length> anchor;
-                    property <length> from;
-                    property <length> hidden: min(0px, list.visible-height - list.content-height);
-                    property <bool> needed: list.content-height > list.visible-height;
-                    property <length> knob-height: needed
-                        ? max(30px, list.visible-height * list.visible-height / list.content-height)
-                        : 0px;
-                    property <length> knob-y: needed
-                        ? -list.content-y / list.content-height * list.visible-height
-                        : 0px;
-                    x: parent.width - 13px;
-                    width: 13px;
+                Rail {
+                    x: parent.width - self.width;
                     height: parent.height;
-                    Rectangle {
-                        x: 4px;
-                        width: grip.pressed ? 7px : grip.has-hover ? 6px : 5px;
-                        y: rail.knob-y;
-                        height: rail.knob-height;
-                        border-radius: 3px;
-                        background: grip.pressed
-                            ? Theme.accent-dim
-                            : grip.has-hover ? Theme.grip-hover : Theme.grip;
-                        opacity: rail.needed ? (grip.pressed ? 1.0 : 0.7) : 0.0;
-                        animate background, width, opacity { duration: 120ms; easing: ease-out; }
+                    visible-length: root.gridded ? grid.visible-height : list.visible-height;
+                    content-length: root.gridded ? grid.content-height : list.content-height;
+                    at: root.gridded ? grid.content-y : list.content-y;
+                    taken => {
+                        root.sheet-open = false;
+                        root.gliding = false;
                     }
-                    grip := TouchArea {
-                        enabled: rail.needed;
-                        pointer-event(event) => {
-                            if (event.kind == PointerEventKind.down) {
-                                root.sheet-open = false;
-                                root.gliding = false;
-                                if (self.mouse-y < rail.knob-y || self.mouse-y > rail.knob-y + rail.knob-height) {
-                                    list.content-y = clamp(
-                                        -(self.mouse-y - rail.knob-height / 2) * list.content-height / list.visible-height,
-                                        rail.hidden,
-                                        0px
-                                    );
-                                }
-                                rail.anchor = self.mouse-y;
-                                rail.from = list.content-y;
-                            }
-                        }
-                        moved => {
-                            if (self.pressed) {
-                                list.content-y = clamp(
-                                    rail.from - (self.mouse-y - rail.anchor) * list.content-height / list.visible-height,
-                                    rail.hidden,
-                                    0px
-                                );
-                            }
+                    moved-to(y) => {
+                        if (root.gridded) {
+                            grid.content-y = y;
+                        } else {
+                            list.content-y = y;
                         }
                     }
                 }
@@ -1382,10 +1372,13 @@ export component Panel inherits Window {
                                 horizontal-stretch: 1;
                             }
                             if form.preview == "" && !making-here : Rectangle { horizontal-stretch: 1; }
-                            if making-here && !root.sheet-slow : Text {
+                            if making-here && !root.sheet-slow : dots := Text {
                                 text: root.sheet-busy ? "• • •" : form.preview;
                                 color: root.sheet-busy ? Theme.accent : Theme.muted;
-                                opacity: root.sheet-busy ? 0.4 + 0.6 * abs(sin(animation-tick() / 1s * 180deg)) : 1;
+                                property <float> beat: 0.4;
+                                init => { self.beat = 1; }
+                                animate beat { duration: 500ms; easing: ease-in-out; iteration-count: -1; direction: alternate; }
+                                opacity: root.sheet-busy ? self.beat : 1;
                                 font-size: Theme.fs-meta;
                                 font-family: Theme.mono-font;
                                 vertical-alignment: center;

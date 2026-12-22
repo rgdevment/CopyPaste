@@ -50,22 +50,19 @@ impl App {
             let Some(ui) = ui.upgrade() else {
                 return;
             };
-            if index < 0 {
-                state.borrow().pointing.stop();
-                ui.set_hovered(-1);
-                return;
+            if index >= 0 {
+                let balloon = state.borrow().balloon.clone();
+                balloon.pointed(&ui, index);
             }
-            let balloon = state.borrow().balloon.clone();
-            balloon.pointed(&ui, index);
-            let later = ui.as_weak();
-            state
-                .borrow()
-                .pointing
-                .start(slint::TimerMode::SingleShot, RESTS, move || {
-                    if let Some(ui) = later.upgrade() {
-                        ui.set_hovered(index);
-                    }
-                });
+            ui.set_hovered(index.max(-1));
+        });
+        let ui = self.ui.clone();
+        panel.on_look_again(move |x, y| {
+            if let Some(ui) = ui.upgrade() {
+                let position = slint::LogicalPosition::new(x, y);
+                ui.window()
+                    .dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
+            }
         });
     }
 }

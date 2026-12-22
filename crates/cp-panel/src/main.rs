@@ -234,3 +234,7 @@ mod tongues;
 #[cfg(test)]
 #[path = "main_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "wheel_test.rs"]
+mod wheel;

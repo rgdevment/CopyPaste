@@ -26,7 +26,6 @@ use std::time::{Duration, Instant};
 const CHIP_STEP: f32 = 78.0;
 const KEPT_IN_VIEW: usize = 2;
 const SETTLES: Duration = Duration::from_millis(70);
-const RESTS: Duration = Duration::from_millis(110);
 const SETTLES_SHEET: Duration = Duration::from_millis(260);
 
 #[derive(Clone)]
@@ -54,7 +53,6 @@ struct State {
     typing: slint::Timer,
     leaving: Rc<slint::Timer>,
     lingering: slint::Timer,
-    pointing: slint::Timer,
     arming: slint::Timer,
     balloon: Rc<crate::balloon::Balloon>,
     last_refresh: Duration,
@@ -142,7 +140,6 @@ impl App {
             typing: slint::Timer::default(),
             leaving: Rc::new(slint::Timer::default()),
             lingering: slint::Timer::default(),
-            pointing: slint::Timer::default(),
             arming: slint::Timer::default(),
             balloon: Rc::new(crate::balloon::Balloon::default()),
             last_refresh: Duration::ZERO,
@@ -898,7 +895,6 @@ fn back_to_the_newest(ui: &Panel, state: &Rc<RefCell<State>>) {
     if let Some(rows) = state.borrow().rows.as_ref() {
         rows.open_at(None);
     }
-    state.borrow().pointing.stop();
     ui.set_hovered(-1);
     ui.set_opened(false);
     ui.set_expanded(false);

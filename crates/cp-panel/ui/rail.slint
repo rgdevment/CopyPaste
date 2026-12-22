@@ -1,0 +1,71 @@
+import { Theme } from "theme.slint";
+
+export component Rail inherits Rectangle {
+    in property <length> visible-length;
+    in property <length> content-length;
+    in property <length> at;
+    in property <bool> fleeting: Theme.apple;
+    callback taken();
+    callback moved-to(length);
+
+    property <length> reach: max(0px, root.content-length - root.visible-length);
+    property <bool> needed: root.reach > 0px && root.track > 0px;
+    property <length> knob-height: max(30px, root.visible-length * root.visible-length / max(1px, root.content-length));
+    property <length> track: root.visible-length - root.knob-height;
+    property <length> knob-y: root.needed ? clamp(-root.at / root.reach, 0, 1) * root.track : 0px;
+    property <length> held-at;
+    property <bool> near: root.needed && (grip.has-hover || grip.pressed);
+    property <bool> stirring;
+
+    changed at => {
+        if (root.fleeting) {
+            root.stirring = true;
+            idle.restart();
+        }
+    }
+
+    function follow(mouse-y: length) {
+        root.moved-to(-clamp((mouse-y - root.held-at) / root.track, 0, 1) * root.reach);
+    }
+
+    width: 13px;
+
+    idle := Timer {
+        interval: 700ms;
+        running: root.stirring;
+        triggered => { root.stirring = false; }
+    }
+
+    knob := Rectangle {
+        x: parent.width - self.width - (root.near || root.fleeting ? 3px : 4px);
+        width: root.near || root.fleeting ? 6px : 2px;
+        y: root.knob-y;
+        height: root.knob-height;
+        border-radius: self.width / 2;
+        background: grip.pressed
+            ? Theme.accent-dim
+            : grip.has-hover ? Theme.grip-hover : Theme.grip;
+        opacity: root.needed && (!root.fleeting || root.near || root.stirring) ? 1.0 : 0.0;
+        animate background, width, x, opacity { duration: 120ms; easing: ease-out; }
+    }
+
+    grip := TouchArea {
+        enabled: root.needed;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.taken();
+                if (self.mouse-y >= root.knob-y && self.mouse-y <= root.knob-y + root.knob-height) {
+                    root.held-at = self.mouse-y - root.knob-y;
+                } else {
+                    root.held-at = root.knob-height / 2;
+                    root.follow(self.mouse-y);
+                }
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.follow(self.mouse-y);
+            }
+        }
+    }
+}
