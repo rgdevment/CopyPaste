@@ -81,9 +81,11 @@ pub fn listen(
                     let key = crate::emptying::ordered(order)
                         .unwrap_or_default()
                         .to_owned();
+                    shelf.renew();
                     let _ = ui.upgrade_in_event_loop(move |panel| panel.invoke_emptied(key.into()));
                 }
                 "sweep" => {
+                    shelf.renew();
                     let _ = ui.upgrade_in_event_loop(|panel| panel.invoke_sweep_asked());
                 }
                 "hide" => {

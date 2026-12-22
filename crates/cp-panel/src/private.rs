@@ -25,12 +25,8 @@ pub fn span_now() -> PrivateFor {
 }
 
 pub fn closed(store: &Store, still_open: impl Fn(&str) -> bool) -> Vec<i64> {
-    match store.private_windows() {
-        Ok(tied) => tied
-            .into_iter()
-            .filter(|(_, window)| !still_open(window))
-            .map(|(id, _)| id)
-            .collect(),
+    match store.private_left(still_open) {
+        Ok(left) => left,
         Err(why) => {
             note(&format!(
                 "the windows private copies came from could not be looked at: {why}"

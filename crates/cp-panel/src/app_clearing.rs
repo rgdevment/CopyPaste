@@ -68,7 +68,7 @@ pub(super) fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>, span: crate::e
         complain(ui, crate::emptying::failed(language));
         return;
     };
-    if let crate::emptying::Span::Since(_) = span {
+    if span != crate::emptying::Span::All {
         complain(ui, &crate::emptying::cleared(language, gone));
         return;
     }
@@ -90,6 +90,7 @@ pub(super) fn empty_out(
     let cleared = match span {
         crate::emptying::Span::All => store.clear_all_unpinned(now),
         crate::emptying::Span::Since(cutoff) => store.clear_since(cutoff, now),
+        crate::emptying::Span::Kind(kind) => store.clear_kind(kind, now),
     };
     let emptied = match cleared {
         Ok(gone) => {

@@ -3,6 +3,7 @@ pub mod closing;
 pub mod destination;
 pub mod dib;
 pub mod elsewhere;
+pub mod emptying;
 pub mod formats;
 pub mod hash;
 pub mod hours;

@@ -231,19 +231,20 @@ fn serve(
             queued_for = sized_as(store, queued_for, side);
             looked = std::time::Instant::now();
         }
-        if forgot.elapsed() >= PRIVATE_SWEEPS_EVERY {
-            forget_private(store);
-            forgot = std::time::Instant::now();
-        }
         let done = asked
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
+        let mut private = 0;
+        if done.is_some() || forgot.elapsed() >= PRIVATE_SWEEPS_EVERY {
+            private = forget_private(store);
+            forgot = std::time::Instant::now();
+        }
         if done.is_some() || swept.elapsed() >= SWEEPS_EVERY {
             let gone = sweep(store, thumbs);
             swept = std::time::Instant::now();
             if let Some(done) = done {
-                done(gone);
+                done(private + gone);
             }
         }
         if !errand_sized(store, thumbs, changed, side) {
@@ -379,7 +380,7 @@ fn unread_again(store: &Store) {
     }
 }
 
-fn forget_private(store: &Store) {
+fn forget_private(store: &Store) -> usize {
     let gone = crate::private::forget(
         store,
         crate::app::now_ms(),
@@ -393,6 +394,7 @@ fn forget_private(store: &Store) {
         crate::copies::drop_private(&crate::copies::root());
     }
     crate::copies::sweep(&crate::copies::root(), std::time::SystemTime::now());
+    gone
 }
 
 fn rehashed_some(store: &Store) -> bool {

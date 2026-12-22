@@ -59,22 +59,96 @@ fn one_rule(keep: &str) -> cp_config::rules::KeepRule {
 }
 
 #[test]
-fn the_rules_moved_when_there_was_no_config_before_or_they_differ() {
+fn keeping_moved_when_there_was_no_config_before_or_the_rules_differ() {
     let now = ruled(vec![one_rule("72h")]);
-    assert!(rules_moved(None, &now));
-    assert!(rules_moved(Some(&ruled(Vec::new())), &now));
-    assert!(rules_moved(Some(&ruled(vec![one_rule("24h")])), &now));
-    assert!(!rules_moved(Some(&ruled(vec![one_rule("72h")])), &now));
-    assert!(!rules_moved(Some(&Config::default()), &Config::default()));
+    assert!(keeping_moved(None, &now));
+    assert!(keeping_moved(Some(&ruled(Vec::new())), &now));
+    assert!(keeping_moved(Some(&ruled(vec![one_rule("24h")])), &now));
+    assert!(!keeping_moved(Some(&ruled(vec![one_rule("72h")])), &now));
+    assert!(!keeping_moved(Some(&Config::default()), &Config::default()));
 }
 
 #[test]
-fn the_rules_stay_still_when_only_something_else_changed() {
+fn keeping_stays_still_when_only_the_theme_changed() {
     let was = Config {
         theme: cp_config::Theme::Dark,
         ..Config::default()
     };
-    assert!(!rules_moved(Some(&was), &Config::default()));
+    assert!(!keeping_moved(Some(&was), &Config::default()));
+}
+
+fn moves_both_ways(changed: Config) {
+    assert!(keeping_moved(Some(&Config::default()), &changed));
+    assert!(keeping_moved(Some(&changed), &Config::default()));
+    assert!(!keeping_moved(Some(&changed), &changed.clone()));
+}
+
+#[test]
+fn keeping_moved_when_the_history_span_changes() {
+    moves_both_ways(Config {
+        keeps_days: Some(3),
+        ..Config::default()
+    });
+    moves_both_ways(Config {
+        keeps_days: None,
+        ..Config::default()
+    });
+}
+
+#[test]
+fn keeping_moved_when_the_images_quota_changes() {
+    moves_both_ways(Config {
+        images_quota_mb: Some(7),
+        ..Config::default()
+    });
+    moves_both_ways(Config {
+        images_quota_mb: None,
+        ..Config::default()
+    });
+}
+
+#[test]
+fn keeping_moved_when_the_private_span_changes() {
+    for span in [
+        cp_config::PrivateFor::UntilClosed,
+        cp_config::PrivateFor::SevenDays,
+        cp_config::PrivateFor::LikeHistory,
+    ] {
+        moves_both_ways(Config {
+            private_for: Some(span),
+            ..Config::default()
+        });
+    }
+}
+
+#[test]
+fn naming_the_private_span_that_already_applied_moves_nothing() {
+    let named = Config {
+        private_for: Some(cp_config::PrivateFor::TwelveHours),
+        ..Config::default()
+    };
+    assert!(!keeping_moved(Some(&Config::default()), &named));
+    assert!(!keeping_moved(Some(&named), &Config::default()));
+}
+
+#[test]
+fn settings_that_do_not_say_what_is_kept_move_nothing() {
+    for changed in [
+        Config {
+            keeps_private_windows: true,
+            ..Config::default()
+        },
+        Config {
+            thumb_quality: cp_config::ThumbQuality::Low,
+            ..Config::default()
+        },
+        Config {
+            skipped_kinds: vec!["text".into()],
+            ..Config::default()
+        },
+    ] {
+        assert!(!keeping_moved(Some(&Config::default()), &changed));
+    }
 }
 
 #[test]
