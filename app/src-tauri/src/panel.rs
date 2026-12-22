@@ -101,7 +101,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>) {
 pub fn show<R: Runtime>(app: &AppHandle<R>) {
     match shown(app) {
         Showing::Done | Showing::Waiting => {}
-        Showing::Away => crate::tray::surface_at(app, Some("history")),
+        Showing::Away => crate::tray::surface_at(app, Some("backup")),
         Showing::GaveUp => {
             gave_up(app, Reason::Unsteady);
         }

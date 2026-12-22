@@ -1,15 +1,12 @@
 import { listen } from "@tauri-apps/api/event";
-import { open } from "@tauri-apps/plugin-dialog";
-import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useState } from "react";
 import {
   A_MEGABYTE,
   empty,
   FILES_PANE,
   type Kept,
-  type Lives,
   lookAtScreenshots,
-  moveData,
   nearLimit,
   onMac,
   PRIVATE_SPANS,
@@ -19,23 +16,13 @@ import {
   SPANS,
   type Span,
   storageUsed,
-  THUMB_QUALITIES,
-  type ThumbQuality,
-  whereItLives,
 } from "../core";
 import { sized, t } from "../locales";
-import { Band, Knob, Line, wentWrong } from "./Bits";
-import Filters from "./Filters";
-import KeepRules from "./KeepRules";
-import Skips from "./Skips";
+import { Card, Knob, Line, wentWrong } from "./Bits";
+import { AppRules, heldSaid, KindRules, sum, useHeld } from "./KeepRules";
 
 const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
-const THUMBS_SAID = {
-  low: "thumbsLow",
-  medium: "thumbsMedium",
-  high: "thumbsHigh",
-} as const satisfies Record<ThumbQuality, string>;
 const PRIVATE_SAID = {
   "until-closed": "privateUntilClosed",
   "twelve-hours": "privateTwelveHours",
@@ -52,14 +39,8 @@ const SPAN_SAID = {
 
 type Change = (what: Partial<Kept>) => void;
 
-export default function History({ kept, change }: { kept: Kept | null; change: Change }) {
-  const [lives, setLives] = useState<Lives | null>(null);
-  const [moving, setMoving] = useState(false);
-  const [moved, setMoved] = useState<string | null>(null);
-  const where = lives?.path ?? null;
-  const [sure, setSure] = useState(false);
-  const [span, setSpan] = useState<Span>("hour");
-  const [said, setSaid] = useState<string | null>(null);
+export default function History({ kept, change }: { kept: Kept; change: Change }) {
+  const rows = useHeld();
   const [used, setUsed] = useState<number | null>(null);
 
   const weigh = useCallback(() => {
@@ -68,45 +49,6 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
       .catch(() => setUsed(null));
   }, []);
 
-  const look = useCallback(() => {
-    whereItLives()
-      .then(setLives)
-      .catch(() => setLives(null));
-  }, []);
-
-  useEffect(look, [look]);
-
-  useEffect(() => {
-    const found = listen("found", look);
-    return () => {
-      void found.then((drop) => drop());
-    };
-  }, [look]);
-
-  const move = async (back: boolean) => {
-    setMoved(null);
-    let to: string | null = null;
-    if (!back) {
-      const chosen = await open({ directory: true, multiple: false }).catch(() => null);
-      if (typeof chosen !== "string") {
-        return;
-      }
-      to = chosen;
-    }
-    setMoving(true);
-    try {
-      const done = await moveData(to);
-      const behind = done.stayed > 0 ? ` · ${t("whereLeftBehind", { count: done.stayed })}` : "";
-      setMoved(t(done.adopted ? "whereAdopted" : "whereMoved", { path: done.path }) + behind);
-    } catch (why) {
-      setMoved(wentWrong("failedMove", why));
-    } finally {
-      setMoving(false);
-      look();
-      weigh();
-    }
-  };
-
   useEffect(() => {
     weigh();
     const heard = ["kept", "crossed", "emptied"].map((name) => listen(name, weigh));
@@ -114,6 +56,93 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
       for (const one of heard) void one.then((drop) => drop());
     };
   }, [weigh]);
+
+  return (
+    <>
+      <div className="head">
+        <h1>{t("railHistory")}</h1>
+        {used !== null && (
+          <span className="total">{heldSaid({ items: sum(rows).items, bytes: used })}</span>
+        )}
+      </div>
+
+      <Limits kept={kept} change={change} used={used} />
+
+      <KindRules kept={kept} rows={rows} />
+
+      <AppRules kept={kept} rows={rows} />
+
+      {onMac() ? <Shots kept={kept} change={change} /> : <Private kept={kept} change={change} />}
+
+      <Emptying />
+    </>
+  );
+}
+
+function Limits({ kept, change, used }: { kept: Kept; change: Change; used: number | null }) {
+  const days = kept["keeps-days"];
+  const DAYS = KEPT.includes(days) || days === 0 ? KEPT : [...KEPT, days].sort((a, b) => a - b);
+  const mb = kept["images-quota-mb"];
+  const QUOTAS = QUOTA.includes(mb) ? QUOTA : [...QUOTA, mb].sort((a, b) => a - b);
+  const limited = mb > 0 && used !== null;
+
+  return (
+    <Card says={t("bandKeeps")}>
+      <Line says={t("keeps")} why={t("keepsWhy")}>
+        <select
+          aria-label={t("keeps")}
+          value={String(days)}
+          onChange={(event) => change({ "keeps-days": Number(event.target.value) })}
+        >
+          {DAYS.map((days) => (
+            <option key={days} value={String(days)}>
+              {t("keepsDays", { count: days })}
+            </option>
+          ))}
+          <option value="0">{t("keepsForever")}</option>
+        </select>
+      </Line>
+
+      <Line
+        says={t("quota")}
+        why={
+          limited
+            ? t("quotaUsed", { used: sized(used), total: sized(mb * A_MEGABYTE) })
+            : used !== null
+              ? t("quotaHolds", { used: sized(used) })
+              : t("quotaWhy")
+        }
+        more={
+          limited && (
+            <>
+              <div className="meter" aria-hidden="true">
+                <i style={{ width: `${Math.min(100, (used / (mb * A_MEGABYTE)) * 100)}%` }} />
+              </div>
+              {nearLimit(used, mb) && <div className="said-plain">{t("quotaNear")}</div>}
+            </>
+          )
+        }
+      >
+        <select
+          aria-label={t("quota")}
+          value={String(mb)}
+          onChange={(event) => change({ "images-quota-mb": Number(event.target.value) })}
+        >
+          {QUOTAS.map((one) => (
+            <option key={one} value={String(one)}>
+              {one === 0 ? t("quotaNone") : one >= 1024 ? `${one / 1024} GB` : `${one} MB`}
+            </option>
+          ))}
+        </select>
+      </Line>
+    </Card>
+  );
+}
+
+function Emptying() {
+  const [sure, setSure] = useState(false);
+  const [span, setSpan] = useState<Span>("hour");
+  const [said, setSaid] = useState<string | null>(null);
 
   useEffect(() => {
     if (!sure) {
@@ -124,59 +153,8 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
   }, [sure]);
 
   return (
-    <>
-      <h1>{t("railHistory")}</h1>
-
-      {kept && <Keeping kept={kept} change={change} used={used} />}
-
-      {kept && <Filters kept={kept} change={change} />}
-
-      {kept && <Skips kept={kept} change={change} />}
-
-      {kept && <KeepRules kept={kept} change={change} />}
-
-      <Band says={t("bandWhere")} />
-
-      <Line
-        says={t("where")}
-        why={<span className="path">{where ?? t("whereUnknown")}</span>}
-        more={
-          <>
-            {lives?.unreachable && (
-              <div className="alarm">{t("whereUnreachable", { path: lives.unreachable })}</div>
-            )}
-            <div className="said-plain">
-              {moving ? t("whereMoving") : (moved ?? t("whereEmptyOnly"))}
-            </div>
-          </>
-        }
-      >
-        <button
-          type="button"
-          className="mild"
-          disabled={!where || Boolean(lives?.unreachable)}
-          onClick={() => {
-            if (where) void revealItemInDir(where).catch(() => {});
-          }}
-        >
-          {t("whereOpen")}
-        </button>
-        {lives && !lives.usual && (
-          <button type="button" className="mild" disabled={moving} onClick={() => void move(true)}>
-            {t("whereUsual")}
-          </button>
-        )}
-        <button
-          type="button"
-          className="mild"
-          disabled={!where || moving}
-          onClick={() => void move(false)}
-        >
-          {t("whereMove")}
-        </button>
-      </Line>
-
-      <Line says={t("empty")} why={said ?? t("emptyWhy")}>
+    <Card says={t("empty")}>
+      <Line says={t("emptyWhat")} why={said ?? t("emptyWhy")}>
         <select
           aria-label={t("emptySpan")}
           value={span}
@@ -194,7 +172,7 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
         </select>
         <button
           type="button"
-          className="grave"
+          className={sure ? "grave" : "grave quiet"}
           onClick={() => {
             if (!sure) {
               setSure(true);
@@ -209,80 +187,7 @@ export default function History({ kept, change }: { kept: Kept | null; change: C
           {sure ? t("emptySure") : t("emptyDo")}
         </button>
       </Line>
-    </>
-  );
-}
-
-function Keeping({ kept, change, used }: { kept: Kept; change: Change; used: number | null }) {
-  const days = kept["keeps-days"];
-  const DAYS = KEPT.includes(days) || days === 0 ? KEPT : [...KEPT, days].sort((a, b) => a - b);
-  const mb = kept["images-quota-mb"];
-  const QUOTAS = QUOTA.includes(mb) ? QUOTA : [...QUOTA, mb].sort((a, b) => a - b);
-
-  return (
-    <>
-      <Band says={t("bandKeeps")} />
-
-      <Line says={t("keeps")} why={t("keepsWhy")}>
-        <select
-          aria-label={t("keeps")}
-          value={String(kept["keeps-days"])}
-          onChange={(event) => change({ "keeps-days": Number(event.target.value) })}
-        >
-          {DAYS.map((days) => (
-            <option key={days} value={String(days)}>
-              {t("keepsDays", { count: days })}
-            </option>
-          ))}
-          <option value="0">{t("keepsForever")}</option>
-        </select>
-      </Line>
-
-      <Line
-        says={t("quota")}
-        why={t("quotaWhy")}
-        more={
-          mb > 0 && used !== null ? (
-            <>
-              <div className="said-plain">
-                {t("quotaUsed", { used: sized(used), total: sized(mb * A_MEGABYTE) })}
-              </div>
-              {nearLimit(used, mb) && <div className="said-plain">{t("quotaNear")}</div>}
-            </>
-          ) : null
-        }
-      >
-        <select
-          aria-label={t("quota")}
-          value={String(kept["images-quota-mb"])}
-          onChange={(event) => change({ "images-quota-mb": Number(event.target.value) })}
-        >
-          {QUOTAS.map((one) => (
-            <option key={one} value={String(one)}>
-              {one === 0 ? t("quotaNone") : one >= 1024 ? `${one / 1024} GB` : `${one} MB`}
-            </option>
-          ))}
-        </select>
-      </Line>
-
-      <Line says={t("thumbs")} why={t("thumbsWhy")}>
-        <select
-          aria-label={t("thumbs")}
-          value={kept["thumb-quality"] ?? "medium"}
-          onChange={(event) => change({ "thumb-quality": event.target.value as ThumbQuality })}
-        >
-          {THUMB_QUALITIES.map((one) => (
-            <option key={one} value={one}>
-              {t(THUMBS_SAID[one])}
-            </option>
-          ))}
-        </select>
-      </Line>
-
-      {onMac() && <Shots kept={kept} change={change} />}
-
-      {!onMac() && <Private kept={kept} change={change} />}
-    </>
+    </Card>
   );
 }
 
@@ -291,12 +196,22 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
   const on = kept["keeps-private-windows"] === true;
 
   return (
-    <>
-      <Band says={t("bandPrivate")} />
-
+    <Card
+      says={t("bandPrivate")}
+      note={
+        on ? (
+          <>
+            {t("keepsPrivateWhy")}
+            <br />
+            {t("keepsPrivateForWhy")}
+          </>
+        ) : (
+          t("keepsPrivateWhy")
+        )
+      }
+    >
       <Line
         says={t("keepsPrivate")}
-        why={t("keepsPrivateWhy")}
         more={
           asking ? (
             <div className="ask" role="alertdialog" aria-label={t("privateAsk")}>
@@ -339,7 +254,7 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
       </Line>
 
       {on && (
-        <Line says={t("keepsPrivateFor")} why={t("keepsPrivateForWhy")} stacked>
+        <Line says={t("keepsPrivateFor")}>
           <select
             aria-label={t("keepsPrivateFor")}
             value={privateSpan(kept)}
@@ -353,7 +268,7 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
           </select>
         </Line>
       )}
-    </>
+    </Card>
   );
 }
 
@@ -399,9 +314,7 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
   const denied = blocked && looked?.access === "denied";
 
   return (
-    <>
-      <Band says={t("bandScreenshots")} />
-
+    <Card says={t("bandScreenshots")}>
       <Line
         says={t("screenshots")}
         why={t("screenshotsWhy")}
@@ -459,6 +372,6 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
           />
         )}
       </Line>
-    </>
+    </Card>
   );
 }

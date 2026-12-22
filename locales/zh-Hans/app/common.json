@@ -1,6 +1,7 @@
 {
   "railGeneral": "常规",
   "railHistory": "历史记录",
+  "railFilters": "筛选",
   "railKeys": "键盘快捷键",
   "railBackup": "备份",
   "railAbout": "关于",
@@ -24,7 +25,7 @@
   "failedDrop": "无法删除 CopyPaste 2 数据",
   "failedEmpty": "无法清空历史记录",
   "failedMove": "无法移动数据",
-  "failedRules": "无法计算规则",
+  "failedWeigh": "无法计算会删除多少内容，因此没有做任何更改",
   "inTheLog": "详情见日志",
   "betaTake": "接收测试版本",
   "betaWarns": "提前体验新功能，但可能遇到问题。你可以随时停止接收测试版本。",

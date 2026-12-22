@@ -3,7 +3,9 @@ import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
 import { items, t } from "../locales";
-import { asProse, Band, Line, wentWrong } from "./Bits";
+import { asProse, Card, Line, wentWrong } from "./Bits";
+import DataFolder from "./DataFolder";
+import { hot, useErasing } from "./Erasing";
 
 type Former = {
   path: string;
@@ -95,7 +97,7 @@ function Lock({
   setAgain: (said: string) => void;
 }) {
   return (
-    <>
+    <div className="line">
       <label className="lock">
         <input
           type="checkbox"
@@ -105,10 +107,10 @@ function Lock({
         />
         <span>
           <b>{t("outLock")}</b>
-          <span>{t("outLockWhy")}</span>
+          <span>{t(on ? "outLockWhy" : "outPlain")}</span>
         </span>
       </label>
-      {on ? (
+      {on && (
         <div className="secret">
           <input
             type="password"
@@ -135,10 +137,8 @@ function Lock({
           ) : null}
           <div className="alarm">{t("outForever")}</div>
         </div>
-      ) : (
-        <div className="said">{t("outPlain")}</div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -194,6 +194,7 @@ function Unlock({
 }
 
 export default function Backup() {
+  const room = useErasing();
   const [former, setFormer] = useState<Former | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [busy, setBusy] = useState<"out" | "in" | "former" | null>(null);
@@ -201,7 +202,6 @@ export default function Backup() {
   const [came, setCame] = useState<string | null>(null);
   const [crossed, setCrossed] = useState<string | null>(null);
   const [crossing, setCrossing] = useState<Underway | null>(null);
-  const [sure, setSure] = useState(false);
   const [locking, setLocking] = useState(false);
   const [first, setFirst] = useState("");
   const [again, setAgain] = useState("");
@@ -336,20 +336,7 @@ export default function Backup() {
     }
   };
 
-  useEffect(() => {
-    if (!sure) {
-      return;
-    }
-    const forgets = setTimeout(() => setSure(false), 4_000);
-    return () => clearTimeout(forgets);
-  }, [sure]);
-
   const drop = async () => {
-    if (!sure) {
-      setSure(true);
-      return;
-    }
-    setSure(false);
     setCrossed(null);
     setBusy("former");
     try {
@@ -362,6 +349,17 @@ export default function Backup() {
       setBusy(null);
     }
   };
+
+  const askToDrop = ({ items, bytes }: Former) =>
+    room.erase({
+      origin: "former",
+      from: "button",
+      always: true,
+      says: () => t("formerDropWhy", { size: weighed(bytes) }),
+      does: t("emptyNow"),
+      count: () => Promise.resolve({ items, bytes }),
+      apply: () => void drop(),
+    });
 
   const cross = async () => {
     setCrossed(null);
@@ -391,128 +389,127 @@ export default function Backup() {
     <>
       <h1>{t("railBackup")}</h1>
 
-      <Band says={t("bandCopies")} />
+      <DataFolder />
 
-      <Line
-        says={t("out")}
-        why={said ?? t("outWhy")}
-        more={
-          <Lock
-            on={locking}
-            first={first}
-            again={again}
-            asleep={busy !== null}
-            turn={(on) => {
-              setLocking(on);
-              setFirst("");
-              setAgain("");
-            }}
-            setFirst={setFirst}
-            setAgain={setAgain}
-          />
-        }
-      >
-        <button type="button" className="strong" disabled={busy !== null || !ready} onClick={out}>
-          {busy === "out" ? t("busy") : t("outDo")}
-        </button>
-      </Line>
+      <Card says={t("bandCopies")}>
+        <Line says={t("out")} why={said ?? t("outWhy")}>
+          <button type="button" className="strong" disabled={busy !== null || !ready} onClick={out}>
+            {busy === "out" ? t("busy") : t("outDo")}
+          </button>
+        </Line>
 
-      <Line
-        says={t("in")}
-        why={came ?? t("inWhy")}
-        more={
-          locked !== null && (
-            <Unlock
-              said={key}
-              busy={busy === "in"}
-              asleep={busy !== null}
-              say={setKey}
-              open={unlock}
-              cancel={forget}
-            />
-          )
-        }
-      >
-        <button type="button" className="mild" disabled={busy !== null} onClick={bring}>
-          {busy === "in" && locked === null ? t("busy") : t("inDo")}
-        </button>
-      </Line>
+        <Lock
+          on={locking}
+          first={first}
+          again={again}
+          asleep={busy !== null}
+          turn={(on) => {
+            setLocking(on);
+            setFirst("");
+            setAgain("");
+          }}
+          setFirst={setFirst}
+          setAgain={setAgain}
+        />
 
-      <Band says={t("bandFormer")} />
-
-      {former ? (
         <Line
-          stacked
-          says={t("former")}
-          why={
-            crossed ?? <span className="path">{`${former.path} · ${weighed(former.bytes)}`}</span>
-          }
+          says={t("in")}
+          why={came ?? t("inWhy")}
           more={
-            former.unreadable ? (
-              <div className="alarm">{t("formerUnreadable", { detail: former.unreadable })}</div>
-            ) : (former.came ?? 0) > 0 ? (
-              <>
-                <p className="done">
-                  <strong>{t("formerCameOn", { date: onDay(former.cameAt) })}</strong>
-                  {` · ${t("formerStillHere", { items: items(former.cameStill) })}`}
-                </p>
-                <p className="aside">{asProse([t("formerGoneStays"), t("formerAgainWhy")])}</p>
-                {sure && <div className="alarm">{t("formerDropWhy")}</div>}
-              </>
-            ) : (
-              <>
-                <ul className="facts">
-                  <li>{t("formerHas", { items: items(former.items) })}</li>
-                  {former.withStyles > 0 ? (
-                    <li>{t("formerKeepsStyles", { count: former.withStyles })}</li>
-                  ) : null}
-                  {former.picturesGone > 0 && (
-                    <li>{t("formerLosesPictures", { count: former.picturesGone })}</li>
-                  )}
-                </ul>
-                <p className="aside">
-                  {asProse([
-                    t("formerKeeps"),
-                    t("formerLosesPlain"),
-                    t("formerKeepsSecrets"),
-                    t("formerPanelRests"),
-                    t("formerStays"),
-                  ])}
-                </p>
-                {former.beyondKeep > 0 && (
-                  <div className="alarm">
-                    {t("formerLosesKept", { items: items(former.beyondKeep) })}
-                  </div>
-                )}
-                {sure && <div className="alarm">{t("formerDropWhy")}</div>}
-              </>
+            locked !== null && (
+              <Unlock
+                said={key}
+                busy={busy === "in"}
+                asleep={busy !== null}
+                say={setKey}
+                open={unlock}
+                cancel={forget}
+              />
             )
           }
         >
-          <button
-            type="button"
-            className={(former.came ?? 0) > 0 ? "mild" : "strong"}
-            disabled={busy !== null || former.unreadable !== null || former.items === 0}
-            onClick={cross}
-          >
-            {busy !== "former"
-              ? t((former.came ?? 0) > 0 ? "formerAgain" : "formerDo")
-              : crossing && crossing.total > 0
-                ? t("formerCrossing", { progress: `${crossing.done}/${crossing.total}` })
-                : t("formerBringing")}
-          </button>
-          <button
-            type="button"
-            className={sure ? "grave" : "grave quiet"}
-            disabled={busy !== null}
-            onClick={drop}
-          >
-            {sure ? t("formerDropSure") : t("formerDrop")}
+          <button type="button" className="mild" disabled={busy !== null} onClick={bring}>
+            {busy === "in" && locked === null ? t("busy") : t("inDo")}
           </button>
         </Line>
-      ) : (
-        <Line says={t("former")} why={crossed ?? trouble ?? t("formerNone")} />
+
+        {former ? (
+          <Line
+            says={t("former")}
+            why={crossed ?? stillThere(former)}
+            more={<Crossing former={former} />}
+            hot={hot(room, "former")}
+          >
+            <button
+              type="button"
+              className="grave quiet"
+              disabled={busy !== null}
+              onClick={() => askToDrop(former)}
+            >
+              {t("formerDrop")}
+            </button>
+            <button
+              type="button"
+              className="mild"
+              disabled={busy !== null || former.unreadable !== null || former.items === 0}
+              onClick={cross}
+            >
+              {busy !== "former"
+                ? t((former.came ?? 0) > 0 ? "formerAgain" : "formerDo")
+                : crossing && crossing.total > 0
+                  ? t("formerCrossing", { progress: `${crossing.done}/${crossing.total}` })
+                  : t("formerBringing")}
+            </button>
+          </Line>
+        ) : (
+          (crossed ?? trouble) && <Line says={t("former")} why={crossed ?? trouble} />
+        )}
+      </Card>
+    </>
+  );
+}
+
+function stillThere(former: Former): string {
+  if ((former.came ?? 0) > 0) {
+    return `${t("formerCameOn", { date: onDay(former.cameAt) })} · ${t("formerStillHere", { items: items(former.cameStill) })}`;
+  }
+  return `${t("formerHas", { items: items(former.items) })} · ${weighed(former.bytes)}`;
+}
+
+function Crossing({ former }: { former: Former }) {
+  if (former.unreadable) {
+    return <div className="alarm">{t("formerUnreadable", { detail: former.unreadable })}</div>;
+  }
+  if ((former.came ?? 0) > 0) {
+    return <p className="aside">{asProse([t("formerGoneStays"), t("formerAgainWhy")])}</p>;
+  }
+  return (
+    <>
+      {former.beyondKeep > 0 && (
+        <div className="alarm">{t("formerLosesKept", { items: items(former.beyondKeep) })}</div>
       )}
+      <details className="crosses">
+        <summary>{t("formerCrosses")}</summary>
+        {(former.withStyles > 0 || former.picturesGone > 0) && (
+          <ul className="facts">
+            {former.withStyles > 0 && (
+              <li>{t("formerKeepsStyles", { count: former.withStyles })}</li>
+            )}
+            {former.picturesGone > 0 && (
+              <li>{t("formerLosesPictures", { count: former.picturesGone })}</li>
+            )}
+          </ul>
+        )}
+        <p className="aside">
+          {asProse([
+            t("formerKeeps"),
+            t("formerLosesPlain"),
+            t("formerKeepsSecrets"),
+            t("formerPanelRests"),
+            t("formerStays"),
+          ])}
+        </p>
+      </details>
     </>
   );
 }

@@ -1,0 +1,259 @@
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { Kept, Taking } from "../core";
+import { sized, t } from "../locales";
+import { wentWrong } from "./Bits";
+import { Cross, Warn } from "./Icons";
+
+type Change = (what: Partial<Kept>) => void;
+
+type Asked = {
+  origin: string;
+  from: "button" | "list";
+  shows?: unknown;
+  says?: (taking: Taking) => string;
+  does?: string;
+  always?: boolean;
+  dropped?: () => void;
+};
+
+export type Edit = Asked & {
+  edit: (kept: Kept) => Partial<Kept>;
+  count: (next: Partial<Kept>) => Promise<Taking>;
+};
+
+export type Erase = Asked & {
+  count: () => Promise<Taking>;
+  apply: () => void;
+};
+
+type Work = Asked & { count: () => Promise<Taking>; apply: () => void };
+
+type Question = { work: Work; taking: Taking };
+
+type Room = {
+  asked: string | null;
+  dropped: number;
+  proposed: <T>(origin: string) => T | undefined;
+  change: (one: Edit) => void;
+  erase: (one: Erase) => void;
+  tell: (said: string) => void;
+};
+
+const Erasing = createContext<Room | null>(null);
+
+export function useErasing(): Room {
+  const room = useContext(Erasing);
+  if (!room) throw new Error("nothing here asks before erasing");
+  return room;
+}
+
+export function hot(room: Room, origin: string): string {
+  return room.asked === origin ? " hot" : "";
+}
+
+export default function EraseRoom({
+  kept,
+  change,
+  section,
+  children,
+}: {
+  kept: Kept | null;
+  change: Change;
+  section?: string;
+  children: ReactNode;
+}) {
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [dropped, setDropped] = useState(0);
+  const now = useRef(kept);
+  now.current = kept;
+  const write = useRef(change);
+  write.current = change;
+  const latest = useRef(kept);
+  const waiting = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const open = useRef<Question | null>(null);
+  const visit = useRef(0);
+  const cameFrom = useRef<HTMLElement | null>(null);
+
+  const ask = useCallback((next: Question | null, by?: Work) => {
+    const was = open.current;
+    open.current = next;
+    setQuestion(next);
+    if (!was) return;
+    setDropped((times) => times + 1);
+    if (was.work !== by) was.work.dropped?.();
+  }, []);
+
+  const drop = useCallback(() => {
+    setSaid(null);
+    ask(null);
+  }, [ask]);
+
+  const weigh = useCallback(
+    (work: Work, granted: number) => {
+      const here = visit.current;
+      setSaid(null);
+      if (waiting.current === 0) latest.current = now.current;
+      waiting.current += 1;
+      queue.current = queue.current
+        .then(async () => {
+          const taking = await work.count();
+          if (taking.items <= granted) {
+            ask(null, work);
+            work.apply();
+          } else if (here === visit.current) {
+            ask({ work, taking }, work);
+          } else {
+            work.dropped?.();
+          }
+        })
+        .catch((why) => {
+          ask(null, work);
+          work.dropped?.();
+          setSaid(wentWrong("failedWeigh", why));
+        })
+        .finally(() => {
+          waiting.current -= 1;
+        });
+    },
+    [ask],
+  );
+
+  const room = useMemo<Room>(() => {
+    const propose = (work: Work) => {
+      const active = document.activeElement;
+      cameFrom.current = active instanceof HTMLElement ? active : null;
+      weigh(work, work.always ? -1 : 0);
+    };
+    return {
+      asked: question?.work.origin ?? null,
+      dropped,
+      proposed: <T,>(origin: string) =>
+        question?.work.origin === origin ? (question.work.shows as T | undefined) : undefined,
+      change: ({ edit, count, ...asked }) => {
+        const next = () => (latest.current ? edit(latest.current) : {});
+        propose({
+          ...asked,
+          count: () => count(next()),
+          apply: () => {
+            const settled = next();
+            if (latest.current) latest.current = { ...latest.current, ...settled };
+            write.current(settled);
+          },
+        });
+      },
+      erase: propose,
+      tell: (what) => {
+        drop();
+        setSaid(what);
+      },
+    };
+  }, [question, dropped, weigh, drop]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: leaving a section answers its question with a no
+  useEffect(
+    () => () => {
+      visit.current += 1;
+      drop();
+    },
+    [section, drop],
+  );
+
+  const shown = question !== null || said !== null;
+  useEffect(() => {
+    if (!shown) return;
+    const escaped = (event: KeyboardEvent) => {
+      if (event.key === "Escape") drop();
+    };
+    window.addEventListener("keydown", escaped);
+    return () => window.removeEventListener("keydown", escaped);
+  }, [shown, drop]);
+
+  useEffect(() => {
+    if (question) return;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (lost && cameFrom.current?.isConnected) cameFrom.current.focus();
+    cameFrom.current = null;
+  }, [question]);
+
+  return (
+    <Erasing.Provider value={room}>
+      {children}
+      {question && (
+        <Bar
+          key={`${question.work.origin}-${question.taking.items}`}
+          question={question}
+          confirm={() => weigh(question.work, question.taking.items)}
+          cancel={drop}
+        />
+      )}
+      {said && (
+        <div className="foot" role="alert">
+          <Warn />
+          <span>{said}</span>
+          <button type="button" className="chip-tool" aria-label={t("chromeClose")} onClick={drop}>
+            <Cross />
+          </button>
+        </div>
+      )}
+    </Erasing.Provider>
+  );
+}
+
+function Bar({
+  question: { work, taking },
+  confirm,
+  cancel,
+}: {
+  question: Question;
+  confirm: () => void;
+  cancel: () => void;
+}) {
+  const named = useId();
+  const no = useRef<HTMLButtonElement>(null);
+  const answered = useRef(false);
+  const button = work.from === "button";
+
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (button || lost) no.current?.focus();
+    document.querySelector(".hot")?.scrollIntoView({ block: "nearest" });
+  }, [button]);
+
+  return (
+    <div
+      className="foot"
+      {...(button ? { role: "alertdialog", "aria-labelledby": named } : { role: "alert" })}
+    >
+      <Warn />
+      <span id={named}>
+        {work.says?.(taking) ?? t("rulesTakes", { count: taking.items, size: sized(taking.bytes) })}
+      </span>
+      <button
+        type="button"
+        className="grave"
+        onClick={() => {
+          if (answered.current) return;
+          answered.current = true;
+          confirm();
+        }}
+      >
+        {work.does ?? t("rulesApply")}
+      </button>
+      <button type="button" className="mild" ref={no} onClick={cancel}>
+        {t("rulesCancel")}
+      </button>
+    </div>
+  );
+}

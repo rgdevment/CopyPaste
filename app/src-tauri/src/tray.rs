@@ -346,8 +346,8 @@ pub fn surface_at<R: Runtime>(app: &AppHandle<R>, rail: Option<&str>) {
     let built = framed(crate::looks::dressed(
         WebviewWindowBuilder::new(app, "main", page)
             .title("CoPanda")
-            .inner_size(780.0, 580.0)
-            .min_inner_size(620.0, 460.0)
+            .inner_size(980.0, 640.0)
+            .min_inner_size(720.0, 520.0)
             .center(),
     ))
     .build();
