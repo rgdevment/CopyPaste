@@ -35,6 +35,7 @@ mod pictures;
 mod placing;
 mod private;
 mod quick;
+mod rail;
 mod reaching;
 mod removing;
 mod ruled;

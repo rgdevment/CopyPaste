@@ -112,6 +112,7 @@ impl App {
             shut_lines: kept.look.density.shut_lines(),
             listed: kept.look.density.lists(),
             listed_row: theme.get_row_listed(),
+            cell: theme.get_cell(),
         };
         let generation = Arc::new(AtomicU64::new(0));
         let known = Known::default();
@@ -1486,3 +1487,7 @@ use tagging::{keys_of, known_now, recount, tagless_filter_of, tags_of};
 #[cfg(test)]
 #[path = "app_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "app_scroll_test.rs"]
+mod scroll_tests;

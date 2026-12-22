@@ -10,9 +10,9 @@ import { Big, BigView } from "big.slint";
 import { Bubble } from "bubble.slint";
 import { GroupHead } from "heading.slint";
 import { TagSheet } from "tagsheet.slint";
-import { Rail } from "rail.slint";
+import { Rail, Standing, Aim } from "rail.slint";
 
-export { Card, Chip, FormRow, Spot, TagRow, Theme, Words, Chooser, Big, Bubble }
+export { Standing, Aim, Card, Chip, FormRow, Spot, TagRow, Theme, Words, Chooser, Big, Bubble }
 
 export component Panel inherits Window {
     width: Theme.width;
@@ -121,6 +121,10 @@ export component Panel inherits Window {
     in-out property <bool> gliding: true;
     property <bool> rolling: false;
     property <length> rolled-to;
+    property <length> first-above;
+    property <bool> aiming;
+    property <bool> aim-waits;
+    property <int> aim-steps;
     in-out property <bool> sheet-open: false;
     in-out property <int> sheet-current: 0;
     in property <string> sheet-making;
@@ -164,7 +168,9 @@ export component Panel inherits Window {
         grid.content-y = 0px;
         root.gliding = was;
         root.rolling = false;
+        root.aiming = false;
         root.first-seen = 0;
+        root.first-above = 0px;
         root.last-seen = 0;
     }
     callback bring-row(int);
@@ -198,6 +204,10 @@ export component Panel inherits Window {
     pure callback heading-push(length) -> length;
     callback stirred(int);
     callback look-again(length, length);
+    pure callback row-at(length) -> int;
+    pure callback row-top(int) -> length;
+    pure callback standing-at(bool, int, length, length, int, length) -> Standing;
+    callback aim-at(bool, float, length, int) -> Aim;
     callback dragged(int);
     callback widen(int);
     callback settled();
@@ -211,7 +221,13 @@ export component Panel inherits Window {
         root.settled();
         root.spread-check();
     }
-    changed current => { root.spread-check(); }
+    changed current => {
+        root.spread-check();
+        root.aiming = false;
+        if (root.gridded && root.current >= 0) {
+            grid.ensure-row-visible(floor(root.current / 2), ScrollBehavior.instant);
+        }
+    }
     changed spread => { root.spot-keyed = false; }
     changed sheet-open => {
         root.settled();
@@ -321,7 +337,55 @@ export component Panel inherits Window {
         }
     }
 
+    function under-pointer() -> int {
+        if (!root.gridded) {
+            return root.row-at(root.exact-top() + wheel.mouse-y);
+        }
+        let at = floor((wheel.mouse-y - grid.content-y) / Theme.cell) * 2 + (wheel.mouse-x < wheel.width / 2 ? 0 : 1);
+        return at < root.cards.length ? at : -1;
+    }
+
+    function exact-top() -> length {
+        return list.content-y >= 0px ? 0px : root.row-top(root.first-seen) - root.first-above;
+    }
+
+    function step-to-aim() {
+        let average = list.content-height / max(1, root.cards.length);
+        let to = root.aim-at(root.gridded, rail.aim, root.gridded ? grid.visible-height : list.visible-height, root.total);
+        root.aim-steps += 1;
+        root.aiming = root.aim-steps < 60;
+        if (root.gridded) {
+            grid.content-y = -to.top;
+            root.aiming = root.aiming && !to.whole;
+            return;
+        }
+        let off = to.top - root.exact-top();
+        if (abs(off) < 1px) {
+            root.aiming = root.aiming && !to.whole;
+            return;
+        }
+        root.aim-waits = true;
+        if (abs(off) < 0.9 * list.visible-height) {
+            list.content-y = min(0px, list.content-y - off);
+        } else {
+            list.content-y = -(to.row * average + min(to.into, max(0px, average - 1px)));
+        }
+    }
+
+    Timer {
+        interval: 16ms;
+        running: root.aiming || root.aim-waits;
+        triggered => {
+            if (root.aim-waits) {
+                root.aim-waits = false;
+            } else {
+                root.step-to-aim();
+            }
+        }
+    }
+
     function rolled() {
+        root.aiming = false;
         root.last-chosen = -1;
         root.pointer-hidden = false;
         root.quiet = false;
@@ -342,9 +406,15 @@ export component Panel inherits Window {
                 return;
             }
             root.rolling = false;
+            if (root.quiet) {
+                return;
+            }
             root.stirred(-1);
             if (wheel.has-hover) {
                 root.look-again(wheel.absolute-position.x + wheel.mouse-x, wheel.absolute-position.y + wheel.mouse-y);
+                if (root.hovered < 0) {
+                    root.stirred(root.under-pointer());
+                }
             }
         }
     }
@@ -909,6 +979,7 @@ export component Panel inherits Window {
                         padding-right: 10px;
                         padding-bottom: 8px;
                         GridCell {
+                            width: (grid.visible-width - 28px) / 2;
                             card: root.cards[line * 2];
                             current: root.current == line * 2;
                             one-click: root.one-click;
@@ -925,6 +996,7 @@ export component Panel inherits Window {
                             unfolded => { root.unfold-at(line * 2); }
                         }
                         if line * 2 + 1 < root.cards.length : GridCell {
+                            width: (grid.visible-width - 28px) / 2;
                             card: root.cards[line * 2 + 1];
                             current: root.current == line * 2 + 1;
                             one-click: root.one-click;
@@ -955,8 +1027,7 @@ export component Panel inherits Window {
                     for card[index] in root.cards : Rectangle {
                         property <bool> mine: index == root.current;
                         property <bool> marked-here: index == root.marked;
-                        property <bool> heads-view: self.y + list.content-y <= 0px
-                            && self.y + self.height + list.content-y > 0px;
+                        property <{ row: int, above: length }> seen: { row: index, above: self.y + list.content-y };
                         init => {
                             if (self.mine) {
                                 root.sheet-anchor = self.y;
@@ -980,9 +1051,11 @@ export component Panel inherits Window {
                                 root.mark-anchor = self.y;
                             }
                         }
-                        changed heads-view => {
-                            if (self.heads-view) {
+                        changed seen => {
+                            if (self.seen.above <= 0px && self.seen.above + self.height > 0px) {
                                 root.first-seen = index;
+                                root.first-above = self.seen.above;
+                                root.aim-waits = false;
                             }
                         }
                         property <bool> tails-view: self.y + list.content-y < list.visible-height
@@ -1136,21 +1209,25 @@ export component Panel inherits Window {
                     TouchArea { }
                     GroupHead { said: root.heading-at(-list.content-y); }
                 }
-                Rail {
+                rail := Rail {
                     x: parent.width - self.width;
                     height: parent.height;
-                    visible-length: root.gridded ? grid.visible-height : list.visible-height;
-                    content-length: root.gridded ? grid.content-height : list.content-height;
-                    at: root.gridded ? grid.content-y : list.content-y;
+                    standing: root.gridded
+                        ? root.standing-at(true, 0, grid.content-y, grid.visible-height, root.total, grid.content-height)
+                        : list.content-y >= 0px
+                            ? root.standing-at(false, 0, 0px, list.visible-height, root.total, list.content-height)
+                            : root.standing-at(false, root.first-seen, root.first-above, list.visible-height, root.total, list.content-height);
+                    aiming: root.aiming;
                     taken => {
                         root.sheet-open = false;
                         root.gliding = false;
+                        root.rolling = false;
                     }
-                    moved-to(y) => {
-                        if (root.gridded) {
-                            grid.content-y = y;
-                        } else {
-                            list.content-y = y;
+                    aimed => {
+                        root.aim-steps = 0;
+                        root.aiming = true;
+                        if (!root.aim-waits) {
+                            root.step-to-aim();
                         }
                     }
                 }

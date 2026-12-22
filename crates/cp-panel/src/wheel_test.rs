@@ -1,16 +1,20 @@
-use super::tests::{Bench, bench, grid_bench, theme_of, tick};
+use super::tests::{bench, tick};
 use super::*;
 use i_slint_backend_testing::{ElementHandle, MotionPreference, set_motion_preference};
 use i_slint_core::input::{BackendMouseEvent, TouchPhase};
-use slint::platform::{PointerEventButton, WindowEvent};
+use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalPosition};
 
 pub fn notch(panel: &Panel, at: LogicalPosition, delta: f32) {
+    turn(panel, at, delta, TouchPhase::Moved);
+}
+
+pub fn turn(panel: &Panel, at: LogicalPosition, delta: f32, phase: TouchPhase) {
     let mut turned = BackendMouseEvent::Wheel {
         position: Default::default(),
         delta_x: 0.0,
         delta_y: delta,
-        phase: TouchPhase::Moved,
+        phase,
     };
     if let BackendMouseEvent::Wheel { position, .. } = &mut turned {
         position.x = at.x;
@@ -47,45 +51,21 @@ fn scrolled_by_ten(every: usize) -> f32 {
     bench.panel.get_scroll_y()
 }
 
-fn one(panel: &Panel, id: &str) -> ElementHandle {
+pub fn one(panel: &Panel, id: &str) -> ElementHandle {
     ElementHandle::find_by_element_id(panel, id)
         .next()
         .unwrap_or_else(|| panic!("no {id} in the panel"))
 }
 
-fn knob(panel: &Panel) -> (f32, f32, f32) {
+pub fn knob(panel: &Panel) -> (f32, f32, f32) {
     let knob = one(panel, "Rail::knob");
     let rail = one(panel, "Rail::grip");
     let top = knob.absolute_position().y - rail.absolute_position().y;
     (top, knob.size().height, rail.size().height)
 }
 
-fn drag(panel: &Panel, from: f32, to: f32) {
-    let rail = one(panel, "Rail::grip");
-    let corner = rail.absolute_position();
-    let at = |y: f32| LogicalPosition::new(corner.x + 9.0, corner.y + y);
-    let window = panel.window();
-    point(panel, at(from));
-    window.dispatch_event(WindowEvent::PointerPressed {
-        position: at(from),
-        button: PointerEventButton::Left,
-    });
-    point(panel, at((from + to) / 2.0));
-    point(panel, at(to));
-    window.dispatch_event(WindowEvent::PointerReleased {
-        position: at(to),
-        button: PointerEventButton::Left,
-    });
-    frames(20);
-}
-
 fn near(one: f32, other: f32) -> bool {
     (one - other).abs() < 1.0
-}
-
-fn last_in_sight(bench: &Bench) -> bool {
-    let panel = &bench.panel;
-    panel.get_last_seen() == i32::try_from(slint::Model::row_count(&panel.get_cards())).unwrap() - 1
 }
 
 #[test]
@@ -115,109 +95,6 @@ fn ten_quick_notches_go_as_far_as_ten_slow_ones() {
         );
     }
     assert!(slow < -500.0, "ten notches moved only {slow}");
-}
-
-#[test]
-fn the_knob_starts_at_the_top_and_ends_whole_at_the_bottom() {
-    let bench = bench(1_000);
-    let (top, tall, rail) = knob(&bench.panel);
-    assert!(near(top, 0.0), "it starts at {top}");
-    assert!(near(tall, 30.0), "a thousand cards leave it at {tall}");
-    drag(&bench.panel, 5.0, rail + 200.0);
-    let (top, tall, rail) = knob(&bench.panel);
-    assert!(
-        near(top + tall, rail),
-        "it ends at {} of {rail}",
-        top + tall
-    );
-    assert!(last_in_sight(&bench), "{}", bench.panel.get_last_seen());
-}
-
-#[test]
-fn the_knob_stays_under_the_pointer_that_drags_it() {
-    let bench = bench(300);
-    for to in [90.0, 260.0, 40.0] {
-        let (top, tall, _) = knob(&bench.panel);
-        drag(&bench.panel, top + tall / 2.0, to);
-        let (top, tall, _) = knob(&bench.panel);
-        assert!(
-            near(top + tall / 2.0, to),
-            "dragged to {to}, it is at {}",
-            top + tall / 2.0
-        );
-    }
-}
-
-#[test]
-fn pressing_the_rail_away_from_the_knob_brings_it_there() {
-    let bench = bench(300);
-    drag(&bench.panel, 300.0, 300.0);
-    let (top, tall, _) = knob(&bench.panel);
-    assert!(near(top + tall / 2.0, 300.0), "it is at {top} by {tall}");
-}
-
-#[test]
-fn a_list_that_fits_has_no_knob() {
-    let bench = bench(2);
-    assert_eq!(one(&bench.panel, "Rail::knob").computed_opacity(), 0.0);
-}
-
-#[test]
-fn the_image_grid_has_the_same_rail_from_end_to_end() {
-    let (bench, _) = grid_bench(200);
-    let (top, tall, rail) = knob(&bench.panel);
-    assert!(near(top, 0.0), "it starts at {top}");
-    assert!(tall < rail, "{tall} of {rail}");
-    drag(&bench.panel, 5.0, rail + 200.0);
-    let (top, tall, rail) = knob(&bench.panel);
-    assert!(
-        near(top + tall, rail),
-        "it ends at {} of {rail}",
-        top + tall
-    );
-    drag(&bench.panel, rail - 5.0, -200.0);
-    assert!(near(knob(&bench.panel).0, 0.0));
-}
-
-#[test]
-fn the_wheel_moves_the_image_grid_and_its_knob() {
-    let (bench, top) = grid_bench(200);
-    let at = LogicalPosition::new(200.0, top + 200.0);
-    point(&bench.panel, at);
-    for _ in 0..20 {
-        notch(&bench.panel, at, -60.0);
-        frames(5);
-    }
-    frames(30);
-    assert!(knob(&bench.panel).0 > 10.0, "{:?}", knob(&bench.panel));
-}
-
-#[test]
-fn the_knob_is_thin_until_the_pointer_comes_near_and_only_shows_while_moving_on_a_mac() {
-    let bench = bench(200);
-    frames(100);
-    let resting = one(&bench.panel, "Rail::knob");
-    if theme_of(&bench.panel).get_apple() {
-        assert_eq!(resting.computed_opacity(), 0.0);
-        let at = middle(&bench.panel);
-        point(&bench.panel, at);
-        notch(&bench.panel, at, -60.0);
-        frames(40);
-        assert_eq!(resting.computed_opacity(), 1.0);
-        frames(100);
-        assert_eq!(resting.computed_opacity(), 0.0);
-    } else {
-        assert_eq!(resting.computed_opacity(), 1.0);
-        assert_eq!(resting.size().width, 2.0);
-    }
-    let corner = one(&bench.panel, "Rail::grip").absolute_position();
-    point(
-        &bench.panel,
-        LogicalPosition::new(corner.x + 9.0, corner.y + 200.0),
-    );
-    frames(20);
-    assert_eq!(resting.computed_opacity(), 1.0);
-    assert_eq!(resting.size().width, 6.0);
 }
 
 #[test]

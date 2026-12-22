@@ -8,6 +8,7 @@ use std::rc::{Rc, Weak};
 pub const PAGE: usize = 120;
 pub const REACHES_PAGES: usize = 5;
 const AHEAD: usize = 40;
+const PAGES_A_STEP: usize = 4;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Metrics {
@@ -27,6 +28,7 @@ pub struct Metrics {
     pub shut_lines: i32,
     pub listed: bool,
     pub listed_row: f32,
+    pub cell: f32,
 }
 
 const EDGE: f32 = 8.0;
@@ -491,6 +493,71 @@ impl Rows {
         let rows = self.rows.borrow();
         rows.get(index)
             .map_or(self.metrics.plain, |row| self.height_at(index, row))
+    }
+
+    pub fn row_at(&self, y: f32) -> Option<usize> {
+        let below = self.tops.borrow().partition_point(|top| *top <= y);
+        below.checked_sub(1).filter(|at| *at < self.loaded())
+    }
+
+    fn count_of(&self, total: i32) -> usize {
+        let loaded = self.loaded();
+        if self.exhausted.get() {
+            loaded
+        } else {
+            usize::try_from(total).unwrap_or(0).max(loaded + 1)
+        }
+    }
+
+    fn lines_tall(&self, cells: usize) -> f32 {
+        crate::paired::lines_for(cells) as f32 * self.metrics.cell
+    }
+
+    pub fn standing(
+        &self,
+        grid: bool,
+        first: usize,
+        above: f32,
+        visible: f32,
+        total: i32,
+    ) -> crate::rail::Standing {
+        let count = self.count_of(total);
+        if grid {
+            return crate::rail::even_standing(self.lines_tall(count), visible, -above);
+        }
+        let tops = self.tops.borrow();
+        let top = tops.get(first).copied().unwrap_or(0.0) - above;
+        crate::rail::standing(&tops, count, visible, top)
+    }
+
+    pub fn aim(&self, grid: bool, share: f32, visible: f32, total: i32) -> crate::Aim {
+        let count = self.count_of(total);
+        let wanted = crate::rail::rows_wanted(count, share, AHEAD);
+        for _ in 0..PAGES_A_STEP {
+            if self.loaded() >= wanted || self.load_page() == 0 {
+                break;
+            }
+        }
+        let whole = self.loaded() >= wanted || self.exhausted.get();
+        if grid {
+            let loaded = (self.lines_tall(self.loaded()) - visible).max(0.0);
+            let reach = (self.lines_tall(count) - visible).max(0.0);
+            return crate::Aim {
+                row: 0,
+                into: 0.0,
+                top: (reach * share).min(loaded),
+                whole,
+            };
+        }
+        let tops = self.tops.borrow();
+        let top = crate::rail::top_for(&tops, count, visible, share);
+        let row = tops.partition_point(|one| *one <= top).saturating_sub(1);
+        crate::Aim {
+            row: i32::try_from(row).unwrap_or(0),
+            into: top - tops[row],
+            top,
+            whole,
+        }
     }
 
     pub fn span_of(&self, index: usize) -> Option<(f32, f32)> {

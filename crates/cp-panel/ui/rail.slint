@@ -1,23 +1,34 @@
 import { Theme } from "theme.slint";
 
-export component Rail inherits Rectangle {
-    in property <length> visible-length;
-    in property <length> content-length;
-    in property <length> at;
-    in property <bool> fleeting: Theme.apple;
-    callback taken();
-    callback moved-to(length);
+export struct Standing {
+    share: float,
+    knob: length,
+}
 
-    property <length> reach: max(0px, root.content-length - root.visible-length);
-    property <bool> needed: root.reach > 0px && root.track > 0px;
-    property <length> knob-height: max(30px, root.visible-length * root.visible-length / max(1px, root.content-length));
-    property <length> track: root.visible-length - root.knob-height;
-    property <length> knob-y: root.needed ? clamp(-root.at / root.reach, 0, 1) * root.track : 0px;
+export struct Aim {
+    row: int,
+    into: length,
+    top: length,
+    whole: bool,
+}
+
+export component Rail inherits Rectangle {
+    in property <Standing> standing;
+    in property <bool> fleeting: Theme.apple;
+    in property <bool> aiming;
+    in-out property <float> aim;
+    callback taken();
+    callback aimed();
+
+    property <bool> needed: root.standing.knob > 0px;
+    property <length> track: root.height - root.standing.knob;
+    property <float> share: grip.pressed || root.aiming ? root.aim : root.standing.share;
+    property <length> knob-y: root.share * root.track;
     property <length> held-at;
     property <bool> near: root.needed && (grip.has-hover || grip.pressed);
     property <bool> stirring;
 
-    changed at => {
+    changed share => {
         if (root.fleeting) {
             root.stirring = true;
             idle.restart();
@@ -25,7 +36,8 @@ export component Rail inherits Rectangle {
     }
 
     function follow(mouse-y: length) {
-        root.moved-to(-clamp((mouse-y - root.held-at) / root.track, 0, 1) * root.reach);
+        root.aim = clamp((mouse-y - root.held-at) / root.track, 0, 1);
+        root.aimed();
     }
 
     width: 13px;
@@ -40,7 +52,7 @@ export component Rail inherits Rectangle {
         x: parent.width - self.width - (root.near || root.fleeting ? 3px : 4px);
         width: root.near || root.fleeting ? 6px : 2px;
         y: root.knob-y;
-        height: root.knob-height;
+        height: root.standing.knob;
         border-radius: self.width / 2;
         background: grip.pressed
             ? Theme.accent-dim
@@ -53,11 +65,11 @@ export component Rail inherits Rectangle {
         enabled: root.needed;
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down) {
+                root.aim = root.standing.share;
+                root.held-at = self.mouse-y - root.aim * root.track;
                 root.taken();
-                if (self.mouse-y >= root.knob-y && self.mouse-y <= root.knob-y + root.knob-height) {
-                    root.held-at = self.mouse-y - root.knob-y;
-                } else {
-                    root.held-at = root.knob-height / 2;
+                if (root.held-at < 0px || root.held-at > root.standing.knob) {
+                    root.held-at = root.standing.knob / 2;
                     root.follow(self.mouse-y);
                 }
             }

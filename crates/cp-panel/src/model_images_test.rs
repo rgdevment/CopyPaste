@@ -17,6 +17,7 @@ const SIZES: Metrics = Metrics {
     shut_lines: 2,
     listed: false,
     listed_row: 32.0,
+    cell: 184.0,
 };
 
 const PICTURES: usize = 300;

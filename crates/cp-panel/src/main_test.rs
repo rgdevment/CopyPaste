@@ -232,7 +232,7 @@ fn shifted_click(panel: &Panel, at: LogicalPosition) {
     window.dispatch_event(WindowEvent::KeyReleased { text: shift });
 }
 
-pub fn grid_bench(count: i32) -> (Bench, f32) {
+fn grid_bench(count: i32) -> (Bench, f32) {
     let bench = one_click_bench(count);
     let top = bench.panel.get_list_top();
     bench.panel.set_layout("image".into());
@@ -518,7 +518,7 @@ fn after_the_wheel_a_new_search_lists_from_the_top() {
     );
 }
 
-pub fn theme_of(panel: &Panel) -> crate::Theme<'_> {
+fn theme_of(panel: &Panel) -> crate::Theme<'_> {
     panel.global::<crate::Theme>()
 }
 
