@@ -48,3 +48,7 @@ cd app && npm ci && npm run lint && npm run build && npm test
 - App text written in the code: it goes in `locales/`, and its Spanish is neutral.
 - Generated, never edited by hand: `THIRD-PARTY-BUNDLED.md` and
   `THIRD-PARTY-LICENSES.md`, written by `npm run notices`.
+
+## License
+
+AI reciprocity (training, research, and study): see [ART.md](ART.md).
