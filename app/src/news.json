@@ -1339,5 +1339,96 @@
         "said": "即使複製了很大的內容，貼上選項也會立即出現。"
       }
     ]
+  },
+  {
+    "version": "3.16.0",
+    "es": [
+      {
+        "title": "Ajustes más claros",
+        "said": "Todo está donde esperas encontrarlo y, antes de borrar algo, CoPanda te dice cuánto se irá."
+      },
+      {
+        "title": "Cada cosa dura lo que tú quieras",
+        "said": "Conserva los enlaces por meses y las imágenes solo un día, o deja fuera del historial una aplicación entera."
+      },
+      {
+        "title": "Etiquetas que se ponen solas",
+        "said": "Dile a una etiqueta qué texto buscar y aparecerá sola en lo que copies."
+      },
+      {
+        "title": "Lo que borras se va del todo",
+        "said": "Ya no quedan rastros de lo borrado. Si tienes copias de seguridad, haz una nueva y elimina las anteriores."
+      },
+      {
+        "title": "Lo que habías dejado sin guardar",
+        "said": "Si elegiste no guardar algo, como las imágenes, ahora vuelve a guardarse. Si no quieres conservarlo, elige que dure poco."
+      }
+    ],
+    "en": [
+      {
+        "title": "Clearer settings",
+        "said": "Everything is where you'd expect it and, before anything is deleted, CoPanda tells you how much will go."
+      },
+      {
+        "title": "Each thing lasts as long as you want",
+        "said": "Keep links for months and pictures for just a day, or leave a whole app out of your history."
+      },
+      {
+        "title": "Tags that add themselves",
+        "said": "Tell a tag what text to look for and it shows up by itself on what you copy."
+      },
+      {
+        "title": "What you delete is gone for good",
+        "said": "No traces of deleted items stay behind. If you have backups, make a new one and delete the old ones."
+      },
+      {
+        "title": "What you had chosen not to save",
+        "said": "If you chose not to save something, like pictures, it is saved again from now on. If you'd rather not keep it, choose a short time for it."
+      }
+    ],
+    "zh": [
+      {
+        "title": "更清晰的设置",
+        "said": "每个选项都在你想得到的地方；删除内容之前，CoPanda 会告诉你将删除多少。"
+      },
+      {
+        "title": "每类内容保留多久，由你决定",
+        "said": "链接可以保留几个月，图片只留一天，也可以让某个应用的内容完全不进入历史记录。"
+      },
+      {
+        "title": "自动添加的标签",
+        "said": "告诉标签要找什么文字，它就会自动出现在你复制的内容上。"
+      },
+      {
+        "title": "删除的内容彻底消失",
+        "said": "已删除的内容不再留下痕迹。如果你有备份，请重新备份一次，并删除旧的备份。"
+      },
+      {
+        "title": "之前选择不保存的内容",
+        "said": "如果你曾选择不保存某类内容，比如图片，现在会重新开始保存。不想保留的话，可以为它选择较短的时间。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "更清晰的設定",
+        "said": "每個選項都在你想得到的地方；刪除內容之前，CoPanda 會告訴你將刪除多少。"
+      },
+      {
+        "title": "每類內容保留多久，由你決定",
+        "said": "連結可以保留幾個月，圖片只留一天，也可以讓某個應用程式的內容完全不進入歷史紀錄。"
+      },
+      {
+        "title": "自動加上的標籤",
+        "said": "告訴標籤要找什麼文字，它就會自動出現在你複製的內容上。"
+      },
+      {
+        "title": "刪除的內容徹底消失",
+        "said": "已刪除的內容不再留下痕跡。如果你有備份，請重新備份一次，並刪除舊的備份。"
+      },
+      {
+        "title": "之前選擇不儲存的內容",
+        "said": "如果你曾選擇不儲存某類內容，例如圖片，現在會重新開始儲存。不想保留的話，可以為它選擇較短的時間。"
+      }
+    ]
   }
 ]
