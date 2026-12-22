@@ -25,8 +25,7 @@ import { composed } from "../markdown";
 import panda from "../panda.svg";
 import tabear from "../tabear.svg";
 import tisty from "../tisty.svg";
-import { Knob, Line } from "./Bits";
-import { CloudOff, Code, Gift, Info, Key } from "./Icons";
+import { Band, Card, Knob, Line } from "./Bits";
 
 const STARS = "https://github.com/rgdevment/CopyPaste";
 const SPONSOR = "https://github.com/sponsors/rgdevment";
@@ -66,16 +65,17 @@ function howItGoes(seen: Looked | null): string {
   return t("updateWhen");
 }
 
-function Progress({ step, store }: Readonly<{ step: Underway; store: boolean }>) {
-  if (step.stage === "installing") {
-    return <span>{t(store ? "updateInstallingStore" : "updateInstalling")}</span>;
+function underway(seen: Looked | null, busy: boolean, step: Underway | null): string | null {
+  const store = seen?.route === "store";
+  if (step?.stage === "installing") {
+    return t(store ? "updateInstallingStore" : "updateInstalling");
   }
-  return (
-    <>
-      <span>{t("updateGettingFar", { progress: `${step.far} %` })}</span>
-      <progress className="bar" aria-label={t("updateDo")} value={step.far} max={100} />
-    </>
-  );
+  if (step) {
+    const name = seen?.ready?.version;
+    const progress = `${step.far} %`;
+    return name ? t("updateGettingThis", { name, progress }) : t("updateGettingFar", { progress });
+  }
+  return busy && seen?.ready?.installs ? t("updateStarting") : null;
 }
 
 function AsksItself({
@@ -119,34 +119,28 @@ function AsksItself({
 
 function Status({
   seen,
-  busy,
   trouble,
   stranded,
-  step,
   onWeb,
 }: Readonly<{
   seen: Looked | null;
-  busy: boolean;
   trouble: string | null;
   stranded: boolean;
-  step: Underway | null;
   onWeb: () => void;
 }>) {
-  if (trouble && stranded) {
-    return (
-      <>
-        <span>{trouble}</span>
+  if (!trouble) return <span>{howItGoes(seen)}</span>;
+  return (
+    <>
+      <span>{trouble}</span>
+      {stranded && (
         <span className="asks">
           <button type="button" className="welcome-link" onClick={onWeb}>
             {t("updateFromWeb")}
           </button>
         </span>
-      </>
-    );
-  }
-  if (trouble) return <span>{trouble}</span>;
-  if (step) return <Progress step={step} store={seen?.route === "store"} />;
-  return <span>{busy && seen?.ready?.installs ? t("updateStarting") : howItGoes(seen)}</span>;
+      )}
+    </>
+  );
 }
 
 function Action({
@@ -212,29 +206,31 @@ function Newer({
   const looksAlone = kept?.["looks-for-updates"] !== false;
   const asks = ready && !busy && !step && asksToUpdateItself(seen, kept, here);
 
+  const going = trouble ? null : underway(seen, busy, step);
+
   return (
-    <>
-      <div className="newer">
-        <span className={looked && !ready ? "pip ok" : "pip"} />
-        <span className="grow" aria-live="polite">
-          <b>{headline(seen, looked)}</b>
-          <Status
+    <Card says={t("bandUpdates")}>
+      <div className={ready || going ? "line newer" : "line"}>
+        <div className="what" aria-live="polite">
+          <b>{going ?? headline(seen, looked)}</b>
+          {going ? (
+            step?.stage === "getting" && (
+              <progress className="bar" aria-label={t("updateDo")} value={step.far} max={100} />
+            )
+          ) : (
+            <Status seen={seen} trouble={trouble} stranded={stranded} onWeb={onWeb} />
+          )}
+          {asks && <AsksItself offered={ready.version} change={change} />}
+        </div>
+        <div className="does">
+          <Action
             seen={seen}
             busy={busy}
-            trouble={trouble}
-            stranded={stranded}
-            step={step}
-            onWeb={onWeb}
+            onInstall={install}
+            onLook={() => look(true)}
+            onShelf={onShelf}
           />
-          {asks && <AsksItself offered={ready.version} change={change} />}
-        </span>
-        <Action
-          seen={seen}
-          busy={busy}
-          onInstall={install}
-          onLook={() => look(true)}
-          onShelf={onShelf}
-        />
+        </div>
       </div>
       {kept && seen?.replacesItself && (
         <Line says={t("itself")} why={t("itselfWhy")}>
@@ -268,7 +264,7 @@ function Newer({
       {kept && route === "download" && (
         <OwnSource saved={kept["update-source"] ?? ""} change={change} onSaved={() => look(true)} />
       )}
-    </>
+    </Card>
   );
 }
 
@@ -283,6 +279,7 @@ function OwnSource({
 }>) {
   const [said, setSaid] = useState(saved);
   const [bad, setBad] = useState(false);
+  const [open, setOpen] = useState(saved !== "");
   useEffect(() => setSaid(saved), [saved]);
 
   const save = () => {
@@ -298,39 +295,45 @@ function OwnSource({
   };
 
   return (
-    <details className="own-source" open={saved !== ""}>
-      <summary>{t("ownSource")}</summary>
-      <p className="quiet">{t("ownSourceWhy")}</p>
-      <div className="secret">
-        <input
-          type="url"
-          inputMode="url"
-          spellCheck={false}
-          autoComplete="off"
-          aria-label={t("ownSource")}
-          aria-invalid={bad}
-          placeholder="https://"
-          value={said}
-          onChange={(event) => {
-            setSaid(event.target.value);
-            setBad(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") save();
-          }}
-        />
-        {bad && (
-          <p className="alarm" role="alert">
-            {t("ownSourceBad")}
-          </p>
-        )}
-        <div className="secret-does">
-          <button type="button" className="mild" onClick={save}>
-            {t("ownSourceSave")}
-          </button>
+    <>
+      <Line says={t("ownSource")}>
+        <button type="button" className="mild" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t("ownSourceOpen")}
+        </button>
+      </Line>
+      {open && (
+        <div className="unfolded secret">
+          <p className="note">{t("ownSourceWhy")}</p>
+          <input
+            type="url"
+            inputMode="url"
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={t("ownSource")}
+            aria-invalid={bad}
+            placeholder="https://"
+            value={said}
+            onChange={(event) => {
+              setSaid(event.target.value);
+              setBad(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") save();
+            }}
+          />
+          {bad && (
+            <p className="alarm" role="alert">
+              {t("ownSourceBad")}
+            </p>
+          )}
+          <div className="secret-does">
+            <button type="button" className="mild" onClick={save}>
+              {t("ownSourceSave")}
+            </button>
+          </div>
         </div>
-      </div>
-    </details>
+      )}
+    </>
   );
 }
 
@@ -459,50 +462,29 @@ export default function About({
 
       <div className="brow">
         <img className="mark" src={panda} alt="" />
-        <span>
-          <h1>CoPanda</h1>
-          <span className="line2">
-            <span>{version ?? "—"}</span>
-            <i />
-            <span>GPL-3.0</span>
-          </span>
-        </span>
-      </div>
-
-      <div className="what-is">
-        <p className="eyebrow">
-          <Info />
-          {t("aboutIs")}
-        </p>
-        <p>{t("aboutWhat")}</p>
-        <p>{t("aboutPrivacy")}</p>
+        <div className="who">
+          <h1>
+            CoPanda{" "}
+            <span className="total">
+              <span>{version ?? "—"}</span> · GPL-3.0
+            </span>
+          </h1>
+          <p>{t("aboutWhat")}</p>
+          <p className="badges">
+            {(["badgeLocal", "badgeOpen", "badgeFree", "badgeQuiet"] as const).map((one) => (
+              <span key={one}>{t(one)}</span>
+            ))}
+          </p>
+        </div>
         <button
           type="button"
-          className="welcome-link"
+          className="mild"
           onClick={() => {
             invoke("tour").catch(() => {});
           }}
         >
           {t("welcomeShowAgain")}
         </button>
-        <div className="badges">
-          <span className="badge">
-            <Key />
-            {t("badgeLocal")}
-          </span>
-          <span className="badge">
-            <Code />
-            {t("badgeOpen")}
-          </span>
-          <span className="badge">
-            <Gift />
-            {t("badgeFree")}
-          </span>
-          <span className="badge">
-            <CloudOff />
-            {t("badgeQuiet")}
-          </span>
-        </div>
       </div>
 
       <Newer
@@ -514,10 +496,39 @@ export default function About({
         onWeb={() => go(releases())}
       />
 
-      <div className="rule">{t("supportTitle")}</div>
-      <p className="quiet">{t("supportWhy")}</p>
-      <div className="gives" style={{ marginTop: 10 }}>
-        <button type="button" className="give wide" onClick={() => go(STARS)}>
+      <Card says={t("troubleTitle")} note={t("troubleWhat")}>
+        <Line
+          says={t("troubleRow")}
+          why={t("troubleNeverSent")}
+          more={
+            report && (
+              <div className="said-plain">
+                {t("reportSaved")}{" "}
+                <button
+                  type="button"
+                  className="welcome-link"
+                  onClick={() => {
+                    revealItemInDir(report).catch(() => setTrouble(t("reportShowRefused")));
+                  }}
+                >
+                  {t("reportShow")}
+                </button>
+              </div>
+            )
+          }
+        >
+          <button type="button" className="mild" disabled={saving} onClick={saveReport}>
+            {saving ? t("busy") : t("troubleReport")}
+          </button>
+          <button type="button" className="mild" onClick={openLog}>
+            {t("troubleLog")}
+          </button>
+        </Line>
+      </Card>
+
+      <Band says={t("supportTitle")} />
+      <div className="gives">
+        <button type="button" className="give" onClick={() => go(STARS)}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path
               fill="#e3b341"
@@ -526,11 +537,10 @@ export default function About({
           </svg>
           <span>
             <b>{t("supportStar")}</b>
-            <span>github.com/rgdevment/CopyPaste</span>
           </span>
         </button>
         {fromStore && (
-          <button type="button" className="give wide" onClick={() => go(RATING)}>
+          <button type="button" className="give" onClick={() => go(RATING)}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path
                 fill="#0078d4"
@@ -539,7 +549,6 @@ export default function About({
             </svg>
             <span>
               <b>{t("supportRate")}</b>
-              <span>Microsoft Store</span>
             </span>
           </button>
         )}
@@ -552,7 +561,6 @@ export default function About({
           </svg>
           <span>
             <b>{t("supportSponsor")}</b>
-            <span>github.com/sponsors</span>
           </span>
         </button>
         <button type="button" className="give" onClick={() => go(COFFEE)}>
@@ -564,57 +572,28 @@ export default function About({
           </svg>
           <span>
             <b>{t("supportCoffee")}</b>
-            <span>buymeacoffee.com</span>
           </span>
         </button>
       </div>
 
-      <div className="rule">{t("otherTools")}</div>
-      {TOOLS.map((tool) => (
-        <button key={tool.name} type="button" className="tool" onClick={() => go(tool.at)}>
-          <img className="ico" src={tool.icon} alt="" />
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <b>{tool.name}</b>
-            <span>
-              {unbound && tool.name === "TaBear"
-                ? t("toolTaBearHere")
-                : t(tool.says as "toolTisty")}
+      <Band says={t("otherTools")} />
+      <div className="tools">
+        {TOOLS.map((tool) => (
+          <button key={tool.name} type="button" className="tool" onClick={() => go(tool.at)}>
+            <img className="ico" src={tool.icon} alt="" />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{tool.name}</b>
+              <span>
+                {unbound && tool.name === "TaBear"
+                  ? t("toolTaBearHere")
+                  : t(tool.says as "toolTisty")}
+              </span>
             </span>
-          </span>
-        </button>
-      ))}
-
-      <div className="trouble">
-        <div className="rule" style={{ marginTop: 0 }}>
-          {t("troubleTitle")}
-        </div>
-        <p className="quiet">
-          {t("troubleWhat")} <em>{t("troubleNeverSent")}</em>
-          {t("troubleYours")}
-        </p>
-        <div className="feet">
-          <button type="button" className="mild" disabled={saving} onClick={saveReport}>
-            {saving ? t("busy") : t("troubleReport")}
           </button>
-          <button type="button" className="mild" onClick={openLog}>
-            {t("troubleLog")}
-          </button>
-        </div>
-        {report && (
-          <p className="quiet">
-            {t("reportSaved")}{" "}
-            <button
-              type="button"
-              className="welcome-link"
-              onClick={() => {
-                revealItemInDir(report).catch(() => setTrouble(t("reportShowRefused")));
-              }}
-            >
-              {t("reportShow")}
-            </button>
-          </p>
-        )}
+        ))}
       </div>
+
+      <p className="note about-end">{t("aboutPrivacy")}</p>
 
       <div className="links">
         <button type="button" onClick={() => go(STARS)}>
