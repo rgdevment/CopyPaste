@@ -140,7 +140,7 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
   const hand = kept["chips-order"] === "by-hand";
 
   const move = (own: boolean, from: number, to: number) => {
-    if (from !== to) change({ chips: chipsMoved(rows, own, from, to) });
+    if (from !== to) void change({ chips: chipsMoved(rows, own, from, to) });
   };
   const moving = useRef(move);
   moving.current = move;
@@ -219,7 +219,7 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
     tagNamed(name)
       .then((tag) => {
         if (!rows.tags.some((one) => sameChip(one.key, chipOf(tag)))) {
-          change({ "own-tags": [...(kept["own-tags"] ?? []), tag] });
+          void change({ "own-tags": [...(kept["own-tags"] ?? []), tag] });
         }
         clearName();
       })

@@ -107,6 +107,7 @@ export default function TagRuleEditor({
   const [past, setPast] = useState(true);
   const [working, setWorking] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const named = useId();
   const text = typed.trim();
@@ -114,6 +115,15 @@ export default function TagRuleEditor({
   const wrong = answer !== null && !answer.found;
 
   useEffect(() => field.current?.focus(), []);
+
+  useEffect(() => {
+    const shown = form.current;
+    const leave = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !working) close();
+    };
+    shown?.addEventListener("keydown", leave);
+    return () => shown?.removeEventListener("keydown", leave);
+  }, [working, close]);
 
   const save = async () => {
     const rule = { tag: chip.replace(/^#/, ""), how, text };
@@ -142,13 +152,11 @@ export default function TagRuleEditor({
 
   return (
     <form
+      ref={form}
       className="tag-rule"
       onSubmit={(event) => {
         event.preventDefault();
         if (answer?.found && !working) void save();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && !working) close();
       }}
     >
       <div className="tag-rule-how">
