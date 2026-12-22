@@ -2016,6 +2016,10 @@ button:disabled {
   box-shadow: 0 0 0 2px var(--paint);
 }
 
+.swatch input[name="bubble-color"]:checked {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .segments {
   display: inline-flex;
   max-width: 100%;
