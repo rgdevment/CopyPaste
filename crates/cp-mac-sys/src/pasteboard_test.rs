@@ -1,4 +1,37 @@
 use super::*;
+use objc2::rc::autoreleasepool;
+use std::time::Instant;
+
+const TEXT: &str = "public.utf8-plain-text";
+const HTML: &str = "public.html";
+
+struct Own(Pasteboard);
+
+impl std::ops::Deref for Own {
+    type Target = Pasteboard;
+
+    fn deref(&self) -> &Pasteboard {
+        &self.0
+    }
+}
+
+impl Drop for Own {
+    fn drop(&mut self) {
+        let _: () = unsafe { objc2::msg_send![&*self.0.inner, releaseGlobally] };
+    }
+}
+
+fn own() -> Own {
+    Own(Pasteboard {
+        inner: NSPasteboard::pasteboardWithUniqueName(),
+    })
+}
+
+fn named(name: &str) -> Pasteboard {
+    Pasteboard {
+        inner: NSPasteboard::pasteboardWithName(&NSString::from_str(name)),
+    }
+}
 
 fn reference_of(path: &std::path::Path) -> String {
     NSURL::fileURLWithPath(&NSString::from_str(&path.display().to_string()))
@@ -64,4 +97,86 @@ fn the_system_codes_become_the_access_they_name() {
 #[test]
 fn asking_for_the_access_never_fails_even_on_a_mac_that_lacks_it() {
     let _ = access_from_any_thread();
+}
+
+#[test]
+fn a_written_text_is_read_back_and_counts_as_a_change() {
+    let board = own();
+    let before = board.change_count();
+    assert!(board.write_text("one"));
+    assert!(board.change_count() > before);
+    assert!(board.types().iter().any(|one| one == TEXT));
+    assert!(board.add_string(HTML, "<b>one</b>"));
+    assert_eq!(board.data(TEXT).as_deref(), Some(b"one".as_slice()));
+    assert_eq!(board.data(HTML).as_deref(), Some(b"<b>one</b>".as_slice()));
+    assert_eq!(board.data("public.png"), None);
+}
+
+#[test]
+fn written_bytes_are_read_back() {
+    let board = own();
+    assert!(board.write_data(HTML, b"<i>two</i>"));
+    assert_eq!(board.data(HTML).as_deref(), Some(b"<i>two</i>".as_slice()));
+    let entries: [(&str, &[u8]); 2] = [(TEXT, b"three"), (HTML, b"<p>three</p>")];
+    assert_eq!(board.write_all(&entries), 0);
+    assert_eq!(board.data(TEXT).as_deref(), Some(b"three".as_slice()));
+    assert_eq!(
+        board.data(HTML).as_deref(),
+        Some(b"<p>three</p>".as_slice())
+    );
+}
+
+#[test]
+fn every_written_item_is_read_back_on_its_own() {
+    let board = own();
+    assert!(board.write_items(&[vec![(TEXT, "a")], vec![(TEXT, "b")]]));
+    assert_eq!(board.item_count(), 2);
+    assert_eq!(board.data_per_item(TEXT), [b"a".to_vec(), b"b".to_vec()]);
+    assert!(board.data_per_item(HTML).is_empty());
+    let items: [Vec<(&str, &[u8])>; 2] = [vec![(TEXT, b"c")], vec![(TEXT, b"d")]];
+    assert_eq!(board.write_items_data(&items), Some(0));
+    assert_eq!(board.item_count(), 2);
+    assert_eq!(board.data_per_item(TEXT), [b"c".to_vec(), b"d".to_vec()]);
+    assert_eq!(board.write_items_data(&[]), None);
+    assert_eq!(board.item_count(), 0);
+}
+
+#[test]
+fn the_change_count_can_be_asked_from_any_thread() {
+    let asked = std::thread::spawn(change_count_from_any_thread);
+    assert!(asked.join().unwrap() >= 0);
+}
+
+#[test]
+fn threads_reading_while_another_writes_leave_the_process_alive() {
+    let board = own();
+    let name = board.inner.name().to_string();
+    assert!(std::ptr::eq(&*board.inner, &*named(&name).inner));
+    assert!(board.write_types(&[(TEXT, "first"), (HTML, "<b>first</b>")]));
+    let until = Instant::now() + Duration::from_secs(2);
+    let seen: usize = std::thread::scope(|scope| {
+        let readers: Vec<_> = (0..3)
+            .map(|_| {
+                scope.spawn(|| {
+                    let board = named(&name);
+                    let mut seen = 0;
+                    while Instant::now() < until {
+                        autoreleasepool(|_| {
+                            seen += usize::from(board.types().iter().any(|one| one == TEXT));
+                            board.data(TEXT);
+                        });
+                    }
+                    seen
+                })
+            })
+            .collect();
+        while Instant::now() < until {
+            autoreleasepool(|_| {
+                board.write_types(&[(TEXT, "next"), (HTML, "<b>next</b>")]);
+            });
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        readers.into_iter().map(|one| one.join().unwrap()).sum()
+    });
+    assert!(seen > 0);
 }

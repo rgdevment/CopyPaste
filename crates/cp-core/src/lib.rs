@@ -31,6 +31,7 @@ pub mod tag;
 pub mod thumbnail;
 pub mod token;
 pub mod trouble;
+pub mod turns;
 pub mod typo;
 pub mod watch;
 pub mod watching;
