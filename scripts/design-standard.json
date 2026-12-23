@@ -120,7 +120,19 @@
       "BUBBLE_COLORS.0.{mode}": "bubble.panel",
       "BUBBLE_COLORS.1.{mode}": "bubble.note",
       "BUBBLE_COLORS.2.{mode}": "bubble.indigo",
-      "BUBBLE_COLORS.3.{mode}": "bubble.mint"
+      "BUBBLE_COLORS.3.{mode}": "bubble.mint",
+      "BUBBLE_INKS.panel.body": "bubble.panel.body",
+      "BUBBLE_INKS.panel.hue": "bubble.panel.hue",
+      "BUBBLE_INKS.panel.edge": "bubble.panel.edge",
+      "BUBBLE_INKS.note.body": "bubble.note.body",
+      "BUBBLE_INKS.note.hue": "bubble.note.hue",
+      "BUBBLE_INKS.note.edge": "bubble.note.edge",
+      "BUBBLE_INKS.indigo.body": "bubble.indigo.body",
+      "BUBBLE_INKS.indigo.hue": "bubble.indigo.hue",
+      "BUBBLE_INKS.indigo.edge": "bubble.indigo.edge",
+      "BUBBLE_INKS.mint.body": "bubble.mint.body",
+      "BUBBLE_INKS.mint.hue": "bubble.mint.hue",
+      "BUBBLE_INKS.mint.edge": "bubble.mint.edge"
     }
   },
   "roles": {
@@ -155,7 +167,10 @@
       "settings": { "size": "--fs-caption", "weight": "--fw-body", "family": "--ui", "line": "--lh-title", "inks": ["--title"], "selectors": [".welcome-bar .clock"] }
     },
     "heading in the drawing, in high contrast": {
-      "settings": { "size": "--fs-meta", "weight": "--fw-strong", "family": "--ui", "inks": ["--title"], "selectors": [".mock.strong .mock-day", ".mock.strong .mock-head b"] }
+      "settings": { "size": "--fs-meta", "weight": "--fw-strong", "family": "--ui", "inks": ["--title"], "selectors": [".mock.strong .mock-day", ".mock.strong .mock-head b", ".mock-bubble.strong .mock-bubble-head"] }
+    },
+    "bubble in the drawing, in high contrast": {
+      "settings": { "size": "--b-size", "weight": "--fw-mid", "family": "--ui", "inks": ["--b-body"], "selectors": [".mock-bubble.strong"] }
     },
     "count in the drawing, in high contrast": {
       "settings": { "size": "--fs-caption", "weight": "--fw-mid", "family": "--ui", "inks": ["--muted"], "selectors": [".mock.strong .mock-chip small"] }
@@ -197,7 +212,7 @@
     },
     "card title": {
       "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["hue", "body", "danger"], "texts": ["card.title", "card.shape-said", "Bubble.head"] },
-      "settings": { "size": "--fs-meta", "weight": "--fw-title", "family": "--ui", "inks": ["--accent", "--hue-code"], "selectors": [".mock-head b"] }
+      "settings": { "size": "--fs-meta", "weight": "--fw-title", "family": "--ui", "inks": ["--accent", "--hue-code", "--b-hue"], "selectors": [".mock-head b", ".mock-bubble-head"] }
     },
     "row title": {
       "settings": {
@@ -480,7 +495,7 @@
         "selectors": [".keys", ".path", ".bindings th", ".ready-cap kbd", ".welcome-spare button", ".welcome-use dt", ".welcome-version"]
       }
     },
-    "bubble text": { "why": "the person chooses its size in Settings", "panel": { "size": "free", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Bubble.text"] } },
+    "bubble text": { "why": "the person chooses its size in Settings", "panel": { "size": "free", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Bubble.text"] }, "settings": { "size": "--b-size", "weight": "--fw-body", "family": "--ui", "inks": ["--b-body"], "selectors": [".mock-bubble"] } },
     "drawing of the panel": { "settings": { "size": "--fs-body", "weight": ["--fw-body", "--fw-mid"], "family": "--ui", "inks": ["--ink"], "selectors": [".mock"] } }
   },
   "corners": {
@@ -602,7 +617,7 @@
         ]
       }
     },
-    "bubble": { "why": "the person chooses its shape in Settings", "panel": { "radius": "free", "shapes": ["Bubble.box", "Bubble/gradient"] } },
+    "bubble": { "why": "the person chooses its shape in Settings", "panel": { "radius": "free", "shapes": ["Bubble.box", "Bubble/gradient"] }, "settings": { "radius": "--b-corner", "selectors": [".mock-bubble"] } },
     "badge": {
       "panel": {
         "radius": "radius-badge",
@@ -662,6 +677,7 @@
           "About.OwnSource",
           "About.Notices",
           "Appearance.Preview",
+          "Appearance.PreviewBubble",
           "Appearance.PreviewRows",
           "Backup.Crossing",
           "DataFolder.DataFolder",

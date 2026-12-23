@@ -598,10 +598,14 @@ function paletteOf(norm, rust, theme, slint) {
     }
     for (const sheet of slint) {
       for (const component of sheet.components.values()) {
-        const paper = component.root.props.get("paper");
-        for (const one of paper ? branches(paper.value) : []) {
-          const hue = one.when.find(([, yes]) => yes)?.[0].match(/"(\w+)"/)?.[1] ?? "note";
-          said[mode].set(`bubble.${hue}`, { value: one.value.toUpperCase(), file: sheet.file, line: paper.line });
+        if (!component.root.props.has("paper")) continue;
+        for (const part of ["paper", "body", "hue", "edge"]) {
+          const ink = component.root.props.get(part);
+          for (const one of ink ? branches(ink.value) : []) {
+            const dye = one.when.find(([, yes]) => yes)?.[0].match(/"(\w+)"/)?.[1] ?? "note";
+            const name = part === "paper" ? `bubble.${dye}` : `bubble.${dye}.${part}`;
+            said[mode].set(name, { value: one.value.toUpperCase(), file: sheet.file, line: ink.line });
+          }
         }
       }
     }
