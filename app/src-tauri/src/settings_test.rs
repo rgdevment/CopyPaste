@@ -176,3 +176,79 @@ fn the_track_stays_still_when_only_the_rules_changed() {
     let rules = ruled(vec![one_rule("72h")]);
     assert!(!track_moved(Some(&Config::default()), &rules));
 }
+
+const SPARED: &str = "Ctrl+Alt+Shift+V";
+
+fn spared() -> Config {
+    Config {
+        shortcut: SPARED.to_owned(),
+        ..Config::default()
+    }
+}
+
+fn never_asked() -> Config {
+    panic!("a profile that already exists is not asked for a shortcut")
+}
+
+fn shortcut_in(dir: &std::path::Path) -> String {
+    cp_config::read(&cp_config::at(dir)).expect("read").shortcut
+}
+
+fn left_as_it_was(dir: &std::path::Path) {
+    let path = cp_config::at(dir);
+    let before = std::fs::read(&path).expect("file");
+    assert!(!settled_in(dir, never_asked));
+    assert_eq!(std::fs::read(&path).expect("file"), before);
+    assert_eq!(shortcut_in(dir), cp_config::SHORTCUT);
+}
+
+#[test]
+fn a_fresh_install_writes_down_the_shortcut_chosen_for_it() {
+    let dir = scratch("fresh");
+    assert!(settled_in(&dir, spared));
+    assert_eq!(shortcut_in(&dir), SPARED);
+}
+
+#[test]
+fn a_profile_with_the_factory_shortcut_is_left_as_it_was() {
+    let dir = scratch("kept");
+    cp_config::write(&cp_config::at(&dir), &Config::default()).expect("written");
+    left_as_it_was(&dir);
+}
+
+#[test]
+fn a_profile_that_never_named_its_shortcut_is_left_as_it_was() {
+    let dir = scratch("unnamed");
+    std::fs::write(cp_config::at(&dir), "revised = 2\n").expect("written");
+    left_as_it_was(&dir);
+}
+
+#[test]
+fn an_older_profile_is_revised_and_keeps_the_factory_shortcut() {
+    let dir = scratch("older");
+    let path = cp_config::at(&dir);
+    std::fs::write(&path, "locale = \"es\"\n").expect("written");
+    assert!(!settled_in(&dir, never_asked));
+    let text = std::fs::read_to_string(&path).expect("file");
+    assert!(
+        text.contains(&format!("revised = {}", cp_config::REVISED)),
+        "{text}"
+    );
+    assert_eq!(shortcut_in(&dir), cp_config::SHORTCUT);
+}
+
+#[test]
+fn a_history_without_settings_belongs_to_someone_who_has_the_factory_shortcut() {
+    let dir = scratch("history");
+    std::fs::write(dir.join(cp_core::elsewhere::HISTORY), "").expect("written");
+    assert!(settled_in(&dir, never_asked));
+    assert_eq!(shortcut_in(&dir), cp_config::SHORTCUT);
+}
+
+#[test]
+fn the_second_start_keeps_the_shortcut_the_first_one_chose() {
+    let dir = scratch("second");
+    assert!(settled_in(&dir, spared));
+    assert!(!settled_in(&dir, never_asked));
+    assert_eq!(shortcut_in(&dir), SPARED);
+}

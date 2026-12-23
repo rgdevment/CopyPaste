@@ -57,7 +57,7 @@ La **vista previa** queda siempre a la vista, junto a los controles, y cambia mi
 
 **En cualquier parte**
 
-- **Atajo del panel**: el que abre el panel desde cualquier parte. Por defecto `Ctrl+Alt+V` (Windows) o `⌃⌥V` (Mac). **Cambiar**, presiona la combinación nueva y listo; *Dejarlo como está* cancela.
+- **Atajo del panel**: el que abre el panel desde cualquier parte. Por defecto `Ctrl+Alt+V` (Windows) o `⌃⌥V` (Mac); en una instalación nueva de Windows es `Ctrl+Alt+Shift+V` si `AltGr+V` escribe un carácter en uno de tus teclados. **Cambiar**, presiona la combinación nueva y listo; *Dejarlo como está* cancela.
 - **Pegar como se copió**: `Ctrl+V` (`⌘V` en Mac), el pegar normal de la app donde estás. Está como recordatorio y no se puede cambiar.
 - **Pegar en texto plano**: pega lo último como texto solo, sin abrir el panel. Por defecto `Alt+Shift+V` (Windows) o `⌃⇧V` (Mac).
 - **Pegar como…**: muestra una tarjeta pequeña junto al puntero con las formas de pegar lo último. Por defecto `Ctrl+Alt+P` (Windows) o `⌃⌥P` (Mac).

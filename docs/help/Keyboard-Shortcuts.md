@@ -17,6 +17,8 @@ You can also see this list inside the app, in **Settings › Keyboard shortcuts*
 
 **Paste as…** shows a small card next to the pointer with the ways to paste the latest item, the same ones the panel's [[Paste as…|Paste-As]] sheet offers for it. What you choose lands where you were typing.
 
+On some Windows keyboards, such as Hungarian, Czech, Slovak or Croatian, `AltGr+V` types `@`, and to Windows `AltGr` is the same as `Ctrl+Alt`. If one of your keyboards types a character there when you first install CoPanda, the panel opens with `Ctrl+Alt+Shift+V`, so you can keep typing it. If you were already using CoPanda, your shortcut doesn't change: **Settings › Keyboard shortcuts** tells you and suggests others.
+
 ### Changing the global shortcuts
 
 **Settings › Keyboard shortcuts › Anywhere**, then **Change** on the line you want and press the new combination. *Paste as plain text* and *Paste as…* also have **Remove**, which leaves them *Not set*; **Set** assigns one again. *Paste as copied* is `Ctrl+V` itself and appears there only as a reminder.

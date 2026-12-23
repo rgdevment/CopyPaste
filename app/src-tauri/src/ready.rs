@@ -5,6 +5,7 @@ use tauri::{
 pub const LABEL: &str = "ready";
 
 const WIDE: f64 = 360.0;
+const FOURTH_KEY: f64 = 84.0;
 const TALL: f64 = 184.0;
 const PRIVATE_LINE: f64 = 34.0;
 const MARGIN: f64 = 12.0;
@@ -13,15 +14,23 @@ pub fn tall(private: bool) -> f64 {
     if private { TALL + PRIVATE_LINE } else { TALL }
 }
 
+pub fn wide(shortcut: &str, glyphs: bool) -> f64 {
+    if !glyphs && shortcut.split('+').count() > 3 {
+        WIDE + FOURTH_KEY
+    } else {
+        WIDE
+    }
+}
+
 pub fn corner(
     area: PhysicalRect<i32, u32>,
     scale: f64,
     top: bool,
-    tall: f64,
+    (wide, tall): (f64, f64),
 ) -> LogicalPosition<f64> {
     let left = f64::from(area.position.x) / scale;
     let up = f64::from(area.position.y) / scale;
-    let x = left + f64::from(area.size.width) / scale - WIDE - MARGIN;
+    let x = left + f64::from(area.size.width) / scale - wide - MARGIN;
     let y = if top {
         up + MARGIN
     } else {
@@ -37,22 +46,20 @@ pub fn open<R: Runtime>(app: &AppHandle<R>) {
     let Ok(Some(screen)) = app.primary_monitor() else {
         return;
     };
-    let high = tall(crate::tray::private_on(
-        crate::settings::settings().ok().as_ref(),
-    ));
-    let at = corner(
-        *screen.work_area(),
-        screen.scale_factor(),
-        cfg!(target_os = "macos"),
-        high,
+    let mac = cfg!(target_os = "macos");
+    let kept = crate::settings::settings().ok();
+    let size = (
+        wide(kept.as_ref().map_or("", |one| &one.shortcut), mac),
+        tall(crate::tray::private_on(kept.as_ref())),
     );
+    let at = corner(*screen.work_area(), screen.scale_factor(), mac, size);
     let built = crate::looks::dressed(WebviewWindowBuilder::new(
         app,
         LABEL,
         WebviewUrl::App("index.html#ready".into()),
     ))
     .title("CoPanda")
-    .inner_size(WIDE, high)
+    .inner_size(size.0, size.1)
     .position(at.x, at.y)
     .resizable(false)
     .maximizable(false)

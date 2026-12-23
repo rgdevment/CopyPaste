@@ -6,6 +6,8 @@ import { scene as asked, theWindow } from "./setup";
 
 type Heard = (event: { payload: unknown }) => void;
 
+const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36";
+
 const newest = news.find((one) => one.version === newestStable());
 const toldFrom2x = newest?.headline?.es ?? newest?.es[0]?.title ?? "";
 
@@ -90,6 +92,30 @@ describe("the welcome of a fresh install", () => {
         expect.objectContaining({ config: expect.objectContaining({ shortcut: "Alt+Shift+V" }) }),
       );
     });
+  });
+
+  it("teaches the shortcut that was saved on Windows", async () => {
+    asked.greeting = { kind: "tour", former: false };
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    const { invoke } = await import("@tauri-apps/api/core");
+    const real = vi.mocked(invoke).getMockImplementation() as (
+      what: string,
+      args?: never,
+    ) => Promise<unknown>;
+    vi.mocked(invoke).mockImplementation(((what: string, args?: never) =>
+      what === "settings"
+        ? real(what, args).then((one) => ({ ...(one as object), shortcut: "Ctrl+Alt+Shift+V" }))
+        : real(what, args)) as never);
+    const { container } = render(<Welcome />);
+
+    await press("Comenzar");
+    expect(await screen.findByText("Pruébalo ahora")).toBeInTheDocument();
+    await waitFor(() => {
+      const keys = [...container.querySelectorAll("kbd")].map((one) => one.textContent);
+      expect(keys).toEqual(["Ctrl", "Alt", "Shift", "V"]);
+    });
+    vi.mocked(invoke).mockImplementation(real as never);
+    vi.restoreAllMocks();
   });
 
   it("skipping from the start closes the window without going through anything", async () => {

@@ -148,17 +148,28 @@ pub fn history_if_any() -> Result<Option<cp_store::Store>, String> {
 }
 
 pub fn settle() -> bool {
-    let Some(dir) = folder() else {
-        return false;
-    };
-    let path = cp_config::at(&dir);
+    use cp_core::elsewhere::Lives;
+    match lives() {
+        Some(Lives::Usual(dir)) => settled_in(&dir, crate::keys::out_of_the_box),
+        Some(Lives::Chosen(dir)) => settled_in(&dir, Config::default),
+        Some(Lives::Unreachable(_)) | None => false,
+    }
+}
+
+fn settled_in(dir: &std::path::Path, out_of_the_box: impl FnOnce() -> Config) -> bool {
+    let path = cp_config::at(dir);
     if path.exists() {
         if let Err(why) = cp_config::revise(&path) {
             crate::note::note(&format!("the settings kept their older defaults: {why}"));
         }
         return false;
     }
-    match cp_config::write(&path, &Config::default()) {
+    let first = if cp_core::elsewhere::holds_history(dir) {
+        Config::default()
+    } else {
+        out_of_the_box()
+    };
+    match cp_config::write(&path, &first) {
         Ok(()) => true,
         Err(why) => {
             crate::note::note(&format!("the settings could not be started off: {why}"));

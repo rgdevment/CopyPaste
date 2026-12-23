@@ -4,7 +4,7 @@
 
 La primera vez que abres CoPanda te muestra una bienvenida corta. Puedes omitirla, pero toma un minuto:
 
-1. **El atajo.** Te pide que lo pruebes ahí mismo: presiona `Ctrl+Alt+V` (Windows) o `⌃⌥V` (Mac) y el panel se abre. Si otro programa ya usa esa combinación, te ofrece otras que están libres en tu equipo.
+1. **El atajo.** Te pide que lo pruebes ahí mismo: presiona `Ctrl+Alt+V` (Windows) o `⌃⌥V` (Mac) y el panel se abre. En los teclados donde `AltGr+V` escribe un carácter, la bienvenida te muestra `Ctrl+Alt+Shift+V`. Si otro programa ya usa esa combinación, te ofrece otras que están libres en tu equipo.
 2. **Dónde encontrarlo.** CoPanda no tiene ventana principal: vive junto al reloj.
 3. **Cómo usarlo.** Escribir para buscar, Enter para pegar y poco más.
 

@@ -4,7 +4,7 @@
 
 The first time you open CoPanda it shows a short welcome. You can skip it, but it takes a minute:
 
-1. **The shortcut.** It asks you to try it right there: press `Ctrl+Alt+V` (Windows) or `⌃⌥V` (Mac) and the panel opens. If another program already uses that combination, it offers others that are free on your computer.
+1. **The shortcut.** It asks you to try it right there: press `Ctrl+Alt+V` (Windows) or `⌃⌥V` (Mac) and the panel opens. On keyboards where `AltGr+V` types a character, the welcome shows you `Ctrl+Alt+Shift+V`. If another program already uses that combination, it offers others that are free on your computer.
 2. **Where to find it.** CoPanda has no main window: it lives next to the clock.
 3. **How to use it.** Type to search, Enter to paste, and not much more.
 

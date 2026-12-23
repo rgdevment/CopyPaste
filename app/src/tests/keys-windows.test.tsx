@@ -44,6 +44,13 @@ describe("the shortcut settings and the Windows key", () => {
     adopt("es");
   });
 
+  it("shows the saved shortcut with its Shift on Windows", async () => {
+    adopt("en");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    render(<Keys kept={kept("Ctrl+Alt+Shift+V")} change={() => Promise.resolve()} />);
+    expect(await screen.findByText("Ctrl + Alt + Shift + V")).toBeInTheDocument();
+  });
+
   it("accepts Win+V off the Mac", async () => {
     adopt("en");
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);

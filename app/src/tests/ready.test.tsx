@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adopt } from "../locales";
@@ -26,6 +26,20 @@ describe("the ready card", () => {
     expect(screen.getByText("18")).toBeInTheDocument();
     expect(screen.getByText("84 MB")).toBeInTheDocument();
     expect(screen.getByText("Ctrl")).toBeInTheDocument();
+  });
+
+  it("shows the saved shortcut with its Shift on Windows", async () => {
+    adopt("es");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    const restore = await settingsWith({ shortcut: "Ctrl+Alt+Shift+V" });
+    const { container } = render(<Ready />);
+    await screen.findByText("CoPanda está listo");
+    await waitFor(() => {
+      const keys = [...container.querySelectorAll("kbd")].map((one) => one.textContent);
+      expect(keys).toEqual(["Ctrl", "Alt", "Shift", "V"]);
+    });
+    restore();
+    vi.restoreAllMocks();
   });
 
   it("invites to copy something when the history is empty", async () => {
