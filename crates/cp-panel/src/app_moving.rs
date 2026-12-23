@@ -20,6 +20,13 @@ impl App {
     }
 }
 
+pub(super) fn list_anew(ui: &Panel, state: &Rc<RefCell<State>>) {
+    refresh(ui, state);
+    ui.set_hovered(-1);
+    ui.set_quiet(true);
+    ui.set_rest_x(-1.0);
+}
+
 pub fn ends_at(text: slint::SharedString, at: i32) -> bool {
     usize::try_from(at).is_ok_and(|at| at >= text.len())
 }

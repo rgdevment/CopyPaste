@@ -415,3 +415,94 @@ fn delete_with_words_in_the_search_removes_one_card_after_another() {
     strike(&bench, &[], Key::Delete);
     assert_eq!(bench.panel.get_cards().row_count(), 4);
 }
+
+fn wheeled(bench: &Bench) -> slint::LogicalPosition {
+    bench.panel.invoke_focus_search();
+    let at = slint::LogicalPosition::new(200.0, bench.panel.get_list_top() + 200.0);
+    crate::wheel::point(&bench.panel, at);
+    for _ in 0..12 {
+        crate::wheel::notch(&bench.panel, at, -240.0);
+        crate::wheel::frames(5);
+    }
+    crate::wheel::frames(40);
+    assert!(bench.panel.get_hovered() > 5, "the pointer marks a card");
+    at
+}
+
+fn search_for_clips(bench: &Bench) {
+    write(bench, "clip");
+}
+
+fn filter_by_text(bench: &Bench) {
+    bench.panel.invoke_chip_chosen("text".into(), false);
+    tick(300);
+}
+
+fn everything_told(bench: &Bench) -> Heard {
+    let heard = copies(bench);
+    let told = heard.clone();
+    bench
+        .panel
+        .on_paste(move |id| told.borrow_mut().push(("paste", id)));
+    let told = heard.clone();
+    bench
+        .panel
+        .on_remove(move |id| told.borrow_mut().push(("remove", id)));
+    heard
+}
+
+#[test]
+fn after_the_wheel_a_new_list_is_marked_on_its_first_card() {
+    for change in [search_for_clips, filter_by_text] {
+        let bench = bench_of(200, false, |at| format!("clip {at}"));
+        let at = wheeled(&bench);
+        change(&bench);
+        assert_eq!(bench.panel.get_marked(), 0);
+        assert!(in_sight(&bench));
+        let first = id_at(&bench.panel, 0);
+        let heard = everything_told(&bench);
+        strike(&bench, &[], Key::Return);
+        assert_eq!(*heard.borrow(), [("paste", first)]);
+        strike(&bench, &[Key::Control], "c");
+        assert_eq!(heard.borrow().last(), Some(&("copy", first)));
+        strike(&bench, &[], Key::DownArrow);
+        assert_eq!(bench.panel.get_marked(), 1);
+        for by in [30.0, 60.0] {
+            let to = slint::LogicalPosition::new(at.x + by, at.y);
+            crate::wheel::point(&bench.panel, to);
+        }
+        assert!(bench.panel.get_hovered() > 0, "a real move marks again");
+    }
+}
+
+#[test]
+fn delete_after_the_wheel_and_a_new_list_never_reaches_a_hidden_card() {
+    let bench = bench_of(200, false, |at| format!("clip {at}"));
+    wheeled(&bench);
+    search_for_clips(&bench);
+    let heard = everything_told(&bench);
+    let (_, held, delete) = removing(&bench.panel);
+    strike(&bench, &held, delete.clone());
+    assert!(heard.borrow().is_empty());
+
+    let bench = bench_of(200, false, |at| format!("clip {at}"));
+    wheeled(&bench);
+    filter_by_text(&bench);
+    let heard = everything_told(&bench);
+    strike(&bench, &held, delete);
+    assert_eq!(*heard.borrow(), [("remove", id_at(&bench.panel, 0))]);
+}
+
+#[test]
+fn after_the_wheel_another_view_is_marked_on_its_first_card() {
+    let bench = pictures(45);
+    wheeled(&bench);
+    strike(&bench, &[Key::Control], "j");
+    strike(&bench, &[], Key::DownArrow);
+    strike(&bench, &[], Key::Return);
+    assert_eq!(bench.panel.get_way(), "rows");
+    assert_eq!(bench.panel.get_marked(), 0);
+    let heard = everything_told(&bench);
+    strike(&bench, &[], Key::Return);
+    assert_eq!(*heard.borrow(), [("paste", id_at(&bench.panel, 0))]);
+}

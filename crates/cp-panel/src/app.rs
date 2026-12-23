@@ -328,7 +328,7 @@ impl App {
                 Asking::Kinds => {
                     pick_tag(&state, key.as_str(), false);
                     blink(&ui);
-                    refresh(&ui, &state);
+                    list_anew(&ui, &state);
                 }
                 Asking::Ways => {
                     {
@@ -336,7 +336,7 @@ impl App {
                         let layout = crate::layout::layout_for(&filter_of(&state).kinds);
                         crate::ways::remember(&mut state.ways, layout, key.as_str());
                     }
-                    refresh(&ui, &state);
+                    list_anew(&ui, &state);
                 }
                 Asking::Emptying => ask_if_sure(&ui, &state, key.as_str()),
                 Asking::Confirming => {
@@ -454,7 +454,7 @@ impl App {
                     .typing
                     .start(slint::TimerMode::SingleShot, SETTLES, move || {
                         if let (Some(ui), Some(state)) = (later.upgrade(), mine.upgrade()) {
-                            refresh(&ui, &state);
+                            list_anew(&ui, &state);
                         }
                     });
             }
@@ -465,7 +465,7 @@ impl App {
             pick_tag(&state, key.as_str(), adding);
             if let Some(ui) = ui.upgrade() {
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -487,7 +487,7 @@ impl App {
             if let Some(ui) = ui.upgrade() {
                 ui.set_query(Default::default());
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -503,7 +503,7 @@ impl App {
             }
             if let Some(ui) = ui.upgrade() {
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -516,7 +516,7 @@ impl App {
             if let Some(ui) = ui.upgrade() {
                 ui.set_pinned_on(state.borrow().pinned);
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
 
@@ -546,7 +546,7 @@ impl App {
                 }
             }
             blink(&ui);
-            refresh(&ui, &state);
+            list_anew(&ui, &state);
         });
         let ui = self.ui.clone();
         let state = self.state.clone();
@@ -867,7 +867,7 @@ impl App {
 
     fn refresh(&self) {
         if let Some(panel) = self.ui.upgrade() {
-            refresh(&panel, &self.state);
+            list_anew(&panel, &self.state);
         }
     }
 
@@ -1454,6 +1454,7 @@ mod arriving;
 
 #[path = "app_moving.rs"]
 pub mod moving;
+use moving::list_anew;
 
 #[path = "app_clearing.rs"]
 mod clearing;
