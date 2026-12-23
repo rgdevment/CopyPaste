@@ -11,6 +11,7 @@ import { Bubble } from "bubble.slint";
 import { GroupHead } from "heading.slint";
 import { TagSheet } from "tagsheet.slint";
 import { Rail, Standing, Aim } from "rail.slint";
+import { Spoken } from "spoken.slint";
 
 export { Standing, Aim, Card, Chip, FormRow, Spot, TagRow, Theme, Balloon, Words, Chooser, Big, Bubble }
 
@@ -80,6 +81,26 @@ export component Panel inherits Window {
     in-out property <int> naming: -1;
     in-out property <int> notice-at: -1;
     in property <int> digit;
+    in-out property <bool> telling: true;
+    out property <string> told: !root.telling ? ""
+        : root.notice-at >= 0 ? root.update-line + ", " + (root.notice-at == 0 ? Words.update-later : Words.update-take)
+        : root.sheet-open && root.sheet-rows.length > 0
+            ? (root.sheet-current == 0 ? root.sheet-title + ", " : "") + root.sheet-row-said(root.sheet-rows[root.sheet-current])
+                + ", " + Words.placed(root.sheet-current + 1, root.sheet-rows.length)
+        : root.cards.length == 0 ? root.empty-title
+        : root.spreading && root.spot-keyed && root.spots.length > 0
+            ? root.spots[root.spot-at].name + (root.spots[root.spot-at].marked ? ", " + Words.marked-state : "")
+                + ", " + Words.placed(root.spot-at + 1, root.spots.length)
+        : root.current < 0 ? ""
+        : root.cards[root.current].spoken + ", " + Words.placed(root.current + 1, max(root.total, root.cards.length));
+    property <Card> told-card: root.cards[root.current];
+    property <bool> tells-card: root.telling && root.notice-at < 0 && !(root.sheet-open && root.sheet-rows.length > 0)
+        && root.current >= 0 && root.cards.length > 0 && !(root.spreading && root.spot-keyed);
+    property <string> told-view: (root.pinned-on ? "pinned " : "")
+        + (root.tags.length > 0 ? root.tags.length + root.tags[0].key + root.tags[root.tags.length - 1].key : "");
+    property <bool> tells-nothing-found: root.telling && root.notice-at < 0 && !root.sheet-open && root.cards.length == 0;
+    property <string> told-about: root.tells-nothing-found ? "nothing found" : !root.tells-card ? root.told
+        : root.told-card.id + (root.told-card.pinned ? "+" : "-") + root.told-card.name + "|" + root.told-view;
     property <int> ways-asked;
     in-out property <bool> chosen-by-key;
     changed naming => {
@@ -317,6 +338,18 @@ export component Panel inherits Window {
         root.current = root.cards.length == 0 ? -1 : clamp(index, 0, root.cards.length - 1);
         root.reveal-picture();
         root.moved(root.current);
+    }
+
+    function chosen-by-reader(index: int) {
+        if (root.expanded || root.tags-open || root.naming >= 0) {
+            return;
+        }
+        root.notice-at = -1;
+        root.choose-by-key(index);
+    }
+
+    pure function sheet-row-said(row: FormRow) -> string {
+        return row.label + (root.sheet-empties && row.preview != "" ? ", " + row.preview : "");
     }
 
     pure function number-of(text: string, held: bool) -> int {
@@ -892,8 +925,10 @@ export component Panel inherits Window {
                             border-width: 1px;
                             border-color: root.keeping ? Theme.accent : Theme.field-border;
                             accessible-role: AccessibleRole.button;
-                            accessible-label: root.keeping ? Words.many-kinds : Words.one-kind;
+                            accessible-label: Words.add-kinds;
+                            accessible-checkable: true;
                             accessible-checked: root.keeping;
+                            accessible-action-default => { root.keep-toggled(); }
                             animate background, border-color { duration: 120ms; easing: ease-out; }
                             Icon {
                                 source: @image-url("../assets/icons/layers.svg");
@@ -914,7 +949,10 @@ export component Panel inherits Window {
                             border-width: 1px;
                             border-color: root.pinned-on ? Theme.selected-edge : Theme.field-border;
                             accessible-role: AccessibleRole.button;
-                            accessible-label: root.pinned-on ? Words.unpin : Words.pin;
+                            accessible-label: Words.only-pinned;
+                            accessible-checkable: true;
+                            accessible-checked: root.pinned-on;
+                            accessible-action-default => { root.pin-filter(); }
                             animate background, border-color { duration: 120ms; easing: ease-out; }
                             pin-row := HorizontalLayout {
                                 padding-left: 8px;
@@ -948,6 +986,8 @@ export component Panel inherits Window {
                             border-width: 1px;
                             border-color: Theme.field-border;
                             accessible-role: AccessibleRole.button;
+                            accessible-label: Words.clear-filters;
+                            accessible-action-default => { root.clear-filters(); }
                             Icon {
                                 source: @image-url("../assets/icons/x.svg");
                                 width: 12px;
@@ -1073,6 +1113,9 @@ export component Panel inherits Window {
                         GridCell {
                             width: (grid.visible-width - 28px) / 2;
                             card: root.cards[line * 2];
+                            at: line * 2;
+                            total: max(root.total, root.cards.length);
+                            marked => { root.chosen-by-reader(line * 2); }
                             current: root.current == line * 2;
                             one-click: root.one-click;
                             paste-clicked(plain) => { root.tapped(root.cards[line * 2].id, plain); }
@@ -1093,6 +1136,9 @@ export component Panel inherits Window {
                         if line * 2 + 1 < root.cards.length : GridCell {
                             width: (grid.visible-width - 28px) / 2;
                             card: root.cards[line * 2 + 1];
+                            at: line * 2 + 1;
+                            total: max(root.total, root.cards.length);
+                            marked => { root.chosen-by-reader(line * 2 + 1); }
                             current: root.current == line * 2 + 1;
                             one-click: root.one-click;
                             paste-clicked(plain) => { root.tapped(root.cards[line * 2 + 1].id, plain); }
@@ -1215,6 +1261,9 @@ export component Panel inherits Window {
                         CardView {
                             card: card;
                             current: index == root.current;
+                            at: index;
+                            total: max(root.total, root.cards.length);
+                            marked => { root.chosen-by-reader(index); }
                             open: index == root.current && root.opened;
                             shown-here: root.hovered >= 0 ? index == root.hovered : index == root.current;
                             plain-way: root.plain-way;
@@ -1421,13 +1470,13 @@ export component Panel inherits Window {
                         ink: Theme.on-panel;
                         hot: Theme.on-panel.danger;
                         awake: root.can-empty;
-                        accessible-enabled: root.can-empty;
                         opacity: root.can-empty ? 1.0 : 0.4;
                         y: (parent.height - 22px) / 2;
                         pressed => { root.ask-empty(); }
                     }
                     Action {
                         icon: @image-url("../assets/icons/settings.svg");
+                        says: Words.open-settings;
                         ink: Theme.on-panel;
                         y: (parent.height - 22px) / 2;
                         pressed => { root.ask-settings(); }
@@ -1514,6 +1563,13 @@ export component Panel inherits Window {
                         content-height: max(self.height, self.preferred-height);
                         changed at => { self.reveal(); }
                         for form[at] in root.sheet-rows : Rectangle {
+                            accessible-role: AccessibleRole.list-item;
+                            accessible-label: root.sheet-row-said(form);
+                            accessible-item-selectable: true;
+                            accessible-item-selected: self.chosen-here;
+                            accessible-item-index: at;
+                            accessible-item-count: root.sheet-rows.length;
+                            accessible-action-default => { root.sheet-current = at; }
                             property <bool> chosen-here: at == root.sheet-current;
                             property <bool> making-here: root.sheet-making != "" && form.key == root.sheet-making;
                             y: at * choices.step;
@@ -1628,6 +1684,13 @@ export component Panel inherits Window {
                     }
             }
         }
+
+        Spoken {
+            says: root.told;
+            about: root.told-about;
+        }
+
+        Spoken { says: root.complaining ? root.count-text : ""; }
 
         if root.tags-open : TouchArea {
             x: 0px;

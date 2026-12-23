@@ -1,6 +1,7 @@
 import { TagRow } from "types.slint";
 import { Theme, Hue } from "theme.slint";
 import { Words } from "words.slint";
+import { Spoken } from "spoken.slint";
 
 component Section inherits Text {
     height: 22px;
@@ -59,6 +60,13 @@ export component TagSheet inherits Rectangle {
 
     TouchArea {
         scroll-event(event) => { return accept; }
+    }
+
+    Spoken {
+        property <TagRow> here: root.rows[root.current - root.shift];
+        says: root.last < 0 ? ""
+            : (root.current < root.shift ? root.create : self.here.name + (self.here.on ? ", " + Words.tag-on-state : ""))
+                + ", " + Words.placed(root.current + 1, root.last + 1);
     }
 
     box := VerticalLayout {
@@ -138,6 +146,9 @@ export component TagSheet inherits Rectangle {
             }
         }
         if root.create != "" : Rectangle {
+            accessible-role: AccessibleRole.list-item;
+            accessible-label: root.create;
+            accessible-action-default => { root.picked(0); }
             height: 32px;
             border-radius: Theme.radius-control;
             background: root.current == 0 ? Theme.selected : make-touch.has-hover ? Theme.row-hover : transparent;
@@ -178,6 +189,11 @@ export component TagSheet inherits Rectangle {
         }
         for row[at] in root.rows : Rectangle {
             property <bool> chosen-here: at + root.shift == root.current;
+            accessible-role: AccessibleRole.list-item;
+            accessible-label: row.name + ", " + row.count;
+            accessible-checkable: true;
+            accessible-checked: row.on;
+            accessible-action-default => { root.picked(at + root.shift); }
             height: 30px;
             border-radius: Theme.radius-control;
             background: chosen-here ? Theme.selected : row-touch.has-hover ? Theme.row-hover : transparent;

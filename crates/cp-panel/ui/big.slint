@@ -22,6 +22,11 @@ component Step inherits Rectangle {
     accessible-role: AccessibleRole.button;
     accessible-label: root.says;
     accessible-enabled: root.awake;
+    accessible-action-default => {
+        if (root.awake) {
+            root.pressed();
+        }
+    }
     width: 26px;
     height: 26px;
     border-radius: Theme.radius-inset;
@@ -49,6 +54,7 @@ component Labelled inherits Rectangle {
     callback pressed();
     accessible-role: AccessibleRole.button;
     accessible-label: root.says;
+    accessible-action-default => { root.pressed(); }
     height: 26px;
     width: row.preferred-width;
     border-radius: Theme.radius-inset;

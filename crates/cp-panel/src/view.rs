@@ -211,7 +211,8 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
     let opened = opened_for(row, face);
     let claim_rows = i32::try_from(token.names.lines().count()).unwrap_or(0);
     let claims_spoken = crate::token::spoken(&token);
-    Card {
+    let said = token.clone();
+    let mut card = Card {
         claims_spoken: claims_spoken.into(),
         opened: opened.text.into(),
         open_lines: opened.lines,
@@ -313,7 +314,10 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         pinned: row.pinned,
         broken: row.broken_since.is_some(),
         blank: says_nothing(row),
-    }
+        spoken: Default::default(),
+    };
+    card.spoken = crate::app::spoken::of(&card, &said).into();
+    card
 }
 
 pub fn face_for(row: &Listed, thumb: bool, most: i32) -> crate::face::Face {
@@ -1140,8 +1144,14 @@ pub fn dress_words(ui: &crate::Panel) {
     words.set_unpin(say(panel::UNPIN).into());
     words.set_remove(say(panel::REMOVE).into());
     words.set_empty_it(crate::emptying::asks(crate::say::current()).into());
-    words.set_one_kind(say(panel::ONE_KIND).into());
-    words.set_many_kinds(say(panel::MANY_KINDS).into());
+    words.set_marked_state(say(panel::MARKED_STATE).into());
+    words.set_tag_on_state(say(panel::TAG_ON_STATE).into());
+    words.set_open_settings(say(panel::OPEN_SETTINGS).into());
+    words.set_clear_filters(say(panel::CLEAR_FILTERS).into());
+    words.set_only_pinned(say(panel::ONLY_PINNED).into());
+    words.set_add_kinds(say(panel::ADD_KINDS).into());
+    words.set_change_view(say(panel::CHANGE_VIEW).into());
+    crate::app::spoken::wire(&words);
     words.set_open_card(say(panel::OPEN_CARD).into());
     words.set_widen_it(say(panel::WIDEN_IT).into());
     words.set_close_card(say(panel::CLOSE_CARD).into());

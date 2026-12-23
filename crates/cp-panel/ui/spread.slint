@@ -32,6 +32,8 @@ component SpotCell inherits Rectangle {
     in property <Spot> spot;
     in property <Inks> ink;
     in property <bool> focused;
+    in property <int> at;
+    in property <int> total;
     callback marked();
     callback open-asked();
     callback copied();
@@ -41,6 +43,8 @@ component SpotCell inherits Rectangle {
     accessible-label: root.spot.name;
     accessible-checkable: true;
     accessible-checked: root.spot.marked;
+    accessible-item-index: root.at;
+    accessible-item-count: root.total;
     accessible-action-default => { root.marked(); }
     border-radius: Theme.radius-inset;
     background: root.spot.marked ? Theme.selected : touch.has-hover ? Theme.row-hover : transparent;
@@ -175,6 +179,8 @@ export component SpreadGrid inherits Rectangle {
             spot: spot;
             ink: root.ink;
             focused: root.keyed && index == root.at;
+            at: index;
+            total: root.spots.length;
             marked => { root.marked(index); }
             open-asked => { root.open-asked(index); }
             copied => { root.copied(index); }

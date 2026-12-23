@@ -104,6 +104,7 @@ impl Quick {
         };
         self.cancel(chooser);
         self.back.set(0);
+        chooser.set_telling(false);
         if !self.fill(chooser) {
             note("nothing to paste as: the history is empty");
             return;
@@ -243,6 +244,7 @@ impl Quick {
                 return None;
             }
         };
+        crate::app::spoken::dress(&chooser.global::<crate::Words>());
         wire(self, &chooser);
         Some(self.chooser.get_or_init(|| chooser))
     }
@@ -260,6 +262,7 @@ impl Quick {
         chooser.set_current(0);
         chooser.set_kind(row.kind.map_or("text", cp_core::kind::Kind::as_str).into());
         chooser.set_subject(subject_of(&row).into());
+        chooser.set_spoken(crate::view::card_of(&row, crate::app::now_ms(), None, 1).spoken);
         chooser.set_said_when(
             crate::age::age_text(crate::app::now_ms(), crate::view::touched_of(&row)).into(),
         );
@@ -392,6 +395,12 @@ fn wire(quick: &Rc<Quick>, chooser: &Chooser) {
 }
 
 fn appear(chooser: &Chooser) {
+    let told = chooser.as_weak();
+    slint::Timer::single_shot(crate::showing::TELLS_AFTER, move || {
+        if let Some(chooser) = told.upgrade() {
+            chooser.set_telling(true);
+        }
+    });
     place(chooser);
     if chooser.show().is_err() {
         return;
