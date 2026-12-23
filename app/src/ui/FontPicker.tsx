@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { t } from "../locales";
 
 export type Pickable = { id: string; label: string };
@@ -13,6 +13,28 @@ export function matching(all: Pickable[], query: string): Pickable[] {
   const asked = folded(query.trim());
   if (!asked) return all;
   return all.filter((one) => folded(one.label).includes(asked) || folded(one.id).includes(asked));
+}
+
+const LIST_AT_MOST = 240;
+const LIST_AT_LEAST = 72;
+const AROUND_LIST = 64;
+
+export function placed(
+  opener: { top: number; bottom: number },
+  pane: { top: number; bottom: number },
+): { up: boolean; most: number } {
+  const below = pane.bottom - opener.bottom - AROUND_LIST;
+  const above = opener.top - pane.top - AROUND_LIST;
+  const up = below < LIST_AT_MOST && above > below;
+  const most = Math.max(LIST_AT_LEAST, Math.min(LIST_AT_MOST, up ? above : below));
+  return { up, most };
+}
+
+function room(opener: HTMLElement | null) {
+  const whole = { top: 0, bottom: window.innerHeight };
+  if (!opener) return placed(whole, whole);
+  const pane = opener.closest(".pane")?.getBoundingClientRect() ?? whole;
+  return placed(opener.getBoundingClientRect(), pane);
 }
 
 export default function FontPicker({
@@ -31,11 +53,34 @@ export default function FontPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [lit, setLit] = useState(0);
+  const [place, setPlace] = useState({ up: false, most: LIST_AT_MOST });
   const opener = useRef<HTMLButtonElement>(null);
+  const options = useRef<HTMLDivElement>(null);
   const list = useId();
   const all = [{ id: "", label: first }, ...others];
   const current = all.find((one) => one.id === (chosen ?? "")) ?? all[0];
   const shown = matching(all, query);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const box = options.current;
+    const mark = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (box && mark) {
+      const middle = (box.clientHeight - mark.offsetHeight) / 2;
+      box.scrollTop = mark.offsetTop - box.offsetTop - middle;
+    }
+    const pane = opener.current?.closest(".pane");
+    const fit = () => {
+      const next = room(opener.current);
+      setPlace((was) => (was.up === next.up && was.most === next.most ? was : next));
+    };
+    window.addEventListener("resize", fit);
+    pane?.addEventListener("scroll", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      pane?.removeEventListener("scroll", fit);
+    };
+  }, [open]);
 
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -54,6 +99,7 @@ export default function FontPicker({
       return;
     }
     setLit(Math.max(0, all.indexOf(current)));
+    setPlace(room(opener.current));
     setOpen(true);
   };
 
@@ -95,7 +141,7 @@ export default function FontPicker({
         {current.label}
       </button>
       {open && (
-        <div className="font-drop">
+        <div className={place.up ? "font-drop up" : "font-drop"}>
           <input
             type="search"
             role="combobox"
@@ -119,6 +165,8 @@ export default function FontPicker({
             role="listbox"
             aria-label={says}
             className="font-options"
+            ref={options}
+            style={{ maxHeight: place.most }}
             onMouseDown={(event) => event.preventDefault()}
           >
             {shown.map((one, at) => (
@@ -129,7 +177,10 @@ export default function FontPicker({
                 tabIndex={-1}
                 aria-selected={one.id === current.id}
                 className={at === lit ? "lit" : undefined}
-                onMouseEnter={() => setLit(at)}
+                onMouseMove={(event) => {
+                  // the list moving under a still pointer also fires this, with no movement
+                  if (event.movementX || event.movementY) setLit(at);
+                }}
                 onClick={() => choose(one)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") choose(one);

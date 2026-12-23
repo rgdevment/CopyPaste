@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type WheelEvent } from "react";
 import {
   useChoices,
   useKept,
@@ -44,6 +44,18 @@ export default function App() {
   const { text, code } = kept && choices ? wornFonts(kept, choices) : { text: null, code: null };
 
   useEffect(() => wearFonts({ text, code }), [text, code]);
+  const pane = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every section opens at its top
+  useLayoutEffect(() => {
+    if (pane.current) pane.current.scrollTop = 0;
+  }, [where]);
+
+  const roll = (event: WheelEvent<HTMLElement>) => {
+    const { scrollHeight, clientHeight } = event.currentTarget;
+    if (event.ctrlKey || scrollHeight > clientHeight) return;
+    pane.current?.scrollBy({ top: event.deltaY });
+  };
+
   const panelTrouble = useTrouble();
   const waiting = useWaiting();
   const named = waiting?.ready?.version || null;
@@ -83,7 +95,7 @@ export default function App() {
     <>
       <Chrome />
       <div className="shell">
-        <nav className="rail" aria-label={t("railSections")}>
+        <nav className="rail" aria-label={t("railSections")} onWheel={roll}>
           {WHERE.map((one) => {
             const Icon = one.icon;
             return (
@@ -120,7 +132,7 @@ export default function App() {
 
         <div className="stage">
           <EraseRoom kept={kept} change={change} section={where}>
-            <main className="pane">
+            <main className="pane" ref={pane}>
               <div className="sheet">
                 {panelTrouble && <p className="alarm">{panelTroubleSaid(panelTrouble)}</p>}
                 {trouble && !away && (

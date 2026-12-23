@@ -1,11 +1,18 @@
-import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Choices, type Kept, useChoices, wearFonts, wornFonts } from "../core";
 import { adopt } from "../locales";
 import { systemSaid } from "../ui/Appearance";
-import FontPicker, { matching } from "../ui/FontPicker";
+import FontPicker, { matching, placed } from "../ui/FontPicker";
 
 const KEPT: Kept = {
   locale: "es",
@@ -237,5 +244,135 @@ describe("the font picker", () => {
     await who.click(opener());
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(opener()).toHaveFocus();
+  });
+});
+
+describe("where the font list fits", () => {
+  const pane = { top: 0, bottom: 600 };
+
+  it("drops below at its full height when there is room", () => {
+    expect(placed({ top: 100, bottom: 130 }, pane)).toEqual({ up: false, most: 240 });
+  });
+
+  it("opens upwards when it does not fit below and there is more room above", () => {
+    expect(placed({ top: 500, bottom: 530 }, pane)).toEqual({ up: true, most: 240 });
+  });
+
+  it("takes the roomier side and limits its height when neither side is enough", () => {
+    const small = { top: 0, bottom: 360 };
+    expect(placed({ top: 130, bottom: 160 }, small)).toEqual({ up: false, most: 136 });
+    expect(placed({ top: 200, bottom: 230 }, small)).toEqual({ up: true, most: 136 });
+  });
+
+  it("never gets shorter than 72", () => {
+    expect(placed({ top: 70, bottom: 100 }, { top: 0, bottom: 180 })).toEqual({
+      up: false,
+      most: 72,
+    });
+  });
+});
+
+describe("the open font list", () => {
+  beforeEach(() => adopt("es"));
+  afterEach(() => vi.restoreAllMocks());
+
+  const inPane = () =>
+    render(
+      <main className="pane">
+        <Harness pick={vi.fn()} />
+      </main>,
+    );
+
+  const lays = (at: { opener: number }) =>
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.matches(".pane")) return new DOMRect(0, 0, 400, 600);
+      if (this.matches(".font-picked")) return new DOMRect(0, at.opener, 260, 30);
+      return new DOMRect();
+    });
+
+  const drop = () => screen.getByRole("listbox").parentElement;
+
+  it("opens upwards near the bottom of the pane, as tall as the room there", async () => {
+    lays({ opener: 500 });
+    const who = userEvent.setup();
+    inPane();
+    await who.click(opener());
+    expect(drop()).toHaveClass("up");
+    expect(screen.getByRole("listbox")).toHaveStyle({ maxHeight: "240px" });
+  });
+
+  it("is placed again when the window is resized", async () => {
+    const at = { opener: 100 };
+    lays(at);
+    const who = userEvent.setup();
+    inPane();
+    await who.click(opener());
+    expect(drop()).not.toHaveClass("up");
+    at.opener = 500;
+    fireEvent(window, new Event("resize"));
+    expect(drop()).toHaveClass("up");
+  });
+
+  it("is placed again when the pane is scrolled", async () => {
+    const at = { opener: 500 };
+    lays(at);
+    const who = userEvent.setup();
+    inPane();
+    await who.click(opener());
+    expect(drop()).toHaveClass("up");
+    at.opener = 270;
+    fireEvent.scroll(screen.getByRole("main"));
+    expect(drop()).not.toHaveClass("up");
+    expect(screen.getByRole("listbox")).toHaveStyle({ maxHeight: "236px" });
+  });
+
+  const point = (name: string, movementX: number, movementY: number) => {
+    const option = screen.getByRole("option", { name });
+    const moved = createEvent.mouseMove(option);
+    Object.defineProperty(moved, "movementX", { value: movementX });
+    Object.defineProperty(moved, "movementY", { value: movementY });
+    fireEvent(option, moved);
+  };
+
+  const litOption = () =>
+    screen.getAllByRole("option").find((one) => one.classList.contains("lit"));
+
+  it("keeps the mark of the arrows while the pointer rests over the list", async () => {
+    const who = userEvent.setup();
+    inPane();
+    await who.click(opener());
+    await who.keyboard("{ArrowDown}");
+    point("Comic Sans MS", 0, 0);
+    expect(litOption()).toHaveTextContent("Calibri");
+  });
+
+  it("moves the mark to the option the pointer moves over", async () => {
+    const who = userEvent.setup();
+    inPane();
+    await who.click(opener());
+    await who.keyboard("{ArrowDown}");
+    point("Comic Sans MS", 0, 3);
+    expect(litOption()).toHaveTextContent("Comic Sans MS");
+    point("Calibri", -2, 0);
+    expect(litOption()).toHaveTextContent("Calibri");
+  });
+
+  it("opens again scrolled to the chosen font at the end", async () => {
+    const at = (one: HTMLElement) => [...(one.parentElement?.children ?? [])].indexOf(one);
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.getAttribute("role") === "option" ? 40 + at(this) * 30 : 40;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(30);
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(40);
+    const who = userEvent.setup();
+    inPane();
+    await who.click(opener());
+    await who.click(screen.getByRole("option", { name: "Comic Sans MS" }));
+    await who.click(opener());
+    expect(screen.getByRole("listbox").scrollTop).toBe(55);
   });
 });

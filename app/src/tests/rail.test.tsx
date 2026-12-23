@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 
@@ -39,5 +40,47 @@ describe("the window", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Idioma")).toBeDefined();
     });
+  });
+});
+
+describe("scrolling the window", () => {
+  const opened = async () => {
+    render(<App />);
+    await screen.findByLabelText("Idioma");
+    const pane = screen.getByRole("main");
+    const scrollBy = vi.fn((by: ScrollToOptions) => {
+      pane.scrollTop += by.top ?? 0;
+    });
+    Object.defineProperty(pane, "scrollBy", { value: scrollBy });
+    return { pane, bar: screen.getByRole("navigation"), scrollBy };
+  };
+
+  it("opens every section at its top", async () => {
+    const { pane } = await opened();
+    pane.scrollTop = 120;
+    await userEvent.click(screen.getByRole("button", { name: "Atajos de teclado" }));
+    expect(screen.getByRole("main")).toBe(pane);
+    expect(pane.scrollTop).toBe(0);
+  });
+
+  it("moves the section when the wheel turns over the side bar", async () => {
+    const { pane, bar, scrollBy } = await opened();
+    fireEvent.wheel(bar, { deltaY: 90 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 90 });
+    expect(pane.scrollTop).toBe(90);
+  });
+
+  it("leaves the section alone when the wheel zooms with Ctrl", async () => {
+    const { bar, scrollBy } = await opened();
+    fireEvent.wheel(bar, { deltaY: 90, ctrlKey: true });
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("leaves the section alone while the side bar has its own scroll", async () => {
+    const { bar, scrollBy } = await opened();
+    Object.defineProperty(bar, "scrollHeight", { value: 500 });
+    Object.defineProperty(bar, "clientHeight", { value: 300 });
+    fireEvent.wheel(bar, { deltaY: 90 });
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });
