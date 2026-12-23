@@ -73,6 +73,7 @@ pub fn bench(count: i32) -> Bench {
     panel
         .window()
         .set_size(slint::LogicalSize::new(480.0, 620.0));
+    panel.on_ends_at(crate::app::moving::ends_at);
     let cards = Rc::new(VecModel::from((0..count).map(card).collect::<Vec<_>>()));
     panel.set_cards(cards.clone().into());
     panel.show().expect("the panel shows");
@@ -429,6 +430,10 @@ fn the_right_arrow_opens_the_card_with_words_in_the_search() {
     bench.panel.invoke_focus_search();
     bench.panel.set_current(0);
     bench.panel.set_query("some".into());
+    press(&bench.panel, slint::platform::Key::RightArrow);
+    tick(600);
+    assert_eq!(open_one(&bench.panel), None, "the cursor is not past them");
+    press(&bench.panel, slint::platform::Key::End);
     press(&bench.panel, slint::platform::Key::RightArrow);
     tick(600);
     assert_eq!(open_one(&bench.panel), Some(0));

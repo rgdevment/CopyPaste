@@ -239,7 +239,7 @@ fn a_pointer_left_over_from_a_longer_list_is_ignored() {
 }
 
 #[test]
-fn a_key_with_nothing_to_do_on_the_picture_grid_leaves_the_chosen_one() {
+fn a_key_on_the_picture_grid_acts_on_the_marked_one() {
     let naming = ("name", vec![], Key::F2.into());
     let naming_too = ("name", vec![Key::Control], "e".into());
     for stroke in [naming, naming_too, tagging(&bench().panel)] {
@@ -247,8 +247,9 @@ fn a_key_with_nothing_to_do_on_the_picture_grid_leaves_the_chosen_one() {
         bench.panel.set_layout("image".into());
         bench.panel.set_way("grid".into());
         bench.panel.set_hovered(3);
-        assert!(heard_from(&bench, &stroke).is_empty(), "{stroke:?}");
-        assert_eq!(bench.panel.get_current(), 0, "{stroke:?}");
+        let marked = id_of(&bench, 3);
+        assert_eq!(heard_from(&bench, &stroke), [(stroke.0, marked)]);
+        assert_eq!(bench.panel.get_current(), 3, "{stroke:?}");
     }
 }
 

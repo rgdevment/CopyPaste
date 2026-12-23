@@ -19,13 +19,13 @@ fn mixed_text(at: i64) -> String {
     }
 }
 
-fn mixed(count: i64) -> Bench {
+pub fn mixed(count: i64) -> Bench {
     let bench = bench_of(count, false, mixed_text);
     bench.panel.set_total(i32::try_from(count).unwrap());
     bench
 }
 
-fn pictures(count: i64) -> Bench {
+pub fn pictures(count: i64) -> Bench {
     let bench = bench_of(0, false, |_| String::new());
     let store = Store::open(&bench.db).expect("another hand on the store");
     for at in 0..count {

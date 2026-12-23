@@ -34,6 +34,7 @@ export component Chooser inherits Window {
     callback step(int);
     callback dismiss();
     callback focus-keys();
+    in property <int> digit;
     focus-keys => { keys.focus(); }
 
     forward-focus: keys;
@@ -70,8 +71,11 @@ export component Chooser inherits Window {
                 root.chosen(root.rows[root.current].key);
                 return accept;
             }
-            if event.text.character-count == 1 && event.text.is-float() && event.text != "0" {
-                let at = event.text.to-float() - 1;
+            let typed = event.text.character-count == 1 && event.text.is-float();
+            let number = typed ? event.text.to-float()
+                : event.modifiers.shift || event.modifiers.alt || event.modifiers.control ? 0 : root.digit;
+            if number >= 1 {
+                let at = number - 1;
                 if at < root.rows.length {
                     root.chosen(root.rows[at].key);
                 }

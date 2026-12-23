@@ -90,7 +90,9 @@ describe("the language the window speaks", () => {
       }
     }
     adopt("zh-Hant");
-    expect(panelKeys(false).find((binding) => binding.id === "dismiss")?.does).toBe("關閉面板");
+    expect(panelKeys(false).find((binding) => binding.id === "dismiss")?.does).toBe(
+      "關閉開啟的選單或卡片；都沒有開啟時，關閉面板",
+    );
   });
 });
 

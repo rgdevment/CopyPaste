@@ -52,7 +52,7 @@ Lo más reciente va arriba, agrupado en **Ahora**, **Hoy**, **Ayer** y **Antes**
 
 Si copias dos veces lo mismo, no se duplica: la tarjeta que ya existía sube al principio. El mismo texto es una sola tarjeta, venga con formato o sin él: una copia sin formato conserva el de la tarjeta, y una con otros estilos trae los suyos.
 
-Cada tipo se muestra como le acomoda, y puedes cambiar la vista de cada uno:
+Cada tipo se muestra como le acomoda, y puedes cambiar la vista de cada uno con la flecha de su filtro o con `Ctrl+J` (`⌘J` en Mac):
 
 | Tipo | Vistas |
 | :-- | :-- |
@@ -66,11 +66,11 @@ El panel recuerda la vista que elegiste para cada tipo.
 
 ## Abrir una tarjeta
 
-Haz **clic** en una tarjeta (o presiona **→**) y se despliega ahí mismo con una vista previa de lo que tiene: el texto completo, la imagen en grande, el JSON ordenado. Otro clic la cierra.
+Presiona **→** en una tarjeta y se despliega ahí mismo con una vista previa de lo que tiene: el texto completo, la imagen en grande, el JSON ordenado. **←** la cierra.
 
 Una tarjeta abierta muestra botones con sus teclas: **⏎** para pegar, **⇧⏎** para pegar en plano y **Alt ⏎** (`⌥⏎` en Mac) para [[pegar como…|Pegar-como]]. Puedes hacer clic en ellos.
 
-**Doble clic** pega la tarjeta directamente.
+Un **clic** pega la tarjeta directamente. Si prefieres que el clic la abra y el doble clic la pegue, elige *Doble clic* en **Ajustes › General › Pegar con**.
 
 ## Las acciones de cada tarjeta
 
@@ -81,7 +81,7 @@ Pasa el mouse sobre una tarjeta, o selecciónala con las flechas, y aparecen sus
 | **Abrir** | `Ctrl+O` · `⌘O` | Abre el archivo, la imagen, el enlace, el correo o el teléfono con la app que ya usa tu sistema |
 | **Poner nombre** | `F2` o `Ctrl+E` · `⌘E` | Le da un nombre con el que la encuentras después |
 | **Etiquetas** | `Ctrl+T` · `⌘3` | Le pone o le quita [[tus etiquetas|El-panel#tus-etiquetas]] |
-| **Copiar sin pegar** | | La deja en el portapapeles para que la pegues tú, más tarde, donde quieras |
+| **Copiar sin pegar** | `Ctrl+C` · `⌘C` | La deja en el portapapeles para que la pegues tú, más tarde, donde quieras |
 | **Pegar como** | `Alt+Enter` · `⌥⏎` | Ofrece otras formas de pegarla. Es la acción destacada |
 | **Anclar** | `Ctrl+P` · `⌘P` | La fija arriba y la protege de todo borrado automático |
 | **Borrar** | `Supr` · `⌘⌫` | La quita del historial. Si está anclada, primero te pregunta |

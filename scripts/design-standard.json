@@ -513,6 +513,7 @@
         "radius": "radius-control",
         "shapes": [
           "NewerStrip",
+          "StripButton.ring",
           "Panel.search-box",
           "BigView.frame",
           "TagSheet/tile",

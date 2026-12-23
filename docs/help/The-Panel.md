@@ -52,7 +52,7 @@ The newest item is on top, grouped into **Now**, **Today**, **Yesterday** and **
 
 Copy the same thing twice and it isn't duplicated: the existing card moves back to the top. The same text is one card whether it comes with formatting or not: a plain copy keeps the card's formatting, and a copy with other styles brings its own.
 
-Each kind is shown the way that suits it, and you can switch the view for each one:
+Each kind is shown the way that suits it, and you can switch the view for each one with the arrow on its filter or with `Ctrl+J` (`⌘J` on a Mac):
 
 | Kind | Views |
 | :-- | :-- |
@@ -66,11 +66,11 @@ The panel remembers which view you chose for each kind.
 
 ## Opening a card
 
-**Click** a card (or press **→**) and it unfolds in place with a preview of what it holds: the full text, the image at a larger size, the JSON laid out. Another click folds it back.
+Press **→** on a card and it unfolds in place with a preview of what it holds: the full text, the image at a larger size, the JSON laid out. **←** folds it back.
 
 An open card shows buttons with their keys: **⏎** to paste, **⇧⏎** to paste as plain text and **Alt ⏎** (`⌥⏎` on a Mac) for [[paste as…|Paste-As]]. You can click them.
 
-**Double click** pastes the card straight away.
+A **click** pastes the card straight away. If you prefer a click to open it and a double click to paste it, choose *Double click* in **Settings › General › Paste with**.
 
 ## A card's actions
 
@@ -81,7 +81,7 @@ Hover over a card, or select it with the arrow keys, and its actions appear:
 | **Open** | `Ctrl+O` · `⌘O` | Opens the file, image, link, email or phone number with the app your system already uses |
 | **Give it a name** | `F2` or `Ctrl+E` · `⌘E` | A name you can find it by later |
 | **Tags** | `Ctrl+T` · `⌘3` | Puts [[your tags|The-Panel#your-tags]] on it or takes them off |
-| **Copy without pasting** | | Puts it on the clipboard for you to paste yourself, later, wherever you like |
+| **Copy without pasting** | `Ctrl+C` · `⌘C` | Puts it on the clipboard for you to paste yourself, later, wherever you like |
 | **Paste as** | `Alt+Enter` · `⌥⏎` | Offers other ways to paste it. It's the highlighted action |
 | **Pin** | `Ctrl+P` · `⌘P` | Keeps it on top and safe from every automatic cleanup |
 | **Delete** | `Delete` · `⌘⌫` | Removes it from the history. If it is pinned, it asks first |

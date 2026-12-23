@@ -6,6 +6,7 @@ mod big;
 mod bubble;
 mod contrast;
 mod copies;
+mod digits;
 mod dragging;
 mod dress;
 mod dressing;

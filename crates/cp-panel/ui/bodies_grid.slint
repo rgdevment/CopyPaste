@@ -1,6 +1,6 @@
 import { Card } from "types.slint";
 import { Theme } from "theme.slint";
-import { Action } from "cards.slint";
+import { Action, NameField } from "cards.slint";
 import { Words } from "words.slint";
 import { ShowAll } from "pile.slint";
 
@@ -17,6 +17,9 @@ export component GridCell inherits Rectangle {
     callback stirred(length, length);
     callback dragged();
     callback unfolded();
+    in property <bool> being-named;
+    callback named(string);
+    callback naming-dropped();
     property <bool> dragging;
     property <bool> shifted;
     border-radius: Theme.radius-card;
@@ -130,22 +133,40 @@ export component GridCell inherits Rectangle {
                 padding-left: 8px;
                 padding-right: 8px;
                 spacing: 6px;
-                Text {
+                if root.being-named : NameField {
+                    seed: card.name;
+                    room: Words.name-room;
+                    height: 22px;
+                    y: 1px;
+                    horizontal-stretch: 1;
+                    done(said) => { root.named(said); }
+                    gave-up => { root.naming-dropped(); }
+                }
+                if !root.being-named && card.name != "" : Text {
+                    text: card.name;
+                    color: Theme.body;
+                    font-size: Theme.fs-small;
+                    font-weight: Theme.fw-title;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if !root.being-named && card.name == "" : Text {
                     text: card.media-measures;
                     color: Theme.body;
                     font-size: Theme.fs-meta;
                     vertical-alignment: center;
                     overflow: elide;
                 }
-                Rectangle { horizontal-stretch: 1; }
-                if card.can-open && (touch.has-hover || root.current) : Action {
+                if !root.being-named : Rectangle { horizontal-stretch: 1; }
+                if !root.being-named && card.can-open && (touch.has-hover || root.current) : Action {
                     icon: @image-url("../assets/icons/external-link.svg");
                     says: Words.open-it;
                     awake: true;
                     pressed => { root.open-asked(); }
                 }
-                Text {
+                if !root.being-named : Text {
                     text: card.source;
+                    min-width: min(self.preferred-width, 72px);
                     color: Theme.muted;
                     font-size: Theme.fs-meta;
                     vertical-alignment: center;
