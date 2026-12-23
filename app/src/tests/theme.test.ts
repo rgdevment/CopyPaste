@@ -66,3 +66,10 @@ describe("the measures of each system", () => {
     expect(block).toContain("--r-card: 10px");
   });
 });
+
+describe("the preview in high contrast", () => {
+  it("does not take the margins of the main button, which is strong too", () => {
+    expect(sheet).toContain(".shell button.strong {");
+    expect(sheet).not.toMatch(/\.shell \.strong\b/);
+  });
+});

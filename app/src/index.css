@@ -641,6 +641,7 @@ h1 + section > .band,
 
   .look .mock {
     height: 180px;
+    min-height: 0;
   }
 
   .look .first :is(button, select, input:not([type="search"])) {
@@ -941,7 +942,7 @@ select:disabled {
   color: var(--ink);
 }
 
-.shell .strong {
+.shell button.strong {
   min-height: 30px;
   padding: 4px 13px;
 }
@@ -2198,7 +2199,7 @@ button:disabled {
 }
 
 .mock {
-  height: 340px;
+  min-height: 340px;
   overflow: hidden;
   padding: calc(10px * var(--zoom));
   border: 1px solid var(--m-border, var(--hair));
