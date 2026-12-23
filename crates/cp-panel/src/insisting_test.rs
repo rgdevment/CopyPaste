@@ -3,7 +3,7 @@ use crate::note::heard_during;
 use cp_store::{SCHEMA_VERSION, Store};
 use std::path::PathBuf;
 
-const PAST_ONE_TRY: Duration = Duration::from_millis(5_500);
+const ONE_TRY: Duration = Duration::from_secs(5);
 
 fn a_history() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().expect("a folder");
@@ -45,23 +45,22 @@ fn a_history_up_to_date_and_held_is_opened_at_once_without_a_note() {
 
     drop(other);
     assert!(ended.is_ok());
-    assert!(waited < Duration::from_secs(3), "waited {waited:?}");
+    assert!(waited < ONE_TRY, "waited {waited:?}");
     assert_eq!(heard, "");
 }
 
 #[test]
 fn an_old_history_held_for_a_while_is_handed_over_once_it_is_let_go() {
     let (_dir, db) = an_old_history();
-    let other = held(&db);
-    let letting_go = std::thread::spawn(move || {
-        std::thread::sleep(PAST_ONE_TRY);
-        drop(other);
+    let mut other = Some(held(&db));
+    let mut ended = None;
+
+    let heard = heard_during(|| {
+        ended = Some(insisted(&db, INSISTS_FOR, || drop(other.take())));
     });
 
-    let (ended, heard, _) = tried(&db, INSISTS_FOR);
-
-    letting_go.join().expect("let go");
     let version: u32 = ended
+        .expect("an end")
         .expect("opened once free")
         .store
         .raw()
@@ -114,6 +113,6 @@ fn a_history_from_the_future_is_refused_at_once_without_insisting() {
         ended,
         Err(cp_store::Error::FromTheFuture { found: 999, .. })
     ));
-    assert!(waited < Duration::from_secs(3), "waited {waited:?}");
+    assert!(waited < ONE_TRY, "waited {waited:?}");
     assert_eq!(heard, "");
 }

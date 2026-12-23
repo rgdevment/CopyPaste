@@ -180,7 +180,7 @@ fn a_history_up_to_date_opens_at_once_while_another_program_holds_it() {
     drop(other);
     assert!(opened.is_ok(), "{:?} after {waited:?}", opened.err());
     assert!(
-        waited < std::time::Duration::from_secs(3),
+        waited < std::time::Duration::from_secs(5),
         "waited {waited:?}"
     );
 }

@@ -6,6 +6,14 @@ pub const INSISTS_FOR: Duration = Duration::from_secs(60);
 const BETWEEN_TRIES: Duration = Duration::from_millis(50);
 
 pub fn opened(db: &Path, most: Duration) -> cp_store::Result<cp_store::Opened> {
+    insisted(db, most, || std::thread::sleep(BETWEEN_TRIES))
+}
+
+fn insisted(
+    db: &Path,
+    most: Duration,
+    mut pause: impl FnMut(),
+) -> cp_store::Result<cp_store::Opened> {
     let since = Instant::now();
     let mut waiting = false;
     loop {
@@ -27,7 +35,7 @@ pub fn opened(db: &Path, most: Duration) -> cp_store::Result<cp_store::Opened> {
                 "the history has to be written before it is used and another program holds it, so it is waited for",
             );
         }
-        std::thread::sleep(BETWEEN_TRIES);
+        pause();
     }
 }
 

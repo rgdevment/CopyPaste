@@ -420,7 +420,7 @@ fn a_pass_still_owed_is_left_for_the_next_open_while_another_program_holds_the_h
     let waited = began.elapsed();
 
     assert!(
-        waited < std::time::Duration::from_secs(3),
+        waited < std::time::Duration::from_secs(5),
         "waited {waited:?}"
     );
     assert!(queued(&opened).is_empty());

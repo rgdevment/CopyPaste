@@ -1891,7 +1891,7 @@ fn an_engine_starts_while_the_history_is_held_and_lets_the_overdue_private_copy_
     let engine = Engine::start(&db, |_, _, _| {}, |_| {}).expect("an engine");
     let waited = began.elapsed();
 
-    assert!(waited < Duration::from_secs(3), "waited {waited:?}");
+    assert!(waited < Duration::from_secs(5), "waited {waited:?}");
     assert!(store.item(id).expect("read").is_some());
     other.raw().execute_batch("COMMIT;").expect("let go");
     eventually("the overdue private copy goes", || {

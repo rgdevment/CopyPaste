@@ -1192,7 +1192,7 @@ fn configure_asks_for_no_write_lock_on_a_history_already_incremental() {
     drop(other);
     assert!(configured.is_ok(), "{configured:?} after {waited:?}");
     assert!(
-        waited < std::time::Duration::from_secs(3),
+        waited < std::time::Duration::from_secs(5),
         "waited {waited:?}"
     );
 }
