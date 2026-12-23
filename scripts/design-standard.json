@@ -673,7 +673,7 @@
           "Tokens.Tokens"
         ]
       },
-      "question": { "names": ["Backup.Lock", "Backup.Unlock", "Erasing.EraseRoom", "Erasing.Bar"] },
+      "question": { "names": ["Backup.Lock", "Backup.Unlock", "History.Ask", "Erasing.EraseRoom", "Erasing.Bar"] },
       "notice": { "names": ["Ready.Ready", "About.Status"] },
       "welcome": {
         "names": ["Welcome.Welcome", "Welcome.Tour", "Welcome.TryIt", "Welcome.Permission", "Welcome.Bring", "Welcome.News", "Welcome.Screen", "Welcome.Tray", "Welcome.MenuBar"]
