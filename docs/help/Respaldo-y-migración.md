@@ -22,7 +22,7 @@ En Mac, el archivo queda legible solo para tu usuario.
 
 **Ajustes › Copia de seguridad › Elegir archivo…** y elige un `.cpbackup`.
 
-Importar **suma**: agrega lo que trae el archivo a lo que ya tienes. Nunca reemplaza ni borra nada, y si importas el mismo archivo dos veces no se duplica nada.
+Importar **suma**: agrega lo que trae el archivo a lo que ya tienes. Nunca reemplaza ni borra nada, y si importas el mismo archivo dos veces no se duplica nada. Lo que llega sigue tus tiempos: si **Ajustes › Historial › Conservar** está en menos de una semana o en *Hasta que se reinicie el equipo*, CoPanda pregunta antes, porque lo que ya haya pasado ese tiempo y no esté anclado se borrará. El archivo no se toca.
 
 Al terminar te dice cuántos elementos llegaron y cuántos ya estaban.
 

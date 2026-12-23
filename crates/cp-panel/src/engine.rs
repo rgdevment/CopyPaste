@@ -471,13 +471,10 @@ fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) -> usize {
 }
 
 fn policy_of(kept: &cp_config::Config) -> cp_store::Policy {
-    let rules = kept.keep_rules();
-    let booted_at = rules
-        .iter()
-        .any(|rule| rule.lasts == cp_core::keeping::Lasts::Restart)
-        .then(here::booted_at)
-        .flatten();
-    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb).ruled_by(rules, booted_at)
+    let booted_at = kept.goes_at_a_restart().then(here::booted_at).flatten();
+    cp_store::Policy::keeping(None, kept.images_quota_mb)
+        .lasting(kept.lasts())
+        .ruled_by(kept.keep_rules(), booted_at)
 }
 
 fn thumb_side() -> u32 {

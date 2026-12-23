@@ -13,6 +13,7 @@ import {
   type Kept,
   KINDS,
   keepingKind,
+  keepOfAll,
   keepOfKind,
   onMac,
   ruleTaken,
@@ -30,8 +31,8 @@ type Unit = keyof typeof UNITS;
 
 export function spanSaid(keep: string, kept: Kept): string {
   if (keep === "history") {
-    const days = kept["keeps-days"];
-    return t("keepLike", { span: days > 0 ? t("keepsDays", { count: days }) : t("keepsForever") });
+    const all = keepOfAll(kept);
+    return all === "restart" ? t("keepLikeRestart") : t("keepLike", { span: spanSaid(all, kept) });
   }
   if (keep === "restart") return t("keepRestart");
   if (keep === "forever") return t("keepsForever");
@@ -42,16 +43,18 @@ export function spanSaid(keep: string, kept: Kept): string {
   return t("keepHours", { count: hours });
 }
 
-function SpanPicker({
+export function SpanPicker({
   keep,
   kept,
   skips,
+  whole,
   label,
   choose,
 }: {
   keep: string;
   kept: Kept;
   skips?: boolean;
+  whole?: boolean;
   label: string;
   choose: (keep: string) => void;
 }) {
@@ -59,7 +62,11 @@ function SpanPicker({
   const [amount, setAmount] = useState("2");
   const [unit, setUnit] = useState<Unit>("days");
   const span = useRef<HTMLSelectElement>(null);
-  const choices: string[] = [...(skips ? ["skip"] : []), ...KEEP_PRESETS, "history"];
+  const choices: string[] = [
+    ...(skips ? ["skip"] : []),
+    ...KEEP_PRESETS,
+    ...(whole ? [] : ["history"]),
+  ];
   if (!choices.includes(keep)) choices.splice(choices.length - 1, 0, keep);
   const set = () => {
     const count = Math.floor(Number(amount));

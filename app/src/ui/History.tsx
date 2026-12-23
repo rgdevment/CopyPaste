@@ -6,6 +6,8 @@ import {
   empty,
   FILES_PANE,
   type Kept,
+  keepingAll,
+  keepOfAll,
   lookAtScreenshots,
   nearLimit,
   onMac,
@@ -20,10 +22,9 @@ import {
 } from "../core";
 import { sized, t } from "../locales";
 import { asProse, Card, focusLost, Knob, Line, wentWrong, whileBusy } from "./Bits";
-import { hot, useErasing } from "./Erasing";
-import { AppRules, heldSaid, KindRules, sum, useHeld } from "./KeepRules";
+import { hot, takes, useErasing } from "./Erasing";
+import { AppRules, heldSaid, KindRules, SpanPicker, sum, useHeld } from "./KeepRules";
 
-const KEPT = [7, 30, 90];
 const QUOTA = [0, 512, 1024, 2048, 5120, 10240];
 const PRIVATE_SAID = {
   "until-closed": "privateUntilClosed",
@@ -83,36 +84,43 @@ export default function History({ kept, change }: { kept: Kept; change: Change }
 
 function Limits({ kept, used }: { kept: Kept; used: number | null }) {
   const room = useErasing();
-  const days = kept["keeps-days"];
-  const DAYS = KEPT.includes(days) || days === 0 ? KEPT : [...KEPT, days].sort((a, b) => a - b);
+  const keep = keepOfAll(kept);
   const mb = kept["images-quota-mb"];
   const QUOTAS = QUOTA.includes(mb) ? QUOTA : [...QUOTA, mb].sort((a, b) => a - b);
   const limited = mb > 0 && used !== null;
 
   return (
     <Card says={t("bandKeeps")}>
-      <Line says={t("keeps")} why={t("keepsWhy")} hot={hot(room, "keeps")}>
-        <select
-          aria-label={t("keeps")}
-          value={String(room.proposed<number>("keeps") ?? days)}
-          onChange={(event) => {
-            const next = { "keeps-days": Number(event.target.value) };
+      <Line
+        says={t("keeps")}
+        why={
+          keep === "restart"
+            ? asProse([t("keepsRestartWhy"), ...(onMac() ? [] : [t("keepRestartWhy")])])
+            : t("keepsWhy")
+        }
+        hot={hot(room, "keeps")}
+      >
+        <SpanPicker
+          keep={room.proposed<string>("keeps") ?? keep}
+          kept={kept}
+          whole
+          label={t("keeps")}
+          choose={(next) =>
             room.change({
               origin: "keeps",
               from: "list",
-              shows: next["keeps-days"],
-              edit: () => next,
-              count: () => wouldErase(next),
-            });
-          }}
-        >
-          {DAYS.map((days) => (
-            <option key={days} value={String(days)}>
-              {t("keepsDays", { count: days })}
-            </option>
-          ))}
-          <option value="0">{t("keepsForever")}</option>
-        </select>
+              shows: next,
+              ...(next === "restart" && {
+                always: true,
+                does: t("keepsRestartDo"),
+                says: (taking) =>
+                  asProse([...(taking.items > 0 ? [takes(taking)] : []), t("keepsRestartWhy")]),
+              }),
+              edit: () => keepingAll(next),
+              count: () => wouldErase({ keeps: next }),
+            })
+          }
+        />
       </Line>
 
       <Line

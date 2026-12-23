@@ -252,3 +252,102 @@ fn the_second_start_keeps_the_shortcut_the_first_one_chose() {
     assert!(!settled_in(&dir, never_asked));
     assert_eq!(shortcut_in(&dir), SPARED);
 }
+
+#[test]
+fn keeping_moved_between_a_month_thirty_six_hours_two_days_and_a_restart() {
+    use cp_core::keeping::Lasts;
+    let all = [
+        Lasts::Hours(720),
+        Lasts::Hours(36),
+        Lasts::Hours(48),
+        Lasts::Restart,
+        Lasts::Forever,
+    ];
+    for was in all {
+        for now in all {
+            let before = Config::default().lasting(was);
+            let after = Config::default().lasting(now);
+            assert_eq!(
+                keeping_moved(Some(&before), &after),
+                was != now,
+                "{was:?} to {now:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_general_time_becomes_the_policy_the_panel_also_builds() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts};
+    for (lasts, hours, restart) in [
+        (Lasts::Hours(1), Some(1), false),
+        (Lasts::Hours(36), Some(36), false),
+        (Lasts::Hours(48), Some(48), false),
+        (Lasts::Hours(720), Some(720), false),
+        (Lasts::Restart, None, true),
+        (Lasts::Forever, None, false),
+    ] {
+        let kept = Config {
+            images_quota_mb: Some(1),
+            ..Config::default()
+        }
+        .lasting(lasts);
+        let policy = policy_of(&kept);
+        assert_eq!(
+            policy.keep_for,
+            hours.map(|hours| hours * AN_HOUR_MS),
+            "{lasts:?}"
+        );
+        assert_eq!(policy.until_restart, restart, "{lasts:?}");
+        assert_eq!(policy.bytes_at_most, Some(1024 * 1024), "{lasts:?}");
+        assert!(policy.rules.is_empty(), "{lasts:?}");
+        assert_eq!(
+            policy.booted_at.is_some(),
+            restart && booted_at().is_some(),
+            "{lasts:?}"
+        );
+    }
+}
+
+#[test]
+fn rules_beside_the_general_time_make_the_same_policy_on_both_sides() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts};
+    for (lasts, app, kind, keep, keep_for, restart) in [
+        (Lasts::Restart, None, Some("image"), "forever", None, true),
+        (
+            Lasts::Hours(36),
+            None,
+            Some("text"),
+            "restart",
+            Some(36),
+            false,
+        ),
+        (Lasts::Forever, Some("Mail"), None, "1h", None, false),
+    ] {
+        let kept = Config {
+            images_quota_mb: Some(1),
+            rules: vec![cp_config::rules::KeepRule {
+                app: app.map(str::to_owned),
+                kind: kind.map(str::to_owned),
+                keep: keep.to_owned(),
+            }],
+            ..Config::default()
+        }
+        .lasting(lasts);
+        let asks = restart || keep == "restart";
+        let policy = policy_of(&kept);
+        assert_eq!(policy.booted_at.is_some(), asks && booted_at().is_some());
+        assert_eq!(
+            policy,
+            cp_store::Policy {
+                keep_for: keep_for.map(|hours| hours * AN_HOUR_MS),
+                until_restart: restart,
+                bytes_at_most: Some(1024 * 1024),
+                rules: kept.keep_rules(),
+                booted_at: policy.booted_at,
+                ..cp_store::Policy::default()
+            },
+            "{lasts:?} with {keep}"
+        );
+    }
+}

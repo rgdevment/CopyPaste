@@ -62,10 +62,10 @@ const LISTS = [
   {
     label: "Keep",
     kept: base,
-    was: "30",
-    picked: "7",
-    proposal: { "keeps-days": 7 },
-    written: { "keeps-days": 7 },
+    was: "720h",
+    picked: "168h",
+    proposal: { keeps: "168h" },
+    written: { keeps: null, "keeps-days": 7 },
   },
   {
     label: "History size",
@@ -120,12 +120,12 @@ describe("a limit picked from a list", () => {
   });
 
   it.each([
-    ["Keep", "Forever", { "keeps-days": 0 }],
-    ["History size", "No limit", { "images-quota-mb": 0 }],
-  ])("counts and saves %s set to %s as zero", async (label, said, proposal) => {
+    ["Keep", "Forever", { keeps: "forever" }, { keeps: null, "keeps-days": 0 }],
+    ["History size", "No limit", { "images-quota-mb": 0 }, { "images-quota-mb": 0 }],
+  ])("counts and saves %s set to %s as zero", async (label, said, proposal, saved) => {
     const written = shown();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: label }), said);
-    await waitFor(() => expect(written).toHaveBeenCalledWith(proposal));
+    await waitFor(() => expect(written).toHaveBeenCalledWith(saved));
     expect(counted()).toEqual([proposal]);
   });
 });
@@ -286,8 +286,8 @@ describe("while what was copied is being deleted", () => {
     const written = shown();
     await confirm();
     asked.taking = { items: 40, bytes: 0, extra: 0 };
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Keep" }), "7");
-    await waitFor(() => expect(written).toHaveBeenCalledWith({ "keeps-days": 7 }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Keep" }), "168h");
+    await waitFor(() => expect(written).toHaveBeenCalledWith({ keeps: null, "keeps-days": 7 }));
   });
 
   it("leaves another question open when the deleting fails late", async () => {
@@ -295,7 +295,7 @@ describe("while what was copied is being deleted", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const written = shown();
     await confirm();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Keep" }), "7");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Keep" }), "168h");
     const apply = await screen.findByRole("button", { name: "Remove and apply" });
     answer.reject(new Error("locked"));
     const failed = await screen.findByText(/^The history could not be emptied/);
@@ -305,7 +305,7 @@ describe("while what was copied is being deleted", () => {
     expect(failed).not.toBeInTheDocument();
     expect(apply).toBeInTheDocument();
     await userEvent.click(apply);
-    await waitFor(() => expect(written).toHaveBeenCalledWith({ "keeps-days": 7 }));
+    await waitFor(() => expect(written).toHaveBeenCalledWith({ keeps: null, "keeps-days": 7 }));
   });
 
   it("keeps saying it when the period changes", async () => {

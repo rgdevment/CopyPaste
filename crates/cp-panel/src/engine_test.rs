@@ -2692,3 +2692,82 @@ fn a_sweep_counts_what_went_for_room_with_what_went_for_age() {
     drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_general_time_becomes_the_policy_the_settings_window_also_builds() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts};
+    for (lasts, hours, restart) in [
+        (Lasts::Hours(1), Some(1), false),
+        (Lasts::Hours(36), Some(36), false),
+        (Lasts::Hours(48), Some(48), false),
+        (Lasts::Hours(720), Some(720), false),
+        (Lasts::Restart, None, true),
+        (Lasts::Forever, None, false),
+    ] {
+        let kept = cp_config::Config {
+            images_quota_mb: Some(1),
+            ..cp_config::Config::default()
+        }
+        .lasting(lasts);
+        let policy = policy_of(&kept);
+        assert_eq!(
+            policy.keep_for,
+            hours.map(|hours| hours * AN_HOUR_MS),
+            "{lasts:?}"
+        );
+        assert_eq!(policy.until_restart, restart, "{lasts:?}");
+        assert_eq!(policy.bytes_at_most, Some(1024 * 1024), "{lasts:?}");
+        assert!(policy.rules.is_empty(), "{lasts:?}");
+        assert_eq!(
+            policy.booted_at.is_some(),
+            restart && here::booted_at().is_some(),
+            "{lasts:?}"
+        );
+    }
+}
+
+#[test]
+fn rules_beside_the_general_time_make_the_same_policy_on_both_sides() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts};
+    for (lasts, app, kind, keep, keep_for, restart) in [
+        (Lasts::Restart, None, Some("image"), "forever", None, true),
+        (
+            Lasts::Hours(36),
+            None,
+            Some("text"),
+            "restart",
+            Some(36),
+            false,
+        ),
+        (Lasts::Forever, Some("Mail"), None, "1h", None, false),
+    ] {
+        let kept = cp_config::Config {
+            images_quota_mb: Some(1),
+            rules: vec![cp_config::rules::KeepRule {
+                app: app.map(str::to_owned),
+                kind: kind.map(str::to_owned),
+                keep: keep.to_owned(),
+            }],
+            ..cp_config::Config::default()
+        }
+        .lasting(lasts);
+        let asks = restart || keep == "restart";
+        let policy = policy_of(&kept);
+        assert_eq!(
+            policy.booted_at.is_some(),
+            asks && here::booted_at().is_some()
+        );
+        assert_eq!(
+            policy,
+            cp_store::Policy {
+                keep_for: keep_for.map(|hours| hours * AN_HOUR_MS),
+                until_restart: restart,
+                bytes_at_most: Some(1024 * 1024),
+                rules: kept.keep_rules(),
+                booted_at: policy.booted_at,
+                ..cp_store::Policy::default()
+            },
+            "{lasts:?} with {keep}"
+        );
+    }
+}

@@ -271,8 +271,9 @@ the fonts you chose. **Read it before you share it.**
 ## Deleting your data
 
 - **On its own.** What you did not pin goes 30 days after you last copied or
-  used it, or after the 7 or 90 you choose, or never. Past the size you set, 5
-  GB unless you change it, the oldest goes first. It looks every hour.
+  used it, or after the time you choose: from one hour to never, or at every
+  restart of the computer. Past the size you set, 5 GB unless you change it, the
+  oldest goes first. It looks every hour.
 - **One card.** Select it and press `Delete`, or `⌘⌫` on a Mac, or use the bin
   on the card.
 - **Many at once.** **Clear the history**, in Settings › History, deletes what

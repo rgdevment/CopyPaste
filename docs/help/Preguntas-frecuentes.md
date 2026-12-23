@@ -49,7 +49,7 @@ Abre el panel y presiona **Shift+Enter** (`⇧⏎` en Mac). **Alt+Enter** (`⌥�
 Sí, en Windows y en Mac. Arrastra la tarjeta a una página web, un chat o una carpeta.
 
 **¿Cuánto tiempo guarda las cosas?**
-30 días por defecto. Puedes elegir 7, 30, 90 días o Siempre en **Ajustes › Historial**. Lo anclado nunca se borra solo.
+30 días por defecto. En **Ajustes › Historial** puedes elegir desde una hora hasta Siempre, o que se borre en cada reinicio del equipo. Lo anclado nunca se borra solo.
 
 **¿Cuánto espacio ocupa?**
 5 GB por defecto. Puedes elegir 512 MB, 1, 2, 5 o 10 GB, o sin límite, en **Ajustes › Historial › Espacio del historial**; al llegar, se borra lo más antiguo que no esté anclado.

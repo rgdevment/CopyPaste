@@ -87,7 +87,7 @@ Beside the title you see how many items there are and how much space they take.
 
 **Limits**
 
-- **Keep**: 7 days, 30 days (default), 90 days or Forever. Older items are deleted automatically. Pinned items never expire.
+- **Keep**: *Until the computer restarts*, 1 hour, 1 day, 3 days, 1 week, 30 days (default), 90 days, *Forever* or *Other…* for a number of hours, days or weeks. Older items are deleted automatically. Pinned items never expire. With *Until the computer restarts*, every restart deletes all you copied, except what you pinned and the kinds or apps with their own time.
 - **History size**: 512 MB, 1, 2, 5 (default) or 10 GB, or no limit. When the limit is reached the oldest goes, whatever it is; pinned items stay. Below it you see how much it takes up today.
 
 **By kind**
@@ -122,7 +122,7 @@ A rule for one app, for all its kinds or just one, which wins over the one for t
 **Export and import**
 
 - **Export…**: writes a `.cpbackup` file with your whole history: text, images and what you pinned. **Protect with a password** encrypts it.
-- **Choose a file…**: imports a `.cpbackup` and **adds** what it holds to what you already have. Nothing is lost or duplicated.
+- **Choose a file…**: imports a `.cpbackup` and **adds** what it holds to what you already have. Nothing is lost or duplicated. If **Keep** is set to less than a week or to *Until the computer restarts*, it asks first: what is already past that time and has no pin will be deleted. The file is not touched.
 - **CopyPaste 2 data**: only shown while there is some on this computer. **Bring the history over** imports it and **Delete its data…** removes it when you no longer want it.
 
 All of this is explained in [[Backup and migration|Backup-and-Migration]].

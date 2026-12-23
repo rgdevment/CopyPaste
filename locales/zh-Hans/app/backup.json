@@ -51,6 +51,8 @@
   "inDone": "已导入：{{items}}",
   "inAlready": "{{items}} 已存在，未重复导入",
   "inNothing": "文件中的内容已全部存在",
+  "inGoesSoon": "“历史记录”中的保留时间设为“{{span}}”：导入的内容如果未固定且已超过该时间，将被删除。备份文件不受影响",
+  "inAnyway": "仍然导入",
   "inLocked": "此文件受密码保护",
   "inPassword": "备份的密码",
   "inOpen": "打开",

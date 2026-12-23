@@ -35,6 +35,7 @@ fn what_goes_in_comes_back() {
         paste_with: PasteWith::DoubleClick,
         opens_at: OpensAt::WhereLeft,
         keeps_days: None,
+        keeps: Some("restart".into()),
         images_quota_mb: Some(512),
         thumb_quality: ThumbQuality::High,
         welcomed: Some("3.0.0".into()),
@@ -1741,4 +1742,198 @@ fn revising_an_old_file_keeps_the_filter_of_an_unsaved_kind_hidden() {
     let text = std::fs::read_to_string(&path).expect("reads the file");
     assert!(!text.contains("skipped-kinds"), "{text}");
     assert_eq!(read(&path).expect("reads").hidden_chips, vec!["image"]);
+}
+
+fn keeps_line(path: &Path) -> Option<String> {
+    std::fs::read_to_string(path)
+        .expect("reads")
+        .lines()
+        .find(|line| line.starts_with("keeps ="))
+        .map(str::to_owned)
+}
+
+#[test]
+fn a_file_that_only_says_days_is_read_and_written_back_without_a_second_time() {
+    for days in [7u16, 30, 90, 0, 3] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        std::fs::write(&path, format!("keeps-days = {days}\n")).expect("writes");
+        let config = read(&path).expect("reads");
+        let meant = if days == 0 {
+            Lasts::Forever
+        } else {
+            Lasts::Hours(u32::from(days) * 24)
+        };
+        assert_eq!(config.lasts(), meant, "{days}");
+        assert_eq!(config.keeps, None, "{days}");
+        write(&path, &config).expect("writes");
+        assert_eq!(keeps_line(&path), None, "{days}");
+        let said = std::fs::read_to_string(&path).expect("reads");
+        assert!(said.contains(&format!("keeps-days = {days}\n")), "{said}");
+    }
+}
+
+#[test]
+fn every_general_time_survives_the_file() {
+    for (lasts, days, said) in [
+        (Lasts::Restart, None, Some("restart")),
+        (Lasts::Hours(1), Some(1), Some("1h")),
+        (Lasts::Hours(36), Some(2), Some("36h")),
+        (Lasts::Hours(24), Some(1), None),
+        (Lasts::Forever, None, None),
+    ] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        write(&path, &Config::default().lasting(lasts)).expect("writes");
+        let back = read(&path).expect("reads");
+        assert_eq!(back.lasts(), lasts);
+        assert_eq!(back.keeps_days, days, "{lasts:?}");
+        assert_eq!(back.keeps.as_deref(), said, "{lasts:?}");
+        assert_eq!(keeps_line(&path).is_some(), said.is_some(), "{lasts:?}");
+    }
+}
+
+#[test]
+fn the_days_written_beside_the_time_are_never_shorter_than_it() {
+    for (lasts, days) in [
+        (Lasts::Hours(1), Some(1)),
+        (Lasts::Hours(25), Some(2)),
+        (Lasts::Restart, None),
+        (Lasts::Forever, None),
+    ] {
+        assert_eq!(
+            Config::default().lasting(lasts).keeps_days,
+            days,
+            "{lasts:?}"
+        );
+    }
+    for hours in 1..=200u32 {
+        let config = Config::default().lasting(Lasts::Hours(hours));
+        let days = config.keeps_days.expect("a number of days");
+        assert!(u32::from(days) * 24 >= hours, "{hours}h as {days}");
+        assert!((u32::from(days) - 1) * 24 < hours, "{hours}h as {days}");
+        assert_eq!(config.lasts(), Lasts::Hours(hours));
+    }
+}
+
+#[test]
+fn a_time_that_disagrees_with_the_days_gives_way_to_them() {
+    for (said, days) in [
+        ("restart", 7u16),
+        ("36h", 30),
+        ("1h", 0),
+        ("forever", 7),
+        ("240h", 30),
+    ] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        std::fs::write(&path, format!("keeps-days = {days}\nkeeps = \"{said}\"\n"))
+            .expect("writes");
+        let config = read(&path).expect("reads");
+        let meant = if days == 0 {
+            Lasts::Forever
+        } else {
+            Lasts::Hours(u32::from(days) * 24)
+        };
+        assert_eq!(config.lasts(), meant, "{said} beside {days}");
+        write(&path, &config).expect("writes");
+        assert_eq!(keeps_line(&path), None, "{said} beside {days}");
+        assert_eq!(read(&path).expect("reads").lasts(), meant);
+    }
+}
+
+#[test]
+fn a_time_nobody_understands_costs_no_other_setting() {
+    for said in [
+        "keeps = \"soon\"",
+        "keeps = \"skip\"",
+        "keeps = \"history\"",
+        "keeps = \"0h\"",
+        "keeps = \"\"",
+        "keeps = 36",
+        "keeps = true",
+        "keeps = [\"restart\"]",
+        "keeps = { hours = 36 }",
+    ] {
+        for days in [0u16, 7] {
+            let dir = a_dir();
+            let path = at(dir.path());
+            std::fs::write(
+                &path,
+                format!("theme = \"dark\"\nkeeps-days = {days}\n{said}\nimages-quota-mb = 512\n"),
+            )
+            .expect("writes");
+            let config = read(&path).unwrap_or_else(|why| panic!("{said}: {why}"));
+            assert_eq!(config.theme, Theme::Dark, "{said}");
+            assert_eq!(config.images_quota_mb, Some(512), "{said}");
+            assert_eq!(
+                config.keeps_days,
+                Some(days).filter(|days| *days > 0),
+                "{said}"
+            );
+            assert_eq!(config.keeps, None, "{said}");
+        }
+    }
+}
+
+#[test]
+fn the_window_may_send_the_second_time_as_null_or_not_at_all() {
+    for said in [r#"{"keeps-days":7,"keeps":null}"#, r#"{"keeps-days":7}"#] {
+        let asked: Config = serde_json::from_str(said).expect(said);
+        assert_eq!(asked.lasts(), Lasts::Hours(168), "{said}");
+    }
+    let asked: Config =
+        serde_json::from_str(r#"{"keeps-days":0,"keeps":"restart"}"#).expect("gets in");
+    assert_eq!(asked.sane().lasts(), Lasts::Restart);
+}
+
+#[test]
+fn a_restart_is_asked_about_by_the_general_time_or_by_any_rule() {
+    let rule = |keep: &str| crate::rules::KeepRule {
+        app: None,
+        kind: Some("image".into()),
+        keep: keep.into(),
+    };
+    let none = Config::default();
+    assert!(!none.goes_at_a_restart());
+    assert!(none.clone().lasting(Lasts::Restart).goes_at_a_restart());
+    let ruled = Config {
+        rules: vec![rule("restart")],
+        ..none.clone()
+    };
+    assert!(ruled.goes_at_a_restart());
+    let other = Config {
+        rules: vec![rule("1h")],
+        ..none
+    };
+    assert!(!other.goes_at_a_restart());
+}
+
+#[test]
+fn a_version_that_reads_only_the_days_never_keeps_less_than_asked() {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "kebab-case")]
+    struct Older {
+        keeps_days: u16,
+    }
+    for lasts in [
+        Lasts::Restart,
+        Lasts::Forever,
+        Lasts::Hours(1),
+        Lasts::Hours(25),
+        Lasts::Hours(36),
+        Lasts::Hours(720),
+    ] {
+        let dir = a_dir();
+        let path = at(dir.path());
+        write(&path, &Config::default().lasting(lasts)).expect("writes");
+        let said = std::fs::read_to_string(&path).expect("reads");
+        let older: Older = toml::from_str(&said).expect("an older reader");
+        match lasts {
+            Lasts::Hours(hours) => {
+                assert!(u32::from(older.keeps_days) * 24 >= hours, "{lasts:?}");
+            }
+            _ => assert_eq!(older.keeps_days, 0, "{lasts:?}"),
+        }
+    }
 }

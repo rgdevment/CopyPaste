@@ -234,7 +234,7 @@ export default function EraseRoom({
   );
 }
 
-function takes({ items: count, bytes }: Taking): string {
+export function takes({ items: count, bytes }: Taking): string {
   const size = sizeSaid(bytes);
   return size ? t("rulesTakes", { count, size }) : t("rulesTakesBare", { count });
 }

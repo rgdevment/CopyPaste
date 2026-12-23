@@ -1,5 +1,6 @@
 use super::Store;
 use crate::Result;
+use cp_core::keeping::Lasts;
 
 impl Store {
     pub fn open_beside(path: &std::path::Path, blobs: &std::path::Path) -> Result<Self> {
@@ -73,8 +74,8 @@ impl Store {
         }
         if !policy.rules.is_empty() {
             swept.expired = self.expire_by_rules(policy, now)?;
-        } else if let Some(age) = policy.keep_for {
-            swept.expired = self.expire(now - age, now)?;
+        } else if let Some(cut) = policy.cut(Lasts::History, now) {
+            swept.expired = self.expire(cut, now)?;
         }
         if let Some(keep) = policy.keep_at_most {
             swept.over_count = self.erase_where(
@@ -170,6 +171,7 @@ impl Store {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Policy {
     pub keep_for: Option<i64>,
+    pub until_restart: bool,
     pub keep_at_most: Option<i64>,
     pub bytes_at_most: Option<i64>,
     pub broken_for: Option<i64>,
@@ -202,6 +204,7 @@ impl Policy {
             keep_for: days
                 .filter(|days| *days > 0)
                 .map(|days| i64::from(days) * A_DAY),
+            until_restart: false,
             keep_at_most: None,
             bytes_at_most: quota_mb
                 .filter(|mb| *mb > 0)
@@ -221,8 +224,28 @@ impl Policy {
         now: i64,
     ) -> bool {
         let lasts = cp_core::keeping::keeping(&self.rules, app, kind);
+        self.cut(lasts, now).is_some_and(|cut| touched < cut)
+    }
+
+    fn cut(&self, lasts: Lasts, now: i64) -> Option<i64> {
+        let lasts = if lasts == Lasts::History && self.until_restart {
+            Lasts::Restart
+        } else {
+            lasts
+        };
         cp_core::keeping::cutoff(lasts, now, self.keep_for, self.booted_at)
-            .is_some_and(|cut| touched < cut)
+    }
+
+    #[must_use]
+    pub fn lasting(self, lasts: Lasts) -> Self {
+        Self {
+            keep_for: match lasts {
+                Lasts::Hours(hours) => Some(i64::from(hours) * cp_core::keeping::AN_HOUR_MS),
+                _ => None,
+            },
+            until_restart: lasts == Lasts::Restart,
+            ..self
+        }
     }
 
     #[must_use]

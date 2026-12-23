@@ -141,7 +141,7 @@ describe("a question that is open", () => {
   it("keeps the focus on the list it was born from and announces itself", async () => {
     asked.taking = { items: 4, bytes: 0 };
     render(inRoom(kept, vi.fn(), <History kept={kept} change={vi.fn()} />));
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     const question = await screen.findByRole("alert");
     expect(question).toHaveClass("foot");
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -151,7 +151,7 @@ describe("a question that is open", () => {
   it("is one Tab away from the list it was born from, and Shift+Tab goes back", async () => {
     asked.taking = { items: 4, bytes: 0 };
     history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     await screen.findByRole("alert");
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Borrar y aplicar" })).toHaveFocus();
@@ -176,7 +176,7 @@ describe("a question that is open", () => {
   it("goes back to the list that asked, even after another control saves", async () => {
     asked.taking = { items: 4, bytes: 0 };
     const { change } = history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     await screen.findByRole("alert");
     asked.taking = { items: 0, bytes: 0 };
     const quota = screen.getByRole("combobox", { name: "Espacio del historial" });
@@ -190,7 +190,7 @@ describe("a question that is open", () => {
   it("leaves Tab alone once it is answered", async () => {
     asked.taking = { items: 4, bytes: 0 };
     history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     await userEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
     keep().focus();
     await userEvent.tab();
@@ -200,25 +200,25 @@ describe("a question that is open", () => {
   it("is cancelled by Escape, and the control goes back", async () => {
     asked.taking = { items: 4, bytes: 0 };
     const { change } = history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     await screen.findByRole("alert");
-    expect(keep()).toHaveValue("7");
+    expect(keep()).toHaveValue("168h");
     await userEvent.keyboard("{Escape}");
     await settled();
     expect(bar()).toBeNull();
-    expect(keep()).toHaveValue("30");
+    expect(keep()).toHaveValue("720h");
     expect(change).not.toHaveBeenCalled();
   });
 
   it("is cancelled by leaving the section", async () => {
     asked.taking = { items: 4, bytes: 0 };
     const { change, visit } = history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     await screen.findByRole("alert");
     visit("general");
     await settled();
     expect(bar()).toBeNull();
-    expect(keep()).toHaveValue("30");
+    expect(keep()).toHaveValue("720h");
     expect(change).not.toHaveBeenCalled();
   });
 
@@ -231,7 +231,7 @@ describe("a question that is open", () => {
           })
         : real(what, args)) as never);
     const { change, visit } = history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     await waitFor(() => expect(calls("would_erase")).toHaveLength(1));
     visit("general");
     answer({ items: 4, bytes: 0, extra: 4 });
@@ -263,7 +263,7 @@ describe("a question that is open", () => {
   it("stays open while another control saves something that removes nothing", async () => {
     asked.taking = { items: 4, bytes: 0 };
     const { change } = history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     await screen.findByRole("alert");
     asked.taking = { items: 0, bytes: 0 };
     await userEvent.selectOptions(
@@ -272,15 +272,15 @@ describe("a question that is open", () => {
     );
     await waitFor(() => expect(change).toHaveBeenCalledWith({ "images-quota-mb": 512 }));
     expect(bar()).not.toBeNull();
-    expect(keep()).toHaveValue("7");
+    expect(keep()).toHaveValue("168h");
     await userEvent.click(screen.getByRole("button", { name: "Borrar y aplicar" }));
-    await waitFor(() => expect(change).toHaveBeenCalledWith({ "keeps-days": 7 }));
+    await waitFor(() => expect(change).toHaveBeenCalledWith({ keeps: null, "keeps-days": 7 }));
   });
 
   const confirming = async () => {
     asked.taking = { items: 4, bytes: 0 };
     const shown = history();
-    await userEvent.selectOptions(keep(), "7");
+    await userEvent.selectOptions(keep(), "168h");
     const confirm = await screen.findByRole("button", { name: "Borrar y aplicar" });
     let answer = (_: Taking) => {};
     vi.mocked(invoke).mockClear();
@@ -302,14 +302,14 @@ describe("a question that is open", () => {
     await settled();
     expect(bar()).toBeNull();
     expect(change).not.toHaveBeenCalled();
-    expect(keep()).toHaveValue("30");
+    expect(keep()).toHaveValue("720h");
   });
 
   it("still applies what was confirmed when the section is left right after", async () => {
     const { change, visit, answer } = await confirming();
     visit("general");
     answer();
-    await waitFor(() => expect(change).toHaveBeenCalledWith({ "keeps-days": 7 }));
+    await waitFor(() => expect(change).toHaveBeenCalledWith({ keeps: null, "keeps-days": 7 }));
   });
 
   it("counts the second of two changes only once the first one is saved", async () => {
@@ -322,7 +322,10 @@ describe("a question that is open", () => {
         : real(what, args)) as never);
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Conservar" }), "7");
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Conservar" }),
+      "168h",
+    );
     await waitFor(() => expect(calls("keep")).toHaveLength(1));
     await userEvent.selectOptions(
       screen.getByRole("combobox", { name: "Espacio del historial" }),
@@ -338,13 +341,16 @@ describe("a question that is open", () => {
     asked.taking = { items: 4, bytes: 0 };
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Conservar" }), "7");
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Conservar" }),
+      "168h",
+    );
     await screen.findByText(/Esto borra 4 elementos/);
     await userEvent.click(screen.getByRole("button", { name: "General" }));
     await settled();
     expect(bar()).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Historial" }));
-    expect(keep()).toHaveValue("30");
+    expect(keep()).toHaveValue("720h");
     expect(calls("keep")).toHaveLength(0);
   });
 });

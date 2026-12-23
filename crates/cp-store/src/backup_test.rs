@@ -1876,3 +1876,53 @@ fn what_an_older_version_left_goes_but_a_history_they_put_aside_does_not() {
     assert!(!left.exists());
     assert!(kept.iter().all(|dir| holds(&dir.join("history.db"), TRACE)));
 }
+
+#[test]
+fn what_a_restored_backup_loses_to_a_short_time_leaves_the_pinned_and_the_file_alone() {
+    use cp_core::keeping::Lasts;
+    let day = crate::A_DAY;
+    let now = 100 * day;
+    let (there, store) = somewhere("history.db");
+    store
+        .insert_item("uuid-old", &text("from long ago"), "old", day)
+        .expect("stored");
+    store
+        .insert_item("uuid-image", &heavy(), "picture", 2 * day)
+        .expect("stored");
+    let pinned = store
+        .insert_item("uuid-pinned", &text("kept by hand"), "pinned", 3 * day)
+        .expect("stored");
+    store.set_pinned(pinned, true, 3 * day).expect("pinned");
+    let backup = there.path().join("mine.cpbackup");
+    write(&store, &backup, now).expect("exported");
+    drop(store);
+    let before = std::fs::read(&backup).expect("the copy");
+
+    for lasts in [Lasts::Restart, Lasts::Hours(1)] {
+        let (_here, landed) = somewhere("history.db");
+        let brought = bring(&backup, &landed, now, &quietly).expect("imported");
+        assert_eq!(brought.added, 3, "{lasts:?}");
+        assert_eq!(
+            landed.count().expect("counted"),
+            3,
+            "bringing alone erases nothing: {lasts:?}"
+        );
+        let policy = crate::Policy::default()
+            .lasting(lasts)
+            .ruled_by(Vec::new(), Some(now - 3_600_000));
+        let swept = landed.sweep(&policy, now).expect("swept");
+        assert_eq!(swept.expired, 2, "{lasts:?}");
+        assert_eq!(landed.count().expect("counted"), 1, "{lasts:?}");
+        assert!(
+            landed
+                .find_by_hash(&text("kept by hand"))
+                .expect("searched")
+                .is_some(),
+            "{lasts:?}"
+        );
+        assert!(
+            std::fs::read(&backup).expect("still there") == before,
+            "the copy changed: {lasts:?}"
+        );
+    }
+}
