@@ -2,9 +2,6 @@ use super::*;
 use crate::note::heard_during;
 use cp_core::item::{Format, Item, Payload};
 
-const BRIEF: Duration = Duration::from_millis(5);
-const LONG: Duration = Duration::from_secs(30);
-
 #[cfg(windows)]
 fn files_item(paths: &[String]) -> Item {
     Item {
@@ -29,8 +26,8 @@ fn files_item(paths: &[String]) -> Item {
 }
 
 struct Kept {
-    db: PathBuf,
     store: Store,
+    db: std::path::PathBuf,
     id: i64,
     paths: Vec<String>,
     _dir: tempfile::TempDir,
@@ -48,20 +45,16 @@ impl Kept {
         let id = store
             .insert_item("u1", &files_item(&paths), &paths.join("\n"), 1)
             .expect("files");
-        store.raw().busy_timeout(BRIEF).expect("a short wait");
+        store
+            .raw()
+            .busy_timeout(std::time::Duration::from_millis(5))
+            .expect("a short wait");
         Self {
             db,
             store,
             id,
             paths,
             _dir: dir,
-        }
-    }
-
-    fn unwanted(&self, path: &str) -> Unwanted {
-        Unwanted {
-            id: self.id,
-            path: path.to_owned(),
         }
     }
 
@@ -77,50 +70,26 @@ impl Kept {
         self.store.item(self.id).expect("read").expect("there")
     }
 
-    fn asked(&self, path: &str, most: Duration, closing: bool) -> (Settled, String) {
-        let unwanted = self.unwanted(path);
-        let closing = AtomicBool::new(closing);
+    fn asked(&self, id: i64, path: &str) -> (Settled, String) {
+        let unwanted = Unwanted {
+            id,
+            path: path.to_owned(),
+        };
         let mut ended = None;
         let heard = heard_during(|| {
-            ended = Some(insisted(&self.store, &unwanted, most, &closing));
+            ended = Some(taken_out(&self.store, &unwanted, 9).expect("an answer"));
         });
         (ended.expect("an answer"), heard)
     }
 }
 
 #[test]
-fn a_history_held_past_the_limit_fails_and_leaves_a_note() {
-    let kept = Kept::of(&["a.txt", "b.txt"]);
-    let _other = kept.held();
-    let most = Duration::from_millis(120);
-    let began = Instant::now();
-
-    let (ended, heard) = kept.asked(&kept.paths[0], most, false);
-
-    assert_eq!(ended, Settled::Failed);
-    assert!(began.elapsed() >= most, "it insisted until the limit");
-    assert!(heard.contains("could not be taken out"), "{heard}");
-}
-
-#[test]
-fn a_panel_that_is_closing_tries_only_once() {
-    let kept = Kept::of(&["a.txt", "b.txt"]);
-    let _other = kept.held();
-    let began = Instant::now();
-
-    let (ended, _) = kept.asked(&kept.paths[0], LONG, true);
-
-    assert_eq!(ended, Settled::Failed);
-    assert!(began.elapsed() < LONG);
-}
-
-#[test]
 fn a_path_no_longer_there_answers_what_is_kept_without_writing() {
     let kept = Kept::of(&["a.txt", "b.txt"]);
     let before = kept.item();
-    let _other = kept.held();
+    let other = kept.held();
 
-    let (ended, _) = kept.asked("nowhere.txt", Duration::ZERO, false);
+    let (ended, _) = kept.asked(kept.id, "nowhere.txt");
 
     assert_eq!(
         ended,
@@ -131,22 +100,14 @@ fn a_path_no_longer_there_answers_what_is_kept_without_writing() {
         })
     );
     assert_eq!(kept.item(), before);
+    drop(other);
 }
 
 #[test]
 fn an_item_that_is_not_there_is_gone() {
     let kept = Kept::of(&["a.txt", "b.txt"]);
-    let unwanted = Unwanted {
-        id: kept.id + 100,
-        path: kept.paths[0].clone(),
-    };
 
-    let ended = insisted(
-        &kept.store,
-        &unwanted,
-        Duration::ZERO,
-        &AtomicBool::new(false),
-    );
+    let (ended, _) = kept.asked(kept.id + 100, &kept.paths[0]);
 
     assert_eq!(ended, Settled::Gone);
 }
@@ -155,48 +116,12 @@ fn an_item_that_is_not_there_is_gone() {
 fn the_only_file_is_never_taken_out() {
     let kept = Kept::of(&["a.txt"]);
     let before = kept.item();
-    let _other = kept.held();
+    let other = kept.held();
 
-    let (ended, heard) = kept.asked(&kept.paths[0], Duration::ZERO, false);
+    let (ended, heard) = kept.asked(kept.id, &kept.paths[0]);
 
     assert_eq!(ended, Settled::Failed);
     assert!(heard.contains("the only file left"), "{heard}");
     assert_eq!(kept.item(), before);
-}
-
-#[test]
-fn closing_with_nothing_asked_ends_the_thread_and_takes_no_more() {
-    let kept = Kept::of(&["a.txt", "b.txt"]);
-    let mut narrowing = Narrowing::start(kept.db.clone(), || {});
-
-    let heard = heard_during(|| narrowing.close());
-
-    assert_eq!(heard, "", "nothing was left waiting");
-    assert!(narrowing.thread.is_none());
-    assert!(!narrowing.ask(kept.unwanted(&kept.paths[0])));
-    assert!(narrowing.idle());
-}
-
-#[test]
-fn a_history_that_cannot_be_joined_takes_no_asks() {
-    let dir = tempfile::tempdir().expect("a scratch folder");
-    let db = dir.path().join("nowhere").join("history.db");
-    let mut narrowing = Narrowing::start(db, || {});
-    let began = Instant::now();
-    while narrowing
-        .thread
-        .as_ref()
-        .is_some_and(|thread| !thread.is_finished())
-    {
-        assert!(began.elapsed() < LONG, "the thread never gave up");
-        std::thread::sleep(BRIEF);
-    }
-
-    let asked = narrowing.ask(Unwanted {
-        id: 1,
-        path: "a.txt".into(),
-    });
-
-    assert!(!asked);
-    assert!(narrowing.idle());
+    drop(other);
 }

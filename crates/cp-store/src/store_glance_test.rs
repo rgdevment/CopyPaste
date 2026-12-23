@@ -1,4 +1,6 @@
+use super::tests::cleared;
 use super::*;
+use cp_core::emptying::Span;
 
 #[test]
 fn an_empty_history_is_all_zeros() {
@@ -82,7 +84,7 @@ fn after_emptying_what_was_loose_is_gone_and_the_pinned_stay() {
     let kept = store.insert_text("uuid-3", "three", 3).expect("three");
     store.set_pinned(kept, true, 4).expect("pinned");
     let (loose, _) = store.loose_and_pinned().expect("counts");
-    let erased = store.clear_all_unpinned(5).expect("emptied");
+    let erased = cleared(&store, Span::All, 5).expect("emptied");
     assert_eq!(erased as i64, loose);
     assert_eq!(store.loose_and_pinned().expect("counts"), (0, 1));
 }

@@ -46,10 +46,15 @@ fn bench(copied: &[&str]) -> Bench {
     }
     let ahead = Arc::new(AtomicIsize::new(0));
     let held = store.clone();
+    let writer = Rc::new(crate::writer::Writer::start(
+        "nowhere/history.db".into(),
+        || {},
+    ));
     let quick = Quick::new(
         Rc::new(move || Aim {
             store: held.clone(),
             engine: None,
+            writer: writer.clone(),
             kept: crate::kept::resolve(
                 None,
                 &cp_config::look::choices(
@@ -561,4 +566,27 @@ fn the_card_hears_that_its_copy_was_prepared_and_keeps_the_way_it_was_on() {
     bench.quick.hide();
     forming::heard(id);
     assert!(!chooser.window().is_visible());
+}
+
+#[test]
+fn the_newest_offered_to_paste_as_skips_a_private_copy_past_its_time() {
+    let bench = bench(&["older"]);
+    bench
+        .store
+        .insert_private(
+            "secret",
+            &cp_core::item::Item::plain("secret"),
+            "secret",
+            crate::app::now_ms() - 13 * 60 * 60 * 1_000,
+            None,
+        )
+        .expect("a private copy");
+    let mut aim = (bench.quick.reach)();
+    aim.kept.private_for = cp_config::PrivateFor::TwelveHours;
+
+    let (row, older) = aim.newest(0).expect("something to offer");
+
+    assert_eq!(row.preview, "older");
+    assert!(!older);
+    assert!(aim.newest(1).is_none());
 }

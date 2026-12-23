@@ -1,7 +1,7 @@
 use super::*;
 use crate::app::marked_tests::{press, removing, to_the_edge};
 use crate::app::scroll_tests::{mixed, pictures};
-use crate::app::tests::{Bench, bench_of, id_at, tick};
+use crate::app::tests::{Bench, bench_of, id_at, tick, written};
 use slint::SharedString;
 use slint::platform::{Key, WindowEvent};
 
@@ -373,6 +373,7 @@ fn a_picture_of_the_grid_can_be_named_and_tagged_with_the_keys() {
     strike(&bench, &[], Key::F2);
     write(&bench, "sea");
     strike(&bench, &[], Key::Return);
+    written(&bench);
     let store = bench.app.state.borrow().store.clone();
     let name = store.label_of(i64::from(id)).expect("a read");
     assert_eq!(name.as_deref(), Some("sea"));
@@ -446,7 +447,10 @@ fn delete_with_words_in_the_search_removes_one_card_after_another() {
     write(&bench, "clip");
     strike(&bench, &[], Key::DownArrow);
     strike(&bench, &[], Key::Delete);
+    written(&bench);
+    tick(300);
     strike(&bench, &[], Key::Delete);
+    written(&bench);
     assert_eq!(bench.panel.get_cards().row_count(), 4);
 }
 

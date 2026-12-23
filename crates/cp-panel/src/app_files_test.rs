@@ -128,13 +128,13 @@ pub fn paths_kept(bench: &Bench, id: i64) -> Vec<String> {
 
 pub fn settled(bench: &Bench) {
     let began = Instant::now();
-    while !bench.app.state.borrow().narrowing.idle() {
+    while !bench.app.state.borrow().writer.idle() {
         assert!(
             began.elapsed() < Duration::from_secs(20),
             "nobody answered about the file"
         );
         std::thread::sleep(Duration::from_millis(5));
-        bench.panel.invoke_spots_settled();
+        bench.panel.invoke_writes_settled();
     }
 }
 

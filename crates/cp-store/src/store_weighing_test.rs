@@ -1,8 +1,10 @@
 use super::*;
+use crate::store::tests::{cleared as clear, expired, forgotten};
 use crate::{A_DAY, Filter, PRIVATE_FOR};
 use cp_core::emptying::{EMPTY, HOUR, MONTH, WEEK, span_of};
 use cp_core::item::{Format, Item, Payload};
 use cp_core::keeping::{AN_HOUR_MS, Lasts, Rule};
+use cp_core::kind::Kind;
 
 const NOW: i64 = 100 * A_DAY;
 const SEVEN_DAYS: i64 = 7 * A_DAY;
@@ -119,10 +121,10 @@ fn going(store: &Store, lasts: Option<i64>, left: &[i64], now: i64) -> Vec<i64> 
 }
 
 fn saved(store: &Store, policy: &Policy, lasts: Option<i64>, left: &[i64], now: i64) -> usize {
-    let forgotten = store.forget_private(left, now).expect("forgotten");
-    let expired = store.expire_private(now, lasts).expect("expired");
+    let shut = forgotten(store, left, now).expect("forgotten");
+    let past = expired(store, now, lasts).expect("expired");
     let done = store.sweep(policy, now).expect("swept");
-    forgotten + expired + done.expired + done.over_bytes
+    shut + past + done.expired + done.over_bytes
 }
 
 fn swept_with_private(
@@ -149,11 +151,7 @@ fn cleared(store: &Store, span: Span, now: i64) -> Usage {
     agrees(
         store,
         would,
-        || match span {
-            Span::All => store.clear_all_unpinned(now).expect("cleared"),
-            Span::Since(cutoff) => store.clear_since(cutoff, now).expect("cleared"),
-            Span::Kind(kind) => store.clear_kind(kind, now).expect("cleared"),
-        },
+        || clear(store, span, now).expect("cleared"),
         &format!("{span:?}"),
     )
 }
@@ -466,7 +464,7 @@ fn what_a_kind_is_said_to_hold_less_what_is_pinned_is_what_clearing_it_takes() {
         .would_clear(Span::Kind(Kind::Image))
         .expect("weighed")
         .items;
-    let gone = store.clear_kind(Kind::Image, NOW).expect("cleared");
+    let gone = clear(&store, Span::Kind(Kind::Image), NOW).expect("cleared");
 
     assert_eq!(held, 9);
     assert_eq!(would, held - pinned);

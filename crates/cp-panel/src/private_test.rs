@@ -190,3 +190,16 @@ fn what_is_looked_up_beforehand_is_what_forgetting_takes_for_every_span() {
         assert!(there(&store, pinned), "{span:?}");
     }
 }
+
+#[test]
+fn what_is_past_is_named_as_it_was_seen_and_nothing_is_deleted() {
+    let (_dir, store) = somewhere();
+    let now = 20 * HOUR;
+    let old = private(&store, "old", 0, None);
+    private(&store, "young", now - HOUR, None);
+
+    let found = past(&store, now, PrivateFor::TwelveHours, |_| true);
+
+    assert_eq!(found, [store.seen_of(old).expect("read").expect("there")]);
+    assert!(there(&store, old));
+}

@@ -1,4 +1,4 @@
-use super::{Clauses, Filter, FoundIn, Listed, Store, snippet_of};
+use super::{Clauses, Filter, FoundIn, Listed, Point, Store, snippet_of};
 use crate::Result;
 use crate::enrich::MetaByItem;
 use crate::seek::terms_for;
@@ -59,7 +59,7 @@ impl Store {
         };
         let key = key_of(&tag);
         let spelled = self.spelled(&key, tag.clone())?;
-        let transaction = self.db.unchecked_transaction()?;
+        let point = Point::open(&self.db, "tagging")?;
         let live = self.db.execute(
             "UPDATE items SET updated_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
             params![id, at],
@@ -76,12 +76,12 @@ impl Store {
             "DELETE FROM item_meta WHERE item_id = ?1 AND key = ?2",
             params![id, untagged_key(&tag)],
         )?;
-        transaction.commit()?;
+        point.keep()?;
         Ok(true)
     }
 
     pub fn drop_tag(&self, id: i64, tag: &str, at: i64) -> Result<bool> {
-        let transaction = self.db.unchecked_transaction()?;
+        let point = Point::open(&self.db, "tagging")?;
         let gone = self.db.execute(
             "DELETE FROM item_meta WHERE item_id = ?1 AND key = ?2",
             params![id, key_of(tag)],
@@ -94,7 +94,7 @@ impl Store {
             params![id, at],
         )?;
         self.set_meta(id, &untagged_key(tag), &at.to_string())?;
-        transaction.commit()?;
+        point.keep()?;
         Ok(true)
     }
 

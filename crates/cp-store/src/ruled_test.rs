@@ -385,12 +385,13 @@ fn a_private_copy_is_tagged_stays_private_and_still_runs_out() {
         assert!(store.is_private(id).expect("read"), "{id}");
     }
     let later = 100 + crate::store::PRIVATE_FOR;
-    assert_eq!(
-        store
-            .expire_private(later, Some(crate::store::PRIVATE_FOR))
-            .expect("expired"),
-        3
-    );
+    let past: Vec<_> = store
+        .past_private(later, Some(crate::store::PRIVATE_FOR))
+        .expect("looked")
+        .into_iter()
+        .filter_map(|id| store.seen_of(id).expect("read"))
+        .collect();
+    assert_eq!(store.forget_seen(&past, later).expect("expired"), 3);
 }
 
 #[test]

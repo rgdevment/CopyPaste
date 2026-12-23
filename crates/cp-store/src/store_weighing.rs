@@ -1,26 +1,24 @@
 use super::{Policy, Store, Usage};
 use crate::Result;
 use cp_core::emptying::Span;
-use cp_core::kind::Kind;
 use rusqlite::Connection;
+use rusqlite::types::ToSql;
 use std::collections::{HashMap, HashSet};
 
 const LOOSE_OF_KIND: &str = "kind = ?1 AND pinned = 0 AND deleted_at IS NULL";
 
-impl Store {
-    pub fn clear_kind(&self, kind: Kind, at: i64) -> Result<usize> {
-        let removed = self.erase_where(LOOSE_OF_KIND, &[&kind.as_str()], at)?;
-        self.checkpoint_briefly()?;
-        Ok(removed)
+pub(super) fn loose_within(span: Span) -> (String, Option<Box<dyn ToSql>>) {
+    match span {
+        Span::All => (super::LOOSE.to_owned(), None),
+        Span::Since(cutoff) => (super::loose_since(), Some(Box::new(cutoff))),
+        Span::Kind(kind) => (LOOSE_OF_KIND.to_owned(), Some(Box::new(kind.as_str()))),
     }
+}
 
+impl Store {
     pub fn would_clear(&self, span: Span) -> Result<Usage> {
         let _still = self.db.unchecked_transaction()?;
-        let doomed = match span {
-            Span::All => self.ids_where(super::LOOSE, &[])?,
-            Span::Since(cutoff) => self.ids_where(&super::loose_since(), &[&cutoff])?,
-            Span::Kind(kind) => self.ids_where(LOOSE_OF_KIND, &[&kind.as_str()])?,
-        };
+        let doomed = self.loose_in(span)?.iter().map(|one| one.id).collect();
         self.weighed(doomed)
     }
 

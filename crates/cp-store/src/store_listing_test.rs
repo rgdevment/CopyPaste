@@ -924,6 +924,11 @@ fn every_filter_at_once_narrows_to_the_one_row() {
         since: Some(20),
         broken: Broken::Shown,
         order: Order::MostPasted,
+        without: rows
+            .iter()
+            .map(|one| one.id)
+            .filter(|id| *id != target.id)
+            .collect(),
     };
     let found = all(&store, &filter);
     assert_eq!(found.len(), 1);

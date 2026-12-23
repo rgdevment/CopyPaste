@@ -1,6 +1,6 @@
 use super::*;
 use crate::app::marked_tests::press;
-use crate::app::tests::{Bench, bench_of, id_at, tick};
+use crate::app::tests::{Bench, bench_of, id_at, tick, written};
 use i_slint_backend_testing::ElementHandle;
 use slint::platform::{Key, WindowEvent};
 
@@ -119,6 +119,7 @@ fn a_copy_that_lands_leaves_the_name_being_typed() {
     lands(&bench, false);
     stroke(&bench, "o");
     stroke(&bench, Key::Return);
+    written(&bench);
     let store = bench.app.state.borrow().store.clone();
     let name = store.label_of(i64::from(seen)).expect("a read");
     assert_eq!(name.as_deref(), Some("wo"));

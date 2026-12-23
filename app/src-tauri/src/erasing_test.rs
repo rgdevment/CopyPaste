@@ -85,13 +85,29 @@ fn announced(store: &Store, kept: &Config, proposal: Proposal) -> Erasing {
     weighed(store, kept, proposal, NOW, only_open).expect("weighed")
 }
 
+fn forgotten(store: &Store, ids: &[i64]) {
+    let seen: Vec<_> = ids
+        .iter()
+        .filter_map(|id| store.seen_of(*id).expect("read"))
+        .collect();
+    store.forget_seen(&seen, NOW).expect("forgotten");
+}
+
+fn emptied(store: &Store, span: Span) {
+    let loose = store.loose_in(span).expect("loose");
+    store.clear_seen(&loose, NOW).expect("cleared");
+}
+
 fn saved(store: &Store, kept: &Config) {
     let span = kept.private_span();
     if span == PrivateFor::UntilClosed {
         let left = store.private_left(only_open).expect("left");
-        store.forget_private(&left, NOW).expect("forgotten");
+        forgotten(store, &left);
     }
-    store.expire_private(NOW, span.lasts_ms()).expect("expired");
+    forgotten(
+        store,
+        &store.past_private(NOW, span.lasts_ms()).expect("expired"),
+    );
     let policy = crate::settings::policy_of(kept, kept.keep_rules());
     store.sweep(&policy, NOW).expect("swept");
 }
@@ -310,10 +326,7 @@ fn a_proposed_span_announces_what_emptying_it_erases() {
         assert!(would.items > 0, "{span}");
         assert_eq!(would.extra, would.items, "{span}");
         agrees(&store, would, || {
-            match age {
-                Some(age) => store.clear_since(NOW - age, NOW).expect("cleared"),
-                None => store.clear_all_unpinned(NOW).expect("cleared"),
-            };
+            emptied(&store, age.map_or(Span::All, |age| Span::Since(NOW - age)));
         });
     }
 }
@@ -328,7 +341,7 @@ fn a_proposed_kind_announces_what_emptying_it_erases() {
     let would = announced(&store, &unlimited(), Proposal::Kind("ip".into()));
     assert_eq!((would.items, would.extra), (1, 1));
     agrees(&store, would, || {
-        store.clear_kind(cp_core::Kind::Ip, NOW).expect("cleared");
+        emptied(&store, Span::Kind(cp_core::Kind::Ip));
     });
 }
 

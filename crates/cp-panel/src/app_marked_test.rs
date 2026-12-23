@@ -1,4 +1,4 @@
-use super::tests::{Bench, bench_of, tick};
+use super::tests::{Bench, bench_of, tick, written};
 use super::*;
 use slint::SharedString;
 use slint::platform::{Key, WindowEvent};
@@ -181,6 +181,7 @@ fn removing_twice_without_moving_the_pointer_deletes_what_is_marked_each_time() 
     for left in [4, 3] {
         let marked = id_of(&bench, bench.panel.get_marked());
         press(&bench.panel, &held, &text);
+        written(&bench);
         tick(300);
         assert!(!alive(&bench, marked));
         assert_eq!(bench.panel.get_cards().row_count(), left);

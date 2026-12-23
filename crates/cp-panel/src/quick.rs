@@ -1,7 +1,8 @@
 use crate::Chooser;
 use crate::forming::{self, Making, Ticket};
 use crate::handing::{
-    Asked, Awaited, PLAIN, forms_answered, forms_of, newest, paste_as, paste_as_soon, paste_formed,
+    Asked, Awaited, By, PLAIN, forms_answered, forms_of, newest, paste_as, paste_as_soon,
+    paste_formed,
 };
 use crate::here;
 use crate::note::note;
@@ -19,10 +20,30 @@ const LOOKS_AGAIN: Duration = Duration::from_millis(150);
 pub struct Aim {
     pub store: Rc<Store>,
     pub engine: Option<Rc<crate::engine::Engine>>,
+    pub writer: Rc<crate::writer::Writer>,
     pub kept: crate::kept::Kept,
 }
 
 pub type Reach = Rc<dyn Fn() -> Aim>;
+
+impl Aim {
+    fn by(&self) -> By<'_> {
+        By {
+            engine: self.engine.as_deref(),
+            writer: Some(&self.writer),
+        }
+    }
+
+    fn newest(&self, back: usize) -> Option<(Listed, bool)> {
+        let now = crate::app::now_ms();
+        let past = crate::private::past(&self.store, now, self.kept.private_for, here::still_open);
+        newest(
+            &self.store,
+            back,
+            past.into_iter().map(|one| one.id).collect(),
+        )
+    }
+}
 
 fn caught_up(aim: &Aim) {
     if let Some(engine) = aim.engine.as_deref() {
@@ -67,12 +88,12 @@ impl Quick {
         }
         let aim = (self.reach)();
         caught_up(&aim);
-        let Some((row, _)) = newest(&aim.store, 0) else {
+        let Some((row, _)) = aim.newest(0) else {
             note("nothing to paste plain: the history is empty");
             return;
         };
         let towards = crate::landing::Towards::Elsewhere;
-        if let Err(refused) = paste_as(&aim.store, aim.engine.as_deref(), row.id, PLAIN, towards) {
+        if let Err(refused) = paste_as(&aim.store, aim.by(), row.id, PLAIN, towards) {
             self.ahead.store(ahead, Ordering::Relaxed);
             self.explain(refused.said());
             return;
@@ -221,12 +242,7 @@ impl Quick {
             return;
         }
         let aim = (self.reach)();
-        if let Err(refused) = paste_formed(
-            &aim.store,
-            aim.engine.as_deref(),
-            making.key.as_str(),
-            formed,
-        ) {
+        if let Err(refused) = paste_formed(&aim.store, aim.by(), making.key.as_str(), formed) {
             complain(&chooser, refused.said());
             return;
         }
@@ -253,7 +269,7 @@ impl Quick {
         let aim = (self.reach)();
         caught_up(&aim);
         let back = self.back.get();
-        let Some((row, older)) = newest(&aim.store, back) else {
+        let Some((row, older)) = aim.newest(back) else {
             return false;
         };
         chooser.set_rows(ModelRc::from(Rc::new(slint::VecModel::from(forms_of(
@@ -311,14 +327,7 @@ impl Quick {
                 }
             }),
         };
-        match paste_as_soon(
-            &aim.store,
-            aim.engine.as_deref(),
-            (id, key),
-            towards,
-            None,
-            awaited,
-        ) {
+        match paste_as_soon(&aim.store, aim.by(), (id, key), towards, None, awaited) {
             Asked::Done(Ok(())) => self.send(chooser, ahead),
             Asked::Done(Err(refused)) => complain(chooser, refused.said()),
             Asked::Aside(ticket) => self.begin(chooser, ticket, id, key),

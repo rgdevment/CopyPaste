@@ -1,5 +1,5 @@
 use crate::app::marked_tests::press;
-use crate::app::tests::{Bench, bench_of, tick};
+use crate::app::tests::{Bench, bench_of, tick, written};
 use crate::view::card_of;
 use cp_core::kind::Kind;
 use cp_store::Listed;
@@ -405,6 +405,7 @@ fn typing_on_tells_a_result_again_only_when_it_is_another() {
 fn pinning_the_marked_card_is_told() {
     let bench = bench();
     strike(&bench, &[Key::Control], "p");
+    written(&bench);
     crate::wheel::frames(40);
     assert!(alive(&bench)[0].contains("anclado"), "{:?}", alive(&bench));
 }
