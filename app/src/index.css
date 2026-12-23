@@ -3075,13 +3075,29 @@ button:disabled {
     background: HighlightText;
   }
 
-  .font-picked {
+  .font-picked,
+  .font-picked:hover {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    outline-color: Highlight;
+    color: ButtonText;
+    background-color: ButtonFace;
     background-image:
-      linear-gradient(45deg, transparent 50%, ButtonText 50%),
-      linear-gradient(135deg, ButtonText 50%, transparent 50%);
+      linear-gradient(45deg, transparent 50%, currentcolor 50%),
+      linear-gradient(135deg, currentcolor 50%, transparent 50%);
     background-position:
       right 13px center,
       right 9px center;
     background-size: 4px 4px;
+  }
+
+  .font-picked:hover {
+    border-color: Highlight;
+  }
+
+  .font-picked:disabled {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
   }
 }
