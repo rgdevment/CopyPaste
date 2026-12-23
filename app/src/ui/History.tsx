@@ -223,15 +223,12 @@ function Ask({
   accept: () => void;
 }) {
   const refuse = useRef<HTMLButtonElement>(null);
-  const cameFrom = useRef<Element | null>(null);
 
-  useEffect(() => {
-    cameFrom.current ??= document.activeElement;
-    refuse.current?.focus();
-  }, []);
+  useEffect(() => refuse.current?.focus(), []);
 
   const answer = (then: () => void) => {
-    if (cameFrom.current instanceof HTMLElement) cameFrom.current.focus();
+    const line = refuse.current?.closest(".line");
+    line?.querySelector<HTMLElement>('[role="switch"]')?.focus();
     then();
   };
 

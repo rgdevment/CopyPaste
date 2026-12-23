@@ -186,7 +186,7 @@ function Unlock({
           type="submit"
           className="strong"
           disabled={said.length === 0}
-          aria-disabled={asleep}
+          aria-disabled={asleep || undefined}
         >
           {busy ? t("busy") : t("inOpen")}
         </button>
@@ -354,6 +354,7 @@ export default function Backup() {
     try {
       const swept = await invoke<{ files: number; bytes: number }>("drop_former");
       setCrossed(t("formerDropGone", { files: t("formerDropFiles", { count: swept.files }) }));
+      chooses.current?.focus();
       setFormer(null);
     } catch (why) {
       setCrossed(wentWrong("failedDrop", why));

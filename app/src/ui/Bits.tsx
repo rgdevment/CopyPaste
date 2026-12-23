@@ -27,7 +27,7 @@ export function asProse(parts: string[]): string {
 }
 
 export function whileBusy(busy: boolean, onClick: () => void) {
-  return { "aria-disabled": busy, onClick: busy ? undefined : onClick };
+  return { "aria-disabled": busy || undefined, onClick: busy ? undefined : onClick };
 }
 
 export function focusLost(): boolean {

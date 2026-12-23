@@ -423,7 +423,8 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
                   aria-label={t("rulesRemove", { name })}
                   onClick={(event) => {
                     const button = event.currentTarget;
-                    removing.current = { button, next: besideRow(button) };
+                    const leaving = { button, next: besideRow(button) };
+                    removing.current = leaving;
                     room.change({
                       origin,
                       from: "button",
@@ -432,7 +433,7 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
                       }),
                       count: rulesTake,
                       dropped: () => {
-                        removing.current = null;
+                        if (removing.current === leaving) removing.current = null;
                       },
                     });
                   }}

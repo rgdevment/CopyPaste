@@ -93,6 +93,13 @@ describe.each([
     expect(agrees).toHaveAccessibleName(yes);
   });
 
+  it("gives the focus to the switch even when a click never focused it", async () => {
+    const { knob, no } = await open();
+    no.blur();
+    await userEvent.keyboard("{Escape}");
+    expect(knob).toHaveFocus();
+  });
+
   it.each(["{Escape}", "{Enter}"])("closes with %s and gives the focus back", async (key) => {
     const { knob, written } = await open();
     await userEvent.keyboard(key);
@@ -207,6 +214,29 @@ describe("removing the rule of an app", () => {
     await pressing(within(bar).getAllByRole("button")[0]);
     await waitFor(() => expect(names()).toHaveLength(1));
     expect(names()[0]).toHaveFocus();
+  });
+});
+
+describe("a question that another one replaces", () => {
+  it("still goes to the next row when the second is accepted", async () => {
+    asked.taking = { items: 4, bytes: 0 };
+    render(
+      <Living
+        first={{ ...base, rules: ["One", "Two", "Three"].map((app) => ({ app, keep: "24h" })) }}
+        written={() => {}}
+      >
+        {(kept) => <AppRules kept={kept} rows={[]} />}
+      </Living>,
+    );
+    const crosses = () => screen.getAllByRole("button", { name: /^Remove/ });
+    await pressing(crosses()[0]);
+    const first = await screen.findByRole("alertdialog");
+    await pressing(crosses()[1]);
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    await pressing(within(screen.getByRole("alertdialog")).getAllByRole("button")[0]);
+    await waitFor(() => expect(crosses()).toHaveLength(2));
+    expect(screen.getAllByRole("combobox", { name: "App" })[1]).toHaveValue("Three");
+    expect(screen.getAllByRole("combobox", { name: "App" })[1]).toHaveFocus();
   });
 });
 
@@ -366,6 +396,14 @@ describe("copies", () => {
     await act(async () => saving.settle({ path: "x", items: 3, missing: 0, bytes: 1 }));
     expect(press).toHaveFocus();
     expect(screen.getByText(/3 elementos/, { selector: '[role="status"]' })).toBeInTheDocument();
+  });
+
+  it("erasing the former history goes to the button that brings a copy", async () => {
+    await open();
+    await pressing(await screen.findByRole("button", { name: /Borrar la copia vieja|Borrar/ }));
+    await pressing(within(await screen.findByRole("alertdialog")).getAllByRole("button")[0]);
+    await screen.findByText(/41/, { selector: '[role="status"]' });
+    expect(button("Elegir archivo…")).toHaveFocus();
   });
 
   it("importing keeps the focus and says how it went", async () => {
