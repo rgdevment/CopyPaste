@@ -1,5 +1,17 @@
+use cp_core::turns::Turns;
 use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardWriting};
 use objc2_foundation::{MainThreadMarker, NSObjectProtocol, NSString, NSURL};
+use std::time::Duration;
+
+const STUCK_AFTER: Duration = Duration::from_millis(250);
+
+// NSPasteboard rebuilds its cache with no lock, and two threads in it at once kill the process
+static TURNS: Turns = Turns::new(STUCK_AFTER);
+
+fn alone<T>(one_call: impl FnOnce() -> T) -> T {
+    let _turn = TURNS.take();
+    one_call()
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Access {
@@ -26,7 +38,7 @@ pub fn access_from_any_thread() -> Option<Access> {
     if !general.respondsToSelector(objc2::sel!(accessBehavior)) {
         return None;
     }
-    Access::from_raw(general.accessBehavior().0)
+    Access::from_raw(alone(|| general.accessBehavior().0))
 }
 
 pub struct Pasteboard {
@@ -47,39 +59,41 @@ impl Pasteboard {
     }
 
     pub fn change_count(&self) -> i64 {
-        self.inner.changeCount() as i64
+        alone(|| self.inner.changeCount() as i64)
     }
 
     pub fn types(&self) -> Vec<String> {
-        let Some(types) = self.inner.types() else {
-            return Vec::new();
-        };
-        types.iter().map(|one| one.to_string()).collect()
+        alone(|| {
+            let Some(types) = self.inner.types() else {
+                return Vec::new();
+            };
+            types.iter().map(|one| one.to_string()).collect()
+        })
     }
 
     pub fn data(&self, uti: &str) -> Option<Vec<u8>> {
         let name = NSString::from_str(uti);
-        let data = self.inner.dataForType(&name)?;
+        let data = alone(|| self.inner.dataForType(&name))?;
         Some(data.to_vec())
     }
 
     pub fn data_per_item(&self, uti: &str) -> Vec<Vec<u8>> {
-        let Some(items) = self.inner.pasteboardItems() else {
+        let Some(items) = alone(|| Some(self.inner.pasteboardItems()?.to_vec())) else {
             return Vec::new();
         };
         let name = NSString::from_str(uti);
         items
             .iter()
-            .filter_map(|item| item.dataForType(&name).map(|data| data.to_vec()))
+            .filter_map(|item| alone(|| item.dataForType(&name)).map(|data| data.to_vec()))
             .collect()
     }
 
     pub fn item_count(&self) -> usize {
-        self.inner.pasteboardItems().map_or(0, |items| items.len())
+        alone(|| self.inner.pasteboardItems().map_or(0, |items| items.len()))
     }
 
     pub fn write_items(&self, items: &[Vec<(&str, &str)>]) -> bool {
-        self.inner.clearContents();
+        alone(|| self.inner.clearContents());
         let written: Vec<objc2::rc::Retained<NSPasteboardItem>> = items
             .iter()
             .map(|entries| {
@@ -97,11 +111,11 @@ impl Pasteboard {
             .map(|item| objc2::runtime::ProtocolObject::from_ref(&**item))
             .collect();
         let array = objc2_foundation::NSArray::from_slice(&refs);
-        self.inner.writeObjects(&array)
+        alone(|| self.inner.writeObjects(&array))
     }
 
     pub fn write_items_data(&self, items: &[Vec<(&str, &[u8])>]) -> Option<usize> {
-        self.inner.clearContents();
+        alone(|| self.inner.clearContents());
         let mut refused = 0;
         let written: Vec<objc2::rc::Retained<NSPasteboardItem>> = items
             .iter()
@@ -128,53 +142,53 @@ impl Pasteboard {
             .map(|item| objc2::runtime::ProtocolObject::from_ref(&**item))
             .collect();
         let array = objc2_foundation::NSArray::from_slice(&refs);
-        self.inner.writeObjects(&array).then_some(refused)
+        alone(|| self.inner.writeObjects(&array)).then_some(refused)
     }
 
     pub fn write_data(&self, uti: &str, bytes: &[u8]) -> bool {
-        self.inner.clearContents();
+        alone(|| self.inner.clearContents());
         let name = NSString::from_str(uti);
         let data = objc2_foundation::NSData::with_bytes(bytes);
-        self.inner.setData_forType(Some(&data), &name)
+        alone(|| self.inner.setData_forType(Some(&data), &name))
     }
 
     pub fn write_all(&self, entries: &[(&str, &[u8])]) -> usize {
-        self.inner.clearContents();
+        alone(|| self.inner.clearContents());
         entries
             .iter()
             .filter(|(uti, bytes)| {
                 let name = NSString::from_str(uti);
                 let data = objc2_foundation::NSData::with_bytes(bytes);
-                !self.inner.setData_forType(Some(&data), &name)
+                !alone(|| self.inner.setData_forType(Some(&data), &name))
             })
             .count()
     }
 
     pub fn write_text(&self, text: &str) -> bool {
-        self.inner.clearContents();
+        alone(|| self.inner.clearContents());
         let name = NSString::from_str("public.utf8-plain-text");
         let value = NSString::from_str(text);
-        self.inner.setString_forType(&value, &name)
+        alone(|| self.inner.setString_forType(&value, &name))
     }
 
     pub fn add_string(&self, uti: &str, value: &str) -> bool {
         let name = NSString::from_str(uti);
         let text = NSString::from_str(value);
-        self.inner.setString_forType(&text, &name)
+        alone(|| self.inner.setString_forType(&text, &name))
     }
 
     pub fn write_types(&self, entries: &[(&str, &str)]) -> bool {
-        self.inner.clearContents();
+        alone(|| self.inner.clearContents());
         entries.iter().all(|(uti, value)| {
             let name = NSString::from_str(uti);
             let text = NSString::from_str(value);
-            self.inner.setString_forType(&text, &name)
+            alone(|| self.inner.setString_forType(&text, &name))
         })
     }
 }
 
 pub fn change_count_from_any_thread() -> i64 {
-    objc2_app_kit::NSPasteboard::generalPasteboard().changeCount() as i64
+    Pasteboard::general_from_any_thread().change_count()
 }
 
 pub fn resolved_file_url(url: &str) -> Option<String> {
