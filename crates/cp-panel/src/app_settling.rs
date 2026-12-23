@@ -2,9 +2,11 @@ use super::*;
 use crate::handing::By;
 use crate::writer::{Settled, What};
 use cp_store::Seen;
+use staying::Touched;
 
 enum Shown {
     AsItWas,
+    InPlace(Vec<Touched>),
     WithItsCard(Vec<i64>),
     Copied(i64, i32),
     Anew,
@@ -13,14 +15,23 @@ enum Shown {
 impl Shown {
     fn and(self, next: Self) -> Self {
         match (self, next) {
-            (Self::Anew, _) | (_, Self::Anew) => Self::Anew,
-            (copied @ Self::Copied(..), Self::AsItWas | Self::WithItsCard(_))
-            | (_, copied @ Self::Copied(..)) => copied,
-            (Self::WithItsCard(mut ids), Self::WithItsCard(more)) => {
-                ids.extend(more);
-                Self::WithItsCard(ids)
-            }
             (Self::AsItWas, other) | (other, Self::AsItWas) => other,
+            (Self::Anew, _) | (_, Self::Anew) => Self::Anew,
+            (copied @ Self::Copied(..), Self::InPlace(_) | Self::WithItsCard(_))
+            | (_, copied @ Self::Copied(..)) => copied,
+            (Self::InPlace(mut touched), Self::InPlace(more)) => {
+                touched.extend(more);
+                Self::InPlace(touched)
+            }
+            (one, other) => Self::WithItsCard([one.ids(), other.ids()].concat()),
+        }
+    }
+
+    fn ids(&self) -> Vec<i64> {
+        match self {
+            Self::InPlace(touched) => touched.iter().map(|one| one.id()).collect(),
+            Self::WithItsCard(ids) => ids.clone(),
+            Self::AsItWas | Self::Copied(..) | Self::Anew => Vec::new(),
         }
     }
 }
@@ -108,13 +119,16 @@ fn ended(ui: &Panel, state: &Rc<RefCell<State>>, what: What, settled: Settled) -
     match what {
         What::Drop(unwanted) => files::dropped(ui, state, &unwanted, settled),
         What::Pin(seen, on) => {
-            if !done {
-                say(ui, state, crate::excuse::cannot_pin(on));
+            if done {
+                return Shown::InPlace(vec![Touched::Pinned(seen, on)]);
             }
+            say(ui, state, crate::excuse::cannot_pin(on));
             return Shown::WithItsCard(vec![seen.id]);
         }
         What::Remove { seen, private } => {
-            removing::removed(ui, state, seen, private, &settled);
+            if removing::removed(ui, state, seen, private, &settled) {
+                return Shown::InPlace(vec![Touched::Gone(seen)]);
+            }
             return Shown::WithItsCard(vec![seen.id]);
         }
         What::Name(seen, _) => {
@@ -146,7 +160,7 @@ fn show(ui: &Panel, state: &Rc<RefCell<State>>, shown: &Shown) {
     if matches!(shown, Shown::AsItWas) || !ui.window().is_visible() {
         return;
     }
-    let its_own = matches!(shown, Shown::WithItsCard(ids) if id_at(ui, ui.get_current()).is_some_and(|id| ids.contains(&id)));
+    let its_own = id_at(ui, ui.get_current()).is_some_and(|id| shown.ids().contains(&id));
     if arriving::answering(ui) || (ui.get_expanded() && !its_own) {
         state.borrow_mut().behind = true;
         return;
@@ -154,6 +168,7 @@ fn show(ui: &Panel, state: &Rc<RefCell<State>>, shown: &Shown) {
     match shown {
         Shown::Copied(id, at) if ui.get_current() == *at => following(ui, state, *id),
         Shown::Anew => list_anew(ui, state),
+        Shown::InPlace(touched) => staying::in_place(ui, state, touched),
         _ => keeping_place(ui, state),
     }
 }

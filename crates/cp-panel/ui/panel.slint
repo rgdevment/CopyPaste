@@ -147,7 +147,7 @@ export component Panel inherits Window {
     in-out property <bool> gliding: true;
     out property <bool> rolling: false;
     property <length> rolled-to;
-    property <length> first-above;
+    in-out property <length> first-above;
     property <bool> aiming;
     property <bool> aim-waits;
     out property <int> aim-steps;
@@ -424,7 +424,7 @@ export component Panel inherits Window {
         return at < root.cards.length ? at : -1;
     }
 
-    function exact-top() -> length {
+    public function exact-top() -> length {
         return list.content-y >= 0px ? 0px : root.row-top(root.first-seen) - root.first-above;
     }
 
@@ -489,12 +489,16 @@ export component Panel inherits Window {
             if (root.quiet) {
                 return;
             }
-            root.stirred(-1);
-            if (wheel.has-hover) {
-                root.look-again(wheel.absolute-position.x + wheel.mouse-x, wheel.absolute-position.y + wheel.mouse-y);
-                if (root.hovered < 0) {
-                    root.stirred(root.under-pointer());
-                }
+            root.look-under();
+        }
+    }
+
+    public function look-under() {
+        root.stirred(-1);
+        if (wheel.has-hover) {
+            root.look-again(wheel.absolute-position.x + wheel.mouse-x, wheel.absolute-position.y + wheel.mouse-y);
+            if (root.hovered < 0) {
+                root.stirred(root.under-pointer());
             }
         }
     }
@@ -1185,7 +1189,8 @@ export component Panel inherits Window {
                                 root.mark-row = index;
                             }
                         }
-                        changed marked-here => {
+                        property <int> marked-row: self.marked-here ? index : -1;
+                        changed marked-row => {
                             if (self.marked-here) {
                                 root.mark-anchor = self.y;
                                 root.mark-span = self.height;
@@ -1195,6 +1200,9 @@ export component Panel inherits Window {
                         changed y => {
                             if (self.marked-here) {
                                 root.mark-anchor = self.y;
+                            }
+                            if (self.mine) {
+                                root.sheet-anchor = self.y;
                             }
                         }
                         changed seen => {
@@ -1213,7 +1221,8 @@ export component Panel inherits Window {
                         }
                         changed mine => {
                             if (self.mine) {
-                                if (self.y < -list.content-y) {
+                                if (root.hovered >= 0) {
+                                } else if (self.y < -list.content-y) {
                                     list.content-y = min(0px, 8px - self.y
                                         - (card.heads-group || root.heading-at(self.y - 8px) == "" ? 0px : Theme.row-head));
                                 } else if (self.y + self.height > -list.content-y + list.visible-height) {

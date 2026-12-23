@@ -61,16 +61,20 @@ pub(super) fn removed(
     seen: Seen,
     private: bool,
     settled: &Settled,
-) {
+) -> bool {
     match settled {
         Settled::Done => {
             if private {
                 crate::copies::drop_private(&crate::copies::root());
             }
             crate::forming::forget(seen.id);
+            true
         }
-        Settled::Gone if !still_kept(state, seen) => {}
-        _ => settling::say(ui, state, crate::excuse::cannot_remove()),
+        Settled::Gone if !still_kept(state, seen) => true,
+        _ => {
+            settling::say(ui, state, crate::excuse::cannot_remove());
+            false
+        }
     }
 }
 
