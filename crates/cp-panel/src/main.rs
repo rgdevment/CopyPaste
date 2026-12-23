@@ -241,6 +241,10 @@ fn history_in(found: Option<cp_core::elsewhere::Lives>) -> Result<PathBuf, Unsta
 mod heading;
 
 #[cfg(test)]
+#[path = "composing_test.rs"]
+mod composing;
+
+#[cfg(test)]
 #[path = "painted_test.rs"]
 mod painted;
 

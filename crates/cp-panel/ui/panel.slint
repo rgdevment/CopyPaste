@@ -902,7 +902,7 @@ export component Panel inherits Window {
                                     reject
                                 }
                             }
-                            if root.query == "" : Text {
+                            if root.query == "" && input.preedit-text == "" : Text {
                                 x: 0;
                                 height: parent.height;
                                 vertical-alignment: center;
