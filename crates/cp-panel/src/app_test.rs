@@ -92,6 +92,18 @@ pub fn id_at(panel: &Panel, index: i32) -> i32 {
         .id
 }
 
+pub fn written(bench: &Bench) {
+    let began = std::time::Instant::now();
+    while !bench.app.state.borrow().writer.idle() {
+        assert!(
+            began.elapsed() < Duration::from_secs(20),
+            "nobody answered what the panel asked"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+        bench.panel.invoke_writes_settled();
+    }
+}
+
 fn choose(panel: &Panel, index: i32) {
     panel.set_current(index);
     panel.invoke_moved(index);
@@ -321,6 +333,7 @@ fn choosing_a_period_asks_again_and_only_the_second_yes_deletes() {
         ask_to_empty(&bench.panel, &bench.app.state);
         assert!(!bench.panel.get_sheet_sure());
         bench.panel.invoke_sheet_chosen(key.into());
+        written(&bench);
         assert_eq!(loose_now(&bench).all, before, "{key} asked, deleted early");
         assert!(bench.panel.get_sheet_open(), "{key}");
         assert!(bench.panel.get_sheet_sure(), "{key}");
@@ -329,13 +342,16 @@ fn choosing_a_period_asks_again_and_only_the_second_yes_deletes() {
 
         tick(300);
         bench.panel.invoke_sheet_chosen("keep".into());
+        written(&bench);
         assert_eq!(loose_now(&bench).all, before, "{key} keep deleted");
 
         ask_to_empty(&bench.panel, &bench.app.state);
         bench.panel.invoke_sheet_chosen(key.into());
+        written(&bench);
         assert!(bench.panel.get_sheet_sure(), "{key}");
         tick(300);
         bench.panel.invoke_sheet_chosen(key.into());
+        written(&bench);
         assert_eq!(loose_now(&bench).all, before - gone, "{key}");
     }
 }
@@ -345,6 +361,7 @@ fn opening_another_sheet_clears_the_sure_flag() {
     let bench = bench(2, false);
     ask_to_empty(&bench.panel, &bench.app.state);
     bench.panel.invoke_sheet_chosen("empty".into());
+    written(&bench);
     assert!(bench.panel.get_sheet_sure());
     open_sheet(&bench.panel, "other", Vec::new());
     assert!(!bench.panel.get_sheet_sure());
@@ -356,6 +373,7 @@ fn a_period_with_nothing_to_delete_does_not_open_the_confirm_sheet() {
     let bench = bench(2, false);
     ask_to_empty(&bench.panel, &bench.app.state);
     bench.panel.invoke_sheet_chosen("hour".into());
+    written(&bench);
     assert!(!bench.panel.get_sheet_sure());
     assert_eq!(loose_now(&bench).all, 2);
     assert_eq!(
@@ -368,6 +386,7 @@ fn a_period_with_nothing_to_delete_does_not_open_the_confirm_sheet() {
 fn an_order_from_settings_empties_at_once_without_asking() {
     let bench = bench(3, false);
     bench.panel.invoke_emptied("empty".into());
+    written(&bench);
     assert_eq!(loose_now(&bench).all, 0);
     assert!(!bench.panel.get_sheet_sure());
 }
@@ -386,6 +405,7 @@ fn an_order_for_one_kind_empties_its_loose_items_and_refreshes_the_list() {
         .expect("pinned");
     assert_eq!(bench.panel.get_cards().row_count(), 5);
     bench.panel.invoke_emptied("kind text".into());
+    written(&bench);
     tick(600);
     let mut left: Vec<i64> = (0..bench.panel.get_cards().row_count())
         .map(|row| i64::from(id_at(&bench.panel, i32::try_from(row).expect("a row"))))
@@ -410,8 +430,10 @@ fn a_second_pick_before_the_confirm_sheet_settles_is_ignored() {
     let bench = bench(2, false);
     ask_to_empty(&bench.panel, &bench.app.state);
     bench.panel.invoke_sheet_chosen("empty".into());
+    written(&bench);
     assert!(bench.panel.get_sheet_sure());
     bench.panel.invoke_sheet_chosen("empty".into());
+    written(&bench);
     assert!(
         bench.panel.get_sheet_open(),
         "a double click keeps the question open"
@@ -530,6 +552,7 @@ fn a_wheel_that_ends_with_the_pointer_gone_marks_the_chosen_card() {
 fn pinned_card(bench: &Bench, at: i32) -> i64 {
     let id = id_at(&bench.panel, at);
     bench.panel.invoke_pin(id, true);
+    written(bench);
     tick(300);
     i64::from(id)
 }
@@ -548,6 +571,7 @@ fn removing_a_pinned_item_asks_first_and_deletes_nothing() {
     let id = pinned_card(&bench, 0);
     assert!(!bench.panel.get_sheet_open());
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     assert!(bench.panel.get_sheet_open());
     assert!(bench.panel.get_sheet_sure());
     assert!(bench.panel.get_sheet_empties());
@@ -560,8 +584,10 @@ fn cancelling_the_question_keeps_the_pinned_item() {
     let bench = bench(3, false);
     let id = pinned_card(&bench, 0);
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     tick(300);
     bench.panel.invoke_sheet_chosen("keep".into());
+    written(&bench);
     assert!(!bench.panel.get_sheet_open());
     assert!(alive(&bench, id));
 }
@@ -571,8 +597,10 @@ fn confirming_the_question_deletes_the_pinned_item() {
     let bench = bench(3, false);
     let id = pinned_card(&bench, 0);
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     tick(300);
     bench.panel.invoke_sheet_chosen("remove".into());
+    written(&bench);
     assert!(!bench.panel.get_sheet_open());
     assert!(!alive(&bench, id));
     assert_eq!(bench.app.state.borrow().store.count().expect("a count"), 2);
@@ -583,8 +611,10 @@ fn an_unknown_key_on_the_remove_question_keeps_the_pinned_item() {
     let bench = bench(3, false);
     let id = pinned_card(&bench, 0);
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     tick(300);
     bench.panel.invoke_sheet_chosen("empty".into());
+    written(&bench);
     assert!(!bench.panel.get_sheet_open());
     assert!(alive(&bench, id));
 }
@@ -594,7 +624,9 @@ fn a_pick_before_the_remove_sheet_settles_is_ignored() {
     let bench = bench(3, false);
     let id = pinned_card(&bench, 0);
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     bench.panel.invoke_sheet_chosen("remove".into());
+    written(&bench);
     assert!(
         bench.panel.get_sheet_open(),
         "a double click keeps the question open"
@@ -602,6 +634,7 @@ fn a_pick_before_the_remove_sheet_settles_is_ignored() {
     assert!(alive(&bench, id), "a double click deletes nothing");
     tick(300);
     bench.panel.invoke_sheet_chosen("remove".into());
+    written(&bench);
     assert!(!alive(&bench, id));
 }
 
@@ -610,6 +643,7 @@ fn removing_an_unpinned_item_deletes_it_at_once_without_asking() {
     let bench = bench(3, false);
     let id = id_at(&bench.panel, 1);
     bench.panel.invoke_remove(id);
+    written(&bench);
     assert!(!bench.panel.get_sheet_open());
     assert!(!bench.panel.get_sheet_sure());
     assert!(!alive(&bench, i64::from(id)));
@@ -619,6 +653,7 @@ fn removing_an_unpinned_item_deletes_it_at_once_without_asking() {
 fn removing_an_unknown_item_asks_nothing_and_deletes_nothing() {
     let bench = bench(3, false);
     bench.panel.invoke_remove(9_999);
+    written(&bench);
     assert!(!bench.panel.get_sheet_open());
     assert_eq!(bench.app.state.borrow().store.count().expect("a count"), 3);
 }
@@ -660,6 +695,7 @@ fn a_pin_that_fails_leaves_the_item_unpinned_and_says_so() {
     bench
         .panel
         .invoke_pin(i32::try_from(id).expect("an id"), true);
+    written(&bench);
     tick(300);
     assert!(!pinned_in_store(&bench, id));
     assert!(!pinned_on_card(&bench, id));
@@ -678,6 +714,7 @@ fn an_unpin_that_fails_keeps_the_item_pinned_and_still_asks_before_removing() {
     bench
         .panel
         .invoke_pin(i32::try_from(id).expect("an id"), false);
+    written(&bench);
     tick(300);
     assert!(pinned_in_store(&bench, id));
     assert!(pinned_on_card(&bench, id));
@@ -687,6 +724,7 @@ fn an_unpin_that_fails_keeps_the_item_pinned_and_still_asks_before_removing() {
         crate::excuse::cannot_pin(false)
     );
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     assert!(bench.panel.get_sheet_open());
     assert!(bench.panel.get_sheet_sure());
     assert!(alive(&bench, id));
@@ -702,6 +740,7 @@ fn removing_asks_when_the_store_says_pinned_though_the_card_does_not() {
         .expect("a pin");
     assert!(!pinned_on_card(&bench, id));
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     assert!(bench.panel.get_sheet_open());
     assert!(alive(&bench, id));
 }
@@ -713,6 +752,7 @@ fn removing_a_pinned_item_the_panel_has_not_loaded_asks_too() {
     let id = other.insert_text("u9", "clip 9", 9).expect("a new clip");
     other.set_pinned(id, true, 10_000).expect("a pin");
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     assert!(bench.panel.get_sheet_open());
     assert!(alive(&bench, id));
 }
@@ -723,6 +763,7 @@ fn a_delete_that_fails_keeps_the_item_and_says_so() {
     let id = id_at(&bench.panel, 1);
     refuse_writes_to(&bench, "deleted_at");
     bench.panel.invoke_remove(id);
+    written(&bench);
     assert!(alive(&bench, i64::from(id)));
     assert!(bench.panel.get_complaining());
     assert_eq!(
@@ -738,8 +779,10 @@ fn a_complaint_ending_does_not_close_a_question_opened_after_it() {
     refuse_writes_to(&bench, "pinned");
     let shown = i32::try_from(id).expect("an id");
     bench.panel.invoke_pin(shown, false);
+    written(&bench);
     tick(300);
     bench.panel.invoke_remove(shown);
+    written(&bench);
     assert!(bench.panel.get_sheet_open());
     tick(2_500);
     assert!(bench.panel.get_sheet_open());
@@ -755,6 +798,7 @@ fn a_complaint_ending_with_no_question_open_goes_quiet_and_keeps_the_cards() {
     bench
         .panel
         .invoke_pin(i32::try_from(id).expect("an id"), false);
+    written(&bench);
     tick(300);
     assert!(bench.panel.get_complaining());
     tick(2_500);
@@ -780,6 +824,7 @@ fn removing_a_pinned_item_the_search_filters_out_asks_nothing_and_deletes_nothin
     bench
         .panel
         .invoke_remove(i32::try_from(hidden).expect("an id"));
+    written(&bench);
     assert!(!bench.panel.get_sheet_open());
     assert!(alive(&bench, hidden));
 }
@@ -793,6 +838,7 @@ fn a_remove_that_cannot_look_the_item_up_says_so_and_deletes_nothing() {
         .execute_batch("ALTER TABLE items RENAME TO items_away;")
         .expect("a table out of reach");
     bench.panel.invoke_remove(id);
+    written(&bench);
     assert!(!bench.panel.get_sheet_open());
     assert!(bench.panel.get_complaining());
     assert_eq!(
@@ -826,6 +872,7 @@ fn removing_a_pinned_card_that_is_not_current_moves_the_current_to_it() {
     choose(&bench.panel, if at == 0 { 1 } else { 0 });
     assert_ne!(bench.panel.get_current(), at);
     bench.panel.invoke_remove(i32::try_from(id).expect("an id"));
+    written(&bench);
     assert_eq!(bench.panel.get_current(), at);
     assert!(bench.panel.get_sheet_open());
     assert!(alive(&bench, id));
@@ -908,6 +955,7 @@ fn typing_a_new_name_shows_the_create_row_and_picking_it_tags_the_item() {
     type_tag(&bench, "Fresh");
     assert!(!bench.panel.get_tags_create().is_empty());
     bench.panel.invoke_tags_picked(0);
+    written(&bench);
     assert_eq!(mine(&bench, key), ["Fresh"]);
     assert_eq!(bench.panel.get_tags_text(), "");
     assert_eq!(bench.panel.get_tags_create(), "");
@@ -933,6 +981,7 @@ fn picking_a_checked_row_removes_the_tag_and_an_unchecked_one_adds_it() {
     )
     .expect("an index");
     bench.panel.invoke_tags_picked(at);
+    written(&bench);
     assert!(mine(&bench, key).is_empty());
     assert!(!row_on(&bench.panel, "work"));
     let at = i32::try_from(
@@ -943,6 +992,7 @@ fn picking_a_checked_row_removes_the_tag_and_an_unchecked_one_adds_it() {
     )
     .expect("an index");
     bench.panel.invoke_tags_picked(at);
+    written(&bench);
     assert_eq!(mine(&bench, key), ["home"]);
     assert!(row_on(&bench.panel, "home"));
 }
@@ -970,10 +1020,40 @@ fn the_current_row_follows_the_picked_tag_after_the_list_re_sorts() {
     )
     .expect("an index");
     bench.panel.invoke_tags_picked(at);
+    written(&bench);
     assert_eq!(mine(&bench, key), ["beta"]);
     let after = row_names(&bench.panel);
     let now = usize::try_from(bench.panel.get_tags_current()).expect("an index");
     assert_eq!(after[now], "beta");
+}
+
+#[test]
+fn a_row_the_pointer_chose_is_still_the_current_one_after_the_list_re_sorts() {
+    let bench = bench(3, false);
+    let store = bench.app.state.borrow().store.clone();
+    let (_, key) = tagging(&bench, 0);
+    for (at, tag) in [(10, "alpha"), (11, "beta"), (12, "gamma")] {
+        store
+            .add_tag(i64::from(id_at(&bench.panel, 1)), tag, at)
+            .expect("a tag");
+    }
+    store
+        .add_tag(i64::from(id_at(&bench.panel, 2)), "gamma", 13)
+        .expect("a tag");
+    bench.panel.invoke_ask_tags(id_at(&bench.panel, 0));
+    let at = i32::try_from(
+        row_names(&bench.panel)
+            .iter()
+            .position(|name| name == "beta")
+            .expect("the row"),
+    )
+    .expect("an index");
+    bench.panel.set_tags_current(at);
+    bench.panel.invoke_tags_picked(at);
+    written(&bench);
+    assert_eq!(mine(&bench, key), ["beta"]);
+    let now = usize::try_from(bench.panel.get_tags_current()).expect("an index");
+    assert_eq!(row_names(&bench.panel)[now], "beta");
 }
 
 #[test]
@@ -983,6 +1063,7 @@ fn creating_a_tag_with_a_refused_name_adds_nothing_and_complains() {
         let (_, key) = tagging(&bench, 0);
         type_tag(&bench, refused);
         bench.panel.invoke_tags_picked(0);
+        written(&bench);
         assert!(mine(&bench, key).is_empty(), "{refused} must not stick");
         assert!(bench.panel.get_complaining());
         assert!(
@@ -1000,6 +1081,7 @@ fn tag_callbacks_do_nothing_when_the_panel_is_not_asking_for_tags() {
     bench.app.state.borrow_mut().asking = Asking::Kinds;
     type_tag(&bench, "ghost");
     bench.panel.invoke_tags_picked(0);
+    written(&bench);
     assert!(mine(&bench, key).is_empty());
     assert_eq!(bench.panel.get_tags_create(), "");
     assert!(row_names(&bench.panel).is_empty());
@@ -1010,7 +1092,9 @@ fn picking_an_index_past_the_rows_changes_nothing() {
     let bench = bench(3, false);
     let (_, key) = tagging(&bench, 0);
     bench.panel.invoke_tags_picked(40);
+    written(&bench);
     bench.panel.invoke_tags_picked(-1);
+    written(&bench);
     assert!(mine(&bench, key).is_empty());
 }
 
@@ -1045,6 +1129,7 @@ fn tagging_an_item_while_a_tag_chip_is_selected_recounts_without_trouble() {
     let (_, key) = tagging(&bench, 0);
     type_tag(&bench, "work");
     bench.panel.invoke_tags_picked(0);
+    written(&bench);
     assert_eq!(mine(&bench, key), ["work"]);
 }
 
@@ -1234,10 +1319,12 @@ fn a_large_form_is_made_aside_while_its_menu_waits_and_can_be_given_up() {
     let bench = bench(2, false);
     large_json(&bench);
     bench.panel.invoke_sheet_chosen("json-pretty".into());
+    written(&bench);
     assert_eq!(bench.panel.get_sheet_making(), "json-pretty");
     assert!(bench.panel.get_sheet_open(), "the menu waits for its form");
     let first = making(&bench);
     bench.panel.invoke_sheet_chosen("json-minified".into());
+    written(&bench);
     assert_eq!(bench.panel.get_sheet_making(), "json-pretty");
     assert_eq!(making(&bench), first, "one form at a time");
     std::thread::sleep(crate::forming::SHOWS_WORK_AFTER + Duration::from_millis(80));
@@ -1252,6 +1339,7 @@ fn a_large_form_is_made_aside_while_its_menu_waits_and_can_be_given_up() {
         "giving up the form keeps the menu"
     );
     bench.panel.invoke_sheet_chosen("json-pretty".into());
+    written(&bench);
     assert_eq!(
         making(&bench),
         first,
@@ -1267,6 +1355,7 @@ fn a_form_that_lands_after_its_clip_changed_closes_the_menu_and_says_it_was_not_
     let bench = bench(2, false);
     let id = large_json(&bench);
     bench.panel.invoke_sheet_chosen("json-pretty".into());
+    written(&bench);
     crate::forming::landed_for(making(&bench), formed(&bench, id, 1));
     assert_eq!(bench.panel.get_sheet_making(), "");
     assert!(bench.app.state.borrow().making.is_none());
@@ -1279,6 +1368,7 @@ fn a_form_that_lands_after_its_menu_turned_to_something_else_is_dropped() {
     let bench = bench(2, false);
     let id = large_json(&bench);
     bench.panel.invoke_sheet_chosen("json-pretty".into());
+    written(&bench);
     let ticket = making(&bench);
     bench.app.state.borrow_mut().asking = Asking::Kinds;
     crate::forming::landed_for(ticket, formed(&bench, id, 0));

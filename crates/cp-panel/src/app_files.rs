@@ -1,7 +1,8 @@
 use super::*;
 use crate::Spot;
-use crate::narrowing::{Left, Settled, Unwanted};
+use crate::narrowing::{Left, Unwanted};
 use crate::spread::Spread;
+use crate::writer::{Settled, What};
 use std::path::{Path, PathBuf};
 
 impl App {
@@ -39,13 +40,6 @@ impl App {
         panel.on_spot_drop(move |at| {
             if let Some(ui) = ui.upgrade() {
                 drop_one(&ui, &state, at);
-            }
-        });
-        let ui = self.ui.clone();
-        let state = self.state.clone();
-        panel.on_spots_settled(move || {
-            if let Some(ui) = ui.upgrade() {
-                settle(&ui, &state);
             }
         });
     }
@@ -182,14 +176,11 @@ fn copy_one(ui: &Panel, state: &Rc<RefCell<State>>, at: i32) {
     let Some((id, path)) = path_at(state, at) else {
         return;
     };
-    let (store, engine) = {
-        let held = state.borrow();
-        (held.store.clone(), held.engine.clone())
-    };
+    let aimed = aimed(state);
     let one = [path];
     if crate::handing::hand_over_picked(
-        &store,
-        engine.as_deref(),
+        &aimed.store,
+        aimed.by(),
         id,
         Towards::Elsewhere,
         Some(&one),
@@ -204,11 +195,11 @@ fn drop_one(ui: &Panel, state: &Rc<RefCell<State>>, at: i32) {
     let Some((id, path)) = path_at(state, at) else {
         return;
     };
-    let unwanted = Unwanted { id, path };
-    if state.borrow().narrowing.waits_for(&unwanted) {
+    let unwanted = What::Drop(Unwanted { id, path });
+    if state.borrow().writer.waits_for(&unwanted) {
         return;
     }
-    let asked = state.borrow_mut().narrowing.ask(unwanted);
+    let asked = state.borrow().writer.ask(unwanted);
     if asked {
         unmark(ui, state);
     } else {
@@ -228,21 +219,18 @@ fn unmark(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_spot_at(chosen);
 }
 
-pub(super) fn settle(ui: &Panel, state: &Rc<RefCell<State>>) {
-    follow(ui, state);
-    loop {
-        let next = state.borrow_mut().narrowing.next_settled();
-        let Some((Unwanted { id, .. }, settled)) = next else {
-            return;
-        };
-        let spread_here = i64::from(ui.get_spread()) == id;
-        match settled {
-            Settled::Left(left) => regrouped(ui, state, id, left, spread_here),
-            Settled::Gone if !spread_here => {}
-            Settled::Gone | Settled::Failed => {
-                complain(ui, crate::say::say(panel::SPOT_DROP_FAILED));
-            }
-        }
+pub(super) fn dropped(
+    ui: &Panel,
+    state: &Rc<RefCell<State>>,
+    unwanted: &Unwanted,
+    settled: Settled,
+) {
+    let id = unwanted.id;
+    let spread_here = i64::from(ui.get_spread()) == id;
+    match settled {
+        Settled::Left(left) => regrouped(ui, state, id, left, spread_here),
+        Settled::Gone if !spread_here => {}
+        _ => settling::say(ui, state, crate::say::say(panel::SPOT_DROP_FAILED)),
     }
 }
 

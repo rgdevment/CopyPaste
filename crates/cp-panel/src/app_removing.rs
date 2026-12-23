@@ -1,11 +1,10 @@
 use super::*;
+use crate::writer::Settled;
+use cp_store::Seen;
 
 pub(super) fn pin_now(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, on: bool) {
-    let pinned = state.borrow().store.set_pinned(id, on, now_ms());
-    keeping_place(ui, state);
-    if let Err(why) = pinned {
-        let what = if on { "pinned" } else { "unpinned" };
-        note(&format!("{id} could not be {what}: {why}"));
+    if !ask_about(state, id, |seen| What::Pin(seen, on)) {
+        keeping_place(ui, state);
         complain(ui, crate::excuse::cannot_pin(on));
     }
 }
@@ -14,6 +13,7 @@ pub(super) fn remove_asked(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
     let pinned = state.borrow().store.pinned_of(id);
     match pinned {
         Ok(Some(true)) => {}
+        Ok(Some(false)) if state.borrow().writer.will_pin(id) => {}
         Ok(Some(false)) => return remove_now(ui, state, id),
         Ok(None) => return keeping_place(ui, state),
         Err(why) => {
@@ -48,20 +48,35 @@ pub(super) fn remove_asked(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
 }
 
 pub(super) fn remove_now(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
-    let store = state.borrow().store.clone();
-    let private = crate::reaching::is_private(&store, id);
-    let removed = store.mark_deleted(id, now_ms());
-    if removed.is_ok() {
-        if private {
-            crate::copies::drop_private(&crate::copies::root());
-        }
-        crate::forming::forget(id);
-    }
-    keeping_place(ui, state);
-    if let Err(why) = removed {
-        note(&format!("{id} could not be deleted: {why}"));
+    let private = crate::reaching::is_private(&state.borrow().store, id);
+    if !ask_about(state, id, |seen| What::Remove { seen, private }) {
+        keeping_place(ui, state);
         complain(ui, crate::excuse::cannot_remove());
     }
+}
+
+pub(super) fn removed(
+    ui: &Panel,
+    state: &Rc<RefCell<State>>,
+    seen: Seen,
+    private: bool,
+    settled: &Settled,
+) {
+    match settled {
+        Settled::Done => {
+            if private {
+                crate::copies::drop_private(&crate::copies::root());
+            }
+            crate::forming::forget(seen.id);
+        }
+        Settled::Gone if !still_kept(state, seen) => {}
+        _ => settling::say(ui, state, crate::excuse::cannot_remove()),
+    }
+}
+
+fn still_kept(state: &Rc<RefCell<State>>, seen: Seen) -> bool {
+    let now = state.borrow().store.seen_of(seen.id).ok().flatten();
+    now.is_some_and(|now| now.created_at == seen.created_at)
 }
 
 fn card_of(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) -> Option<(i32, crate::Card)> {

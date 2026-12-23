@@ -175,7 +175,13 @@ fn a_clip_no_longer_kept_has_no_forms() {
 fn a_form_nobody_knows_is_refused_as_unmade() {
     let (store, id) = stored(&Item::plain("some words"));
     assert_eq!(
-        paste_as(&store, None, id, "no-such-form", Towards::Elsewhere),
+        paste_as(
+            &store,
+            By::default(),
+            id,
+            "no-such-form",
+            Towards::Elsewhere
+        ),
         Err(Refused::Unmade)
     );
 }
@@ -191,7 +197,7 @@ fn a_plain_paste_of_a_clip_without_text_is_refused_as_textless() {
     };
     let (store, id) = stored(&picture);
     assert_eq!(
-        paste_as(&store, None, id, PLAIN, Towards::Elsewhere),
+        paste_as(&store, By::default(), id, PLAIN, Towards::Elsewhere),
         Err(Refused::Textless)
     );
 }
@@ -200,10 +206,10 @@ fn a_plain_paste_of_a_clip_without_text_is_refused_as_textless() {
 fn a_paste_of_a_clip_no_longer_kept_fails() {
     let store = Store::in_memory().expect("a store");
     assert_eq!(
-        paste_as(&store, None, 42, "markdown", Towards::Elsewhere),
+        paste_as(&store, By::default(), 42, "markdown", Towards::Elsewhere),
         Err(Refused::Failed)
     );
-    assert!(!hand_over(&store, None, 42, Towards::Elsewhere));
+    assert!(!hand_over(&store, By::default(), 42, Towards::Elsewhere));
 }
 
 fn shelves() -> (tempfile::TempDir, Shelves) {
@@ -485,7 +491,7 @@ fn a_small_clip_is_shown_whole_at_once_and_is_never_kept() {
 fn a_form_that_gives_nothing_back_is_refused_as_unmade() {
     let (store, id) = stored(&Item::plain("words"));
     assert_eq!(
-        paste_made(&store, None, (id, "json-pretty"), None),
+        paste_made(&store, By::default(), (id, "json-pretty"), None),
         Err(Refused::Unmade)
     );
 }
@@ -502,7 +508,7 @@ fn a_small_clip_is_pasted_at_once_and_never_made_aside() {
     let (store, id) = stored(&Item::plain("some words"));
     let asked = paste_as_soon(
         &store,
-        None,
+        By::default(),
         (id, "color-hex"),
         Towards::Elsewhere,
         None,
@@ -511,7 +517,7 @@ fn a_small_clip_is_pasted_at_once_and_never_made_aside() {
     assert!(matches!(asked, Asked::Done(Err(Refused::Unmade))));
     let asked = paste_as_soon(
         &store,
-        None,
+        By::default(),
         (id, "no-such-form"),
         Towards::Elsewhere,
         None,
@@ -520,7 +526,7 @@ fn a_small_clip_is_pasted_at_once_and_never_made_aside() {
     assert!(matches!(asked, Asked::Done(Err(Refused::Unmade))));
     let asked = paste_as_soon(
         &store,
-        None,
+        By::default(),
         (42, "markdown"),
         Towards::Elsewhere,
         None,
@@ -543,7 +549,7 @@ fn a_plain_paste_is_done_at_once_even_for_a_huge_clip() {
     let id = store.insert_item("u-pic", &picture, "", 1).expect("kept");
     let asked = paste_as_soon(
         &store,
-        None,
+        By::default(),
         (id, PLAIN),
         Towards::Elsewhere,
         None,
@@ -717,7 +723,7 @@ fn a_form_made_from_what_the_clip_no_longer_holds_is_refused_and_not_pasted() {
         made(),
     );
     assert_eq!(
-        paste_formed(&store, None, "json-pretty", edited),
+        paste_formed(&store, By::default(), "json-pretty", edited),
         Err(Refused::Unmade)
     );
     let read_since = forming::Formed::of(
@@ -725,20 +731,68 @@ fn a_form_made_from_what_the_clip_no_longer_holds_is_refused_and_not_pasted() {
         made(),
     );
     assert_eq!(
-        paste_formed(&store, None, "json-pretty", read_since),
+        paste_formed(&store, By::default(), "json-pretty", read_since),
         Err(Refused::Unmade)
     );
     let current = || forming::Formed::of(forming::What::of(id, form, stamp, None), None);
     assert_eq!(
-        paste_formed(&store, None, "json-pretty", current()),
+        paste_formed(&store, By::default(), "json-pretty", current()),
         Err(Refused::Unmade),
         "it still holds, and the form gave nothing"
     );
     store.mark_deleted(id, 9).expect("removed");
     let gone = forming::Formed::of(forming::What::of(id, form, stamp, None), made());
     assert_eq!(
-        paste_formed(&store, None, "json-pretty", gone),
+        paste_formed(&store, By::default(), "json-pretty", gone),
         Err(Refused::Unmade)
     );
     assert_eq!(store.item(id).expect("read").map(|_| ()), None);
+}
+
+#[test]
+fn a_use_is_asked_of_the_writer_without_waiting_for_a_held_history() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let db = dir.path().join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let id = store.insert_text("u1", "words", 1).expect("kept");
+    let writer = crate::writer::Writer::start(db.clone(), || {});
+    let other = rusqlite::Connection::open(&db).expect("another connection");
+    other
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+    let by = By {
+        engine: None,
+        writer: Some(&writer),
+    };
+    let began = std::time::Instant::now();
+
+    by.used(&store, id);
+    by.used(&store, id + 1);
+
+    assert!(began.elapsed() < std::time::Duration::from_millis(150));
+    assert!(!writer.idle());
+    other.execute_batch("ROLLBACK;").expect("let go");
+    while !writer.idle() {
+        assert!(began.elapsed() < std::time::Duration::from_secs(20));
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        let _ = writer.next_settled();
+    }
+    let used: i64 = other
+        .query_row("SELECT paste_count FROM items WHERE id = ?1", [id], |row| {
+            row.get(0)
+        })
+        .expect("a count");
+    assert_eq!(used, 1);
+    writer.close();
+    drop(other);
+    drop(store);
+}
+
+#[test]
+fn a_use_with_nobody_to_write_it_is_let_go() {
+    let (store, id) = stored(&Item::plain("words"));
+
+    By::default().used(&store, id);
+
+    assert_eq!(store.seen_of(id).expect("read").map(|one| one.id), Some(id));
 }

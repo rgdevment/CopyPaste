@@ -28,8 +28,12 @@ pub(super) fn freed(ui: &Panel, state: &Rc<RefCell<State>>) {
     }
 }
 
-fn busy(ui: &Panel) -> bool {
-    ui.get_sheet_open() || ui.get_tags_open() || ui.get_expanded() || naming_in_sight(ui)
+pub(super) fn busy(ui: &Panel) -> bool {
+    ui.get_expanded() || answering(ui)
+}
+
+pub(super) fn answering(ui: &Panel) -> bool {
+    ui.get_sheet_open() || ui.get_tags_open() || naming_in_sight(ui)
 }
 
 fn naming_in_sight(ui: &Panel) -> bool {

@@ -23,7 +23,7 @@ pub(super) fn paste_form(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, key: &
     if state.borrow().making.is_some() {
         return;
     }
-    let (store, engine, towards) = aimed(state);
+    let (aimed, towards) = (aimed(state), ahead_of(state));
     let picked = picked_now(state, id);
     let guessing = Rc::downgrade(state);
     let landing = (ui.as_weak(), Rc::downgrade(state));
@@ -42,8 +42,8 @@ pub(super) fn paste_form(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, key: &
         }),
     };
     match paste_as_soon(
-        &store,
-        engine.as_deref(),
+        &aimed.store,
+        aimed.by(),
         (id, key),
         towards,
         picked.as_deref(),
@@ -115,9 +115,8 @@ fn landed(ui: &Panel, state: &Rc<RefCell<State>>, formed: forming::Formed) {
         note("a form was made after its menu had gone, so it was not pasted");
         return;
     }
-    let store = state.borrow().store.clone();
-    let engine = state.borrow().engine.clone();
-    let done = paste_formed(&store, engine.as_deref(), making.key.as_str(), formed);
+    let aimed = aimed(state);
+    let done = paste_formed(&aimed.store, aimed.by(), making.key.as_str(), formed);
     ui.set_sheet_open(false);
     match done {
         Ok(()) => deliver(ui, state, Going::AtOnce),

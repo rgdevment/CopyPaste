@@ -10,6 +10,20 @@ use cp_store::Store;
 
 pub const PLAIN: &str = "plain";
 
+#[derive(Clone, Copy, Default)]
+pub struct By<'a> {
+    pub engine: Option<&'a crate::engine::Engine>,
+    pub writer: Option<&'a crate::writer::Writer>,
+}
+
+impl By<'_> {
+    fn used(self, store: &Store, id: i64) {
+        if let (Some(writer), Ok(Some(seen))) = (self.writer, store.seen_of(id)) {
+            writer.ask(crate::writer::What::Used(seen));
+        }
+    }
+}
+
 fn landing_for(store: &Store, item: &cp_core::item::Item, id: i64, towards: Towards) -> Landing {
     let private = crate::reaching::is_private(store, id);
     if towards == Towards::Elsewhere {
@@ -38,13 +52,8 @@ fn landing_for(store: &Store, item: &cp_core::item::Item, id: i64, towards: Towa
     }
 }
 
-pub fn hand_over(
-    store: &Store,
-    engine: Option<&crate::engine::Engine>,
-    id: i64,
-    towards: Towards,
-) -> bool {
-    hand_over_picked(store, engine, id, towards, None)
+pub fn hand_over(store: &Store, by: By<'_>, id: i64, towards: Towards) -> bool {
+    hand_over_picked(store, by, id, towards, None)
 }
 
 pub fn narrowed_to(item: cp_core::item::Item, picked: Option<&[String]>) -> cp_core::item::Item {
@@ -56,7 +65,7 @@ pub fn narrowed_to(item: cp_core::item::Item, picked: Option<&[String]>) -> cp_c
 
 pub fn hand_over_picked(
     store: &Store,
-    engine: Option<&crate::engine::Engine>,
+    by: By<'_>,
     id: i64,
     towards: Towards,
     picked: Option<&[String]>,
@@ -73,11 +82,9 @@ pub fn hand_over_picked(
         }
     };
     let landing = landing_for(store, &item, id, towards);
-    let written = short_of(id, written_over(&item, &landing, engine));
+    let written = short_of(id, written_over(&item, &landing, by.engine));
     if written {
-        if let Err(why) = store.record_paste(id, crate::app::now_ms()) {
-            note(&format!("{id} was pasted and nobody wrote it down: {why}"));
-        }
+        by.used(store, id);
     } else {
         note(&format!(
             "pasting {id}: the write never reached the clipboard"
@@ -359,23 +366,23 @@ impl Refused {
 
 pub fn paste_as(
     store: &Store,
-    engine: Option<&crate::engine::Engine>,
+    by: By<'_>,
     id: i64,
     key: &str,
     towards: Towards,
 ) -> Result<(), Refused> {
-    paste_as_picked(store, engine, (id, key), towards, None)
+    paste_as_picked(store, by, (id, key), towards, None)
 }
 
 pub fn paste_as_picked(
     store: &Store,
-    engine: Option<&crate::engine::Engine>,
+    by: By<'_>,
     (id, key): (i64, &str),
     towards: Towards,
     picked: Option<&[String]>,
 ) -> Result<(), Refused> {
     if key == AS_IS {
-        return written_or_not(hand_over_picked(store, engine, id, towards, picked));
+        return written_or_not(hand_over_picked(store, by, id, towards, picked));
     }
     let Ok(Some(item)) = store.item(id) else {
         return Err(Refused::Failed);
@@ -400,7 +407,7 @@ pub fn paste_as_picked(
     };
     paste_made(
         store,
-        engine,
+        by,
         (id, key),
         cp_core::paste_as::render(form, &content),
     )
@@ -418,13 +425,13 @@ pub struct Awaited {
 
 pub fn paste_as_soon(
     store: &Store,
-    engine: Option<&crate::engine::Engine>,
+    by: By<'_>,
     (id, key): (i64, &str),
     towards: Towards,
     picked: Option<&[String]>,
     awaited: Awaited,
 ) -> Asked {
-    let now = || Asked::Done(paste_as_picked(store, engine, (id, key), towards, picked));
+    let now = || Asked::Done(paste_as_picked(store, by, (id, key), towards, picked));
     let Some(form) = (key != AS_IS && key != PLAIN)
         .then(|| form_of(key))
         .flatten()
@@ -443,7 +450,7 @@ pub fn paste_as_soon(
         let content = here::content_of(&item, ocr.as_deref());
         return Asked::Done(paste_made(
             store,
-            engine,
+            by,
             (id, key),
             cp_core::paste_as::render(form, &content),
         ));
@@ -457,7 +464,7 @@ pub fn paste_as_soon(
 
 pub fn paste_formed(
     store: &Store,
-    engine: Option<&crate::engine::Engine>,
+    by: By<'_>,
     key: &str,
     formed: forming::Formed,
 ) -> Result<(), Refused> {
@@ -468,12 +475,12 @@ pub fn paste_formed(
         ));
         return Err(Refused::Unmade);
     };
-    paste_made(store, engine, (id, key), made)
+    paste_made(store, by, (id, key), made)
 }
 
 pub fn paste_made(
     store: &Store,
-    engine: Option<&crate::engine::Engine>,
+    by: By<'_>,
     (id, key): (i64, &str),
     rendered: Option<Rendered>,
 ) -> Result<(), Refused> {
@@ -484,9 +491,9 @@ pub fn paste_made(
         return Err(Refused::Unmade);
     };
     let made = rendered.into_item();
-    let written = short_of(id, written_over(&made, &Landing::anywhere(), engine));
-    if written && let Err(why) = store.record_paste(id, crate::app::now_ms()) {
-        note(&format!("{id} was pasted and nobody wrote it down: {why}"));
+    let written = short_of(id, written_over(&made, &Landing::anywhere(), by.engine));
+    if written {
+        by.used(store, id);
     }
     written_or_not(written)
 }
@@ -499,8 +506,12 @@ fn written_or_not(written: bool) -> Result<(), Refused> {
     }
 }
 
-pub fn newest(store: &Store, back: usize) -> Option<(cp_store::Listed, bool)> {
-    match store.list(&cp_store::Filter::default(), back + 2, None) {
+pub fn newest(store: &Store, back: usize, without: Vec<i64>) -> Option<(cp_store::Listed, bool)> {
+    let filter = cp_store::Filter {
+        without,
+        ..cp_store::Filter::default()
+    };
+    match store.list(&filter, back + 2, None) {
         Ok(page) => {
             let older = page.rows.len() > back + 1;
             page.rows.into_iter().nth(back).map(|row| (row, older))

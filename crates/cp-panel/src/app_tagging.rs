@@ -81,38 +81,45 @@ fn tag_picked(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, at: usize) {
         return;
     };
     let language = crate::say::current();
-    let done = match &pick {
-        Pick::Create(tag) if crate::view::tag_refused(tag) => {
-            complain(ui, &crate::tagging::taken(language, tag));
+    let asked = match pick {
+        Pick::Create(tag) if crate::view::tag_refused(&tag) => {
+            complain(ui, &crate::tagging::taken(language, &tag));
             return;
         }
-        Pick::Create(tag) | Pick::Add(tag) => store_of(state).add_tag(id, tag, now_ms()),
-        Pick::Drop(tag) => store_of(state).drop_tag(id, tag, now_ms()),
+        Pick::Create(tag) | Pick::Add(tag) => ask_about(state, id, |seen| What::Tag(seen, tag)),
+        Pick::Drop(tag) => ask_about(state, id, |seen| What::Untag(seen, tag)),
     };
-    match done {
-        Ok(true) => {}
-        Ok(false) => complain(ui, crate::tagging::failed(language)),
-        Err(why) => {
-            note(&format!("the tags of {id} could not change: {why}"));
-            complain(ui, crate::tagging::failed(language));
-        }
+    if asked {
+        ui.set_tags_current(i32::try_from(at).unwrap_or(0));
+    } else {
+        complain(ui, crate::tagging::failed(language));
+    }
+}
+
+pub(super) fn tagged(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, tag: &str, done: bool) {
+    if !done {
+        settling::say(ui, state, crate::tagging::failed(crate::say::current()));
     }
     retag(ui, state, id);
-    let (Pick::Create(tag) | Pick::Add(tag) | Pick::Drop(tag)) = pick;
-    let typed = if cp_store::same_tag(&tag, &typed) {
+    if !ui.get_tags_open() || tagging_now(state) != Some(id) {
+        return;
+    }
+    let chosen = chosen_tag(ui).unwrap_or_else(|| tag.to_owned());
+    if done && cp_store::same_tag(tag, ui.get_tags_text().as_str()) {
         ui.set_tags_text(Default::default());
-        String::new()
-    } else {
-        typed
-    };
+    }
+    let typed = ui.get_tags_text().to_string();
     let shown = sheet_of(state, id, &typed);
     show_tags(ui, state, id, &typed);
-    let at = crate::tagging::place_of(&shown, &tag).unwrap_or(0);
+    let at = crate::tagging::place_of(&shown, &chosen).unwrap_or(0);
     ui.set_tags_current(i32::try_from(at).unwrap_or(0));
 }
 
-fn store_of(state: &Rc<RefCell<State>>) -> Rc<Store> {
-    state.borrow().store.clone()
+fn chosen_tag(ui: &Panel) -> Option<String> {
+    let creates = usize::from(!ui.get_tags_create().is_empty());
+    let at = usize::try_from(ui.get_tags_current()).ok()?;
+    let row = ui.get_tags_rows().row_data(at.checked_sub(creates)?)?;
+    Some(row.name.to_string())
 }
 
 fn retag(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {

@@ -124,7 +124,7 @@ export component Panel inherits Window {
     callback spot-open(int);
     callback spot-copy(int);
     callback spot-drop(int);
-    callback spots-settled();
+    callback writes-settled();
     in property <Big> big;
     in property <string> at-said;
     in property <int> total;
@@ -320,7 +320,8 @@ export component Panel inherits Window {
 
     public pure function in-sight(index: int) -> bool {
         if (!root.gridded) {
-            return index >= (list.content-y >= 0px ? 0 : root.first-seen) && index <= root.last-seen;
+            return index >= (list.content-y >= 0px ? 0 : root.first-seen)
+                && (index <= root.last-seen || list.content-height <= list.visible-height);
         }
         let top = floor(index / 2) * Theme.cell + grid.content-y;
         return top + Theme.cell > 0px && top < grid.visible-height;

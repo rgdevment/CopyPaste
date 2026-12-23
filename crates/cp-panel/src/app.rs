@@ -12,6 +12,7 @@ use crate::view::{
     chip_tag, chips_with_tags, compact, count_text, empty_of, harvest_in, kind_hint, label_of,
     sweeten_in, tag_chip,
 };
+use crate::writer::What;
 use crate::{Chip, FormRow, Options, Panel};
 use cp_core::kind::Kind;
 use cp_core::words::panel;
@@ -62,7 +63,11 @@ struct State {
     counter: mpsc::Sender<Request>,
     spread: Option<crate::spread::Spread>,
     spreading: Arc<AtomicU64>,
-    narrowing: crate::narrowing::Narrowing,
+    writer: Rc<crate::writer::Writer>,
+    copied: Option<(i64, i32)>,
+    doomed: Vec<cp_store::Seen>,
+    expired: Vec<i64>,
+    unsaid: Option<String>,
     making: Option<crate::forming::Making>,
 }
 
@@ -125,8 +130,8 @@ impl App {
             known.clone(),
         );
         let settled = panel.as_weak();
-        let narrowing = crate::narrowing::Narrowing::start(options.db.clone(), move || {
-            let _ = settled.upgrade_in_event_loop(|panel| panel.invoke_spots_settled());
+        let writer = crate::writer::Writer::start(options.db.clone(), move || {
+            let _ = settled.upgrade_in_event_loop(|panel| panel.invoke_writes_settled());
         });
         let state = Rc::new(RefCell::new(State {
             store: Rc::new(store),
@@ -156,7 +161,11 @@ impl App {
             counter,
             spread: None,
             spreading: Arc::new(AtomicU64::new(0)),
-            narrowing,
+            writer: Rc::new(writer),
+            copied: None,
+            doomed: Vec::new(),
+            expired: Vec::new(),
+            unsaid: None,
             making: None,
         }));
         let app = Self {
@@ -166,6 +175,7 @@ impl App {
         app.wire(&panel);
         app.wire_quick(&panel);
         app.wire_files(&panel);
+        app.wire_settling(&panel);
         app.wire_forms(&panel);
         panel.set_one_click(kept.one_click);
         crate::dress::dress(panel.global::<crate::Theme>(), kept);
@@ -178,11 +188,13 @@ impl App {
         if let Some(dressing) = dressing {
             dressing.put_back();
         }
+        let writer = self.state.borrow().writer.clone();
+        writer.take_no_more();
         let engine = self.state.borrow().engine.clone();
         if let Some(engine) = engine {
             engine.close();
         }
-        self.state.borrow_mut().narrowing.close();
+        writer.close();
         crate::forming::close();
     }
 
@@ -346,11 +358,7 @@ impl App {
                     list_anew(&ui, &state);
                 }
                 Asking::Emptying => ask_if_sure(&ui, &state, key.as_str()),
-                Asking::Confirming => {
-                    if let Some(span) = span_of(key.as_str(), now_ms()) {
-                        empty_asked(&ui, &state, span);
-                    }
-                }
+                Asking::Confirming => empty_asked(&ui, &state, key.as_str()),
                 Asking::Removing(id) => {
                     if key.as_str() == crate::removing::REMOVE {
                         remove_now(&ui, &state, id);
@@ -415,6 +423,7 @@ impl App {
                 crate::quick::Aim {
                     store: state.store.clone(),
                     engine: state.engine.clone(),
+                    writer: state.writer.clone(),
                     kept: state.kept.get(),
                 }
             }),
@@ -590,22 +599,16 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_copy(move |id| {
-            let (store, engine) = {
-                let state = state.borrow();
-                (state.store.clone(), state.engine.clone())
+            let Some(ui) = ui.upgrade() else {
+                return;
             };
-            let handed = hand_over(&store, engine.as_deref(), i64::from(id), Towards::Elsewhere);
-            if let Some(ui) = ui.upgrade() {
-                if handed {
-                    if ui.get_expanded() {
-                        state.borrow_mut().behind = true;
-                    } else {
-                        following(&ui, &state, i64::from(id));
-                    }
-                    complain(&ui, crate::say::say(panel::COPIED));
-                } else {
-                    complain(&ui, busy());
-                }
+            let aimed = aimed(&state);
+            let handed = hand_over(&aimed.store, aimed.by(), i64::from(id), Towards::Elsewhere);
+            if handed {
+                state.borrow_mut().copied = Some((i64::from(id), ui.get_current()));
+                complain(&ui, crate::say::say(panel::COPIED));
+            } else {
+                complain(&ui, busy());
             }
         });
         let ui = self.ui.clone();
@@ -701,7 +704,8 @@ impl App {
             let Some(ui) = ui.upgrade() else {
                 return;
             };
-            if ui.get_sheet_open() || ui.get_tags_open() {
+            if arriving::busy(&ui) {
+                state.borrow_mut().behind |= ui.get_expanded();
                 recount(&state);
             } else {
                 keeping_place(&ui, &state);
@@ -738,14 +742,15 @@ impl App {
                 if where_left && let Some(id) = left {
                     back_to(&ui, &state, id);
                 }
+                settling::say_what_was_left(&ui, &state);
                 watch_leaving(&ui, &state);
             }
         });
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_emptied(move |key| {
-            if let (Some(ui), Some(span)) = (ui.upgrade(), span_of(key.as_str(), now_ms())) {
-                empty_out(&ui, &state, span);
+            if let Some(ui) = ui.upgrade() {
+                empty_from_settings(&ui, &state, key.as_str());
             }
         });
         self.wire_arriving(panel);
@@ -790,11 +795,7 @@ impl App {
                 }
                 Reached::NoLink => complain(&ui, crate::excuse::cannot_open_link()),
                 Reached::Missing => {
-                    let now = now_ms();
-                    if let Err(why) = state.borrow().store.mark_broken(i64::from(id), now) {
-                        note(&format!("{id} could not be marked as gone: {why}"));
-                    }
-                    keeping_place(&ui, &state);
+                    ask_about(&state, i64::from(id), What::Broken);
                     complain(&ui, crate::excuse::cannot_open());
                 }
                 Reached::Refused => complain(&ui, crate::excuse::cannot_open()),
@@ -848,26 +849,13 @@ impl App {
         let state = self.state.clone();
         panel.on_named(move |id, said| {
             let name = crate::view::name_worth_keeping(&said);
-            let kept = state
-                .borrow()
-                .store
-                .set_label(i64::from(id), name.as_deref(), now_ms());
-            let landed = match &kept {
-                Ok(landed) => *landed,
-                Err(why) => {
-                    note(&format!("{id} could not be named: {why}"));
-                    false
-                }
-            };
-            if kept.is_ok() && !landed {
-                note(&format!("{id} was named but it is no longer in the store"));
-            }
+            let asked = ask_about(&state, i64::from(id), |seen| What::Name(seen, name));
             if let Some(ui) = ui.upgrade() {
                 ui.set_naming(-1);
-                if !landed {
+                if !asked {
                     complain(&ui, crate::excuse::cannot_name());
+                    keeping_place(&ui, &state);
                 }
-                keeping_place(&ui, &state);
             }
         });
     }
@@ -1004,6 +992,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     ui.set_naming(-1);
     state.borrow_mut().behind = false;
     let now = now_ms();
+    hide_expired(state, now);
     let (store, filter, base, metrics) = {
         let state = state.borrow();
         (
@@ -1013,8 +1002,6 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
             state.metrics,
         )
     };
-    crate::private::hold(state.borrow().kept.get().private_for);
-    crate::private::forget(&store, now, crate::private::held(), here::still_open);
     let keys = keys_of(&filter);
     let full = filter.clone();
     let tagless = tagless_filter_of(&state.borrow());
@@ -1174,6 +1161,7 @@ fn written_filter(state: &State) -> Filter {
     if written.broken == cp_store::Broken::Hidden {
         written.broken = cp_store::Broken::Shown;
     }
+    written.without = state.expired.clone();
     written
 }
 
@@ -1259,14 +1247,6 @@ fn pick_tag(state: &Rc<RefCell<State>>, key: &str, adding: bool) {
     state.borrow_mut().tags = next;
 }
 
-type Aimed = (Rc<Store>, Option<Rc<crate::engine::Engine>>, Towards);
-
-fn aimed(state: &Rc<RefCell<State>>) -> Aimed {
-    let state = state.borrow();
-    let towards = here::towards(state.ahead.load(Ordering::Relaxed));
-    (state.store.clone(), state.engine.clone(), towards)
-}
-
 fn open_sheet(ui: &Panel, title: &str, rows: Vec<FormRow>) {
     if !ui.get_sheet_making().is_empty() {
         ui.invoke_sheet_cancel();
@@ -1337,11 +1317,11 @@ enum Going {
 }
 
 fn paste_card(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, going: Going) {
-    let (store, engine, towards) = aimed(state);
+    let (aimed, towards) = (aimed(state), ahead_of(state));
     let picked = picked_now(state, i64::from(id));
     if hand_over_picked(
-        &store,
-        engine.as_deref(),
+        &aimed.store,
+        aimed.by(),
         i64::from(id),
         towards,
         picked.as_deref(),
@@ -1353,10 +1333,10 @@ fn paste_card(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, going: Going) {
 }
 
 fn paste_card_as(ui: &Panel, state: &Rc<RefCell<State>>, id: i32, key: &str, going: Going) {
-    let (store, engine, towards) = aimed(state);
+    let (aimed, towards) = (aimed(state), ahead_of(state));
     let picked = picked_now(state, i64::from(id));
     let asked = (i64::from(id), key);
-    let done = paste_as_picked(&store, engine.as_deref(), asked, towards, picked.as_deref());
+    let done = paste_as_picked(&aimed.store, aimed.by(), asked, towards, picked.as_deref());
     ui.set_sheet_open(false);
     match done {
         Ok(()) => deliver(ui, state, going),
@@ -1467,10 +1447,14 @@ use moving::list_anew;
 
 #[path = "app_clearing.rs"]
 mod clearing;
-use clearing::{ask_if_sure, ask_to_empty, empty_asked, empty_out};
+use clearing::{ask_if_sure, ask_to_empty, empty_asked, empty_from_settings};
 
 #[path = "app_forms.rs"]
 mod forms;
+
+#[path = "app_settling.rs"]
+mod settling;
+use settling::{ahead_of, aimed, ask_about, hide_expired};
 
 #[path = "app_removing.rs"]
 mod removing;

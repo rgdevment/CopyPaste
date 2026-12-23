@@ -56,6 +56,7 @@ mod view;
 mod wave;
 mod ways;
 mod widening;
+mod writer;
 
 slint::include_modules!();
 
