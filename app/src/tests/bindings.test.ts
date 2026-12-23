@@ -123,7 +123,7 @@ function wanted(last: string) {
     return looked;
   }
   if (one.length === 1) {
-    return `event.text == "${one}"`;
+    return /\p{L}/u.test(one) ? `letter == "${one}"` : `event.text == "${one}"`;
   }
   if (DESCRIBED.has(one) || one.startsWith("#")) {
     return null;
