@@ -232,6 +232,17 @@ fn the_period_keeps_up_with_a_person_without_spinning() {
 }
 
 #[test]
+fn a_copy_is_read_before_the_next_one_lands_120_ms_later() {
+    let apart = Duration::from_millis(120);
+    let timers_run_over = Duration::from_millis(15);
+    let read_after = EVERY + crate::capture::STEADY.pause + timers_run_over;
+    assert!(
+        read_after < apart,
+        "a copy is only read {read_after:?} after it lands, and the next one replaces it at {apart:?}"
+    );
+}
+
+#[test]
 fn the_counter_is_read_once_per_period_and_not_more() {
     let reads = Arc::new(AtomicUsize::new(0));
     let mine = reads.clone();
