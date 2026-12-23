@@ -143,10 +143,13 @@ fn whatever_one_colour_is_chosen_it_stays_and_the_rest_still_reads() {
             ] {
                 let low = hard_to_read_but(&said, &[one]);
                 assert!(low.is_empty(), "{what} {one:06X} light={light}: {low:?}");
-                assert!(
-                    contrast(said.on_card.body, said.card) >= READABLE,
-                    "{what} {one:06X}"
-                );
+                for ground in [said.card, said.tile, said.hover] {
+                    let ratio = contrast(said.on_card.body, ground);
+                    assert!(
+                        ratio >= READABLE,
+                        "{what} {one:06X} light={light}: body on {ground:06X} {ratio:.2}"
+                    );
+                }
             }
         }
     }

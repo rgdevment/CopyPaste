@@ -4,6 +4,7 @@ import type { Choices, Kept } from "../core";
 import {
   contrast,
   hexOf,
+  MODES,
   mix,
   ownOf,
   READABLE,
@@ -221,6 +222,34 @@ type Seen = {
   onCard: Record<string, string>;
   onLit: Record<string, string>;
 };
+
+describe("the text on a card of your own", () => {
+  it("reads on the card and on the tile under a code block", () => {
+    const steps = [0, 51, 102, 119, 128, 153, 204, 255];
+    const hex = (one: number) => one.toString(16).padStart(2, "0");
+    const low = MODES.flatMap((mode) =>
+      steps.flatMap((red) =>
+        steps.flatMap((green) =>
+          steps.map((blue) => {
+            const card = `#${hex(red)}${hex(green)}${hex(blue)}`;
+            const said = wornOf({ ...KEPT, colors: { [mode]: { card } } }, CHOICES, mode);
+            return [
+              mode,
+              card,
+              Math.min(contrast(said.text, said.card), contrast(said.text, said.tile)),
+            ] as const;
+          }),
+        ),
+      ),
+    ).filter(([, , ratio]) => ratio < READABLE);
+    expect(low).toEqual([]);
+  });
+
+  it("stays as chosen when the text is yours too", () => {
+    const light = { card: "#405060", text: "#8A8A8A" };
+    expect(wornOf({ ...KEPT, colors: { light } }, CHOICES, "light").text).toBe("#8A8A8A");
+  });
+});
 
 describe("the same colours as the panel", () => {
   const seen: Seen[] = JSON.parse(readFileSync("../fixtures/own-colors.json", "utf8"));

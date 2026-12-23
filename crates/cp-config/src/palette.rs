@@ -211,6 +211,9 @@ pub fn palette(accent: Accent, colors: &Colors, light: bool, contrast: bool) -> 
     } else {
         (base.hover, base.tile, base.card_edge)
     };
+    let body = own
+        .text
+        .unwrap_or_else(|| legible(body, &[card, tile, hover], READABLE));
     let selected = own.highlight.unwrap_or_else(|| {
         if own.card.is_none() && own.accent.is_none() {
             preset.lit

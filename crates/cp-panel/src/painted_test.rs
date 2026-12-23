@@ -207,6 +207,18 @@ fn looks() -> Vec<(&'static str, bool, Tokens)> {
     ]
 }
 
+fn cards_of_ones_own() -> Vec<(&'static str, bool, Tokens)> {
+    let card = |rgb| Tokens {
+        card: Some(rgb),
+        ..Tokens::default()
+    };
+    vec![
+        ("light with a dark card", true, card(0x405060)),
+        ("dark with a middling card", false, card(0x666666)),
+        ("dark with a light card", false, card(0xFF8800)),
+    ]
+}
+
 fn settle() {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
 }
@@ -229,6 +241,17 @@ fn over_every_button(panel: &Panel, mut look: impl FnMut(&str)) {
 
 #[test]
 fn everything_on_the_chosen_card_reads_with_colours_of_the_other_lightness() {
+    assert_reads(&looks(), &cards());
+}
+
+#[test]
+fn the_text_on_a_tile_reads_with_a_card_of_ones_own() {
+    let mut tiled = cards();
+    tiled.retain(|card| card.face == "block" || card.face == "keys");
+    assert_reads(&cards_of_ones_own(), &tiled);
+}
+
+fn assert_reads(looks: &[(&str, bool, Tokens)], cards: &[Card]) {
     i_slint_backend_testing::init_no_event_loop();
     let panel = Panel::new().expect("the panel builds");
     panel
@@ -237,13 +260,13 @@ fn everything_on_the_chosen_card_reads_with_colours_of_the_other_lightness() {
     panel.show().expect("the panel shows");
     let theme = panel.global::<crate::Theme>();
     let mut faint = std::collections::BTreeSet::new();
-    for (name, light, tokens) in looks() {
-        theme.set_light(light);
-        crate::dress::paint(&theme, &chosen(light, tokens));
-        for card in cards() {
+    for (name, light, tokens) in looks {
+        theme.set_light(*light);
+        crate::dress::paint(&theme, &chosen(*light, *tokens));
+        for card in cards {
             let what = format!("{} {}", card.kind, card.face);
             let with_every_button = !card.files_badge.is_empty() || !card.alert.is_empty();
-            panel.set_cards(Rc::new(VecModel::from(vec![card])).into());
+            panel.set_cards(Rc::new(VecModel::from(vec![card.clone()])).into());
             panel.set_current(0);
             for (view, listing, by_kind, opened) in [
                 ("mixed", false, false, false),

@@ -188,11 +188,12 @@ export function wornOf(kept: Kept, choices: Choices | null, mode: Mode): Painted
   const accent = own.accent ?? plain.accent;
   const background = own.background ?? plain.background;
   const card = own.card ?? plain.card;
-  const text = own.text ?? legible(plain.text, [card]);
+  const onCard = own.text ?? legible(plain.text, [card]);
 
-  const near = own.card && beside(card, text, 0.93);
+  const near = own.card && beside(card, onCard, 0.93);
   const tile = near ?? quiet.tile;
   const hover = near ?? quiet.hover;
+  const text = own.text ?? legible(onCard, [card, tile, hover]);
   const tinted = own.card || own.accent;
   const highlight =
     own.highlight ?? (tinted ? mix(accent, card, readsLight(card) ? 0.12 : 0.16) : plain.highlight);
