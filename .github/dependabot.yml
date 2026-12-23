@@ -32,6 +32,10 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore"
+    ignore:
+      # tauri pins it, and the tray's events are lost between two copies: it moves when tauri does
+      - dependency-name: "tray-icon"
+        versions: [">=0.28"]
     groups:
       # windows-rs crates share a windows-core: one moving alone breaks the OCR.
       windows-rs:
