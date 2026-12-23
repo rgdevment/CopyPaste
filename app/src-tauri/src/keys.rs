@@ -80,6 +80,23 @@ pub fn unread() -> Config {
     }
 }
 
+pub fn out_of_the_box() -> Config {
+    chosen_where(|one| typed(one).is_some())
+}
+
+fn chosen_where(types: impl Fn(Shortcut) -> bool) -> Config {
+    let mut config = Config::default();
+    let others =
+        [&config.plain_shortcut, &config.forms_shortcut].map(|said| said.parse::<Shortcut>().ok());
+    let free = offered(Role::Panel, "", |one| {
+        !types(one) && !others.contains(&Some(one))
+    });
+    if let Some(said) = free.into_iter().next() {
+        config.shortcut = said;
+    }
+    config
+}
+
 pub fn raise<R: Runtime>(app: &AppHandle<R>, config: &Config) {
     app.manage(Bound::default());
     rebind(app, config);

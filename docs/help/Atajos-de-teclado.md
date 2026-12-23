@@ -17,6 +17,8 @@ También puedes ver esta lista dentro de la app, en **Ajustes › Atajos de tecl
 
 **Pegar como…** muestra una tarjeta pequeña junto al puntero con las formas de pegar lo último, las mismas que le ofrece la hoja [[Pegar como…|Pegar-como]] del panel. Lo que eliges cae donde estabas escribiendo.
 
+En algunos teclados de Windows, como el húngaro, el checo, el eslovaco o el croata, `AltGr+V` escribe `@`, y para Windows `AltGr` es lo mismo que `Ctrl+Alt`. Si uno de tus teclados escribe un carácter ahí cuando instalas CoPanda por primera vez, el panel se abre con `Ctrl+Alt+Shift+V`, para que puedas seguir escribiéndolo. Si ya usabas CoPanda, tu atajo no cambia: **Ajustes › Atajos de teclado** te avisa y te sugiere otros.
+
 ### Cambiar los atajos globales
 
 **Ajustes › Atajos de teclado › En cualquier parte**, luego **Cambiar** en la línea que quieres y presiona la combinación nueva. *Pegar en texto plano* y *Pegar como…* también tienen **Quitar**, que los deja *Sin asignar*; **Asignar** les pone uno otra vez. *Pegar como se copió* es el mismo `Ctrl+V` y aparece ahí solo como recordatorio.

@@ -195,3 +195,83 @@ fn a_spare_that_does_not_fit_is_never_offered_nor_the_one_being_replaced() {
     assert!(!fitting.contains(&"Ctrl+Alt+Shift+P".to_owned()));
     assert!(!fitting.is_empty());
 }
+
+#[cfg(target_os = "macos")]
+const NEXT_IN_LINE: &str = "Ctrl+Cmd+V";
+#[cfg(not(target_os = "macos"))]
+const NEXT_IN_LINE: &str = "Ctrl+Alt+Shift+V";
+
+fn combination(said: &str) -> Shortcut {
+    said.parse().expect("a real combination")
+}
+
+#[test]
+fn a_fresh_install_keeps_the_factory_settings_when_no_keyboard_types_anything() {
+    let chosen = chosen_where(|_| false);
+    assert_eq!(chosen.shortcut, cp_config::SHORTCUT);
+    assert_eq!(chosen, Config::default());
+}
+
+#[test]
+fn a_fresh_install_takes_the_next_spare_when_the_factory_one_types_a_character() {
+    let factory = combination(cp_config::SHORTCUT);
+    let chosen = chosen_where(|one| one == factory);
+    assert_eq!(chosen.shortcut, NEXT_IN_LINE);
+    for config in [chosen.clone(), chosen.sane()] {
+        assert_eq!(config.shortcut, NEXT_IN_LINE);
+        assert_eq!(config.plain_shortcut, cp_config::PLAIN_SHORTCUT);
+        assert_eq!(config.forms_shortcut, cp_config::FORMS_SHORTCUT);
+    }
+}
+
+#[test]
+fn one_keyboard_that_types_a_character_is_enough_among_several() {
+    let factory = combination(cp_config::SHORTCUT);
+    let next = combination(NEXT_IN_LINE);
+    let chosen_for = |keyboards: &[&[Shortcut]]| {
+        chosen_where(|one| keyboards.iter().any(|typing| typing.contains(&one))).shortcut
+    };
+    assert_eq!(chosen_for(&[&[], &[factory]]), NEXT_IN_LINE);
+    assert_eq!(chosen_for(&[&[factory], &[]]), NEXT_IN_LINE);
+    assert_eq!(chosen_for(&[&[factory], &[next]]), cp_config::SHORTCUT);
+}
+
+#[test]
+fn the_factory_shortcut_stays_when_every_spare_types_a_character() {
+    let chosen = chosen_where(|_| true);
+    assert_eq!(chosen, Config::default());
+}
+
+#[test]
+fn a_fresh_install_never_takes_the_combination_of_another_shortcut() {
+    let spares: Vec<Shortcut> = SPARE.iter().map(|said| combination(said)).collect();
+    let others = [cp_config::PLAIN_SHORTCUT, cp_config::FORMS_SHORTCUT].map(combination);
+    for subset in 0..1_u32 << spares.len() {
+        let chosen = chosen_where(|one| {
+            spares
+                .iter()
+                .position(|spare| *spare == one)
+                .is_some_and(|at| subset & (1 << at) != 0)
+        });
+        assert!(
+            !others.contains(&combination(&chosen.shortcut)),
+            "subset {subset:b} took «{}»",
+            chosen.shortcut
+        );
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_mac_ships_with_the_factory_shortcut() {
+    assert_eq!(out_of_the_box().shortcut, cp_config::SHORTCUT);
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_ships_with_a_shortcut_no_keyboard_here_types_with() {
+    let shortcut = out_of_the_box().shortcut;
+    if shortcut != cp_config::SHORTCUT {
+        assert_eq!(typed(combination(&shortcut)), None, "«{shortcut}»");
+    }
+}

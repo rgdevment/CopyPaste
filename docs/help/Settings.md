@@ -57,7 +57,7 @@ The **preview** is always in view, beside the controls, and changes as you adjus
 
 **Anywhere**
 
-- **Panel shortcut**: the one that opens the panel from anywhere. By default `Ctrl+Alt+V` (Windows) or `⌃⌥V` (Mac). **Change**, press the new combination and you are done; *Leave it as it is* cancels.
+- **Panel shortcut**: the one that opens the panel from anywhere. By default `Ctrl+Alt+V` (Windows) or `⌃⌥V` (Mac); on a new Windows install it's `Ctrl+Alt+Shift+V` if `AltGr+V` types a character on one of your keyboards. **Change**, press the new combination and you are done; *Leave it as it is* cancels.
 - **Paste as copied**: `Ctrl+V` (`⌘V` on a Mac), the normal paste of the app you're in. It's there as a reminder and can't be changed.
 - **Paste as plain text**: pastes the latest item as text alone, without opening the panel. By default `Alt+Shift+V` (Windows) or `⌃⇧V` (Mac).
 - **Paste as…**: shows a small card next to the pointer with the ways to paste the latest item. By default `Ctrl+Alt+P` (Windows) or `⌃⌥P` (Mac).
