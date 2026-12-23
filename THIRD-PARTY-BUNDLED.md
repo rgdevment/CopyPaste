@@ -1,6 +1,6 @@
 # Third-party notices — what ships inside CoPanda
 
-<!-- Written by `npm run notices`. Do not edit by hand. -->
+<!-- Written by `pnpm run notices`. Do not edit by hand. -->
 
 CoPanda is GPL-3.0-only. The binaries carry the work below, each under its own
 licence. Nothing of it was copied into CoPanda's own source; what was copied in

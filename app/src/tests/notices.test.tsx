@@ -58,7 +58,7 @@ describe("the notices each bundled licence asks for", () => {
     const who = userEvent.setup();
     const said = await answering(() =>
       Promise.resolve(
-        "# Avisos\n\n<!-- Written by `npm run notices`. Do not edit by hand. -->\n\n## In the window\n\n| Package | Licence |\n| --- | --- |\n| react | MIT |",
+        "# Avisos\n\n<!-- Written by `pnpm run notices`. Do not edit by hand. -->\n\n## In the window\n\n| Package | Licence |\n| --- | --- |\n| react | MIT |",
       ),
     );
     undo.push(said.undo);

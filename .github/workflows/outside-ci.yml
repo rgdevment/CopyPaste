@@ -40,7 +40,7 @@ jobs:
             exit 1
           fi
           touched=$(printf '%s\n' "$files" \
-            | grep -E '^(\.github/|scripts/)|(^|/)package(-lock)?\.json$' | sort -u || true)
+            | grep -E '^(\.github/|scripts/)|(^|/)(package\.json|pnpm-(lock|workspace)\.yaml|\.npmrc|\.pnpmfile\.[cm]?js)$' | sort -u || true)
           if [ -z "$touched" ]; then
             echo "this fork leaves how CI runs as it is"
             exit 0

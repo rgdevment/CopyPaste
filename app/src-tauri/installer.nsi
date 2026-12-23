@@ -672,7 +672,7 @@ FunctionEnd
   !include "{{this}}"
 {{/each}}
 !ifndef COPANDA_LOCALES
-  !error "The installer texts come from locales/: build it with npm run tauri, not with tauri directly."
+  !error "The installer texts come from locales/: build it with pnpm run tauri, not with tauri directly."
 !endif
 
 Function .onInit

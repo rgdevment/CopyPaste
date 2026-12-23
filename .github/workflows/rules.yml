@@ -174,6 +174,7 @@ jobs:
           persist-credentials: false
       - name: Rust, from rust-toolchain.toml
         run: rustup toolchain install --no-self-update
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -181,16 +182,16 @@ jobs:
 
       - name: The window the notices read
         working-directory: app
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Written again, and unchanged
         run: |
-          npm run notices
+          pnpm run notices
           moved=$(git status --porcelain -- THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md)
           if [ -n "$moved" ]; then
             echo "$moved"
             git diff -- THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md | head -200
-            echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles. Run «npm run notices» \
+            echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles. Run «pnpm run notices» \
           and commit what it writes."
             exit 1
           fi

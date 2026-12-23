@@ -1,11 +1,19 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readLicence } from "./licence-file.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const app = join(root, "app");
 const out = join(root, "THIRD-PARTY-BUNDLED.md");
 const texts = join(root, "THIRD-PARTY-LICENSES.md");
 const REPO = "https://github.com/rgdevment/CopyPaste/blob/main";
@@ -98,49 +106,37 @@ const noticed = (at) => {
 };
 
 // peers are not followed: i18next lists typescript as an optional peer and it only ships in dev
-const reached = (packages) => {
-  const found = new Set();
-  const lookup = (from, name) => {
-    for (let at = from; ; at = at.slice(0, at.lastIndexOf("/node_modules/")) || "") {
-      const candidate = `${at ? `${at}/` : ""}node_modules/${name}`;
-      if (packages[candidate]) return candidate;
-      if (!at) return null;
-    }
-  };
-  const visit = (at) => {
-    if (found.has(at)) return;
-    found.add(at);
-    const one = packages[at];
-    for (const name of Object.keys({ ...one.dependencies, ...one.optionalDependencies })) {
-      const next = lookup(at, name);
-      if (next) visit(next);
-    }
-  };
-  for (const name of Object.keys(packages[""].dependencies ?? {})) {
-    const at = lookup("", name);
-    if (at) visit(at);
+const placed = (from, name) => {
+  for (let at = from; at.length >= app.length; at = dirname(at)) {
+    const one = join(at, "node_modules", name);
+    if (existsSync(join(one, "package.json"))) return realpathSync(one);
   }
-  return found;
+  return null;
 };
 
+const manifest = (at) => JSON.parse(readFileSync(join(at, "package.json"), "utf8"));
+
 const shipped = () => {
-  const lock = JSON.parse(readFileSync(join(root, "app", "package-lock.json"), "utf8"));
-  const packages = lock.packages ?? {};
   const seen = new Map();
-  for (const at of reached(packages)) {
-    const one = packages[at];
-    const name = one.name ?? at.slice(at.lastIndexOf("node_modules/") + 13);
-    if (!name) continue;
-    const version = one.version ?? "?";
-    const key = `${name}@${version}`;
-    if (seen.has(key)) continue;
-    seen.set(key, {
-      name,
-      version,
-      licence: one.license ?? "see the package",
-      notice: noticed(join(root, "app", at)),
-    });
-  }
+  const visit = (from) => {
+    const { dependencies, optionalDependencies } = manifest(from);
+    for (const name of Object.keys({ ...dependencies, ...optionalDependencies })) {
+      const at = placed(from, name);
+      if (!at && optionalDependencies?.[name]) continue;
+      if (!at) throw new Error(`${name} is not installed, so its notice cannot be read: run pnpm install`);
+      const one = manifest(at);
+      const key = `${one.name}@${one.version}`;
+      if (seen.has(key)) continue;
+      seen.set(key, {
+        name: one.name,
+        version: one.version,
+        licence: told(one) || "see the package",
+        notice: noticed(at),
+      });
+      visit(at);
+    }
+  };
+  visit(app);
   return seen;
 };
 
@@ -281,8 +277,8 @@ const listed = (seen) =>
     .map((one) => `| \`${one.name}\` | ${one.version} | ${one.licence} |`)
     .join("\n");
 
-if (!existsSync(join(root, "app", "node_modules"))) {
-  console.error("app/node_modules is not here, so not one notice could be read: run npm ci in app");
+if (!existsSync(join(app, "node_modules"))) {
+  console.error("app/node_modules is not here, so not one notice could be read: run pnpm install in app");
   process.exit(1);
 }
 
@@ -344,7 +340,7 @@ writeFileSync(
   out,
   asWritten(`# Third-party notices — what ships inside CoPanda
 
-<!-- Written by \`npm run notices\`. Do not edit by hand. -->
+<!-- Written by \`pnpm run notices\`. Do not edit by hand. -->
 
 CoPanda is GPL-3.0-only. The binaries carry the work below, each under its own
 licence. Nothing of it was copied into CoPanda's own source; what was copied in
@@ -387,7 +383,7 @@ writeFileSync(
   texts,
   asWritten(`# Licence texts — what the crates inside CoPanda carry
 
-<!-- Written by \`npm run notices\`. Do not edit by hand. -->
+<!-- Written by \`pnpm run notices\`. Do not edit by hand. -->
 
 The licence texts of the ${rs.size} crates named in
 [THIRD-PARTY-BUNDLED.md](${REPO}/THIRD-PARTY-BUNDLED.md), each written once with

@@ -1,15 +1,10 @@
 {
   "name": "copypaste",
   "private": true,
+  "packageManager": "pnpm@12.15.0",
   "repository": "github:rgdevment/CopyPaste",
   "devDependencies": {
     "markdownlint-cli2": "^0.24.0"
-  },
-  "overrides": {
-    "katex": "^0.19.1",
-    "markdown-it": "^15.0.3",
-    "re2js": "^2.8.7",
-    "smol-toml": "^1.9.0"
   },
   "scripts": {
     "prepare": "git config --get core.hooksPath || git config core.hooksPath hooks || echo the hooks are not set: this is not a git clone",

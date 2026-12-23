@@ -46,7 +46,8 @@ A pull request that skips this may be closed without a review.
 ## Build and check
 
 You need Rust through rustup, which reads `rust-toolchain.toml`,
-[cargo-nextest](https://nexte.st), Node 24, Python 3 with `pyyaml` reachable as
+[cargo-nextest](https://nexte.st), Node 24, [pnpm](https://pnpm.io/installation) 12,
+Python 3 with `pyyaml` reachable as
 `python3`, and Bash (Git Bash on Windows). Windows also needs the C++ tools of
 Visual Studio with their redistributable files, and Developer Mode on, because one
 test creates a symlink; the `python3` alias of the Microsoft Store does not count.
@@ -61,19 +62,19 @@ git fetch upstream && git checkout --no-track -b feat/my-improvement upstream/ma
 Then run what CI runs:
 
 ```sh
-npm ci && npm run lint:md                 # the root: installs the hooks, lints the prose
+pnpm install && pnpm run lint:md                 # the root: installs the hooks, lints the prose
 bash scripts/rules.sh
 bash scripts/commits.sh upstream/main..HEAD
 python3 scripts/sidecar.py --debug        # the app carries the panel; build it first
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace             # not cargo test: some tests share the clipboard
-cd app && npm ci && npm run lint && npm run build && npm test
+cd app && pnpm install && pnpm run lint && pnpm run build && pnpm test
 ```
 
-`npm run tauri dev`, from `app` and with the panel built, opens the app. It uses
+`pnpm run tauri dev`, from `app` and with the panel built, opens the app. It uses
 the same data folder as an installed CoPanda, so close that one first. After a
-change to a lockfile, run `npm run notices` at the root and commit what it writes.
+change to a lockfile, run `pnpm run notices` at the root and commit what it writes.
 
 CoPanda runs on Windows and macOS. If you have only one, say so in the pull
 request and CI covers the other.
@@ -86,7 +87,7 @@ maintainers** ticked: a maintainer can then add a test or tidy a detail on top,
 without rewriting your commits or your authorship.
 
 A pull request from a fork that changes `.github/`, `scripts/`, a `package.json` or
-a `package-lock.json` also waits for a maintainer to read those files and label it
+a `pnpm-lock.yaml` also waits for a maintainer to read those files and label it
 `ci: read`, again after every push. One that changes `AGENTS.md` is refused.
 
 - **Blocks the merge:** the open issue, the conventions, the commits and the title,
@@ -152,7 +153,7 @@ The pull request's description is yours: the squash leaves it out of the history
 To see yours as **Verified**, follow
 [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
 
-`npm ci` at the root points git at `hooks/`, unless `core.hooksPath` is already set;
+`pnpm install` at the root points git at `hooks/`, unless `core.hooksPath` is already set;
 then run `git config --local core.hooksPath hooks`. `pre-commit` runs
 `scripts/rules.sh`, the branch's name, `cargo fmt` and biome; `commit-msg` checks the
 message, which may link only to a `#123` of this repository; `pre-push` checks the

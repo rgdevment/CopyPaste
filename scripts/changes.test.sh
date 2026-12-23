@@ -50,7 +50,7 @@ reaches 'rust=true window=true words=false front=true installer=true notices=tru
 reaches 'rust=false window=false words=false front=true installer=true notices=false' 'locales/es/app/common.json'
 reaches 'rust=false window=false words=true front=true installer=true notices=false' 'locales/es/shell/installer.json'
 reaches 'rust=false window=false words=false front=false installer=true notices=false' '.github/workflows/release.yml'
-reaches 'rust=false window=true words=false front=true installer=true notices=true' 'app/package-lock.json'
+reaches 'rust=false window=true words=false front=true installer=true notices=true' 'app/pnpm-lock.yaml'
 reaches 'rust=false window=false words=false front=false installer=false notices=true' 'scripts/third-party.mjs'
 reaches 'rust=false window=false words=false front=false installer=false notices=true' 'scripts/licences/MIT.txt'
 reaches 'rust=true window=true words=false front=true installer=true notices=true' '.github/workflows/ci.yml'

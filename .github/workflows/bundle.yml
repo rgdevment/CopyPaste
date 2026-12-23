@@ -81,15 +81,16 @@ jobs:
           shared-key: bundle
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
 
       - name: Frontend
         working-directory: app
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - uses: ./.github/actions/sidecar
         with:
@@ -98,7 +99,7 @@ jobs:
       - name: Bundle
         working-directory: app
         shell: bash
-        run: npm run tauri build -- --bundles nsis --no-sign
+        run: pnpm run tauri build --bundles nsis --no-sign
 
       - name: What the installer was told to do
         shell: bash
@@ -203,5 +204,5 @@ jobs:
         working-directory: app
         shell: bash
         run: >-
-          npm run tauri bundle -- --bundles nsis
+          pnpm run tauri bundle --bundles nsis
           --config '{"bundle":{"windows":{"signCommand":{"cmd":"powershell","args":["-NoProfile","-Command","exit 0"]}}}}'

@@ -30,12 +30,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm ci
-      - run: npm run lint:md
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint:md
 
       - name: The library the rules need
         run: |
@@ -48,8 +49,8 @@ jobs:
       - name: Frontend style
         working-directory: app
         run: |
-          npm ci
-          npm run lint
+          pnpm install --frozen-lockfile
+          pnpm run lint
 
   # The bundles hold the signing certificates and run every crate's build.rs, so they wait
   # for this one, which takes seconds. The wait for CI below does not hold them back.
@@ -277,6 +278,7 @@ jobs:
           version: ${{ needs.version.outputs.version }}
           targets: ${{ env.TARGET }}
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -284,7 +286,7 @@ jobs:
 
       - name: Frontend
         working-directory: app
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - uses: ./.github/actions/sidecar
         with:
@@ -332,7 +334,7 @@ jobs:
         run: |
           packs=""
           if [ -f sign.json ]; then packs="--config sign.json"; fi
-          npm run tauri build -- --bundles nsis $packs
+          pnpm run tauri build --bundles nsis $packs
 
       - name: The installer carries both binaries
         shell: bash
@@ -574,6 +576,7 @@ jobs:
           version: ${{ needs.version.outputs.version }}
           targets: ${{ matrix.target }}
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -581,7 +584,7 @@ jobs:
 
       - name: Frontend
         working-directory: app
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: One deployment target for the panel and the app
         run: |
@@ -627,7 +630,7 @@ jobs:
           COPANDA_FEED_KEY: ${{ vars.FEED_PQ_KEY }}
           COPANDA_FEED_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
           COPANDA_FEED_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
-        run: npm run tauri build -- --target "$TARGET" --no-bundle
+        run: pnpm run tauri build --target "$TARGET" --no-bundle
 
       - name: Sign the settings binary
         if: env.HAS_P12 == 'true'
@@ -638,7 +641,7 @@ jobs:
 
       - name: Bundle
         working-directory: app
-        run: npm run tauri bundle -- --target "$TARGET" --bundles app,dmg
+        run: pnpm run tauri bundle --target "$TARGET" --bundles app,dmg
 
       - name: It carries the panel, on one chip
         run: |
@@ -923,7 +926,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            app/package-lock.json
+            app/pnpm-lock.yaml
             scripts/signed_for.sh
           sparse-checkout-cone-mode: false
 
@@ -940,8 +943,8 @@ jobs:
 
       - name: The signer the app was built with, and nothing else
         run: |
-          lock=app/package-lock.json
-          v=$(jq -r '.packages["node_modules/@tauri-apps/cli"].version // ""' "$lock")
+          lock=app/pnpm-lock.yaml
+          v=$(yq '.importers.".".devDependencies."@tauri-apps/cli".version // ""' "$lock")
           if [ -z "$v" ]; then
             echo "::error::the lockfile names no @tauri-apps/cli"
             exit 1
@@ -950,7 +953,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/signer" --ignore-scripts --no-audit --no-fund \
             "@tauri-apps/cli@$v"
           for pkg in @tauri-apps/cli @tauri-apps/cli-linux-x64-gnu; do
-            want=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' "$lock")
+            want=$(k="$pkg@$v" yq '.packages[strenv(k)].resolution.integrity // ""' "$lock")
             got=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' \
               "$RUNNER_TEMP/signer/package-lock.json")
             if [ -z "$want" ] || [ "$want" != "$got" ]; then

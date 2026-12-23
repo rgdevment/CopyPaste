@@ -66,6 +66,8 @@ jobs:
           crates=$(printf '%s\n' "${named[@]}" | sed 's/@.*//' | sort -u | paste -sd, - | sed 's/,/, /g')
           echo "crates=$crates" >> "$GITHUB_OUTPUT"
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.move.outputs.crates != ''
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.move.outputs.crates != ''
         with:
@@ -76,8 +78,8 @@ jobs:
       - name: The notices the new lock carries
         if: steps.move.outputs.crates != ''
         run: |
-          npm ci --prefix app
-          npm run notices
+          pnpm --dir app install --frozen-lockfile
+          pnpm run notices
 
       - name: Leave the branch ready
         if: steps.move.outputs.crates != ''
