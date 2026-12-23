@@ -21,6 +21,8 @@
     "note line": { "panel": "line-note", "settings": "--lh-note", "windows": "16px", "macos": "15px" },
     "code line": { "panel": "line-mono", "settings": "--lh-mono", "windows": "18px", "macos": "17px" },
     "keys line": { "panel": "line-keys", "windows": "17px", "macos": "16px" },
+    "card line": { "panel": "line", "windows": "20px", "macos": "18px" },
+    "two card lines": { "panel": "two-lines", "windows": "40px", "macos": "36px" },
     "control line": { "settings": "--lh-control", "value": "24px" },
     "window corner": { "panel": "radius", "windows": "8px", "macos": "0px" },
     "card corner": { "panel": "radius-card", "settings": "--r-card", "windows": "4px", "macos": "10px" },

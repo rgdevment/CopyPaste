@@ -356,9 +356,18 @@ test("a size does not pass behind a variable that nobody judges", () => {
   only(saidBy(behind("var(--look-size, var(--fs-title))")), "var(--look-size, var(--fs-title))", "expected var(--fs-title)");
 });
 
+test("only the fonts the person chooses may stand before a font with a name", () => {
+  const worn = (value) => ({ [SHEET]: sheet({ rules: `.drawn h1 { --m-face: "Comic Sans MS"; font-family: ${value}; }` }) });
+  only(saidBy(worn("var(--m-face, var(--ui))")), "var(--m-face, var(--ui))", "expected var(--ui)");
+  assert.deepEqual(saidBy(worn("var(--look-font, var(--ui))")), []);
+});
+
 test("a line height of the panel is a measure like the rest", () => {
   const lines = saidBy({ [THEME]: files()[THEME].replace(/(out property <length> fs-body)/, "out property <length> line-keys: 17px;\n    $1") });
   only(lines, "line-keys is 17px", "a measure of");
+  for (const name of ["line", "two-lines"]) {
+    only(saidBy({ [THEME]: files()[THEME].replace(/(out property <length> fs-body)/, `out property <length> ${name}: 40px;\n    $1`) }), `${name} is 40px`, "a measure of");
+  }
 });
 
 test("a difference for a system or a theme that does not exist fails", () => {

@@ -377,7 +377,7 @@ function shorthand(one) {
 
 const variable = (value) => {
   const zoomed = /^calc\((var\(--[\w-]+\)) \* var\(--zoom\)\)$/.exec(value)?.[1] ?? value;
-  const chosen = /^var\(--(?:look-(?:font|mono)|m-[\w-]+), (var\(--(?!(?:fs|fw|lh|r)-)[\w-]+\))\)$/.exec(zoomed)?.[1] ?? zoomed;
+  const chosen = /^var\(--(?:look-(?:font|mono)|m-[\w-]+(?!, var\(--(?:ui|mono|display)\))), (var\(--(?!(?:fs|fw|lh|r)-)[\w-]+\))\)$/.exec(zoomed)?.[1] ?? zoomed;
   return /^var\((--[\w-]+)\)$/.exec(chosen)?.[1] ?? null;
 };
 const cornerOf = (value) => {
@@ -533,7 +533,7 @@ const needless = (got, property, say) =>
   say({ file: SHEET, line: got.line, where: ":root", property, found: got.value, expected: "a difference, as its «differs» says; there is none, so take it out" });
 
 function checkMeasures(norm, theme, roots, say) {
-  const worn = theme.names.filter((one) => /^(?:(?:fs|fw|radius)(?:-|$)|line-)/.test(one));
+  const worn = theme.names.filter((one) => /^(?:(?:fs|fw|radius)(?:-|$)|line(?:-|$)|two-lines$)/.test(one));
   const base = roots.light;
   const known = { panel: new Set(), settings: new Set() };
   for (const [name, one] of Object.entries(norm.measures)) {
