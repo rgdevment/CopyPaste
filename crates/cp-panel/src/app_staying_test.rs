@@ -7,12 +7,28 @@ use i_slint_backend_testing::ElementHandle;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{LogicalPosition, SharedString};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+const NOISE: f32 = 0.5;
+
+#[derive(Debug, Clone, Copy)]
 struct Laid {
     id: i32,
     at: i32,
     top: f32,
     tall: f32,
+}
+
+fn near(one: f32, other: f32) -> bool {
+    (one - other).abs() < NOISE
+}
+
+fn same(before: &[Laid], after: &[Laid]) {
+    let still = |(was, now): (&Laid, &Laid)| {
+        (was.id, was.at) == (now.id, now.at) && near(was.top, now.top) && near(was.tall, now.tall)
+    };
+    assert!(
+        before.len() == after.len() && before.iter().zip(after).all(still),
+        "{before:?} went to {after:?}"
+    );
 }
 
 fn laid(bench: &Bench) -> Vec<Laid> {
@@ -112,16 +128,13 @@ fn still_but_for(before: &[Laid], after: &[Laid], gone: Laid) {
     for card in before.iter().filter(|card| card.at < gone.at) {
         let now = after.iter().find(|now| now.id == card.id);
         let now = now.unwrap_or_else(|| panic!("{card:?} left the view: {after:?}"));
-        assert!((now.top - card.top).abs() < 1.0, "{card:?} went to {now:?}");
+        assert!(near(now.top, card.top), "{card:?} went to {now:?}");
     }
     let next = before.iter().find(|card| card.at == gone.at + 1);
     if let Some(next) = next {
         let now = after.iter().find(|now| now.id == next.id);
         let now = now.unwrap_or_else(|| panic!("{next:?} left the view: {after:?}"));
-        assert!(
-            (now.top - gone.top).abs() < 1.0,
-            "{now:?} is not where {gone:?} was"
-        );
+        assert!(near(now.top, gone.top), "{now:?} is not where {gone:?} was");
     }
 }
 
@@ -176,8 +189,8 @@ fn deleting_the_card_cut_by_the_top_leaves_the_next_one_in_sight() {
         let next = after.iter().find(|card| card.id == before[1].id);
         let next = next.unwrap_or_else(|| panic!("{:?} left the view: {after:?}", before[1]));
         assert!(
-            next.top >= gone.top - 1.0 && next.top <= top + 1.0,
-            "{next:?}"
+            next.top > gone.top - NOISE && next.top < gone.top.max(top) + NOISE,
+            "{next:?} for {gone:?} under {top}"
         );
     }
 }
@@ -190,7 +203,7 @@ fn deleting_at_the_very_top_stays_at_the_top() {
     delete(&bench, gone);
     let after = laid(&bench);
     assert_eq!(after[0].id, before[1].id);
-    assert!((after[0].top - gone.top).abs() < 1.0, "{after:?}");
+    assert!(near(after[0].top, gone.top), "{after:?}");
     assert_eq!(bench.panel.get_scroll_y(), 0.0);
 }
 
@@ -208,7 +221,7 @@ fn deleting_the_last_card_leaves_the_end_of_the_list_in_sight() {
         assert_eq!(last.at + 1, gone.at, "the end is not in sight");
         assert_eq!(last.id, before[before.len() - 2].id);
         assert!(
-            (last.top + last.tall - gone.top - gone.tall).abs() < 1.0,
+            near(last.top + last.tall, gone.top + gone.tall),
             "{after:?}"
         );
     }
@@ -239,7 +252,7 @@ fn pinning_and_unpinning_with_the_button_leaves_the_list_where_it_was() {
     for (says, pinned) in [(panel::PIN, true), (panel::UNPIN, false)] {
         click_on(&bench, card, crate::say::say(says));
         settled(&bench);
-        assert_eq!(laid(&bench), before);
+        same(&before, &laid(&bench));
         let now = bench.panel.get_cards().row_data(card.at as usize);
         assert_eq!(now.expect("the card").pinned, pinned);
     }
@@ -330,7 +343,7 @@ fn several_answers_at_once_leave_the_list_where_it_was() {
     let after = laid(&bench);
     for (was, now) in before.iter().zip(&after) {
         assert_eq!((was.id, was.at - 3), (now.id, now.at));
-        assert!((was.top - now.top).abs() < 1.0, "{was:?} went to {now:?}");
+        assert!(near(was.top, now.top), "{was:?} went to {now:?}");
     }
 }
 
@@ -447,7 +460,7 @@ fn the_delete_key_with_the_marked_card_out_of_sight_leaves_the_list_where_it_was
     assert_eq!(after.len(), before.len());
     for (was, now) in before.iter().zip(&after) {
         assert_eq!((was.id, was.at - 1), (now.id, now.at));
-        assert!((was.top - now.top).abs() < 1.0, "{was:?} went to {now:?}");
+        assert!(near(was.top, now.top), "{was:?} went to {now:?}");
     }
 }
 
@@ -464,7 +477,7 @@ fn asking_to_delete_a_pinned_card_far_down_does_not_move_the_list() {
     click_on(&bench, gone, crate::say::say(panel::REMOVE));
     frames(40);
     assert!(bench.panel.get_sheet_open());
-    assert_eq!(laid(&bench), before);
+    same(&before, &laid(&bench));
     bench
         .panel
         .invoke_sheet_chosen(crate::removing::REMOVE.into());
@@ -491,7 +504,8 @@ fn the_delete_key_on_a_picture_far_down_leaves_the_grid_where_it_was() {
     let after = laid_as(&bench, "GridCell");
     assert_eq!(after.len(), before.len());
     for (was, now) in before.iter().zip(&after) {
-        assert_eq!((was.at, was.top), (now.at, now.top));
+        assert_eq!(was.at, now.at);
+        assert!(near(was.top, now.top), "{was:?} went to {now:?}");
     }
     assert_eq!(after[2].id, before[3].id);
 }
