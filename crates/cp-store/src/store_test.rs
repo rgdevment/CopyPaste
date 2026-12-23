@@ -1,6 +1,23 @@
 use super::*;
+use cp_core::emptying::Span;
 use cp_core::item::Format;
 use cp_core::search::terms_of;
+
+pub fn cleared(store: &Store, span: Span, at: i64) -> Result<usize> {
+    store.clear_seen(&store.loose_in(span)?, at)
+}
+
+pub fn forgotten(store: &Store, ids: &[i64], at: i64) -> Result<usize> {
+    let seen: Vec<Seen> = ids
+        .iter()
+        .filter_map(|id| store.seen_of(*id).transpose())
+        .collect::<Result<_>>()?;
+    store.forget_seen(&seen, at)
+}
+
+pub fn expired(store: &Store, now: i64, lasts: Option<i64>) -> Result<usize> {
+    forgotten(store, &store.past_private(now, lasts)?, now)
+}
 
 #[test]
 fn a_pinned_search_lets_the_index_drive_and_never_scans_the_fts_per_row() {
@@ -653,7 +670,7 @@ fn emptying_the_history_takes_every_thumbnail_with_it() {
     store
         .set_thumb(id, Some(&made.to_string_lossy()), 2)
         .expect("a thumbnail");
-    store.clear_all_unpinned(3).expect("emptied");
+    cleared(&store, Span::All, 3).expect("emptied");
     assert!(!made.exists(), "emptying left the thumbnail on disk");
 }
 
@@ -1837,7 +1854,7 @@ fn clearing_everything_still_respects_what_was_pinned() {
         .expect("listed")
         .rows;
     store.set_pinned(listed[0].id, true, 0).expect("pinned");
-    let removed = store.clear_all_unpinned(100).expect("emptied");
+    let removed = cleared(&store, Span::All, 100).expect("emptied");
     assert_eq!(removed, 3);
     assert_eq!(store.count().expect("counted"), 1);
 }
@@ -1867,7 +1884,7 @@ fn is_there(store: &Store, id: i64) -> bool {
 #[test]
 fn clearing_since_a_cutoff_removes_only_what_is_in_that_range() {
     let (store, ids) = timeline();
-    let removed = store.clear_since(300, 1_000).expect("cleared");
+    let removed = cleared(&store, Span::Since(300), 1_000).expect("cleared");
     assert_eq!(removed, 2);
     assert!(is_there(&store, ids[0]));
     assert!(is_there(&store, ids[1]));
@@ -1878,10 +1895,16 @@ fn clearing_since_a_cutoff_removes_only_what_is_in_that_range() {
 #[test]
 fn the_cutoff_itself_goes_and_one_before_it_stays() {
     let (store, ids) = timeline();
-    assert_eq!(store.clear_since(201, 1_000).expect("cleared"), 2);
+    assert_eq!(
+        cleared(&store, Span::Since(201), 1_000).expect("cleared"),
+        2
+    );
     assert!(is_there(&store, ids[1]), "one before the cutoff stays");
     let (store, ids) = timeline();
-    assert_eq!(store.clear_since(200, 1_000).expect("cleared"), 3);
+    assert_eq!(
+        cleared(&store, Span::Since(200), 1_000).expect("cleared"),
+        3
+    );
     assert!(!is_there(&store, ids[1]), "the cutoff itself goes");
     assert!(is_there(&store, ids[0]));
 }
@@ -1889,9 +1912,12 @@ fn the_cutoff_itself_goes_and_one_before_it_stays() {
 #[test]
 fn clearing_since_before_everything_empties_the_unpinned_and_after_everything_nothing() {
     let (store, _) = timeline();
-    assert_eq!(store.clear_since(401, 1_000).expect("cleared"), 0);
+    assert_eq!(
+        cleared(&store, Span::Since(401), 1_000).expect("cleared"),
+        0
+    );
     assert_eq!(store.count().expect("counted"), 4);
-    assert_eq!(store.clear_since(0, 1_000).expect("cleared"), 4);
+    assert_eq!(cleared(&store, Span::Since(0), 1_000).expect("cleared"), 4);
     assert_eq!(store.count().expect("counted"), 0);
 }
 
@@ -1900,7 +1926,7 @@ fn clearing_since_never_removes_a_pinned_item_in_range() {
     let (store, ids) = timeline();
     store.set_pinned(ids[3], true, 500).expect("pinned");
     store.set_pinned(ids[0], true, 500).expect("pinned");
-    assert_eq!(store.clear_since(0, 1_000).expect("cleared"), 2);
+    assert_eq!(cleared(&store, Span::Since(0), 1_000).expect("cleared"), 2);
     assert!(is_there(&store, ids[3]));
     assert!(is_there(&store, ids[0]));
     assert_eq!(store.count().expect("counted"), 2);
@@ -1910,15 +1936,18 @@ fn clearing_since_never_removes_a_pinned_item_in_range() {
 fn clearing_since_ignores_what_was_already_deleted() {
     let (store, ids) = timeline();
     store.mark_deleted(ids[3], 450).expect("deleted");
-    assert_eq!(store.clear_since(0, 1_000).expect("cleared"), 3);
-    assert_eq!(store.clear_since(0, 1_100).expect("again"), 0);
+    assert_eq!(cleared(&store, Span::Since(0), 1_000).expect("cleared"), 3);
+    assert_eq!(cleared(&store, Span::Since(0), 1_100).expect("again"), 0);
 }
 
 #[test]
 fn an_old_item_used_recently_is_in_range() {
     let (store, ids) = timeline();
     store.record_paste(ids[0], 350).expect("used");
-    assert_eq!(store.clear_since(300, 1_000).expect("cleared"), 3);
+    assert_eq!(
+        cleared(&store, Span::Since(300), 1_000).expect("cleared"),
+        3
+    );
     assert!(!is_there(&store, ids[0]));
     assert!(is_there(&store, ids[1]));
 }
@@ -1927,7 +1956,10 @@ fn an_old_item_used_recently_is_in_range() {
 fn an_item_copied_again_moves_into_range() {
     let (store, ids) = timeline();
     store.reactivate(ids[0], 450).expect("again");
-    assert_eq!(store.clear_since(300, 1_000).expect("cleared"), 3);
+    assert_eq!(
+        cleared(&store, Span::Since(300), 1_000).expect("cleared"),
+        3
+    );
     assert!(is_there(&store, ids[1]));
 }
 
@@ -1939,7 +1971,7 @@ fn the_count_since_matches_what_clearing_since_removes() {
         store.set_pinned(ids[2], true, 500).expect("pinned");
         store.mark_deleted(ids[3], 450).expect("deleted");
         let counted = store.loose_count_since(cutoff).expect("counted");
-        let removed = store.clear_since(cutoff, 1_000).expect("cleared");
+        let removed = cleared(&store, Span::Since(cutoff), 1_000).expect("cleared");
         assert_eq!(counted, removed as i64, "cutoff {cutoff}");
     }
 }
@@ -1968,7 +2000,7 @@ fn clearing_since_takes_blobs_thumbnails_and_the_search_index_like_clearing_all(
         .expect("insert");
     assert_eq!(search(&store, "sincepreview").len(), 1);
 
-    assert_eq!(store.clear_since(10, 20).expect("cleared"), 1);
+    assert_eq!(cleared(&store, Span::Since(10), 20).expect("cleared"), 1);
 
     assert!(!blob.exists(), "the blob went with the item");
     assert!(!made.exists(), "and so did the thumbnail");
@@ -2064,7 +2096,7 @@ fn a_clear_waits_for_another_writer_and_spares_what_it_pinned_meanwhile() {
     });
     holding.recv().expect("the other writer holds the lock");
 
-    let removed = store.clear_all_unpinned(10);
+    let removed = cleared(&store, Span::All, 10);
 
     other.join().expect("the other writer finished");
     assert!(
@@ -2094,7 +2126,7 @@ fn a_clear_with_nothing_to_erase_never_waits_for_the_write_lock() {
         .busy_timeout(std::time::Duration::from_millis(50))
         .expect("a short wait");
 
-    let removed = store.clear_since(1_000, 2_000);
+    let removed = cleared(&store, Span::Since(1_000), 2_000);
 
     other.execute_batch("ROLLBACK;").expect("let go");
     assert_eq!(removed.expect("nothing to clear needs no lock"), 0);
@@ -2131,7 +2163,7 @@ fn a_clear_that_cannot_be_written_leaves_every_file_where_it_was() {
         .expect("a short wait for a lock that never frees");
 
     assert!(
-        store.clear_all_unpinned(3).is_err(),
+        cleared(&store, Span::All, 3).is_err(),
         "nothing can be written while another connection holds it"
     );
 

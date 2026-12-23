@@ -1,7 +1,6 @@
 use super::{Policy, Store, Usage};
 use crate::Result;
 use cp_core::emptying::Span;
-use cp_core::kind::Kind;
 use rusqlite::Connection;
 use rusqlite::types::ToSql;
 use std::collections::{HashMap, HashSet};
@@ -17,12 +16,6 @@ pub(super) fn loose_within(span: Span) -> (String, Option<Box<dyn ToSql>>) {
 }
 
 impl Store {
-    pub fn clear_kind(&self, kind: Kind, at: i64) -> Result<usize> {
-        let removed = self.erase_where(LOOSE_OF_KIND, &[&kind.as_str()], at)?;
-        self.checkpoint_briefly()?;
-        Ok(removed)
-    }
-
     pub fn would_clear(&self, span: Span) -> Result<Usage> {
         let _still = self.db.unchecked_transaction()?;
         let doomed = self.loose_in(span)?.iter().map(|one| one.id).collect();

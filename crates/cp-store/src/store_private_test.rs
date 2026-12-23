@@ -1,4 +1,6 @@
 use super::*;
+use crate::store::tests::{cleared, expired, forgotten};
+use cp_core::emptying::Span;
 use cp_core::item::{Format, Payload, SYNTHETIC_TEXT};
 use cp_core::kind::Kind;
 
@@ -54,9 +56,7 @@ fn what_is_younger_than_twelve_hours_stays() {
     let (_dir, store) = somewhere();
     let id = private_at(&store, "secret", 1_000_000);
     assert_eq!(
-        store
-            .expire_private(1_000_000 + PRIVATE_FOR - 1, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, 1_000_000 + PRIVATE_FOR - 1, Some(PRIVATE_FOR)).expect("swept"),
         0
     );
     assert!(store.item(id).expect("read").is_some());
@@ -69,18 +69,14 @@ fn what_is_twelve_hours_old_goes() {
     let pinned = private_at(&store, "pinned secret", 1_000_000);
     let later = private_at(&store, "later", 1_000_000 + HOUR);
     assert_eq!(
-        store
-            .expire_private(1_000_000 + PRIVATE_FOR, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, 1_000_000 + PRIVATE_FOR, Some(PRIVATE_FOR)).expect("swept"),
         2
     );
     assert!(store.item(plain).expect("read").is_none());
     assert!(store.item(pinned).expect("read").is_none());
     assert!(store.item(later).expect("read").is_some());
     assert_eq!(
-        store
-            .expire_private(1_000_000 + PRIVATE_FOR + 1, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, 1_000_000 + PRIVATE_FOR + 1, Some(PRIVATE_FOR)).expect("swept"),
         0
     );
 }
@@ -90,9 +86,7 @@ fn what_is_older_than_twelve_hours_goes() {
     let (_dir, store) = somewhere();
     let id = private_at(&store, "secret", 0);
     assert_eq!(
-        store
-            .expire_private(PRIVATE_FOR + HOUR, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, PRIVATE_FOR + HOUR, Some(PRIVATE_FOR)).expect("swept"),
         1
     );
     assert!(store.item(id).expect("read").is_none());
@@ -104,10 +98,7 @@ fn a_mark_from_the_far_future_goes_but_one_within_the_slack_stays() {
     let now = 10 * HOUR;
     let near = private_at(&store, "near", now + 30_000);
     let far = private_at(&store, "far", now + 61_000);
-    assert_eq!(
-        store.expire_private(now, Some(PRIVATE_FOR)).expect("swept"),
-        1
-    );
+    assert_eq!(expired(&store, now, Some(PRIVATE_FOR)).expect("swept"), 1);
     assert!(store.item(near).expect("read").is_some());
     assert!(store.item(far).expect("read").is_none());
 }
@@ -118,9 +109,7 @@ fn a_mark_that_cannot_be_read_as_a_time_goes() {
     let id = private_at(&store, "secret", 100 * HOUR);
     store.set_meta(id, PRIVATE, "not a time").expect("marked");
     assert_eq!(
-        store
-            .expire_private(100 * HOUR, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, 100 * HOUR, Some(PRIVATE_FOR)).expect("swept"),
         1
     );
     assert!(store.item(id).expect("read").is_none());
@@ -133,9 +122,7 @@ fn nothing_marked_means_nothing_swept() {
         .insert_item("plain", &text("plain"), "plain", 0)
         .expect("stored");
     assert_eq!(
-        store
-            .expire_private(100 * HOUR, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, 100 * HOUR, Some(PRIVATE_FOR)).expect("swept"),
         0
     );
     assert!(store.item(id).expect("read").is_some());
@@ -177,9 +164,7 @@ fn pinning_a_private_item_makes_it_a_regular_one_that_stays() {
             .pinned
     );
     assert_eq!(
-        store
-            .expire_private(100 * HOUR, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, 100 * HOUR, Some(PRIVATE_FOR)).expect("swept"),
         0
     );
     assert!(store.item(private).expect("read").is_some());
@@ -223,7 +208,7 @@ fn private_windows_lists_only_live_private_items_that_have_one() {
     store
         .set_meta(regular, PRIVATE_WINDOW, "9:9:9")
         .expect("stray");
-    store.forget_private(&[gone], 2_000).expect("forgotten");
+    forgotten(&store, &[gone], 2_000).expect("forgotten");
     assert_eq!(
         store.private_windows().expect("listed"),
         vec![(tied, "10:20:30".to_string())]
@@ -237,7 +222,7 @@ fn without_an_age_limit_only_marks_from_the_far_future_are_swept() {
     let old = private_at(&store, "old", 0);
     let near = private_at(&store, "near", now + 30_000);
     let far = private_at(&store, "far", now + 61_000);
-    assert_eq!(store.expire_private(now, None).expect("swept"), 1);
+    assert_eq!(expired(&store, now, None).expect("swept"), 1);
     assert!(store.item(old).expect("read").is_some());
     assert!(store.item(near).expect("read").is_some());
     assert!(store.item(far).expect("read").is_none());
@@ -249,12 +234,10 @@ fn a_longer_age_limit_keeps_what_the_twelve_hour_one_would_take() {
     let id = private_at(&store, "secret", 0);
     let week = 7 * 24 * HOUR;
     assert_eq!(
-        store
-            .expire_private(2 * PRIVATE_FOR, Some(week))
-            .expect("swept"),
+        expired(&store, 2 * PRIVATE_FOR, Some(week)).expect("swept"),
         0
     );
-    assert_eq!(store.expire_private(week, Some(week)).expect("swept"), 1);
+    assert_eq!(expired(&store, week, Some(week)).expect("swept"), 1);
     assert!(store.item(id).expect("read").is_none());
 }
 
@@ -271,9 +254,7 @@ fn making_an_item_regular_removes_both_marks_and_says_whether_it_changed() {
     assert_eq!(store.meta(id, "other").expect("read"), Some("value".into()));
     assert!(!store.make_regular(id).expect("made"));
     assert_eq!(
-        store
-            .expire_private(100 * HOUR, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, 100 * HOUR, Some(PRIVATE_FOR)).expect("swept"),
         0
     );
 }
@@ -282,8 +263,8 @@ fn making_an_item_regular_removes_both_marks_and_says_whether_it_changed() {
 fn forgetting_private_items_takes_them_whole_and_an_empty_list_does_nothing() {
     let (_dir, store) = somewhere();
     let id = private_at(&store, "secret", 1_000);
-    assert_eq!(store.forget_private(&[], 2_000).expect("forgotten"), 0);
-    assert_eq!(store.forget_private(&[id], 2_000).expect("forgotten"), 1);
+    assert_eq!(forgotten(&store, &[], 2_000).expect("forgotten"), 0);
+    assert_eq!(forgotten(&store, &[id], 2_000).expect("forgotten"), 1);
     assert!(store.item(id).expect("read").is_none());
 }
 
@@ -336,9 +317,7 @@ fn the_expiry_sweep_leaves_no_row_behind() {
     let (_dir, store) = somewhere();
     let id = private_at(&store, "secret", 0);
     assert_eq!(
-        store
-            .expire_private(PRIVATE_FOR, Some(PRIVATE_FOR))
-            .expect("swept"),
+        expired(&store, PRIVATE_FOR, Some(PRIVATE_FOR)).expect("swept"),
         1
     );
     let left: i64 = store
@@ -383,7 +362,10 @@ fn clearing_a_period_takes_a_private_item_away_without_a_trace() {
     store
         .insert_item("open", &text("open"), "open", HOUR)
         .expect("stored");
-    assert_eq!(store.clear_since(4 * HOUR, 6 * HOUR).expect("cleared"), 1);
+    assert_eq!(
+        cleared(&store, Span::Since(4 * HOUR), 6 * HOUR).expect("cleared"),
+        1
+    );
     let count = |sql: &str| -> i64 {
         store
             .raw()
@@ -444,7 +426,7 @@ fn forgetting_a_closed_window_waits_for_another_writer_and_spares_what_it_pinned
     });
     holding.recv().expect("the other writer holds the lock");
 
-    let removed = store.forget_private(&[first, second, third], 10);
+    let removed = forgotten(&store, &[first, second, third], 10);
 
     other.join().expect("the other writer finished");
     assert!(

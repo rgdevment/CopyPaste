@@ -1187,18 +1187,6 @@ impl Store {
         )
     }
 
-    pub fn clear_all_unpinned(&self, at: i64) -> Result<usize> {
-        let removed = self.erase_where(LOOSE, &[], at)?;
-        self.checkpoint_briefly()?;
-        Ok(removed)
-    }
-
-    pub fn clear_since(&self, cutoff: i64, at: i64) -> Result<usize> {
-        let removed = self.erase_where(&loose_since(), &[&cutoff], at)?;
-        self.checkpoint_briefly()?;
-        Ok(removed)
-    }
-
     pub fn usage(&self) -> Result<Usage> {
         let items = self.count()?;
         let inline: i64 = self.db.query_row(
