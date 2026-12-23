@@ -28,6 +28,7 @@ mod link;
 mod measure;
 mod media;
 mod model;
+mod narrowing;
 mod newer;
 mod note;
 mod opening;

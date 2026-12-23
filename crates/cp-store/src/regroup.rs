@@ -9,11 +9,13 @@ pub struct Narrowed<'a> {
     pub preview: &'a str,
     pub files: i64,
     pub first_gone: bool,
+    pub jobs: &'a [&'a str],
 }
 
 impl Store {
     pub fn narrow_files(&self, id: i64, narrowed: &Narrowed<'_>, at: i64) -> Result<()> {
         let rows = self.rows_of(narrowed.item)?;
+        let transaction = self.writing()?;
         let thumb = if narrowed.first_gone {
             self.thumb_path(id)?
         } else {
@@ -27,7 +29,6 @@ impl Store {
                 .filter(|_| !narrowed.first_gone)
                 .and_then(|had| had.ocr.as_deref()),
         );
-        let transaction = self.raw().unchecked_transaction()?;
         let changed = self.raw().execute(
             "UPDATE items
              SET preview_text = ?2, search_text = ?3, content_hash = ?4, file_count = ?5,
@@ -70,9 +71,12 @@ impl Store {
         self.raw()
             .execute("DELETE FROM item_formats WHERE item_id = ?1", [id])?;
         self.write_rows(id, &rows)?;
+        for job in narrowed.jobs {
+            self.enqueue(id, job)?;
+        }
         transaction.commit()?;
-        self.forget(&previous)?;
-        self.checkpoint_briefly()?;
+        let _ = self.forget(&previous);
+        let _ = self.checkpoint_briefly();
         Ok(())
     }
 }

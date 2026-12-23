@@ -62,6 +62,7 @@ struct State {
     counter: mpsc::Sender<Request>,
     spread: Option<crate::spread::Spread>,
     spreading: Arc<AtomicU64>,
+    narrowing: crate::narrowing::Narrowing,
     making: Option<crate::forming::Making>,
 }
 
@@ -123,6 +124,10 @@ impl App {
             generation.clone(),
             known.clone(),
         );
+        let settled = panel.as_weak();
+        let narrowing = crate::narrowing::Narrowing::start(options.db.clone(), move || {
+            let _ = settled.upgrade_in_event_loop(|panel| panel.invoke_spots_settled());
+        });
         let state = Rc::new(RefCell::new(State {
             store: Rc::new(store),
             engine: None,
@@ -151,6 +156,7 @@ impl App {
             counter,
             spread: None,
             spreading: Arc::new(AtomicU64::new(0)),
+            narrowing,
             making: None,
         }));
         let app = Self {
@@ -176,6 +182,7 @@ impl App {
         if let Some(engine) = engine {
             engine.close();
         }
+        self.state.borrow_mut().narrowing.close();
         crate::forming::close();
     }
 

@@ -249,6 +249,7 @@ fn narrowing_a_group_of_files_keeps_the_veto() {
                 preview: "casa",
                 files: 1,
                 first_gone: true,
+                jobs: &[],
             },
             600,
         )

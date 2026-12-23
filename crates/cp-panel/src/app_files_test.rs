@@ -12,7 +12,7 @@ pub struct Bench {
     dir: tempfile::TempDir,
     pub panel: Panel,
     pub app: App,
-    paths: Vec<String>,
+    pub paths: Vec<String>,
 }
 
 #[cfg(windows)]
@@ -86,7 +86,7 @@ pub fn bench() -> Bench {
     }
 }
 
-fn group_at(panel: &Panel) -> i32 {
+pub fn group_at(panel: &Panel) -> i32 {
     (0..panel.get_cards().row_count())
         .find(|at| {
             panel
@@ -118,6 +118,23 @@ pub fn paths_kept(bench: &Bench, id: i64) -> Vec<String> {
     let store = bench.app.state.borrow().store.clone();
     let item = store.item(id).expect("read").expect("still there");
     here::content_of(&item, None).paths
+}
+
+pub fn settled(bench: &Bench) {
+    let began = Instant::now();
+    while !bench.app.state.borrow().narrowing.idle() {
+        assert!(
+            began.elapsed() < Duration::from_secs(20),
+            "nobody answered about the file"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+        bench.panel.invoke_spots_settled();
+    }
+}
+
+pub fn taken_out(bench: &Bench, at: i32) {
+    bench.panel.invoke_spot_drop(at);
+    settled(bench);
 }
 
 #[test]
@@ -334,7 +351,7 @@ fn taking_a_file_out_keeps_the_group_open_with_the_rest() {
     let id = opened(&bench);
     bench.panel.invoke_spot_marked(3);
 
-    bench.panel.invoke_spot_drop(1);
+    taken_out(&bench, 1);
 
     assert_eq!(
         paths_kept(&bench, id),
@@ -359,7 +376,7 @@ fn taking_out_the_first_file_queues_its_picture_again() {
     let bench = bench();
     let id = opened(&bench);
 
-    bench.panel.invoke_spot_drop(0);
+    taken_out(&bench, 0);
 
     assert_eq!(paths_kept(&bench, id).len(), 3);
     let waiting = bench
@@ -377,7 +394,7 @@ fn a_group_left_with_one_file_folds() {
     let bench = bench();
     let id = opened(&bench);
     for _ in 0..3 {
-        bench.panel.invoke_spot_drop(0);
+        taken_out(&bench, 0);
     }
 
     assert_eq!(paths_kept(&bench, id), [bench.paths[3].clone()]);
@@ -408,7 +425,7 @@ fn a_drop_after_the_group_left_the_store_says_it_failed() {
         .mark_deleted(id, 3)
         .expect("deleted");
 
-    bench.panel.invoke_spot_drop(1);
+    taken_out(&bench, 1);
 
     assert_eq!(names(&bench.panel).len(), 4, "the spread stays as it was");
 }

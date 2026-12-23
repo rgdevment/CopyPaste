@@ -1,5 +1,6 @@
 use super::*;
 use crate::Spot;
+use crate::narrowing::{Left, Settled, Unwanted};
 use crate::spread::Spread;
 use std::path::{Path, PathBuf};
 
@@ -38,6 +39,13 @@ impl App {
         panel.on_spot_drop(move |at| {
             if let Some(ui) = ui.upgrade() {
                 drop_one(&ui, &state, at);
+            }
+        });
+        let ui = self.ui.clone();
+        let state = self.state.clone();
+        panel.on_spots_settled(move || {
+            if let Some(ui) = ui.upgrade() {
+                settle(&ui, &state);
             }
         });
     }
@@ -193,74 +201,91 @@ fn copy_one(ui: &Panel, state: &Rc<RefCell<State>>, at: i32) {
 }
 
 fn drop_one(ui: &Panel, state: &Rc<RefCell<State>>, at: i32) {
-    let Ok(index) = usize::try_from(at) else {
+    let Some((id, path)) = path_at(state, at) else {
         return;
     };
-    let (store, engine, left, id) = {
-        let held = state.borrow();
-        let Some(spread) = held.spread.as_ref() else {
-            return;
-        };
-        let Some(left) = spread.without(index) else {
-            return;
-        };
-        (held.store.clone(), held.engine.clone(), left, spread.id)
-    };
-    let narrowed = match store.item(id) {
-        Ok(Some(item)) => here::narrowed(&item, &left),
-        _ => {
-            complain(ui, crate::say::say(panel::SPOT_DROP_FAILED));
-            return;
-        }
-    };
-    let preview = crate::engine::preview_of(&narrowed);
-    let first_gone = index == 0;
-    let files = i64::try_from(left.len()).unwrap_or(i64::MAX);
-    let told = cp_store::regroup::Narrowed {
-        item: &narrowed,
-        preview: &preview,
-        files,
-        first_gone,
-    };
-    if let Err(why) = store.narrow_files(id, &told, now_ms()) {
-        note(&format!("a file could not be taken out of {id}: {why}"));
+    let unwanted = Unwanted { id, path };
+    if state.borrow().narrowing.waits_for(&unwanted) {
+        return;
+    }
+    let asked = state.borrow_mut().narrowing.ask(unwanted);
+    if asked {
+        unmark(ui, state);
+    } else {
         complain(ui, crate::say::say(panel::SPOT_DROP_FAILED));
-        return;
     }
-    if first_gone {
-        for job in crate::engine::jobs_for(&narrowed) {
-            if let Err(why) = store.enqueue(id, job) {
-                note(&format!(
-                    "{id} waits for no {job} after losing a file: {why}"
-                ));
-            }
-        }
-        if let Some(engine) = engine {
-            engine.wake();
-        }
-    }
-    let chosen = ui.get_spot_at();
-    let stays = if at < chosen { chosen - 1 } else { chosen };
-    let last = i32::try_from(left.len() - 1).unwrap_or(0);
-    regrouped(ui, state, id, files, preview);
-    ui.set_spot_at(stays.min(last));
 }
 
-fn regrouped(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, files: i64, preview: String) {
-    let still_a_group = files > 1;
-    if !still_a_group {
+fn unmark(ui: &Panel, state: &Rc<RefCell<State>>) {
+    let marked = {
+        let held = state.borrow();
+        held.spread.as_ref().map(Spread::places_marked)
+    };
+    let chosen = ui.get_spot_at();
+    for at in marked.unwrap_or_default() {
+        mark(ui, state, at);
+    }
+    ui.set_spot_at(chosen);
+}
+
+pub(super) fn settle(ui: &Panel, state: &Rc<RefCell<State>>) {
+    follow(ui, state);
+    loop {
+        let next = state.borrow_mut().narrowing.next_settled();
+        let Some((Unwanted { id, .. }, settled)) = next else {
+            return;
+        };
+        let spread_here = i64::from(ui.get_spread()) == id;
+        match settled {
+            Settled::Left(left) => regrouped(ui, state, id, left, spread_here),
+            Settled::Gone if !spread_here => {}
+            Settled::Gone | Settled::Failed => {
+                complain(ui, crate::say::say(panel::SPOT_DROP_FAILED));
+            }
+        }
+    }
+}
+
+fn regrouped(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, left: Left, spread_here: bool) {
+    let still_a_group = left.files > 1;
+    let (rows, engine) = {
+        let held = state.borrow();
+        (held.rows.clone(), held.engine.clone())
+    };
+    if left.first_gone
+        && let Some(engine) = engine
+    {
+        engine.wake();
+    }
+    if spread_here && !still_a_group {
         ui.set_opened(false);
         ui.set_expanded(false);
-    }
-    let rows = state.borrow().rows.clone();
-    if let Some(rows) = rows {
-        if !still_a_group {
+        if let Some(rows) = &rows {
             rows.open_at(None);
         }
-        rows.regrouped(id, files, preview);
     }
+    if let Some(rows) = rows {
+        rows.regrouped(id, left.files, left.preview);
+    }
+    if spread_here {
+        spread_again(ui, state);
+    }
+    forms::renew(ui, state, id);
+}
+
+fn spread_again(ui: &Panel, state: &Rc<RefCell<State>>) {
+    let was = state.borrow().spread.clone();
+    let chosen = usize::try_from(ui.get_spot_at()).unwrap_or(0);
     ui.set_spread(-1);
     follow(ui, state);
+    let now = state.borrow().spread.clone();
+    let (Some(was), Some(now)) = (was, now) else {
+        return;
+    };
+    for at in now.places_marked_in(&was) {
+        mark(ui, state, at);
+    }
+    ui.set_spot_at(now.place_from(&was, chosen));
 }
 
 fn draw(
@@ -373,3 +398,7 @@ mod tests;
 #[cfg(test)]
 #[path = "app_files_keys_test.rs"]
 mod keys_tests;
+
+#[cfg(test)]
+#[path = "app_files_held_test.rs"]
+mod held_tests;

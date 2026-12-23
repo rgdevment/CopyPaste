@@ -1,4 +1,4 @@
-use super::tests::{Bench, bench, names, opened, paths_kept};
+use super::tests::{Bench, bench, names, opened, paths_kept, settled, taken_out};
 use super::*;
 use crate::app::marked_tests::{Stroke, press, removing};
 use slint::platform::Key;
@@ -15,6 +15,7 @@ fn strike(bench: &Bench, held: &[Key], text: impl Into<slint::SharedString>) {
 fn remove(bench: &Bench) {
     let (_, held, text): Stroke = removing(&bench.panel);
     strike(bench, &held, text);
+    settled(bench);
 }
 
 fn spread_out() -> (Bench, i64) {
@@ -186,10 +187,10 @@ fn the_button_on_another_file_leaves_the_choice_on_its_own() {
         strike(&bench, &[], Key::RightArrow);
     }
     assert_eq!(chosen(&bench), "three.png");
-    bench.panel.invoke_spot_drop(3);
+    taken_out(&bench, 3);
     tick();
     assert_eq!(chosen(&bench), "three.png");
-    bench.panel.invoke_spot_drop(0);
+    taken_out(&bench, 0);
     tick();
     assert_eq!(names(&bench.panel), ["two.txt", "three.png"]);
     assert_eq!(chosen(&bench), "three.png");
@@ -199,7 +200,7 @@ fn the_button_on_another_file_leaves_the_choice_on_its_own() {
 fn the_button_on_the_chosen_file_leaves_the_choice_in_its_place() {
     let (bench, _) = spread_out();
     strike(&bench, &[], Key::RightArrow);
-    bench.panel.invoke_spot_drop(1);
+    taken_out(&bench, 1);
     tick();
     assert_eq!(chosen(&bench), "three.png");
 }
