@@ -1221,13 +1221,6 @@ export component Panel inherits Window {
                         }
                         changed mine => {
                             if (self.mine) {
-                                if (root.hovered >= 0) {
-                                } else if (self.y < -list.content-y) {
-                                    list.content-y = min(0px, 8px - self.y
-                                        - (card.heads-group || root.heading-at(self.y - 8px) == "" ? 0px : Theme.row-head));
-                                } else if (self.y + self.height > -list.content-y + list.visible-height) {
-                                    list.content-y = list.visible-height - self.y - self.height - 8px;
-                                }
                                 root.sheet-anchor = self.y;
                                 root.sheet-span = self.height;
                             }
@@ -1353,7 +1346,10 @@ export component Panel inherits Window {
                             }
                             naming-dropped => { root.naming = -1; }
                             pin(id, on) => { root.pin(id, on); }
-                            remove(id) => { root.remove(id); }
+                            remove(id) => {
+                                root.stirred(index);
+                                root.remove(id);
+                            }
                             open-asked(id) => { root.open-asked(id); }
                         }
                         }

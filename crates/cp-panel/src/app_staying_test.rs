@@ -443,6 +443,126 @@ fn the_delete_key_on_a_card_chosen_by_keys_leaves_the_list_and_marks_the_next() 
     }
 }
 
+fn down_to(bench: &Bench, at: i32) {
+    bench.panel.invoke_focus_search();
+    while bench.panel.get_current() < at {
+        stroke(bench, Key::DownArrow);
+    }
+    frames(60);
+}
+
+fn chosen(bench: &Bench) -> Laid {
+    let at = bench.panel.get_current();
+    let found = laid(bench).into_iter().find(|card| card.at == at);
+    found.unwrap_or_else(|| panic!("card {at} is out of sight"))
+}
+
+fn bottom(bench: &Bench) -> f32 {
+    let rail = one(&bench.panel, "Rail::grip");
+    rail.absolute_position().y + rail.size().height
+}
+
+#[test]
+fn the_delete_key_on_the_last_whole_card_moves_the_list_only_as_far_as_the_next_one_needs() {
+    let bench = mixed(300);
+    let (mut fitted, mut taller) = (0, 0);
+    for at in 13..40 {
+        down_to(&bench, at);
+        let before = laid(&bench);
+        let gone = chosen(&bench);
+        let next = id_at(&bench.panel, at + 1);
+        supr(&bench);
+        let now = chosen(&bench);
+        assert_eq!(now.id, next);
+        assert!(
+            now.top + now.tall < bottom(&bench) + NOISE,
+            "{now:?} is cut"
+        );
+        if gone.top + now.tall < bottom(&bench) {
+            still_but_for(&before, &laid(&bench), gone);
+            fitted += 1;
+        } else {
+            assert!(now.top < gone.top, "{now:?} for {gone:?}");
+            assert!(gone.top - now.top < now.tall - gone.tall + 9.0, "too far");
+            taller += 1;
+        }
+    }
+    assert!(
+        fitted > 3 && taller > 0,
+        "{fitted} fitted, {taller} did not"
+    );
+}
+
+#[test]
+fn the_delete_key_after_a_touch_of_the_wheel_still_shows_the_next_card_whole() {
+    let bench = mixed(300);
+    let mut taller = 0;
+    for at in 13..30 {
+        down_to(&bench, at);
+        let over = LogicalPosition::new(200.0, bottom(&bench) - 200.0);
+        point(&bench.panel, over);
+        notch(&bench.panel, over, -4.0);
+        let window = bench.panel.window();
+        window.dispatch_event(WindowEvent::PointerExited);
+        frames(40);
+        assert!(bench.panel.get_gliding() && bench.panel.get_hovered() < 0);
+        let gone = chosen(&bench);
+        supr(&bench);
+        let now = chosen(&bench);
+        assert!(
+            now.top + now.tall < bottom(&bench) + NOISE,
+            "{now:?} is cut"
+        );
+        taller += usize::from(gone.top + now.tall > bottom(&bench));
+    }
+    assert!(taller > 0, "every next card fitted, so this proves nothing");
+}
+
+#[test]
+fn the_delete_key_on_the_first_whole_card_leaves_the_list_where_it_was() {
+    let bench = mixed(300);
+    down_to(&bench, 40);
+    while bench.panel.get_current() > 24 {
+        stroke(&bench, Key::UpArrow);
+    }
+    frames(60);
+    for _ in 0..4 {
+        let before = laid(&bench);
+        let gone = chosen(&bench);
+        supr(&bench);
+        still_but_for(&before, &laid(&bench), gone);
+    }
+}
+
+#[test]
+fn pinning_with_the_keys_the_last_whole_card_leaves_the_list_where_it_was() {
+    let bench = mixed(300);
+    for at in [13, 17, 22] {
+        down_to(&bench, at);
+        let before = laid(&bench);
+        press(&bench.panel, &[Key::Control], &"p".into());
+        settled(&bench);
+        same(&before, &laid(&bench));
+    }
+}
+
+#[test]
+fn deleting_with_the_button_the_last_whole_card_leaves_the_list_where_it_was() {
+    let bench = mixed(300);
+    for at in [13, 17, 22] {
+        down_to(&bench, at);
+        let gone = chosen(&bench);
+        point(
+            &bench.panel,
+            LogicalPosition::new(60.0, gone.top + gone.tall / 2.0),
+        );
+        frames(10);
+        let before = laid(&bench);
+        delete(&bench, gone);
+        still_but_for(&before, &laid(&bench), gone);
+    }
+}
+
 #[test]
 fn the_delete_key_with_the_marked_card_out_of_sight_leaves_the_list_where_it_was() {
     let bench = mixed(300);
