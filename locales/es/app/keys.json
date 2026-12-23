@@ -1,7 +1,7 @@
 {
   "keysWhy": "Lo que elijas se pega donde estabas escribiendo",
   "keysChange": "Cambiar",
-  "keysAsk": "Presiona la combinación que quieres",
+  "keysAsk": "Presiona la combinación que quieres, o Esc para dejarlo como está",
   "keysStop": "Dejarlo como está",
   "keysTaken": "Otro programa ya usa esa combinación, así que el panel no se abre con ella. Elige otra cuando puedas cambiarla",
   "keysFree": "Estas están libres ahora mismo:",
@@ -18,5 +18,7 @@
   "keysSystem": "Esa combinación es la de copiar, cortar o pegar de todas las apps. Elige otra",
   "keysTakenPaste": "Otro programa ya usa esa combinación, así que este atajo no responde. Elige otra cuando puedas cambiarla",
   "keysTakenWindows": "Windows se reserva esa combinación, así que CoPanda no puede usarla. Para usarla, libérala antes en Windows: la página de ayuda sobre atajos de teclado explica cómo",
+  "keysTypes": "Esa combinación escribe {{character}} con AltGr en uno de tus teclados, y ahí no puedes escribirlo mientras CoPanda está abierto. Elige otra",
+  "keysNamed": "{{does}}: {{name}}",
   "keysTable": "Con el panel abierto"
 }

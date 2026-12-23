@@ -3,7 +3,7 @@ use cp_config::Config;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, Runtime};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -69,6 +69,7 @@ pub struct Bound(Mutex<HashMap<Role, String>>);
 pub struct Keys {
     wanted: String,
     bound: bool,
+    types: Option<String>,
 }
 
 pub fn unread() -> Config {
@@ -195,17 +196,52 @@ fn grantable<R: Runtime>(app: &AppHandle<R>, one: Shortcut) -> bool {
     true
 }
 
-#[tauri::command]
-pub fn spare(app: tauri::AppHandle, taken: String, role: Option<Role>) -> Vec<String> {
+fn on_altgr(one: Shortcut) -> Option<(u8, bool)> {
+    let shift = one.mods.contains(Modifiers::SHIFT);
+    if one.mods - Modifiers::SHIFT != Modifiers::CONTROL | Modifiers::ALT {
+        return None;
+    }
+    let named = one.key.to_string();
+    let key = match named.as_str() {
+        "Space" => b' ',
+        _ => named
+            .strip_prefix("Key")
+            .or_else(|| named.strip_prefix("Digit"))?
+            .bytes()
+            .next()?,
+    };
+    Some((key, shift))
+}
+
+fn typed(one: Shortcut) -> Option<String> {
+    let (key, shift) = on_altgr(one)?;
+    on_a_keyboard(key, shift)
+}
+
+#[cfg(windows)]
+use cp_win_sys::altgr::typed as on_a_keyboard;
+
+#[cfg(not(windows))]
+fn on_a_keyboard(_key: u8, _shift: bool) -> Option<String> {
+    None
+}
+
+fn offered(role: Role, taken: &str, fits: impl Fn(Shortcut) -> bool) -> Vec<String> {
     let held = taken.parse::<Shortcut>().ok();
-    role.unwrap_or_default()
-        .spare()
+    role.spare()
         .iter()
         .filter_map(|said| said.parse::<Shortcut>().ok().map(|one| (said, one)))
         .filter(|(_, one)| held != Some(*one))
-        .filter(|(_, one)| grantable(&app, *one))
+        .filter(|(_, one)| fits(*one))
         .map(|(said, _)| (*said).to_owned())
         .collect()
+}
+
+#[tauri::command]
+pub fn spare(app: tauri::AppHandle, taken: String, role: Option<Role>) -> Vec<String> {
+    offered(role.unwrap_or_default(), &taken, |one| {
+        typed(one).is_none() && grantable(&app, one)
+    })
 }
 
 #[tauri::command]
@@ -214,7 +250,12 @@ pub fn keys(app: tauri::AppHandle, role: Option<Role>) -> Keys {
     let config = crate::settings::settings().unwrap_or_else(|_| unread());
     let wanted = role.of(&config).to_owned();
     let bound = held(&app, role).is_some();
-    Keys { wanted, bound }
+    let types = wanted.parse::<Shortcut>().ok().and_then(typed);
+    Keys {
+        wanted,
+        bound,
+        types,
+    }
 }
 
 #[cfg(test)]

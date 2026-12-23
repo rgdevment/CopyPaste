@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   asKeys,
   combination,
@@ -113,9 +113,11 @@ function Shortcut({
   const { keys, spare, recheck } = useKeys(said, role);
   const [asking, setAsking] = useState(false);
   const [refused, setRefused] = useState<"keysTwice" | "keysSystem" | null>(null);
+  const main = useRef<HTMLButtonElement>(null);
   const mac = onMac();
   const off = said === "";
   const taken = !asking && !off && keys !== null && !keys.bound;
+  const types = asking || off || taken ? null : (keys?.types ?? null);
   const take = (one: string) => {
     const others = (Object.keys(FIELD) as Role[]).filter((other) => other !== role);
     const repeated = others.some((other) => sameKeys(one, kept[FIELD[other]] ?? ""));
@@ -126,24 +128,32 @@ function Shortcut({
       void change({ [field]: one }).finally(() => recheck(one));
     }
   };
+  const pick = (one: string) => {
+    main.current?.focus();
+    take(one);
+  };
+  const named = (does: string) => t("keysNamed", { does, name: says });
+  const does = asking ? t("keysStop") : off ? t("keysSet") : t("keysChange");
   const told = asking
     ? t("keysAsk")
     : refused
       ? t(refused)
       : taken
         ? t(takenBy(role, holdsWindowsKey(said, mac)))
-        : why;
+        : types
+          ? t("keysTypes", { character: types })
+          : why;
 
   return (
     <Line
       says={says}
       why={told}
       more={
-        taken && spare.length > 0 ? (
+        (taken || types) && spare.length > 0 ? (
           <div className="spare">
             <span>{t("keysFree")}</span>
             {spare.map((one) => (
-              <button key={one} type="button" className="keys spare-one" onClick={() => take(one)}>
+              <button key={one} type="button" className="keys spare-one" onClick={() => pick(one)}>
                 {asKeys(one, mac)}
               </button>
             ))}
@@ -155,8 +165,10 @@ function Shortcut({
         {off ? t("keysOff") : asKeys(said, mac)}
       </span>
       <button
+        ref={main}
         type="button"
         className="mild"
+        aria-label={named(does)}
         onClick={() => {
           setRefused(null);
           setAsking(!asking);
@@ -177,10 +189,15 @@ function Shortcut({
           }
         }}
       >
-        {asking ? t("keysStop") : off ? t("keysSet") : t("keysChange")}
+        {does}
       </button>
       {role !== "panel" && !off && !asking ? (
-        <button type="button" className="mild" onClick={() => take("")}>
+        <button
+          type="button"
+          className="mild"
+          aria-label={named(t("keysClear"))}
+          onClick={() => pick("")}
+        >
           {t("keysClear")}
         </button>
       ) : null}

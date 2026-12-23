@@ -1,7 +1,7 @@
 {
   "keysWhy": "What you pick is pasted where you were typing",
   "keysChange": "Change",
-  "keysAsk": "Press the combination you want",
+  "keysAsk": "Press the combination you want, or Esc to leave it as it is",
   "keysStop": "Leave it as it is",
   "keysTaken": "Another program already uses that combination, so the panel will not open with it. Pick another one when you can change it",
   "keysFree": "These are free right now:",
@@ -18,5 +18,7 @@
   "keysSystem": "That combination copies, cuts or pastes in every app. Pick another",
   "keysTakenPaste": "Another program already uses that combination, so this shortcut does not answer. Pick another when you can change it",
   "keysTakenWindows": "Windows keeps that combination for itself, so CoPanda cannot use it. To use it, free it in Windows first: the help page on keyboard shortcuts explains how",
+  "keysTypes": "That combination types {{character}} with AltGr on one of your keyboards, and you cannot type it there while CoPanda is open. Pick another",
+  "keysNamed": "{{does}}: {{name}}",
   "keysTable": "With the panel open"
 }

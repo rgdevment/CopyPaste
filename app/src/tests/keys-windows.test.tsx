@@ -49,7 +49,7 @@ describe("the shortcut settings and the Windows key", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
     const change = vi.fn(() => Promise.resolve());
     render(<Keys kept={kept("Ctrl+Alt+V")} change={change} />);
-    const [panel] = await screen.findAllByRole("button", { name: "Change" });
+    const [panel] = await screen.findAllByRole("button", { name: /^Change: / });
     await userEvent.setup().click(panel);
     fireEvent.keyDown(panel, { code: "KeyV", metaKey: true });
     await waitFor(() => expect(change).toHaveBeenCalledWith({ shortcut: "Cmd+V" }));
@@ -61,7 +61,7 @@ describe("the shortcut settings and the Windows key", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
     const change = vi.fn(() => Promise.resolve());
     render(<Keys kept={kept("Ctrl+Alt+V")} change={change} />);
-    const [panel] = await screen.findAllByRole("button", { name: "Change" });
+    const [panel] = await screen.findAllByRole("button", { name: /^Change: / });
     await userEvent.setup().click(panel);
     fireEvent.keyDown(panel, { code: "KeyV", ctrlKey: true });
     expect(await screen.findByText(/copies, cuts or pastes/)).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("the shortcut settings and the Windows key", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(MAC);
     const change = vi.fn(() => Promise.resolve());
     render(<Keys kept={kept("Ctrl+Alt+V")} change={change} />);
-    const [panel] = await screen.findAllByRole("button", { name: "Change" });
+    const [panel] = await screen.findAllByRole("button", { name: /^Change: / });
     await userEvent.setup().click(panel);
     fireEvent.keyDown(panel, { code: "KeyV", metaKey: true });
     expect(await screen.findByText(/copies, cuts or pastes/)).toBeInTheDocument();

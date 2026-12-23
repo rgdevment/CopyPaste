@@ -1,7 +1,7 @@
 {
   "keysWhy": "选中的内容会粘贴到刚才输入的位置",
   "keysChange": "更改",
-  "keysAsk": "请按下要使用的组合键",
+  "keysAsk": "请按下要使用的组合键，或按 Esc 保持不变",
   "keysStop": "保持不变",
   "keysTaken": "该组合键已被其他程序占用，无法打开面板。请更换组合键",
   "keysFree": "以下组合键目前可用：",
@@ -18,5 +18,7 @@
   "keysSystem": "该组合键用于各应用的复制、剪切或粘贴，请更换",
   "keysTakenPaste": "该组合键已被其他程序占用，因此此快捷键无响应。请更换组合键",
   "keysTakenWindows": "Windows 自己保留了该组合键，因此 CoPanda 无法使用。若要使用，请先在 Windows 中将其释放，帮助中的键盘快捷键页面有说明",
+  "keysTypes": "在你的某个键盘布局中，该组合键通过 AltGr 输入 {{character}}。CoPanda 运行时将无法输入该字符，请更换组合键",
+  "keysNamed": "{{does}}：{{name}}",
   "keysTable": "面板打开时"
 }

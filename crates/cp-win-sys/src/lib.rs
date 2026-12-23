@@ -1,5 +1,6 @@
 #![cfg(target_os = "windows")]
 
+pub mod altgr;
 pub mod backdrop;
 pub mod badge;
 pub mod clipboard;

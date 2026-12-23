@@ -166,3 +166,32 @@ fn cmd_and_super_are_the_windows_key_the_system_registers_with_mod_win() {
         "Super+V".parse::<Shortcut>().unwrap()
     );
 }
+
+#[test]
+fn only_what_altgr_can_press_is_asked_of_the_keyboards() {
+    let asked = |said: &str| on_altgr(said.parse().expect("a real combination"));
+    assert_eq!(asked("Ctrl+Alt+V"), Some((b'V', false)));
+    assert_eq!(asked("Ctrl+Alt+Shift+P"), Some((b'P', true)));
+    assert_eq!(asked("Ctrl+Alt+2"), Some((b'2', false)));
+    assert_eq!(asked("Ctrl+Alt+Space"), Some((b' ', false)));
+    for said in [
+        "Alt+Shift+V",
+        "Ctrl+Shift+V",
+        "Ctrl+Alt+Cmd+V",
+        "Ctrl+Alt+F1",
+    ] {
+        assert_eq!(asked(said), None, "«{said}»");
+    }
+}
+
+#[test]
+fn a_spare_that_does_not_fit_is_never_offered_nor_the_one_being_replaced() {
+    let shifted: Shortcut = "Ctrl+Alt+Shift+P".parse().expect("a real combination");
+    let every = offered(Role::Forms, "Ctrl+Alt+P", |_| true);
+    assert!(!every.contains(&"Ctrl+Alt+P".to_owned()));
+    assert_eq!(every.len(), FORMS_SPARE.len() - 1);
+
+    let fitting = offered(Role::Forms, "Ctrl+Alt+P", |one| one != shifted);
+    assert!(!fitting.contains(&"Ctrl+Alt+Shift+P".to_owned()));
+    assert!(!fitting.is_empty());
+}

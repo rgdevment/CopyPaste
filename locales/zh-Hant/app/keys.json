@@ -1,7 +1,7 @@
 {
   "keysWhy": "選取的內容會貼上到剛才輸入的位置",
   "keysChange": "更改",
-  "keysAsk": "請按下要使用的組合鍵",
+  "keysAsk": "請按下要使用的組合鍵，或按 Esc 保持不變",
   "keysStop": "保持不變",
   "keysTaken": "該組合鍵已被其他程式佔用，無法打開面板。請更換組合鍵",
   "keysFree": "以下組合鍵目前可用：",
@@ -18,5 +18,7 @@
   "keysSystem": "該組合鍵用於各應用程式的複製、剪下或貼上，請更換",
   "keysTakenPaste": "該組合鍵已被其他程式佔用，因此此快速鍵無回應。請更換組合鍵",
   "keysTakenWindows": "Windows 自己保留了該組合鍵，因此 CoPanda 無法使用。若要使用，請先在 Windows 中將其釋放，說明中的鍵盤快速鍵頁面有說明",
+  "keysTypes": "在你的某個鍵盤配置中，該組合鍵透過 AltGr 輸入 {{character}}。CoPanda 執行時將無法輸入該字元，請更換組合鍵",
+  "keysNamed": "{{does}}：{{name}}",
   "keysTable": "面板打開時"
 }
