@@ -203,3 +203,35 @@ fn the_button_on_the_chosen_file_leaves_the_choice_in_its_place() {
     tick();
     assert_eq!(chosen(&bench), "three.png");
 }
+
+#[test]
+fn control_c_copies_only_the_file_chosen_with_the_arrows() {
+    let (bench, _) = spread_out();
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let told = heard.clone();
+    bench
+        .panel
+        .on_spot_copy(move |at| told.borrow_mut().push(("file", at)));
+    let told = heard.clone();
+    bench
+        .panel
+        .on_copy(move |id| told.borrow_mut().push(("card", id)));
+    strike(&bench, &[], Key::RightArrow);
+    strike(&bench, &[Key::Control], "c");
+    assert_eq!(*heard.borrow(), [("file", 1)]);
+}
+
+#[test]
+fn delete_with_words_in_the_search_takes_out_the_file_chosen_with_the_arrows() {
+    let (bench, id) = spread_out();
+    if bench.panel.global::<crate::Theme>().get_apple() {
+        return;
+    }
+    for one in ["o", "n", "e"] {
+        strike(&bench, &[], one);
+    }
+    strike(&bench, &[], Key::RightArrow);
+    strike(&bench, &[], Key::RightArrow);
+    remove(&bench);
+    assert_eq!(paths_kept(&bench, id).len(), 3);
+}

@@ -57,20 +57,27 @@ If you had other letters in `DisabledHotkeys`, remove only the `V` instead of de
 | Windows | macOS | What it does |
 | :-- | :-- | :-- |
 | *type* | *type* | Search. The search box always has the focus |
-| `↑` `↓` | `↑` `↓` | Move through the list |
+| `↑` `↓` | `↑` `↓` | Move through the list. From the first card, `↑` reaches the notice of a new version |
+| `Page Up` · `Page Down` | `fn↑` · `fn↓` | Move one page up or down |
+| `Home` · `End` | `fn←` · `fn→` | Go to the start or the end (with the search box empty) |
 | `Enter` | `⏎` | Paste the selected item |
 | `Shift+Enter` | `⇧⏎` | Paste as plain text |
 | `Alt+Enter` · `Ctrl+Enter` | `⌥⏎` · `⌘⏎` | Open or close *Paste as…* |
-| `→` | `→` | Open or close the card |
-| Click | Click | Open the card; another click closes it |
-| Double click | Double click | Paste that card |
+| `Ctrl+C` | `⌘C` | Copy it without pasting. With text selected in the search box, it copies that text |
+| `→` | `→` | Open the card; again, see it large. With words in the search box, the cursor has to be at the end |
+| `←` | `←` | Go back one step: from the large view to the card, and from there to the list |
+| Click | Click | Paste that card |
+| `Shift` + click | `⇧` + click | Paste it as plain text |
 | `Ctrl+P` | `⌘P` | Pin or unpin |
 | `F2` · `Ctrl+E` | `F2` · `⌘E` | Give it a name |
 | `Ctrl+T` | `⌘3` | Put your tags on it or take them off |
 | `Ctrl+O` | `⌘O` | Open it outside, with its app |
-| `Delete` | `⌘⌫` | Delete it (with the search box empty). A pinned one asks first |
-| `Esc` | `Esc` | Close the panel |
+| `Delete` | `⌘⌫` | Delete it (with the search box empty). A pinned one asks first. On Windows it also deletes with words in the search box, if you chose the card with the arrows |
+| `Ctrl+Shift+Delete` | `⌘⇧⌫` | Clear the history by period |
+| `Esc` | `Esc` | Close the open sheet or card; with none open, the panel |
 | `F1` | `⌘,` · `F1` | Open Settings |
+
+If you choose *Double click* in **Settings › General › Paste with**, a click opens the card, another one closes it and a double click pastes it.
 
 ## Filters
 
@@ -82,6 +89,26 @@ If you had other letters in `DisabledHotkeys`, remove only the `V` instead of de
 | `Ctrl` + click a kind | `⌘` + click a kind | Add kinds instead of switching |
 | `Ctrl+1` · `Ctrl+2` | `⌘1` · `⌘2` | Everything · pinned only |
 | `Alt+G` · `Alt+T` | `⌘G` · `⌘T` | Choose the kind from the keyboard |
+| `Ctrl+J` | `⌘J` | Change the view of the chosen kind |
+
+## In a copy of several files
+
+Open the card and choose a file with the arrows:
+
+| Windows | macOS | What it does |
+| :-- | :-- | :-- |
+| `←` `→` `↑` `↓` | `←` `→` `↑` `↓` | Choose a file |
+| `Space` | `Space` | Mark it, to paste only the marked ones |
+| `Ctrl+C` · `Ctrl+O` | `⌘C` · `⌘O` | Copy or open only that file |
+| `Delete` | `⌘⌫` | Take only that file out of the copy |
+
+## In the large view
+
+| Windows | macOS | What it does |
+| :-- | :-- | :-- |
+| `↑` `↓` | `↑` `↓` | Go to the previous or the next card |
+| `Page Up` · `Page Down` | `fn↑` · `fn↓` | Scroll the text |
+| `←` | `←` | Go back to the card |
 
 ## In the "Paste as…" sheet
 

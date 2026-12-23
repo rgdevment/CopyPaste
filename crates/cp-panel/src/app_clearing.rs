@@ -107,6 +107,6 @@ pub(super) fn empty_out(
             None
         }
     };
-    refresh(ui, state);
+    list_anew(ui, state);
     emptied
 }

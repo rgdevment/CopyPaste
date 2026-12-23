@@ -328,7 +328,7 @@ impl App {
                 Asking::Kinds => {
                     pick_tag(&state, key.as_str(), false);
                     blink(&ui);
-                    refresh(&ui, &state);
+                    list_anew(&ui, &state);
                 }
                 Asking::Ways => {
                     {
@@ -336,7 +336,7 @@ impl App {
                         let layout = crate::layout::layout_for(&filter_of(&state).kinds);
                         crate::ways::remember(&mut state.ways, layout, key.as_str());
                     }
-                    refresh(&ui, &state);
+                    list_anew(&ui, &state);
                 }
                 Asking::Emptying => ask_if_sure(&ui, &state, key.as_str()),
                 Asking::Confirming => {
@@ -454,7 +454,7 @@ impl App {
                     .typing
                     .start(slint::TimerMode::SingleShot, SETTLES, move || {
                         if let (Some(ui), Some(state)) = (later.upgrade(), mine.upgrade()) {
-                            refresh(&ui, &state);
+                            list_anew(&ui, &state);
                         }
                     });
             }
@@ -465,7 +465,7 @@ impl App {
             pick_tag(&state, key.as_str(), adding);
             if let Some(ui) = ui.upgrade() {
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -487,7 +487,7 @@ impl App {
             if let Some(ui) = ui.upgrade() {
                 ui.set_query(Default::default());
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -503,7 +503,7 @@ impl App {
             }
             if let Some(ui) = ui.upgrade() {
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
         let ui = self.ui.clone();
@@ -516,7 +516,7 @@ impl App {
             if let Some(ui) = ui.upgrade() {
                 ui.set_pinned_on(state.borrow().pinned);
                 blink(&ui);
-                refresh(&ui, &state);
+                list_anew(&ui, &state);
             }
         });
 
@@ -546,7 +546,7 @@ impl App {
                 }
             }
             blink(&ui);
-            refresh(&ui, &state);
+            list_anew(&ui, &state);
         });
         let ui = self.ui.clone();
         let state = self.state.clone();
@@ -590,7 +590,11 @@ impl App {
             let handed = hand_over(&store, engine.as_deref(), i64::from(id), Towards::Elsewhere);
             if let Some(ui) = ui.upgrade() {
                 if handed {
-                    following(&ui, &state, i64::from(id));
+                    if ui.get_expanded() {
+                        state.borrow_mut().behind = true;
+                    } else {
+                        following(&ui, &state, i64::from(id));
+                    }
                     complain(&ui, crate::say::say(panel::COPIED));
                 } else {
                     complain(&ui, busy());
@@ -738,6 +742,7 @@ impl App {
             }
         });
         self.wire_arriving(panel);
+        self.wire_moving(panel);
         self.wire_sweeping(panel);
         self.wire_chrome(panel);
         let ui = self.ui.clone();
@@ -862,7 +867,7 @@ impl App {
 
     fn refresh(&self) {
         if let Some(panel) = self.ui.upgrade() {
-            refresh(&panel, &self.state);
+            list_anew(&panel, &self.state);
         }
     }
 
@@ -966,6 +971,7 @@ fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
     let was = ui.get_current();
     let chosen = id_at(ui, was);
     let behind = state.borrow().behind;
+    let chosen_by_key = ui.get_chosen_by_key();
     if !ui.window().is_visible() {
         let mut state = state.borrow_mut();
         state.left = state.left.or_else(|| left_at(ui));
@@ -979,6 +985,7 @@ fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
         return;
     }
     let back = found.unwrap_or_else(|| was.min(rows as i32 - 1));
+    ui.set_chosen_by_key(chosen_by_key);
     ui.set_current(back);
     ui.invoke_moved(back);
 }
@@ -1048,6 +1055,7 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
         ui.set_empty_hint(hint.into());
     }
     ui.set_current(if rows.loaded() > 0 { 0 } else { -1 });
+    ui.set_chosen_by_key(false);
     list_from_the_top(ui);
     ui.set_cards(ModelRc::from(rows.clone()));
     ui.set_grid_lines(ModelRc::from(crate::paired::Paired::over(rows.clone())));
@@ -1443,6 +1451,10 @@ use files::{forms_now, picked_now};
 
 #[path = "app_arriving.rs"]
 mod arriving;
+
+#[path = "app_moving.rs"]
+pub mod moving;
+use moving::list_anew;
 
 #[path = "app_clearing.rs"]
 mod clearing;

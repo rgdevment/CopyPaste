@@ -449,6 +449,11 @@ fn leave_when_left(chooser: &Chooser, ahead: Arc<AtomicIsize>) {
         {
             left(&chooser, ahead.clone(), here::activated);
         }
+        if let WindowEvent::KeyboardInput { event, .. } = event
+            && let Some(chooser) = weak.upgrade()
+        {
+            chooser.set_digit(crate::digits::struck(event));
+        }
         EventResult::Propagate
     });
 }

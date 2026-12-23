@@ -78,6 +78,10 @@ export component Panel inherits Window {
     in property <bool> kind-ready;
     in-out property <int> current: -1;
     in-out property <int> naming: -1;
+    in-out property <int> notice-at: -1;
+    in property <int> digit;
+    property <int> ways-asked;
+    in-out property <bool> chosen-by-key;
     changed naming => {
         if (root.naming == -1) {
             input.focus();
@@ -141,6 +145,7 @@ export component Panel inherits Window {
     in-out property <length> sheet-at;
     in-out property <bool> sheet-armed: false;
     out property <length> viewport-height: list.visible-height;
+    out property <length> page-tall: root.gridded ? grid.visible-height : list.visible-height;
     out property <length> list-top: list.absolute-position.y - panel.absolute-position.y;
     out property <length> chips-bottom: strip.absolute-position.y - panel.absolute-position.y
         + strip.height;
@@ -172,6 +177,7 @@ export component Panel inherits Window {
         root.first-seen = 0;
         root.first-above = 0px;
         root.last-seen = 0;
+        root.chosen-by-key = false;
     }
     callback bring-row(int);
     bring-row(row) => {
@@ -200,6 +206,8 @@ export component Panel inherits Window {
     callback dismiss();
     callback focus-search();
     callback moved(int);
+    callback leap(string);
+    pure callback ends-at(string, int) -> bool;
     pure callback heading-at(length) -> string;
     pure callback heading-push(length) -> length;
     callback stirred(int);
@@ -228,6 +236,7 @@ export component Panel inherits Window {
     changed spread => { root.spot-keyed = false; }
     changed sheet-open => {
         root.settled();
+        root.notice-at = -1;
         if !self.sheet-open && self.sheet-making != "" {
             root.sheet-cancel();
         }
@@ -288,7 +297,33 @@ export component Panel inherits Window {
     }
 
     public pure function in-sight(index: int) -> bool {
-        return index >= (list.content-y >= 0px ? 0 : root.first-seen) && index <= root.last-seen;
+        if (!root.gridded) {
+            return index >= (list.content-y >= 0px ? 0 : root.first-seen) && index <= root.last-seen;
+        }
+        let top = floor(index / 2) * Theme.cell + grid.content-y;
+        return top + Theme.cell > 0px && top < grid.visible-height;
+    }
+
+    public function choose-by-key(index: int) {
+        root.last-chosen = -1;
+        root.hovered = -1;
+        root.pointer-hidden = true;
+        root.quiet = true;
+        root.rest-x = -1px;
+        root.gliding = false;
+        root.opened = false;
+        root.sheet-open = false;
+        root.chosen-by-key = true;
+        root.current = root.cards.length == 0 ? -1 : clamp(index, 0, root.cards.length - 1);
+        root.reveal-picture();
+        root.moved(root.current);
+    }
+
+    pure function number-of(text: string, held: bool) -> int {
+        if (text.character-count == 1 && text.is-float()) {
+            return text.to-float();
+        }
+        return held ? 0 : root.digit;
     }
 
     function reveal-picture() {
@@ -339,6 +374,7 @@ export component Panel inherits Window {
             root.quiet = false;
             root.rest-x = -1px;
             root.pointer-hidden = false;
+            root.notice-at = -1;
             if (!root.sheet-open) {
                 root.stirred(index);
             }
@@ -485,6 +521,7 @@ export component Panel inherits Window {
                 spacing: 9px;
                 if root.update-line != "" : NewerStrip {
                     line: root.update-line;
+                    keyed: root.notice-at;
                     taken => { root.update-taken(); }
                     put-away => { root.update-put-away(); }
                 }
@@ -523,7 +560,12 @@ export component Panel inherits Window {
                                 color: Theme.body;
                                 font-size: Theme.fs-body;
                                 single-line: true;
-                                edited => { root.search(self.text); }
+                                property <bool> at-the-end: root.query == ""
+                                    || (!self.has-selection && root.ends-at(self.text, self.cursor-position-byte-offset));
+                                edited => {
+                                    root.chosen-by-key = false;
+                                    root.search(self.text);
+                                }
                                 function take-marked() {
                                     if !root.expanded && root.hovered >= 0 && root.hovered < root.cards.length
                                         && root.hovered != root.current {
@@ -535,6 +577,36 @@ export component Panel inherits Window {
                                     root.hovered = -1;
                                 }
                                 key-pressed(event) => {
+                                    if root.notice-at >= 0 && root.update-line != "" && !root.sheet-open {
+                                        if event.text == Key.Return || event.text == Key.Space {
+                                            if (!event.repeat && root.notice-at == 0) {
+                                                root.update-put-away();
+                                            } else if (!event.repeat) {
+                                                root.update-taken();
+                                            }
+                                            root.notice-at = event.repeat ? root.notice-at : -1;
+                                            return accept;
+                                        }
+                                        if event.text == Key.LeftArrow || event.text == Key.RightArrow
+                                            || event.text == Key.Tab || event.text == Key.Backtab {
+                                            root.notice-at = 1 - root.notice-at;
+                                            return accept;
+                                        }
+                                        if event.text == Key.UpArrow {
+                                            return accept;
+                                        }
+                                        if event.text == Key.DownArrow || event.text == Key.Escape {
+                                            root.notice-at = -1;
+                                            return accept;
+                                        }
+                                        if event.text != Key.Shift && event.text != Key.ShiftR
+                                            && event.text != Key.Control && event.text != Key.ControlR
+                                            && event.text != Key.Alt && event.text != Key.AltGr
+                                            && event.text != Key.Meta && event.text != Key.MetaR
+                                            && event.text != Key.CapsLock {
+                                            root.notice-at = -1;
+                                        }
+                                    }
                                     if root.sheet-open && root.sheet-making != "" {
                                         if event.text == Key.Escape {
                                             root.sheet-cancel();
@@ -566,40 +638,9 @@ export component Panel inherits Window {
                                             root.sheet-open = false;
                                             return accept;
                                         }
-                                        if event.text == "1" && root.sheet-rows.length >= 1 {
-                                            root.sheet-chosen(root.sheet-rows[0].key);
-                                            return accept;
-                                        }
-                                        if event.text == "2" && root.sheet-rows.length >= 2 {
-                                            root.sheet-chosen(root.sheet-rows[1].key);
-                                            return accept;
-                                        }
-                                        if event.text == "3" && root.sheet-rows.length >= 3 {
-                                            root.sheet-chosen(root.sheet-rows[2].key);
-                                            return accept;
-                                        }
-                                        if event.text == "4" && root.sheet-rows.length >= 4 {
-                                            root.sheet-chosen(root.sheet-rows[3].key);
-                                            return accept;
-                                        }
-                                        if event.text == "5" && root.sheet-rows.length >= 5 {
-                                            root.sheet-chosen(root.sheet-rows[4].key);
-                                            return accept;
-                                        }
-                                        if event.text == "6" && root.sheet-rows.length >= 6 {
-                                            root.sheet-chosen(root.sheet-rows[5].key);
-                                            return accept;
-                                        }
-                                        if event.text == "7" && root.sheet-rows.length >= 7 {
-                                            root.sheet-chosen(root.sheet-rows[6].key);
-                                            return accept;
-                                        }
-                                        if event.text == "8" && root.sheet-rows.length >= 8 {
-                                            root.sheet-chosen(root.sheet-rows[7].key);
-                                            return accept;
-                                        }
-                                        if event.text == "9" && root.sheet-rows.length >= 9 {
-                                            root.sheet-chosen(root.sheet-rows[8].key);
+                                        let number = root.number-of(event.text, event.modifiers.shift || event.modifiers.alt);
+                                        if number >= 1 && number <= root.sheet-rows.length {
+                                            root.sheet-chosen(root.sheet-rows[number - 1].key);
                                             return accept;
                                         }
                                         root.sheet-open = false;
@@ -617,6 +658,7 @@ export component Panel inherits Window {
                                                 || event.text == Key.UpArrow || event.text == Key.DownArrow) {
                                             root.hovered = -1;
                                             root.spot-keyed = true;
+                                            root.chosen-by-key = true;
                                             root.spot-at = root.spot-step(event.text);
                                             return accept;
                                         }
@@ -624,7 +666,9 @@ export component Panel inherits Window {
                                     let letter = event.modifiers.shift ? event.text : event.text.to-lowercase();
                                     let on-file = root.spreading && root.spot-keyed
                                         && (root.expanded || root.hovered < 0 || root.hovered == root.current);
-                                    if on-file && root.query == ""
+                                    let removes = root.query == ""
+                                        || (!Theme.apple && self.at-the-end && root.chosen-by-key && !event.repeat);
+                                    if on-file && removes
                                         && !(event.modifiers.control && event.modifiers.shift)
                                         && ((!Theme.apple && event.text == Key.Delete)
                                             || (Theme.apple && event.text == Key.Backspace && event.modifiers.control)) {
@@ -633,6 +677,11 @@ export component Panel inherits Window {
                                     }
                                     if on-file && letter == "o" && event.modifiers.control {
                                         root.spot-open(root.spot-at);
+                                        return accept;
+                                    }
+                                    if on-file && letter == "c" && event.modifiers.control && !event.modifiers.alt
+                                        && !self.has-selection {
+                                        root.spot-copy(root.spot-at);
                                         return accept;
                                     }
                                     if root.spreading && event.text == Key.Return {
@@ -679,7 +728,7 @@ export component Panel inherits Window {
                                     }
                                     if ((!Theme.apple && event.text == Key.Delete)
                                             || (Theme.apple && event.text == Key.Backspace && event.modifiers.control))
-                                        && root.query == ""
+                                        && removes
                                         && root.current >= 0 {
                                         self.take-marked();
                                         root.remove(root.cards[root.current].id);
@@ -695,11 +744,25 @@ export component Panel inherits Window {
                                         root.open-asked(root.cards[root.current].id);
                                         return accept;
                                     }
+                                    if letter == "c" && event.modifiers.control && !event.modifiers.alt
+                                        && !self.has-selection && root.current >= 0 {
+                                        self.take-marked();
+                                        if (!event.repeat && !root.cards[root.current].broken) {
+                                            root.copy(root.cards[root.current].id);
+                                        }
+                                        return accept;
+                                    }
+                                    if letter == "j" && event.modifiers.control && !event.modifiers.alt {
+                                        root.chip-x = 0px;
+                                        root.ask-ways-for("");
+                                        root.ways-asked += 1;
+                                        return accept;
+                                    }
                                     if (event.text == Key.F2 || (letter == "e" && event.modifiers.control))
-                                        && root.current >= 0
-                                        && (root.layout != "image" || root.way == "rows") {
+                                        && root.current >= 0 {
                                         self.take-marked();
                                         root.expanded = false;
+                                        root.reveal-picture();
                                         root.naming = root.cards[root.current].id;
                                         return accept;
                                     }
@@ -708,24 +771,23 @@ export component Panel inherits Window {
                                         root.ask-kinds();
                                         return accept;
                                     }
-                                    if event.text == "2" && event.modifiers.control {
+                                    if (event.text == "2" || root.digit == 2) && event.modifiers.control && !event.modifiers.alt {
                                         root.pin-filter();
                                         return accept;
                                     }
-                                    if ((Theme.apple && event.text == "3") || (!Theme.apple && letter == "t"))
+                                    if ((Theme.apple && (event.text == "3" || root.digit == 3)) || (!Theme.apple && letter == "t"))
                                         && event.modifiers.control && !event.modifiers.alt
-                                        && root.current >= 0
-                                        && (root.layout != "image" || root.way == "rows") {
+                                        && root.current >= 0 {
                                         self.take-marked();
                                         root.expanded = false;
                                         root.ask-tags(root.cards[root.current].id);
                                         return accept;
                                     }
-                                    if event.text == "1" && event.modifiers.control {
+                                    if (event.text == "1" || root.digit == 1) && event.modifiers.control && !event.modifiers.alt {
                                         root.clear-filters();
                                         return accept;
                                     }
-                                    if event.text == Key.RightArrow
+                                    if event.text == Key.RightArrow && self.at-the-end
                                         && root.hovered >= 0
                                         && root.hovered < root.cards.length
                                         && root.hovered != root.current {
@@ -735,14 +797,16 @@ export component Panel inherits Window {
                                         root.moved(root.current);
                                         return accept;
                                     }
-                                    if event.text == Key.RightArrow && root.current >= 0 {
+                                    if event.text == Key.RightArrow && self.at-the-end && root.current >= 0 {
                                         root.hovered = -1;
                                         root.unfold-at(root.current);
                                         return accept;
                                     }
+                                    let to-the-start = Theme.apple && event.text == Key.LeftArrow && event.modifiers.control;
                                     if (event.text == Key.LeftArrow || event.text == Key.Escape)
                                         && root.current >= 0
-                                        && (root.expanded || root.opened) {
+                                        && (root.expanded || root.opened)
+                                        && !(to-the-start && root.query != "" && !root.expanded) {
                                         if (event.text == Key.Escape) {
                                             root.expanded = false;
                                             root.opened = false;
@@ -773,38 +837,24 @@ export component Panel inherits Window {
                                         root.cycle(event.modifiers.shift ? -1 : 1);
                                         return accept;
                                     }
+                                    if event.text == Key.PageUp || event.text == Key.PageDown {
+                                        root.leap(event.text == Key.PageUp ? "up" : "down");
+                                        return accept;
+                                    }
+                                    if (event.text == Key.Home || event.text == Key.End)
+                                        && root.query == "" && !root.expanded {
+                                        root.leap(event.text == Key.Home ? "first" : "last");
+                                        return accept;
+                                    }
                                     if event.text == Key.DownArrow {
-                                        root.last-chosen = -1;
-                                        if (root.hovered >= 0) {
-                                            root.current = root.hovered;
-                                        }
-                                        root.hovered = -1;
-                                        root.pointer-hidden = true;
-                                        root.quiet = true;
-                                        root.rest-x = -1px;
-                                        root.gliding = false;
-                                        root.opened = false;
-                                        root.sheet-open = false;
-                                        root.current = min(root.current + 1, root.cards.length - 1);
-                                        root.reveal-picture();
-                                        root.moved(root.current);
+                                        root.choose-by-key((root.hovered >= 0 ? root.hovered : root.current) + 1);
                                         return accept;
                                     }
                                     if event.text == Key.UpArrow {
-                                        root.last-chosen = -1;
-                                        if (root.hovered >= 0) {
-                                            root.current = root.hovered;
-                                        }
-                                        root.hovered = -1;
-                                        root.pointer-hidden = true;
-                                        root.quiet = true;
-                                        root.rest-x = -1px;
-                                        root.gliding = false;
-                                        root.opened = false;
-                                        root.sheet-open = false;
-                                        root.current = root.cards.length == 0 ? -1 : max(root.current - 1, 0);
-                                        root.reveal-picture();
-                                        root.moved(root.current);
+                                        let from = root.hovered >= 0 ? root.hovered : root.current;
+                                        let leaves = from <= 0 && !root.opened && !event.repeat && root.update-line != "";
+                                        root.choose-by-key(from - 1);
+                                        root.notice-at = leaves ? 0 : -1;
                                         return accept;
                                     }
                                     reject
@@ -944,6 +994,12 @@ export component Panel inherits Window {
                                             background: Theme.panel-border;
                                         }
                                         pill := Pill {
+                                            property <int> asked: root.ways-asked;
+                                            changed asked => {
+                                                if (chip.selected && chip.has-ways) {
+                                                    root.chip-x = self.absolute-position.x - panel.absolute-position.x;
+                                                }
+                                            }
                                             chip: chip;
                                             chosen(key, adding) => {
                                                 root.chip-chosen(key, adding);
@@ -1030,6 +1086,9 @@ export component Panel inherits Window {
                             stirred(ax, ay) => { root.pointed-at(line * 2, ax, ay); }
                             dragged => { root.dragged(root.cards[line * 2].id); }
                             unfolded => { root.unfold-at(line * 2); }
+                            being-named: root.naming == root.cards[line * 2].id;
+                            named(said) => { root.named(root.cards[line * 2].id, said); }
+                            naming-dropped => { root.naming = -1; }
                         }
                         if line * 2 + 1 < root.cards.length : GridCell {
                             width: (grid.visible-width - 28px) / 2;
@@ -1047,6 +1106,9 @@ export component Panel inherits Window {
                             stirred(ax, ay) => { root.pointed-at(line * 2 + 1, ax, ay); }
                             dragged => { root.dragged(root.cards[line * 2 + 1].id); }
                             unfolded => { root.unfold-at(line * 2 + 1); }
+                            being-named: root.naming == root.cards[line * 2 + 1].id;
+                            named(said) => { root.named(root.cards[line * 2 + 1].id, said); }
+                            naming-dropped => { root.naming = -1; }
                         }
                         if line * 2 + 1 >= root.cards.length : Rectangle {
                             horizontal-stretch: 1;

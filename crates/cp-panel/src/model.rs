@@ -560,6 +560,35 @@ impl Rows {
         }
     }
 
+    pub fn load_some(&self) -> bool {
+        (0..PAGES_A_STEP).any(|_| self.exhausted.get() || self.load_page() == 0)
+            || self.exhausted.get()
+    }
+
+    pub fn page_from(&self, from: usize, grid: bool, tall: f32, down: bool) -> usize {
+        let last = self.loaded().saturating_sub(1);
+        if grid {
+            let step = 2 * ((tall / self.lines_tall(1)) as usize).max(1);
+            return if down {
+                (from + step).min(last)
+            } else {
+                from.saturating_sub(step)
+            };
+        }
+        let tops = self.tops.borrow();
+        let Some(&top) = tops.get(from) else {
+            return last;
+        };
+        if down {
+            let end = tops.get(from + 1).copied().unwrap_or(top) + tall;
+            let reached = tops.partition_point(|one| *one <= end).saturating_sub(2);
+            reached.max(from + 1).min(last)
+        } else {
+            let reached = tops.partition_point(|one| *one < top - tall);
+            reached.min(from.saturating_sub(1))
+        }
+    }
+
     pub fn span_of(&self, index: usize) -> Option<(f32, f32)> {
         let tops = self.tops.borrow();
         let top = *tops.get(index)?;

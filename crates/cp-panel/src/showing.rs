@@ -161,6 +161,7 @@ pub fn appear(ui: &Panel) {
     crate::note::tell("shown");
     OPENED.set(Some(Instant::now()));
     ui.set_shown(0.0);
+    ui.set_notice_at(-1);
     ui.invoke_settled();
     let weak = ui.as_weak();
     CURTAIN.with(|timer| {
@@ -300,6 +301,11 @@ pub fn leave_when_left(
     panel.window().on_winit_window_event(move |_, event| {
         if let WindowEvent::Focused(focused) = event {
             focus(*focused);
+        }
+        if let WindowEvent::KeyboardInput { event, .. } = event
+            && let Some(ui) = weak.upgrade()
+        {
+            ui.set_digit(crate::digits::struck(event));
         }
         if let WindowEvent::Focused(true) | WindowEvent::Moved(_) | WindowEvent::Resized(_) = event
         {

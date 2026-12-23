@@ -4,6 +4,7 @@ import { Words } from "words.slint";
 component StripButton inherits Rectangle {
     in property <string> says;
     in property <bool> strong;
+    in property <bool> focused;
     callback pressed();
     accessible-role: AccessibleRole.button;
     accessible-label: says;
@@ -21,6 +22,16 @@ component StripButton inherits Rectangle {
         vertical-alignment: center;
         horizontal-alignment: center;
     }
+    ring := Rectangle {
+        visible: root.focused;
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        border-radius: Theme.radius-control;
+        border-width: 2px;
+        border-color: Theme.on-lit.accent;
+    }
     touch := TouchArea {
         clicked => { root.pressed(); }
     }
@@ -28,6 +39,7 @@ component StripButton inherits Rectangle {
 
 export component NewerStrip inherits Rectangle {
     in property <string> line;
+    in property <int> keyed: -1;
     callback taken();
     callback put-away();
     height: 38px;
@@ -59,11 +71,13 @@ export component NewerStrip inherits Rectangle {
         StripButton {
             y: (parent.height - 24px) / 2;
             says: Words.update-later;
+            focused: root.keyed == 0;
             pressed => { root.put-away(); }
         }
         StripButton {
             y: (parent.height - 24px) / 2;
             says: Words.update-take;
+            focused: root.keyed == 1;
             strong: true;
             pressed => { root.taken(); }
         }

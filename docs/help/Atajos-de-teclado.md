@@ -57,20 +57,27 @@ Si tenías otras letras en `DisabledHotkeys`, quita solo la `V` en vez de borrar
 | Windows | macOS | Qué hace |
 | :-- | :-- | :-- |
 | *escribir* | *escribir* | Buscar. El buscador siempre tiene el foco |
-| `↑` `↓` | `↑` `↓` | Moverse por la lista |
+| `↑` `↓` | `↑` `↓` | Moverse por la lista. Desde la primera tarjeta, `↑` llega al aviso de versión nueva |
+| `RePág` · `AvPág` | `fn↑` · `fn↓` | Retroceder o avanzar una página |
+| `Inicio` · `Fin` | `fn←` · `fn→` | Ir al principio o al final (con el buscador vacío) |
 | `Enter` | `⏎` | Pegar lo seleccionado |
 | `Shift+Enter` | `⇧⏎` | Pegar en texto plano |
 | `Alt+Enter` · `Ctrl+Enter` | `⌥⏎` · `⌘⏎` | Abrir o cerrar *Pegar como…* |
-| `→` | `→` | Abrir o cerrar la tarjeta |
-| Clic | Clic | Abrir la tarjeta; otro clic la cierra |
-| Doble clic | Doble clic | Pegar esa tarjeta |
+| `Ctrl+C` | `⌘C` | Copiarla sin pegar. Si hay texto seleccionado en el buscador, copia ese texto |
+| `→` | `→` | Abrir la tarjeta; otra vez, verla en grande. Con palabras en el buscador, el cursor tiene que estar al final |
+| `←` | `←` | Volver un paso: de la vista grande a la tarjeta, y de ahí a la lista |
+| Clic | Clic | Pegar esa tarjeta |
+| `Shift` + clic | `⇧` + clic | Pegarla en texto plano |
 | `Ctrl+P` | `⌘P` | Anclar o desanclar |
 | `F2` · `Ctrl+E` | `F2` · `⌘E` | Ponerle nombre |
 | `Ctrl+T` | `⌘3` | Ponerle o quitarle tus etiquetas |
 | `Ctrl+O` | `⌘O` | Abrirla fuera, con su app |
-| `Supr` | `⌘⌫` | Borrarla (con el buscador vacío). Si está anclada, primero pregunta |
-| `Esc` | `Esc` | Cerrar el panel |
+| `Supr` | `⌘⌫` | Borrarla (con el buscador vacío). Si está anclada, primero pregunta. En Windows también borra con palabras en el buscador, si elegiste la tarjeta con las flechas |
+| `Ctrl+Shift+Supr` | `⌘⇧⌫` | Borrar el historial por periodo |
+| `Esc` | `Esc` | Cerrar la hoja o la tarjeta abierta; si no hay ninguna, el panel |
 | `F1` | `⌘,` · `F1` | Abrir Ajustes |
+
+Si en **Ajustes › General › Pegar con** eliges *Doble clic*, un clic abre la tarjeta, otro la cierra y el doble clic la pega.
 
 ## Filtros
 
@@ -82,6 +89,26 @@ Si tenías otras letras en `DisabledHotkeys`, quita solo la `V` en vez de borrar
 | `Ctrl` + clic en un tipo | `⌘` + clic en un tipo | Sumar tipos en vez de cambiar |
 | `Ctrl+1` · `Ctrl+2` | `⌘1` · `⌘2` | Todo · solo lo anclado |
 | `Alt+G` · `Alt+T` | `⌘G` · `⌘T` | Elegir el tipo desde el teclado |
+| `Ctrl+J` | `⌘J` | Cambiar la vista del tipo elegido |
+
+## En una copia de varios archivos
+
+Abre la tarjeta y elige un archivo con las flechas:
+
+| Windows | macOS | Qué hace |
+| :-- | :-- | :-- |
+| `←` `→` `↑` `↓` | `←` `→` `↑` `↓` | Elegir un archivo |
+| `Espacio` | `Espacio` | Marcarlo, para pegar solo los marcados |
+| `Ctrl+C` · `Ctrl+O` | `⌘C` · `⌘O` | Copiar o abrir solo ese archivo |
+| `Supr` | `⌘⌫` | Quitar solo ese archivo de la copia |
+
+## En la vista grande
+
+| Windows | macOS | Qué hace |
+| :-- | :-- | :-- |
+| `↑` `↓` | `↑` `↓` | Pasar a la tarjeta anterior o a la siguiente |
+| `RePág` · `AvPág` | `fn↑` · `fn↓` | Desplazar el texto |
+| `←` | `←` | Volver a la tarjeta |
 
 ## En la hoja «Pegar como…»
 
