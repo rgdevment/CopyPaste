@@ -276,3 +276,56 @@ fn a_chosen_highlight_alone_turns_the_hover_into_a_veil() {
     assert!(worn(Some(0xFFE08A)));
     assert!(!worn(None));
 }
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Shared {
+    accent: Accent,
+    mode: String,
+    own: Tokens,
+    worn: std::collections::BTreeMap<String, String>,
+    on_card: std::collections::BTreeMap<String, String>,
+    on_lit: std::collections::BTreeMap<String, String>,
+}
+
+fn told<const N: usize>(all: [(&str, u32); N]) -> std::collections::BTreeMap<String, String> {
+    all.into_iter()
+        .map(|(name, rgb)| (name.to_owned(), crate::look::hex(rgb)))
+        .collect()
+}
+
+fn inks_told(inks: &Inks) -> std::collections::BTreeMap<String, String> {
+    told([
+        ("text", inks.body),
+        ("muted", inks.muted),
+        ("accent", inks.accent),
+        ("hueText", inks.hues[0]),
+        ("hueCode", inks.hues[1]),
+    ])
+}
+
+#[test]
+fn the_colours_shared_with_the_settings_window_are_these() {
+    let shared: Vec<Shared> =
+        serde_json::from_str(include_str!("../../../fixtures/own-colors.json")).unwrap();
+    assert!(!shared.is_empty());
+    for one in shared {
+        let light = one.mode == "light";
+        let said = palette(one.accent, &own(one.own), light, false);
+        let what = format!("{:?} {} {:?}", one.accent, one.mode, one.own);
+        let worn = told([
+            ("accent", said.accent),
+            ("panel", said.panel),
+            ("title", said.on_panel.body),
+            ("card", said.card),
+            ("tile", said.tile),
+            ("panelBorder", said.panel_border),
+            ("fieldBorder", said.field_border),
+            ("placeholder", said.placeholder),
+            ("selected", said.selected),
+        ]);
+        assert_eq!(worn, one.worn, "{what}");
+        assert_eq!(inks_told(&said.on_card), one.on_card, "{what} on a card");
+        assert_eq!(inks_told(&said.on_lit), one.on_lit, "{what} on a lit card");
+    }
+}

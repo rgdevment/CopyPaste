@@ -1,0 +1,738 @@
+{
+  "macos": ":root[data-system=\"mac\"]",
+  "measures": {
+    "text": { "panel": "fs-body", "settings": "--fs-body", "windows": "14px", "macos": "13px" },
+    "secondary": { "panel": "fs-small", "settings": "--fs-small", "value": "12px" },
+    "meta": { "panel": "fs-meta", "settings": "--fs-meta", "windows": "12px", "macos": "11px" },
+    "caption": { "panel": "fs-caption", "settings": "--fs-caption", "windows": "12px", "macos": "10px" },
+    "code": { "panel": "fs-mono", "settings": "--fs-mono", "windows": "13px", "macos": "12px" },
+    "lead": { "settings": "--fs-lead", "value": "14px" },
+    "title": { "settings": "--fs-title", "value": "20px" },
+    "view title": { "panel": "fs-title", "settings": "--fs-figure", "value": "16px" },
+    "hero": { "settings": "--fs-hero", "value": "26px" },
+    "plain weight": { "panel": "fw-body", "settings": "--fw-body", "value": "400", "strong": "500" },
+    "middle weight": { "panel": "fw-mid", "settings": "--fw-mid", "value": "500", "strong": "600" },
+    "title weight": { "panel": "fw-title", "settings": "--fw-title", "value": "600", "strong": "700" },
+    "strong weight": { "settings": "--fw-strong", "value": "700" },
+    "text line": { "settings": "--lh-text", "value": "1.45" },
+    "reading line": { "settings": "--lh-read", "value": "1.5" },
+    "title line": { "settings": "--lh-title", "value": "1.2" },
+    "row line": { "panel": "line-body", "settings": "--lh-row", "windows": "20px", "macos": "19px" },
+    "note line": { "panel": "line-note", "settings": "--lh-note", "windows": "16px", "macos": "15px" },
+    "code line": { "panel": "line-mono", "settings": "--lh-mono", "windows": "18px", "macos": "17px" },
+    "keys line": { "panel": "line-keys", "windows": "17px", "macos": "16px" },
+    "card line": { "panel": "line", "windows": "20px", "macos": "18px" },
+    "two card lines": { "panel": "two-lines", "windows": "40px", "macos": "36px" },
+    "control line": { "settings": "--lh-control", "value": "24px" },
+    "window corner": { "panel": "radius", "windows": "8px", "macos": "0px" },
+    "card corner": { "panel": "radius-card", "settings": "--r-card", "windows": "4px", "macos": "10px" },
+    "control corner": { "panel": "radius-control", "settings": "--r-control", "windows": "4px", "macos": "8px" },
+    "inset corner": { "panel": "radius-inset", "settings": "--r-inset", "windows": "4px", "macos": "6px" },
+    "badge corner": { "panel": "radius-badge", "value": "4px" },
+    "mark corner": { "panel": "radius-mark", "settings": "--r-mark", "value": "2px" }
+  },
+  "colors": {
+    "background": { "panel": "background", "settings": "--panel" },
+    "side and footer": { "panel": "footer", "settings": "--rail" },
+    "card": { "panel": "card", "settings": "--card" },
+    "field": { "panel": "card", "settings": "--field" },
+    "field edge": { "panel": "field-border", "settings": "--edge" },
+    "hairline": { "panel": "border", "settings": "--hair" },
+    "tile": { "panel": "tile", "settings": "--tile" },
+    "text": { "panel": "text", "settings": "--ink" },
+    "title": { "panel": "text", "settings": "--title" },
+    "secondary text": { "panel": "muted", "settings": "--muted" },
+    "placeholder": { "panel": "placeholder", "settings": "--placeholder" },
+    "accent": { "panel": "accent", "settings": "--accent" },
+    "chosen": { "panel": "lit", "settings": "--selected" },
+    "chosen edge": { "panel": "edge", "settings": "--selected-edge" },
+    "danger": { "panel": "danger", "settings": "--danger" },
+    "good": { "panel": "hue.image", "settings": "--good" },
+    "warning": { "panel": "alert-ink", "settings": "--warn" },
+    "warning ground": { "panel": "alert-back", "settings": "--warn-soft" },
+    "code": { "panel": "hue.code", "settings": "--hue-code" },
+    "hover": { "settings": "--hover" },
+    "text on the close button": { "settings": "--on-close" },
+    "shadow": { "settings": "--shade" },
+    "soft shadow": { "settings": "--shade-soft" },
+    "glow of a dark logo": { "settings": "--glow" },
+    "halo of a dark logo": { "settings": "--halo" },
+    "text on the accent": { "panel": "background", "settings": "--on-accent" },
+    "quiet accent": { "settings": "--accent-dim" },
+    "accent ground": { "settings": "--accent-soft" },
+    "danger ground": { "settings": "--danger-soft" },
+    "good ground": { "settings": "--good-soft" },
+    "veil": { "settings": "--scrim" },
+    "close button": { "settings": "--close" },
+    "control edge": { "settings": "--control-edge" }
+  },
+  "hues": [
+    "text",
+    "code",
+    "json",
+    "link",
+    "email",
+    "phone",
+    "paint",
+    "plain",
+    "token",
+    "image",
+    "file",
+    "folder",
+    "audio",
+    "video"
+  ],
+  "copies": {
+    "app/src/tokens.ts": {
+      "HUES.{mode}.text": "hue.text",
+      "HUES.{mode}.code": "hue.code",
+      "PLAIN_ACCENT.{mode}": "accent",
+      "PLAIN_ACCENT.{mode}Selected": "lit",
+      "PLAIN_GROUND.{mode}.background": "background",
+      "PLAIN_GROUND.{mode}.text": "text",
+      "PLAIN_GROUND.{mode}.card": "card",
+      "PLAIN_GROUND.{mode}.border": "border",
+      "PLAIN_QUIET.{mode}.footer": "footer",
+      "PLAIN_QUIET.{mode}.hover": "hover",
+      "PLAIN_QUIET.{mode}.fieldBorder": "field-border",
+      "PLAIN_QUIET.{mode}.tile": "tile",
+      "PLAIN_QUIET.{mode}.muted": "muted",
+      "PLAIN_QUIET.{mode}.placeholder": "placeholder"
+    },
+    "app/src/ui/Filters.tsx": {
+      "HUES.text.{at}": "hue.text",
+      "HUES.code.{at}": "hue.code",
+      "HUES.json.{at}": "hue.json",
+      "HUES.link.{at}": "hue.link",
+      "HUES.email.{at}": "hue.email",
+      "HUES.phone.{at}": "hue.phone",
+      "HUES.color.{at}": "hue.paint",
+      "HUES.ip.{at}": "hue.plain",
+      "HUES.uuid.{at}": "hue.plain",
+      "HUES.token.{at}": "hue.token",
+      "HUES.image.{at}": "hue.image",
+      "HUES.file.{at}": "hue.file",
+      "HUES.folder.{at}": "hue.folder",
+      "HUES.audio.{at}": "hue.audio",
+      "HUES.video.{at}": "hue.video"
+    },
+    "app/src/core.ts": {
+      "BUBBLE_COLORS.0.{mode}": "bubble.panel",
+      "BUBBLE_COLORS.1.{mode}": "bubble.note",
+      "BUBBLE_COLORS.2.{mode}": "bubble.indigo",
+      "BUBBLE_COLORS.3.{mode}": "bubble.mint"
+    }
+  },
+  "roles": {
+    "title": { "settings": { "size": "--fs-title", "weight": "--fw-title", "family": "--display", "line": "--lh-title", "inks": ["--ink", "--title"], "selectors": ["h1"] } },
+    "hero": {
+      "settings": { "size": "--fs-hero", "weight": "--fw-title", "family": "--display", "line": "--lh-title", "inks": ["--ink", "--title"], "selectors": [".welcome-hello h1"] }
+    },
+    "figure": {
+      "settings": {
+        "size": "--fs-figure",
+        "weight": "--fw-title",
+        "family": "--display",
+        "line": "--lh-title",
+        "inks": ["--ink", "--title", "--accent"],
+        "selectors": [".welcome-stats b", ".ready-stats dt"]
+      }
+    },
+    "group heading": {
+      "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["GroupHead.said", "card.group-said"] },
+      "settings": {
+        "size": "--fs-meta",
+        "weight": "--fw-title",
+        "family": "--ui",
+        "line": "--lh-note",
+        "inks": ["--muted"],
+        "selectors": [".band", ".kinds thead th", ".chrome-who"]
+      }
+    },
+    "day in the drawing": { "settings": { "size": "--fs-meta", "weight": "--fw-title", "family": "--ui", "inks": ["--title"], "selectors": [".mock-day"] } },
+    "text in the drawing": { "settings": { "size": "--fs-body", "weight": "--fw-body", "family": "--ui", "line": "--lh-row", "inks": ["--ink"], "selectors": [".mock-card p"] } },
+    "clock in the drawing": {
+      "settings": { "size": "--fs-caption", "weight": "--fw-body", "family": "--ui", "line": "--lh-title", "inks": ["--title"], "selectors": [".welcome-bar .clock"] }
+    },
+    "heading in the drawing, in high contrast": {
+      "settings": { "size": "--fs-meta", "weight": "--fw-strong", "family": "--ui", "inks": ["--title"], "selectors": [".mock.strong .mock-day", ".mock.strong .mock-head b"] }
+    },
+    "count in the drawing, in high contrast": {
+      "settings": { "size": "--fs-caption", "weight": "--fw-mid", "family": "--ui", "inks": ["--muted"], "selectors": [".mock.strong .mock-chip small"] }
+    },
+    "sheet heading": {
+      "panel": {
+        "size": "fs-caption",
+        "weight": "fw-title",
+        "family": "font",
+        "inks": ["muted"],
+        "texts": ["Panel.sheet-title", "Words.tags-title", "Words.tags-mine", "Words.tags-made"]
+      },
+      "settings": {
+        "size": "--fs-caption",
+        "weight": "--fw-title",
+        "family": "--ui",
+        "line": "--lh-text",
+        "inks": ["--muted"],
+        "selectors": [".welcome-over", ".welcome-news-older"]
+      }
+    },
+    "view title": { "panel": { "size": "fs-title", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["big.domain"] } },
+    "notice": {
+      "panel": {
+        "size": "fs-small",
+        "weight": "fw-title",
+        "family": "font",
+        "inks": ["body", "hue", "danger"],
+        "texts": ["card.name", "Chooser.subject", "NewerStrip.line", "Panel.empty-title"]
+      },
+      "settings": {
+        "size": "--fs-small",
+        "weight": "--fw-title",
+        "family": "--ui",
+        "line": "--lh-note",
+        "inks": ["--ink", "--accent"],
+        "selectors": [".ask b", ".ready-private b", ".rail button.waiting", ".welcome-line", ".welcome-pills span"]
+      }
+    },
+    "card title": {
+      "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["hue", "body", "danger"], "texts": ["card.title", "card.shape-said", "Bubble.head"] },
+      "settings": { "size": "--fs-meta", "weight": "--fw-title", "family": "--ui", "inks": ["--accent", "--hue-code"], "selectors": [".mock-head b"] }
+    },
+    "row title": {
+      "settings": {
+        "size": "--fs-body",
+        "weight": "--fw-mid",
+        "family": "--ui",
+        "line": "--lh-row",
+        "inks": ["--ink", "--title", "--muted", "--accent", "--good"],
+        "selectors": [
+          ".line .what b",
+          ".lock b",
+          ".give b",
+          ".tool b",
+          ".chips-order b",
+          ".chip-name",
+          ".tag-rule-how b",
+          ".kinds th",
+          ".kinds td",
+          ".ready-who b",
+          ".welcome-state b",
+          ".notices h1",
+          ".notices h2",
+          ".notices h3"
+        ]
+      }
+    },
+    "text": {
+      "panel": {
+        "size": "fs-body",
+        "weight": "fw-body",
+        "family": "font",
+        "inks": ["body", "muted", "danger"],
+        "texts": [
+          "card.lead",
+          "card.tail",
+          "card.headline",
+          "card.squeezed",
+          "card.opened",
+          "card.body",
+          "card.link-path",
+          "card.folder-name",
+          "big.text",
+          "CardLine.thing",
+          "TagSheet.made"
+        ]
+      },
+      "settings": {
+        "size": "--fs-body",
+        "weight": "--fw-body",
+        "family": "--ui",
+        "line": ["--lh-text", "--lh-read"],
+        "inks": ["--ink", "--title", "--muted"],
+        "selectors": [".kinds", ".foot", ".chip-row", ".token", ".tag-rule", ".welcome-steps", ".welcome-news li", ".welcome-use dd"]
+      }
+    },
+    "strong text": {
+      "panel": { "size": "fs-body", "weight": "fw-title", "family": "font", "inks": ["body", "accent"], "texts": ["card.hit", "card.link-domain", "\"+\""] },
+      "settings": { "size": "--fs-body", "weight": "--fw-title", "family": "--ui", "inks": ["--ink", "--accent"], "selectors": [".line.newer .what > b", ".welcome-news b"] }
+    },
+    "lead": {
+      "settings": {
+        "size": "--fs-lead",
+        "weight": "--fw-body",
+        "family": "--ui",
+        "line": ["--lh-text", "--lh-read"],
+        "inks": ["--ink", "--title", "--muted"],
+        "selectors": ["body", ".welcome-heading p", ".welcome-hello p", ".welcome-plus", ".ready-empty"]
+      }
+    },
+    "row": {
+      "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["body", "accent"], "texts": ["form.label", "row.name", "TagSheet.create"] },
+      "settings": {
+        "size": "--fs-body",
+        "weight": ["--fw-body", "--fw-mid", "--fw-title"],
+        "family": "--ui",
+        "inks": ["--ink", "--title", "--accent"],
+        "selectors": [".rail button", ".font-options [role=\"option\"]", ".segment", ".token.mine span"],
+        "line": "--lh-control"
+      }
+    },
+    "small button": {
+      "panel": {
+        "size": "fs-meta",
+        "weight": "fw-title",
+        "family": "font",
+        "inks": ["body", "accent", "on-accent", "muted"],
+        "texts": ["StripButton.says", "KeyChip.says", "KeyChip.keys", "ShowAll.says", "Labelled.says", "Chooser.cancel-said", "Panel.sheet-cancel-said"]
+      }
+    },
+    "button": {
+      "settings": {
+        "size": "--fs-body",
+        "weight": "--fw-body",
+        "family": "--ui",
+        "inks": ["--ink", "--muted", "--accent", "--danger"],
+        "selectors": [".mild", ".grave", ".token-clear", ".welcome-quiet", ".welcome-link"]
+      }
+    },
+    "main button": { "settings": { "size": "--fs-body", "weight": "--fw-mid", "family": "--ui", "inks": ["--on-accent"], "selectors": [".strong"] } },
+    "arrow": { "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["muted", "field-border"], "texts": ["\"‹\"", "\"›\""] } },
+    "field": {
+      "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Panel.query", "TagSheet.text"] },
+      "settings": {
+        "size": "--fs-body",
+        "weight": "--fw-body",
+        "family": "--ui",
+        "inks": ["--ink", "--muted"],
+        "selectors": [".field", "select", ".font-picked", ".font-drop input", ".secret input"]
+      }
+    },
+    "field in a card": { "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["NameField.seed"] } },
+    "placeholder": {
+      "panel": { "size": "fs-body", "weight": "fw-body", "family": "font", "inks": ["placeholder", "accent"], "texts": ["Words.hint", "Words.tags-hint", "Panel.kind-hint"] }
+    },
+    "chip": {
+      "panel": { "size": "fs-meta", "weight": ["fw-mid", "fw-title"], "family": "font", "inks": ["body", "accent"], "texts": ["chip.label", "tag.label"] },
+      "settings": { "size": "--fs-meta", "weight": ["--fw-mid", "--fw-title"], "family": "--ui", "inks": ["--title", "--ink", "--accent"], "selectors": [".chip-pill", ".mock-chip"] }
+    },
+    "note": {
+      "panel": {
+        "size": "fs-meta",
+        "weight": "fw-body",
+        "family": "font",
+        "inks": ["muted", "body"],
+        "texts": [
+          "card.source",
+          "card.times",
+          "card.age",
+          "card.media-measures",
+          "card.headline",
+          "card.folder-parent",
+          "card.folder-said",
+          "card.more-said",
+          "card.aside-said",
+          "CardLine.thing-aside",
+          "big.measures",
+          "BigView.at-said",
+          "Panel.count-text",
+          "Panel.way-said",
+          "Panel.sheet-wait",
+          "Chooser.wait",
+          "row.count"
+        ]
+      },
+      "settings": {
+        "size": "--fs-meta",
+        "weight": "--fw-body",
+        "family": "--ui",
+        "line": ["--lh-note", "--lh-mono", "--lh-read"],
+        "inks": ["--muted", "--ink", "--title", "--danger", "--warn", "--accent"],
+        "selectors": [
+          ".note",
+          ".line .what > span",
+          ".line .what > label > span",
+          ".lock > span > span",
+          ".brow p",
+          ".tag-rule-said",
+          ".tag-rule-past",
+          ".font-none",
+          ".spare",
+          ".quiet",
+          ".alarm",
+          ".said-plain",
+          ".told:not(:empty)",
+          ".bindings",
+          ".bindings td",
+          ".crosses",
+          ".said",
+          ".facts",
+          ".aside",
+          ".notices",
+          ".notices pre",
+          ".tool span span",
+          ".total",
+          ".kinds .slim",
+          ".kinds td.now",
+          ".token-note",
+          ".token-warn",
+          ".ask",
+          ".line.bare",
+          ".ready-who span",
+          ".ready-foot",
+          ".welcome-aside",
+          ".welcome-note",
+          ".welcome-state div span",
+          ".welcome-stats span",
+          ".welcome-where dd",
+          ".links button",
+          ".mock-head",
+          ".mock-row em"
+        ]
+      }
+    },
+    "support": { "panel": { "size": "fs-small", "weight": "fw-body", "family": "font", "inks": ["muted"], "texts": ["Panel.empty-hint"] } },
+    "tags": { "panel": { "size": "fs-meta", "weight": "fw-body", "family": "font", "inks": ["accent"], "texts": ["card.tags"] } },
+    "caption": {
+      "panel": {
+        "size": "fs-caption",
+        "weight": "fw-body",
+        "family": "font",
+        "inks": ["muted", "body", "accent", "danger"],
+        "texts": [
+          "chip.count",
+          "NameField.room",
+          "Panel.pinned-count",
+          "Panel.sheet-subject",
+          "TagSheet.subject",
+          "Chooser.said-when",
+          "Chooser.complaint",
+          "Chooser.hints",
+          "spot.name",
+          "\"⏎\"",
+          "Words.tags-footer",
+          "Words.empty-sure-footer",
+          "Words.empty-footer",
+          "Words.sheet-footer",
+          "Words.footer-spread",
+          "Words.footer-big",
+          "Words.footer-open",
+          "Words.footer"
+        ]
+      },
+      "settings": {
+        "size": "--fs-caption",
+        "weight": "--fw-body",
+        "family": "--ui",
+        "line": "--lh-text",
+        "inks": ["--muted", "--title"],
+        "selectors": [".chip-count", ".chip-name small", ".ready-stats dd", ".ready-private", ".welcome-where dt", ".mock-chip small"]
+      }
+    },
+    "badge": {
+      "panel": {
+        "size": "fs-caption",
+        "weight": "fw-title",
+        "family": "font",
+        "inks": ["hue", "muted", "alert-ink", "danger", "accent"],
+        "texts": ["card.badge", "card.alert", "card.papers-format", "FilesPill.more", "Panel.at", "Chooser.at"]
+      },
+      "settings": { "size": "--fs-caption", "weight": "--fw-title", "family": "--ui", "inks": ["--on-accent"], "selectors": [".welcome-tray .ours i"] }
+    },
+    "clock": { "panel": { "size": "fs-caption", "weight": "fw-body", "family": "font", "inks": ["on-scrim", "accent"], "texts": ["card.media-clock"] } },
+    "code": {
+      "panel": {
+        "size": "fs-mono",
+        "weight": "fw-body",
+        "family": "mono-font",
+        "inks": ["body", "muted"],
+        "texts": [
+          "card.line-one",
+          "card.line-two",
+          "card.shape-keys",
+          "card.opened",
+          "card.squeezed",
+          "card.body",
+          "card.paint-said",
+          "card.claim-names",
+          "card.claim-values",
+          "big.text",
+          "CardLine.mono-said"
+        ]
+      },
+      "settings": {
+        "size": "--fs-mono",
+        "weight": "--fw-body",
+        "family": "--mono",
+        "line": "--lh-mono",
+        "inks": ["--ink", "--muted", "--accent"],
+        "selectors": [".tag-rule > .field", ".chip-name code", ".welcome-caps kbd", ".mock-card code", ".mock-row span.mono"]
+      }
+    },
+    "code note": {
+      "panel": { "size": "fs-meta", "weight": "fw-body", "family": "mono-font", "inks": ["muted", "accent"], "texts": ["form.preview", "\"• • •\"", "card.shape-root"] },
+      "settings": {
+        "size": "--fs-meta",
+        "weight": "--fw-body",
+        "family": "--mono",
+        "line": ["--lh-mono", "--lh-note"],
+        "inks": ["--ink", "--muted", "--accent"],
+        "selectors": [".keys", ".path", ".bindings th", ".ready-cap kbd", ".welcome-spare button", ".welcome-use dt", ".welcome-version"]
+      }
+    },
+    "bubble text": { "why": "the person chooses its size in Settings", "panel": { "size": "free", "weight": "fw-body", "family": "font", "inks": ["body"], "texts": ["Bubble.text"] } },
+    "drawing of the panel": { "settings": { "size": "--fs-body", "weight": ["--fw-body", "--fw-mid"], "family": "--ui", "inks": ["--ink"], "selectors": [".mock"] } }
+  },
+  "corners": {
+    "window": { "panel": { "radius": "radius", "shapes": ["Panel.panel"] } },
+    "card": {
+      "panel": { "radius": "radius-card", "shapes": ["CardView", "GridCell", "BigView/card", "Chooser/panel", "Panel/card", "TagSheet"] },
+      "settings": {
+        "radius": "--r-card",
+        "selectors": [
+          ".card",
+          ".card > .hot:first-child",
+          ".card > .hot:last-child",
+          ".kinds thead th:first-child",
+          ".kinds thead th:last-child",
+          ".line.newer",
+          ".line.newer:only-child",
+          ".give",
+          ".tool",
+          ".notices",
+          ".mock",
+          ".mock-card",
+          ".welcome-state",
+          ".welcome-hidden",
+          ".welcome-stats div"
+        ]
+      }
+    },
+    "control": {
+      "panel": {
+        "radius": "radius-control",
+        "shapes": [
+          "NewerStrip",
+          "Panel.search-box",
+          "BigView.frame",
+          "TagSheet/tile",
+          "TagSheet/selected+row-hover",
+          "Panel/selected+row-hover",
+          "Chooser/selected+row-hover",
+          "Pile/back",
+          "Pile/under",
+          "Pile/tile",
+          "CardView/paint"
+        ]
+      },
+      "settings": {
+        "radius": "--r-control",
+        "selectors": [
+          ".rail button",
+          ".field",
+          "select",
+          ".font-picked",
+          ".font-drop",
+          ".font-drop input",
+          ".font-options [role=\"option\"]",
+          ".keys",
+          ".mild",
+          ".grave",
+          ".strong",
+          ".alarm",
+          ".facts",
+          ".secret input",
+          ".said",
+          ".segments",
+          ".mock-search",
+          ".welcome-caps kbd",
+          ".welcome-spare button",
+          ".welcome-bar"
+        ]
+      }
+    },
+    "inset": {
+      "panel": {
+        "radius": "radius-inset",
+        "shapes": [
+          "NameField",
+          "SpotAction",
+          "SpotCell.frame",
+          "Panel/tile",
+          "Chooser/tile",
+          "Pile/back",
+          "Pile/under",
+          "Pile/tile",
+          "Action",
+          "Fold",
+          "Step",
+          "Labelled",
+          "KeyChip",
+          "StripButton",
+          "ShowAll",
+          "Tag",
+          "SpotCell",
+          "CardView",
+          "CardView/tile",
+          "CardView/paint"
+        ]
+      },
+      "settings": {
+        "radius": "--r-inset",
+        "selectors": [
+          ".segment",
+          ".mock-card code",
+          ".mock-row",
+          ".token input",
+          ".token input::-webkit-color-swatch",
+          ".token-warn",
+          ".ready-knob",
+          ".ready-stats div",
+          ".ask",
+          ".ready-private",
+          ".chip-tool",
+          ".welcome-hidden span",
+          ".welcome-tray .ours",
+          ".welcome-bar.mac",
+          ".welcome-bar .arrow",
+          ".welcome-tray .ours i",
+          ".welcome-bar .glyph",
+          ".ready-cap kbd"
+        ]
+      }
+    },
+    "bubble": { "why": "the person chooses its shape in Settings", "panel": { "radius": "free", "shapes": ["Bubble.box", "Bubble/gradient"] } },
+    "badge": {
+      "panel": {
+        "radius": "radius-badge",
+        "shapes": ["FilesPill", "CardLine/tile", "CardLine/alert-back", "CardView/tile", "CardView/alert-back", "CardView/scrim", "JsonBody/card", "MediaBody/card", "Check"]
+      }
+    },
+    "mark": {
+      "panel": {
+        "radius": "radius-mark",
+        "shapes": ["BigView/hue", "Pill/hue", "Tag/hue", "CardView/hue", "Chooser/hue", "Panel/hue", "TagSheet/hue", "Panel/muted+grip", "SpreadGrid/grip"]
+      },
+      "settings": { "radius": "--r-mark", "selectors": [".dot", ".chip-hue"] }
+    }
+  },
+  "screens": {
+    "panel": {
+      "window": { "sets": { "default-font-family": "Theme.font", "default-font-weight": "Theme.fw-body" }, "names": ["Panel", "Chooser", "Bubble"] },
+      "view": { "names": ["BigView", "TagSheet", "SpreadGrid"] },
+      "card": { "names": ["CardView", "CardLine", "GridCell", "SpotCell"] },
+      "body of a card": { "names": ["JsonBody", "FolderBody", "LinkBody", "MediaBody", "PapersBody", "TokenBody"] },
+      "piece": {
+        "names": [
+          "Action",
+          "CardActions",
+          "Check",
+          "FilesPill",
+          "Fold",
+          "GroupHead",
+          "HeadActions",
+          "KeyChip",
+          "Labelled",
+          "LineText",
+          "NameField",
+          "NewerStrip",
+          "Pile",
+          "Pill",
+          "Rail",
+          "Section",
+          "ShowAll",
+          "SpotAction",
+          "Step",
+          "StripButton",
+          "Tag",
+          "Unfold"
+        ]
+      }
+    },
+    "settings": {
+      "frame": { "names": ["App.App", "Chrome.Chrome"] },
+      "section": { "holds": "h1", "names": ["General.General", "Appearance.Appearance", "Keys.Keys", "Filters.Filters", "History.History", "Backup.Backup", "About.About"] },
+      "part of a section": {
+        "names": [
+          "About.AsksItself",
+          "About.Newer",
+          "About.OwnSource",
+          "About.Notices",
+          "Appearance.Preview",
+          "Appearance.PreviewRows",
+          "Backup.Crossing",
+          "DataFolder.DataFolder",
+          "History.Limits",
+          "History.Emptying",
+          "History.Private",
+          "History.Shots",
+          "KeepRules.KindRules",
+          "KeepRules.AppRules",
+          "Keys.Shortcut",
+          "TagRule.TagRuleEditor",
+          "Tokens.Tokens"
+        ]
+      },
+      "question": { "names": ["Backup.Lock", "Backup.Unlock", "History.Ask", "Erasing.EraseRoom", "Erasing.Bar"] },
+      "notice": { "names": ["Ready.Ready", "About.Status"] },
+      "welcome": {
+        "names": ["Welcome.Welcome", "Welcome.Tour", "Welcome.TryIt", "Welcome.Permission", "Welcome.Bring", "Welcome.News", "Welcome.Screen", "Welcome.Tray", "Welcome.MenuBar"]
+      },
+      "title of the welcome": { "holds": "h1", "names": ["Welcome.Heading"] },
+      "piece": {
+        "names": [
+          "About.Action",
+          "Bits.Band",
+          "Bits.Card",
+          "Bits.Line",
+          "Bits.Knob",
+          "Bits.Segments",
+          "Filters.Mark",
+          "FontPicker.FontPicker",
+          "KeepRules.SpanPicker",
+          "KeepRules.AppName",
+          "TagRule.TagRuleSaid",
+          "Tokens.Pick",
+          "Welcome.Dots",
+          "Welcome.Waiting",
+          "Welcome.Done",
+          "Welcome.Quiet",
+          "Welcome.Strong"
+        ]
+      }
+    }
+  },
+  "contrast": {
+    "least": 4.5,
+    "themes": { "light": ":root", "dark": ":root[data-theme=\"dark\"]", "dark from the system": ":root:not([data-theme=\"light\"])" },
+    "pairs": [
+      { "ink": "--ink", "on": ["--panel", "--rail", "--card", "--field", "--tile", "--selected"] },
+      { "ink": "--title", "on": ["--panel", "--rail", "--card", "--field"] },
+      { "ink": "--muted", "on": ["--panel", "--rail", "--card", "--tile", "--selected"] },
+      { "ink": "--placeholder", "on": ["--field"] },
+      { "ink": "--accent", "on": ["--panel", "--card", "--selected", "--accent-soft over --card"] },
+      { "ink": "--hue-code", "on": ["--card"] },
+      { "ink": "--on-accent", "on": ["--accent"] },
+      { "ink": "--danger", "on": ["--panel", "--card", "--danger-soft over --card"] },
+      { "ink": "--good", "on": ["--card", "--good-soft over --card"] },
+      { "ink": "--warn", "on": ["--warn-soft"] }
+    ],
+    "tests": {
+      "crates/cp-config/src/palette_test.rs": [
+        "every_standard_text_reads_on_its_surface_with_every_accent",
+        "whatever_one_colour_is_chosen_it_stays_and_the_rest_still_reads",
+        "a_chosen_text_stays_on_the_card_and_is_adjusted_only_on_the_panel",
+        "every_colour_chosen_at_once_is_kept",
+        "high_contrast_ignores_every_own_colour"
+      ]
+    }
+  },
+  "exceptions": [
+    { "file": "app/src/tokens.ts", "where": "the code", "property": "color", "found": "#000000", "why": "one end of the contrast scale, never painted" },
+    { "file": "app/src/tokens.ts", "where": "the code", "property": "color", "found": "#FFFFFF", "why": "the other end of the contrast scale, never painted" },
+    { "file": "app/src/ui/About.tsx", "where": "the code", "property": "color", "found": "#e3b341", "why": "GitHub's own star" },
+    { "file": "app/src/ui/About.tsx", "where": "the code", "property": "color", "found": "#0078d4", "why": "Microsoft's own blue" },
+    { "file": "app/src/ui/About.tsx", "where": "the code", "property": "color", "found": "#db61a2", "why": "GitHub Sponsors' own heart" },
+    { "file": "app/src/ui/About.tsx", "where": "the code", "property": "color", "found": "#c8892a", "why": "the coffee of the donation link" }
+  ]
+}
