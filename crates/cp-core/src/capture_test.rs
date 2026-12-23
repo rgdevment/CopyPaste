@@ -774,6 +774,30 @@ fn the_real_lingering_pauses_a_bounded_number_of_times_before_it_goes_quiet() {
 }
 
 #[test]
+fn the_real_lingering_sees_a_late_marker_within_15_ms_of_its_arrival() {
+    let arrives = std::time::Duration::from_millis(301);
+    let now = std::cell::Cell::new(std::time::Duration::ZERO);
+    let got = marked_late(
+        LINGERING,
+        5,
+        || match now.get() < arrives {
+            true => offer(5, &["public.utf8-plain-text"]),
+            false => offer(5, &["public.utf8-plain-text", CONCEALED]),
+        },
+        marker_refusal,
+        |pause| now.set(now.get() + pause),
+        || now.get(),
+        || false,
+    );
+    assert!(matches!(got, Late::Marked(_)), "it was {got:?}");
+    let took = now.get() - arrives;
+    assert!(
+        took <= std::time::Duration::from_millis(15),
+        "the marker was there for {took:?} before anyone looked"
+    );
+}
+
+#[test]
 fn a_stop_before_the_first_look_ends_the_wait_without_looking() {
     let clock = Clock::new();
     let got = late_with(
