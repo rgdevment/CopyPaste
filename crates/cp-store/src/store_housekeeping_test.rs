@@ -397,7 +397,7 @@ fn a_sweep_leaves_nothing_in_the_write_ahead_log() {
             !bytes
                 .windows(secret.len())
                 .any(|window| window == secret.as_bytes()),
-            "«{secret}» is still legible in {file}"
+            "the old text is still legible in {file}"
         );
     }
 }
@@ -496,7 +496,7 @@ fn what_was_edited_away_is_not_left_lying_in_the_database_or_its_log() {
             !bytes
                 .windows(secret.len())
                 .any(|window| window == secret.as_bytes()),
-            "«{secret}» is still legible in {file}"
+            "the old text is still legible in {file}"
         );
     }
 }
