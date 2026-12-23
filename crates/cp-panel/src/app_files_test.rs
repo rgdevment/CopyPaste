@@ -78,6 +78,7 @@ pub fn bench() -> Bench {
         serve: false,
         signals: None,
         backdrop: String::new(),
+        late: false,
     };
     let (panel, app) = App::start(store, options).expect("the panel starts");
     panel

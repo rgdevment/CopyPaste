@@ -66,6 +66,7 @@ pub fn bench_of(count: i64, where_left: bool, text: impl Fn(i64) -> String) -> B
         serve: false,
         signals: None,
         backdrop: String::new(),
+        late: false,
     };
     let (panel, app) = App::start(store, options).expect("the panel starts");
     let mut kept = app.state.borrow().kept.get();

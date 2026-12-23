@@ -241,6 +241,7 @@ impl App {
                 panel.as_weak(),
                 state.ahead.clone(),
                 state.options.backdrop.clone(),
+                state.options.late,
                 state.kept.clone(),
             );
         }
