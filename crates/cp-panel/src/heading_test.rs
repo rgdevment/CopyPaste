@@ -117,6 +117,31 @@ fn the_icons_stop_before_the_age_and_leave_the_kind_in_sight() {
 }
 
 #[test]
+fn a_long_origin_ends_where_the_icons_begin_and_reads_whole_without_them() {
+    let origin = "Visual Studio Code Insiders, a window with a very long name";
+    let said = format!("· {origin}");
+    for by_kind in [false, true] {
+        let panel_in = |state| {
+            let mut long = card("", "", "");
+            long.aside_said = origin.into();
+            long.source = origin.into();
+            let panel = panel_with(long, state);
+            panel.set_plain_way(by_kind);
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
+            panel
+        };
+        let resting = span_of(&panel_in(State::Resting), &said);
+        for state in [State::Lit, State::Opened] {
+            let panel = panel_in(state);
+            let (from, to) = span_of(&panel, &said);
+            assert_eq!(from, resting.0, "{by_kind}");
+            assert!(to > from && to < resting.1, "{by_kind}: {from} to {to}");
+            assert!(to <= icons_of(&panel).0 + 0.5, "{by_kind}: {to} goes under");
+        }
+    }
+}
+
+#[test]
 fn the_kind_of_a_private_tagged_card_reads_whole() {
     let whole = width_of(&panel_with(card("", "", ""), State::Resting), TITLE);
     for tags in [TAG, TAGS] {

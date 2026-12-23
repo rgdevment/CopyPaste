@@ -572,6 +572,8 @@ export component CardView inherits Rectangle {
     property <bool> dragging;
     property <bool> shifted;
     property <bool> lit: shown-here;
+    property <length> acts;
+    property <length> covered: (lit || open) && !being-named ? acts : 0px;
     property <Inks> ink: lit ? Theme.on-lit : Theme.on-card;
     property <bool> listed: Theme.listing && !open;
     property <bool> hovering: touch.has-hover && !quiet;
@@ -706,15 +708,21 @@ export component CardView inherits Rectangle {
                         wrap: no-wrap;
                         vertical-alignment: center;
                     }
-                    if card.aside-said != "" : Text {
-                        text: (one-kind ? "" : "· ") + card.aside-said;
-                        color: ink.muted;
-                        font-size: Theme.fs-meta;
-                        overflow: elide;
-                        wrap: no-wrap;
+                    if card.aside-said != "" : Rectangle {
                         min-width: 0px;
+                        preferred-width: aside.preferred-width;
                         horizontal-stretch: 1;
-                        vertical-alignment: center;
+                        aside := Text {
+                            x: 0px;
+                            width: clamp(when.x - root.covered - parent.x, 0px, parent.width);
+                            height: parent.height;
+                            text: (one-kind ? "" : "· ") + card.aside-said;
+                            color: ink.muted;
+                            font-size: Theme.fs-meta;
+                            overflow: elide;
+                            wrap: no-wrap;
+                            vertical-alignment: center;
+                        }
                     }
                     if card.aside-said == "" : Rectangle { horizontal-stretch: 1; }
                     if card.files-badge != "" : FilesPill {
@@ -782,6 +790,8 @@ export component CardView inherits Rectangle {
                     }
                 }
                 if (lit || open) && !being-named : HeadActions {
+                    init => { root.acts = self.width; }
+                    changed width => { root.acts = self.width; }
                     x: when.x - self.width;
                     y: (parent.height - self.height) / 2;
                     card: card;
@@ -1259,7 +1269,20 @@ export component CardView inherits Rectangle {
                     wrap: no-wrap;
                     vertical-alignment: center;
                 }
-                if card.source != "" : Text { text: "· " + card.source; color: ink.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
+                if card.source != "" : Rectangle {
+                    width: source.preferred-width;
+                    source := Text {
+                        x: 0px;
+                        width: clamp(since.x - root.covered - parent.x, 0px, parent.width);
+                        height: parent.height;
+                        text: "· " + card.source;
+                        color: ink.muted;
+                        font-size: Theme.fs-meta;
+                        overflow: elide;
+                        wrap: no-wrap;
+                        vertical-alignment: center;
+                    }
+                }
                 if card.times != "" : Text { text: "×" + card.times; color: ink.muted; font-size: Theme.fs-meta; vertical-alignment: center; }
                 if card.tags != "" : Text {
                     text: card.tags;
@@ -1290,6 +1313,8 @@ export component CardView inherits Rectangle {
                 }
             }
             if (lit || open) && !being-named : HeadActions {
+                init => { root.acts = self.width; }
+                changed width => { root.acts = self.width; }
                 x: since.x - self.width;
                 y: (parent.height - self.height) / 2;
                 card: card;
