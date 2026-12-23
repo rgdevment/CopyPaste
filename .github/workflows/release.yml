@@ -639,9 +639,17 @@ jobs:
           codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$bin"
           codesign --verify --strict --verbose "$bin"
 
+      # with an Apple ID the bundler notarises and staples the app before the disk image copies it
       - name: Bundle
         working-directory: app
-        run: pnpm run tauri bundle --target "$TARGET" --bundles app,dmg
+        timeout-minutes: 20
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$APPLE_ID" ] || unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+          pnpm run tauri bundle --target "$TARGET" --bundles app,dmg
 
       - name: It carries the panel, on one chip
         run: |
@@ -696,21 +704,28 @@ jobs:
           xcrun stapler staple "$dmg"
           xcrun stapler validate "$dmg"
 
-      - name: Staple the app itself, and tar it
+      - name: The app inside the disk image carries its own ticket
         if: env.HAS_APPLE_ID == 'true' && env.HAS_P12 == 'true'
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          dmg=$(ls target/$TARGET/release/bundle/dmg/*.dmg | head -1)
+          # as shipped it asks to agree to the licence before it mounts, and nobody is here to answer
+          hdiutil convert "$dmg" -format UDTO -o "$RUNNER_TEMP/inside" -quiet
+          mkdir -p "$RUNNER_TEMP/mounted"
+          hdiutil attach "$RUNNER_TEMP/inside.cdr" -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mounted"
+          status=0
+          codesign --verify --deep --strict "$RUNNER_TEMP/mounted/CoPanda.app" || status=1
+          xcrun stapler validate "$RUNNER_TEMP/mounted/CoPanda.app" || status=1
+          hdiutil detach "$RUNNER_TEMP/mounted" || hdiutil detach -force "$RUNNER_TEMP/mounted" || true
+          rm -f "$RUNNER_TEMP/inside.cdr"
+          [ "$status" -eq 0 ] || echo "::error::the app inside the disk image is not signed and stapled"
+          exit $status
+
+      - name: Tar the stapled app
+        if: env.HAS_APPLE_ID == 'true' && env.HAS_P12 == 'true'
         run: |
           out="target/$TARGET/release/bundle/macos"
           app="$out/CoPanda.app"
 
-          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/app.zip"
-          xcrun notarytool submit "$RUNNER_TEMP/app.zip" \
-            --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" --wait --timeout 900
-          xcrun stapler staple "$app"
           xcrun stapler validate "$app"
 
           COPYFILE_DISABLE=1 tar --no-xattrs -czf "$out/CoPanda.app.tar.gz" -C "$out" CoPanda.app
