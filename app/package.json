@@ -1,6 +1,7 @@
 {
   "name": "copypaste-window",
   "private": true,
+  "packageManager": "pnpm@12.15.0",
   "version": "3.0.0",
   "homepage": "https://www.copanda.app/",
   "type": "module",
@@ -43,9 +44,5 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "vitest": "5.1.2"
-  },
-  "overrides": {
-    "minimatch": "^11.0.1",
-    "qs": "6.17.1"
   }
 }

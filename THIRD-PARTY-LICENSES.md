@@ -1,6 +1,6 @@
 # Licence texts — what the crates inside CoPanda carry
 
-<!-- Written by `npm run notices`. Do not edit by hand. -->
+<!-- Written by `pnpm run notices`. Do not edit by hand. -->
 
 The licence texts of the 527 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/CopyPaste/blob/main/THIRD-PARTY-BUNDLED.md), each written once with

@@ -17,7 +17,7 @@ one is permissively licensed, and
 with its version and its licence, and
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) reproduces the licence texts
 the crates carry, each written once with the crates that carry it. Both files
-are written by `npm run notices` and CI refuses a change that leaves them behind
+are written by `pnpm run notices` and CI refuses a change that leaves them behind
 the lockfiles. The application carries both inside its own binary, so every copy
 shows them under **About → Third-party notices** and **About → Licence texts**,
 wherever it was installed from and with no network.

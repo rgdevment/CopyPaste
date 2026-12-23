@@ -1,0 +1,6 @@
+pmOnFail: ignore
+overrides:
+  minimatch: "^11.0.1"
+  qs: "6.17.1"
+allowBuilds:
+  fsevents: false

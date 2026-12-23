@@ -34,11 +34,11 @@ The same rules as for people. The person you work for answers for what you send.
 ## Checks
 
 ```sh
-npm ci && npm run lint:md && bash scripts/rules.sh
+pnpm install && pnpm run lint:md && bash scripts/rules.sh
 python3 scripts/sidecar.py --debug   # first: the app compiles only with the panel built
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace   # never cargo test: some tests share the clipboard
-cd app && npm ci && npm run lint && npm run build && npm test
+cd app && pnpm install && pnpm run lint && pnpm run build && pnpm test
 ```
 
 ## Refused here
@@ -47,7 +47,7 @@ cd app && npm ci && npm run lint && npm run build && npm test
 - `unsafe` outside `cp-win-sys` and `cp-mac-sys`.
 - App text written in the code: it goes in `locales/`, and its Spanish is neutral.
 - Generated, never edited by hand: `THIRD-PARTY-BUNDLED.md` and
-  `THIRD-PARTY-LICENSES.md`, written by `npm run notices`.
+  `THIRD-PARTY-LICENSES.md`, written by `pnpm run notices`.
 
 ## License
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-aside='^(app/src/|app/(biome\.json|index\.html|package(-lock)?\.json|stryker\.config\.json'
+aside='^(app/src/|app/(biome\.json|index\.html|package\.json|pnpm-(lock|workspace)\.yaml|stryker\.config\.json'
 aside+='|tsconfig(\.node)?\.json|vite\.config\.ts)$|hooks/|packaging/|resources/|docs/help/|[^/]+\.md$'
-aside+='|package(-lock)?\.json$|\.markdownlint(-cli2\.jsonc|\.yaml)$|\.editorconfig$|\.github/ISSUE_TEMPLATE/'
+aside+='|package\.json$|pnpm-(lock|workspace)\.yaml$|\.markdownlint(-cli2\.jsonc|\.yaml)$|\.editorconfig$|\.github/ISSUE_TEMPLATE/'
 aside+='|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$'
 aside+='|\.github/(oversized|not-this-spanish|v2-release-pubkey)\.txt$|\.github/bridge/'
 aside+='|\.github/workflows/(advisories|bundle|caches|cla|cla-recheck|commits|contributors|feed|locales'
@@ -19,7 +19,7 @@ read_by_window='^locales/'
 # Rust only carries these words to the window, whose tests read every version and language in them
 news='^app/src/news\.json$'
 read_by_installer='^(locales/[^/]+/shell/installer\.json|\.github/workflows/(bundle|release)\.yml)$'
-read_by_notices='^(app/package(-lock)?\.json|package(-lock)?\.json|scripts/(third-party|licence-file)\.mjs|scripts/licences/)'
+read_by_notices='^((app/)?(package\.json|pnpm-(lock|workspace)\.yaml)|scripts/(third-party|licence-file)\.mjs|scripts/licences/)'
 
 # git diff quotes a path with an accent in it ("docs/help/Instalaci\303\263n.md"); the quotes would hide where it lives
 changed=$(sed -E 's/^"(.*)"$/\1/')
