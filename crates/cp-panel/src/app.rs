@@ -1476,3 +1476,7 @@ mod scroll_tests;
 #[cfg(test)]
 #[path = "app_marked_test.rs"]
 mod marked_tests;
+
+#[cfg(test)]
+#[path = "app_bubble_test.rs"]
+mod bubble_tests;
