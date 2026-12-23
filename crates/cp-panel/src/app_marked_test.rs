@@ -39,6 +39,19 @@ pub fn removing(panel: &Panel) -> Stroke {
     }
 }
 
+pub fn to_the_edge(panel: &Panel, key: Key) {
+    if apple(panel) {
+        let arrow = if key == Key::Home {
+            Key::LeftArrow
+        } else {
+            Key::RightArrow
+        };
+        press(panel, &[Key::Control], &arrow.into());
+    } else {
+        press(panel, &[], &key.into());
+    }
+}
+
 fn tagging(panel: &Panel) -> Stroke {
     let text = if apple(panel) { "3" } else { "t" };
     ("tags", vec![Key::Control], text.into())

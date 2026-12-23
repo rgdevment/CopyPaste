@@ -425,7 +425,7 @@ fn the_right_arrow_with_the_pointer_away_opens_the_card_chosen_by_keys() {
 }
 
 #[test]
-fn the_right_arrow_opens_the_card_with_words_in_the_search() {
+fn the_right_arrow_moves_the_cursor_before_it_opens_the_card() {
     let bench = one_click_bench(8);
     bench.panel.invoke_focus_search();
     bench.panel.set_current(0);
@@ -433,10 +433,6 @@ fn the_right_arrow_opens_the_card_with_words_in_the_search() {
     press(&bench.panel, slint::platform::Key::RightArrow);
     tick(600);
     assert_eq!(open_one(&bench.panel), None, "the cursor is not past them");
-    press(&bench.panel, slint::platform::Key::End);
-    press(&bench.panel, slint::platform::Key::RightArrow);
-    tick(600);
-    assert_eq!(open_one(&bench.panel), Some(0));
 }
 
 fn wheel_down(panel: &Panel, notches: usize) {

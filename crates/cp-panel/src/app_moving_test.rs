@@ -1,5 +1,5 @@
 use super::*;
-use crate::app::marked_tests::{press, removing};
+use crate::app::marked_tests::{press, removing, to_the_edge};
 use crate::app::scroll_tests::{mixed, pictures};
 use crate::app::tests::{Bench, bench_of, id_at, tick};
 use slint::SharedString;
@@ -266,7 +266,8 @@ fn with_words_in_the_search_home_and_the_arrows_correct_them() {
     strike(&bench, &[], Key::RightArrow);
     write(&bench, "l");
     assert_eq!(bench.panel.get_query(), "cllp");
-    strike(&bench, &[], Key::Home);
+    to_the_edge(&bench.panel, Key::Home);
+    tick(300);
     write(&bench, "x");
     assert_eq!(bench.panel.get_query(), "xcllp");
 }
@@ -275,6 +276,10 @@ fn with_words_in_the_search_home_and_the_arrows_correct_them() {
 fn right_opens_the_card_once_the_cursor_is_at_the_end_of_the_words() {
     let bench = bench();
     write(&bench, "clip");
+    to_the_edge(&bench.panel, Key::Home);
+    strike(&bench, &[], Key::RightArrow);
+    assert!(!bench.panel.get_opened());
+    to_the_edge(&bench.panel, Key::End);
     strike(&bench, &[], Key::RightArrow);
     assert!(bench.panel.get_opened());
 }
@@ -314,7 +319,12 @@ fn a_french_row_of_numbers_works_by_the_key_and_not_by_what_it_writes() {
     bench.panel.on_pin_filter(move || *told.borrow_mut() += 1);
     strike_digit(&bench, &[Key::Control], 2, "é");
     assert_eq!(*heard.borrow(), 1);
-    strike_digit(&bench, &[Key::Control, Key::Alt], 2, "~");
+    let writes: &[Key] = if bench.panel.global::<crate::Theme>().get_apple() {
+        &[Key::Alt]
+    } else {
+        &[Key::Control, Key::Alt]
+    };
+    strike_digit(&bench, writes, 2, "~");
     assert_eq!(*heard.borrow(), 1);
     strike_digit(&bench, &[], 2, "é");
     assert_eq!(bench.panel.get_query(), "~é");
