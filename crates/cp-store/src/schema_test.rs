@@ -1173,3 +1173,26 @@ fn joined_turns_foreign_keys_on_and_leaves_the_journal_mode_alone() {
         assert_ne!(after, "wal");
     }
 }
+
+#[test]
+fn configure_asks_for_no_write_lock_on_a_history_already_incremental() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("history.db");
+    create(&Connection::open(&path).expect("opened")).expect("schema");
+    let other = Connection::open(&path).expect("another hand");
+    other
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+    let db = Connection::open(&path).expect("opened");
+
+    let began = std::time::Instant::now();
+    let configured = configure(&db);
+    let waited = began.elapsed();
+
+    drop(other);
+    assert!(configured.is_ok(), "{configured:?} after {waited:?}");
+    assert!(
+        waited < std::time::Duration::from_secs(3),
+        "waited {waited:?}"
+    );
+}

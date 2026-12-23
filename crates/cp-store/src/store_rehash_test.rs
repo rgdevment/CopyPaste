@@ -395,3 +395,53 @@ fn the_passes_count_everything_they_queued_between_the_two_of_them() {
         "and nothing the second time"
     );
 }
+
+fn held(path: &std::path::Path) -> rusqlite::Connection {
+    let other = rusqlite::Connection::open(path).expect("another hand on the history");
+    other
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+    other
+}
+
+#[test]
+fn a_pass_still_owed_is_left_for_the_next_open_while_another_program_holds_the_history() {
+    let (_dir, path, store) = somewhere();
+    let id = store
+        .insert_item("a", &chrome("one"), "one", 1_000)
+        .expect("stored");
+    worked_off(&store);
+    forget_the_pass(&store);
+    drop(store);
+    let other = held(&path);
+
+    let began = std::time::Instant::now();
+    let opened = Store::open(&path).expect("opened while held");
+    let waited = began.elapsed();
+
+    assert!(
+        waited < std::time::Duration::from_secs(3),
+        "waited {waited:?}"
+    );
+    assert!(queued(&opened).is_empty());
+    drop(other);
+    drop(opened);
+    let again = Store::open(&path).expect("opened once free");
+    assert_eq!(queued(&again), vec![id]);
+}
+
+#[test]
+fn a_pass_that_found_the_history_busy_leaves_the_usual_wait_behind() {
+    let (_dir, path, store) = somewhere();
+    forget_the_pass(&store);
+    let other = held(&path);
+
+    assert!(queue_once(store.raw()).is_err());
+
+    let wait: i64 = store
+        .raw()
+        .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+        .expect("read");
+    assert_eq!(wait, 5_000);
+    drop(other);
+}

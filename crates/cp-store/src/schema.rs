@@ -312,13 +312,15 @@ const ORDERING_INDEXES: &str = "
             WHERE came_at IS NOT NULL;
 ";
 
+const INCREMENTAL: i64 = 2;
+
 pub fn configure(db: &Connection) -> Result<()> {
-    db.execute_batch(
-        r#"
-        PRAGMA auto_vacuum = INCREMENTAL;
-        PRAGMA journal_mode = WAL;
-        "#,
-    )?;
+    let vacuum: i64 = db.query_row("PRAGMA auto_vacuum", [], |row| row.get(0))?;
+    // Setting it asks for the write lock even when it already holds that value.
+    if vacuum != INCREMENTAL {
+        db.execute_batch("PRAGMA auto_vacuum = INCREMENTAL;")?;
+    }
+    db.execute_batch("PRAGMA journal_mode = WAL;")?;
     joined(db)
 }
 

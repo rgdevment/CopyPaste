@@ -159,3 +159,54 @@ fn a_history_that_cannot_be_opened_for_another_reason_is_not_set_aside() {
     );
     assert!(!dir.path().join("history.corrupt-1700000000000.db").exists());
 }
+
+fn held(path: &Path) -> rusqlite::Connection {
+    let other = rusqlite::Connection::open(path).expect("another hand on the history");
+    other
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+    other
+}
+
+#[test]
+fn a_history_up_to_date_opens_at_once_while_another_program_holds_it() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("history.db");
+    drop(Store::open(&path).expect("made"));
+    let other = held(&path);
+    let began = std::time::Instant::now();
+    let opened = Store::open(&path);
+    let waited = began.elapsed();
+    drop(other);
+    assert!(opened.is_ok(), "{:?} after {waited:?}", opened.err());
+    assert!(
+        waited < std::time::Duration::from_secs(3),
+        "waited {waited:?}"
+    );
+}
+
+#[test]
+fn an_old_history_held_by_another_program_is_never_handed_over_nor_set_aside() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("history.db");
+    let made = Store::open(&path).expect("made");
+    made.raw()
+        .execute_batch("PRAGMA user_version = 9;")
+        .expect("older");
+    drop(made);
+    let other = held(&path);
+
+    let refused = open_or_set_aside(&path, 1_700_000_000_000);
+
+    assert!(refused.is_err_and(|why| why.is_busy()));
+    assert!(!dir.path().join("history.corrupt-1700000000000.db").exists());
+    let version = |db: &rusqlite::Connection| -> u32 {
+        db.query_row("PRAGMA user_version", [], |row| row.get(0))
+            .expect("read")
+    };
+    assert_eq!(version(&other), 9);
+    drop(other);
+    let opened = open_or_set_aside(&path, 1_700_000_000_000).expect("opened once free");
+    assert!(opened.set_aside.is_none());
+    assert_eq!(version(opened.store.raw()), crate::schema::SCHEMA_VERSION);
+}
