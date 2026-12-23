@@ -66,17 +66,22 @@ fn one_item_per_file<'a>(writable: &[Entry<'a>]) -> Option<Vec<Vec<Entry<'a>>>> 
 }
 
 pub fn to_pasteboard(pb: &Pasteboard, item: &Item) -> Restored {
-    to_pasteboard_offering(pb, item, None)
+    to_pasteboard_offering(pb, item, None, false)
 }
 
-pub fn to_pasteboard_offering(pb: &Pasteboard, item: &Item, text: Option<&str>) -> Restored {
+pub fn to_pasteboard_offering(
+    pb: &Pasteboard,
+    item: &Item,
+    text: Option<&str>,
+    private: bool,
+) -> Restored {
     let writable = writable_of(item);
 
     if writable.is_empty() {
         return Restored::NothingToWrite;
     }
 
-    let writable = offering(writable, text);
+    let writable = concealed_if(private, offering(writable, text));
     let (wanted, refused) = match one_item_per_file(&writable) {
         Some(per_file) => (
             per_file.iter().map(Vec::len).sum(),
@@ -106,6 +111,14 @@ fn offering<'a>(mut writable: Vec<Entry<'a>>, text: Option<&'a str>) -> Vec<Entr
     writable
 }
 
+fn concealed_if(private: bool, mut writable: Vec<Entry<'_>>) -> Vec<Entry<'_>> {
+    if private {
+        writable.push((CONCEALED, b""));
+    }
+    writable
+}
+
+const CONCEALED: &str = "org.nspasteboard.ConcealedType";
 const PLAIN_TEXT: &str = "public.utf8-plain-text";
 const PNG: &str = "public.png";
 const JPEG: &str = "public.jpeg";

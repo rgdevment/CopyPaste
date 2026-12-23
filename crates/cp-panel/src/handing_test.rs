@@ -796,3 +796,44 @@ fn a_use_with_nobody_to_write_it_is_let_go() {
 
     assert_eq!(store.seen_of(id).expect("read").map(|one| one.id), Some(id));
 }
+
+#[test]
+fn a_form_of_a_private_clip_lands_as_private_as_the_clip() {
+    let store = Store::in_memory().expect("a store");
+    let private = store
+        .insert_private("p", &Item::plain("a secret"), "a secret", 1, None)
+        .expect("kept");
+    let open = store
+        .insert_item("o", &Item::plain("some words"), "some words", 2)
+        .expect("kept");
+    let made = |id| {
+        let rendered = text("made").expect("a form");
+        made_to_land(&store, id, rendered).1
+    };
+
+    assert!(made(private).private);
+    assert!(!made(open).private);
+}
+
+#[test]
+fn a_clip_that_went_while_it_was_pasted_lands_as_private() {
+    let (store, id) = stored(&Item::plain("some words"));
+    let item = store.item(id).expect("read").expect("there");
+    store.mark_deleted(id, 2).expect("deleted");
+    for gone in [id, id + 1] {
+        assert!(landing_for(&store, &item, gone, Towards::Elsewhere).private);
+    }
+}
+
+#[test]
+fn some_files_of_a_private_clip_land_as_private_as_all_of_them() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let paths = some_paths(&dir);
+    let store = Store::in_memory().expect("a store");
+    let id = store
+        .insert_private("p", &files_item(&paths), "", 1, None)
+        .expect("kept");
+    let item = store.item(id).expect("read").expect("there");
+    let picked = narrowed_to(item, Some(&paths[..1]));
+    assert!(landing_for(&store, &picked, id, Towards::Elsewhere).private);
+}

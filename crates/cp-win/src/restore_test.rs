@@ -519,3 +519,13 @@ fn files_with_no_path_are_laid_down_where_the_caller_says_and_nowhere_else() {
     assert_eq!(landed.expect("laid down"), b"%PDF");
     assert!(!elsewhere);
 }
+
+#[test]
+fn a_write_with_nothing_in_it_gets_no_marks_either() {
+    let mut ready = ready_for(&Item {
+        kind: None,
+        formats: Vec::new(),
+    });
+    ready.kept_out_of_history();
+    assert_eq!(ready.wanted(), 0);
+}

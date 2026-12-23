@@ -272,3 +272,22 @@ fn nothing_landing_is_a_failure_and_not_a_short_write() {
     assert_eq!(restored_of(1, Some(1)), Restored::Failed);
     assert_eq!(restored_of(3, None), Restored::Failed);
 }
+
+#[test]
+fn what_is_private_goes_back_with_the_mark_other_histories_look_for() {
+    let item = Item::plain("a secret");
+    let marked = concealed_if(true, writable_of(&item));
+    let ids: Vec<&str> = marked.iter().map(|(uti, _)| *uti).collect();
+    assert_eq!(ids, [PLAIN_TEXT, CONCEALED]);
+    assert!(crate::formats::CATALOG.refusal(&ids).is_some());
+    assert_eq!(concealed_if(false, writable_of(&item)), writable_of(&item));
+}
+
+#[test]
+fn the_mark_of_several_private_files_goes_on_the_first() {
+    let joined = &b"file:///a/one.txt\nfile:///a/two.txt"[..];
+    let marked = concealed_if(true, vec![(FILE_URL, joined)]);
+    let per_file = one_item_per_file(&marked).expect("two files");
+    assert!(per_file[0].iter().any(|(uti, _)| *uti == CONCEALED));
+    assert!(per_file[1].iter().all(|(uti, _)| *uti == FILE_URL));
+}
