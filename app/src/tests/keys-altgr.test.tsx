@@ -101,7 +101,10 @@ describe("a shortcut that types a character with AltGr", () => {
 });
 
 describe("the buttons of each shortcut", () => {
-  afterEach(() => adopt("es"));
+  afterEach(() => {
+    vi.restoreAllMocks();
+    adopt("es");
+  });
 
   it("says that Esc cancels while it waits for a combination", async () => {
     adopt("en");
@@ -115,6 +118,17 @@ describe("the buttons of each shortcut", () => {
     fireEvent.keyDown(stop, { code: "Escape" });
     expect(screen.queryByText(/or Esc/)).toBeNull();
     expect(change).not.toHaveBeenCalled();
+  });
+
+  it("records the combination that types on the keyboard in use, which arrives as AltGr alone", async () => {
+    adopt("en");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WINDOWS);
+    const change = vi.fn();
+    render(<Settings change={change} />);
+    const button = await screen.findByRole("button", { name: "Change: Paste as…" });
+    await userEvent.setup().click(button);
+    fireEvent.keyDown(button, { code: "KeyE", key: "€", modifierAltGraph: true });
+    expect(change).toHaveBeenCalledWith({ "forms-shortcut": "Ctrl+Alt+E" });
   });
 
   it("removing one leaves the focus on the button beside it", async () => {

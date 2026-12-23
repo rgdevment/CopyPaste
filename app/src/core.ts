@@ -497,10 +497,15 @@ export function combination(press: {
   shiftKey: boolean;
   metaKey: boolean;
   code: string;
+  getModifierState?: (key: "AltGraph") => boolean;
 }): string | null {
+  // where the combination types a character, Windows hands over AltGr with neither Ctrl nor Alt
+  const altGr = !onMac() && press.getModifierState?.("AltGraph") === true;
+  const ctrl = press.ctrlKey || altGr;
+  const alt = press.altKey || altGr;
   const held: string[] = [];
-  if (press.ctrlKey) held.push("Ctrl");
-  if (press.altKey) held.push("Alt");
+  if (ctrl) held.push("Ctrl");
+  if (alt) held.push("Alt");
   if (press.shiftKey) held.push("Shift");
   if (press.metaKey) held.push("Cmd");
   const code = press.code;
@@ -514,7 +519,7 @@ export function combination(press: {
   } else if (code === "Space") {
     key = "Space";
   }
-  const steady = press.ctrlKey || press.altKey || press.metaKey;
+  const steady = ctrl || alt || press.metaKey;
   const topRow = key !== null && /^F\d/.test(key) && press.shiftKey;
   if (key === null || !(steady || topRow)) {
     return null;
