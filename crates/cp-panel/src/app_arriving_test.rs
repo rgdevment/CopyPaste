@@ -303,3 +303,17 @@ fn a_name_on_the_first_card_is_kept_after_the_list_jumps_back_to_the_top() {
     lands(&bench, false);
     assert_ne!(bench.panel.get_naming(), -1);
 }
+
+#[test]
+fn a_copy_missed_while_hidden_is_listed_when_the_notice_that_brought_the_panel_back_ends() {
+    let bench = bench();
+    let before = listed(&bench);
+    bench.panel.hide().expect("the panel hides");
+    let store = Store::open(&bench.db).expect("another hand on the store");
+    store.insert_text("missed", "missed", 900).expect("a clip");
+    bench.app.state.borrow_mut().behind = true;
+    bench.panel.show().expect("the panel shows");
+    complain(&bench.panel, "a notice");
+    tick(2_500);
+    assert_eq!(listed(&bench), before + 1);
+}

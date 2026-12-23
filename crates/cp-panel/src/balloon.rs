@@ -165,11 +165,12 @@ impl Balloon {
     }
 
     pub fn pointed(&self, ui: &Panel, row: i32) {
-        self.away.set(false);
+        let was_away = self.away.replace(false);
         let was_under = self.under.replace(Some(row));
         match pointed(row, ui.get_marked(), was_under) {
             Pointed::Elsewhere => self.put_away(),
             Pointed::Back => ui.invoke_settled(),
+            Pointed::Still if was_away => ui.invoke_settled(),
             Pointed::Still => {}
         }
     }

@@ -144,6 +144,8 @@ export component Panel inherits Window {
     in-out property <bool> quiet: false;
     in-out property <length> rest-x: -1px;
     in-out property <length> rest-y: -1px;
+    property <length> was-x: -1px;
+    property <length> was-y: -1px;
     in-out property <bool> gliding: true;
     out property <bool> rolling: false;
     property <length> rolled-to;
@@ -200,6 +202,7 @@ export component Panel inherits Window {
         root.first-above = 0px;
         root.last-seen = 0;
         root.chosen-by-key = false;
+        root.was-x = -1px;
     }
     callback bring-row(int);
     bring-row(row) => {
@@ -399,13 +402,17 @@ export component Panel inherits Window {
     }
 
     function pointed-at(index: int, ax: length, ay: length) {
+        let came-from-elsewhere = root.was-x >= 0px
+            && (abs(ax - root.was-x) >= Theme.stir || abs(ay - root.was-y) >= Theme.stir);
+        root.was-x = ax;
+        root.was-y = ay;
         if (root.rolling) {
             return;
         }
-        if (root.quiet && root.rest-x < 0px) {
+        if (root.quiet && root.rest-x < 0px && !came-from-elsewhere) {
             root.rest-x = ax;
             root.rest-y = ay;
-        } else if (!root.quiet || abs(ax - root.rest-x) >= Theme.stir || abs(ay - root.rest-y) >= Theme.stir) {
+        } else if (!root.quiet || came-from-elsewhere || abs(ax - root.rest-x) >= Theme.stir || abs(ay - root.rest-y) >= Theme.stir) {
             root.quiet = false;
             root.rest-x = -1px;
             root.pointer-hidden = false;
