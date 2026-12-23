@@ -10,7 +10,7 @@ pub fn dress(theme: crate::Theme<'_>, kept: crate::kept::Kept) {
         &theme,
         &palette(look.accent, &look.colors, light, look.contrast),
     );
-    theme.set_font(look.font.as_str().into());
+    theme.set_font(crate::cut::worn(&look.font));
     theme.set_mono_font(look.mono.as_str().into());
     theme.set_zoom(look.size.zoom());
     theme.set_listing(look.density.lists());
