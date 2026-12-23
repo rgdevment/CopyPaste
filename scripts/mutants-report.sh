@@ -46,7 +46,7 @@ unviable=$(count "$out/unviable.txt")
 # a survivor (2) and a timeout (3) are a trend, not a blocker; 4 to 6 mean the measurement is worthless
 case "$code" in
   0 | 2 | 3)
-    exit 0
+    "${PY:-python3}" "$(dirname "$0")/mutants_broken.py" "$out"
     ;;
   4)
     echo "::error::the tests already fail unmutated, so nothing above means anything"
