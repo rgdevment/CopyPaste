@@ -6,10 +6,32 @@ thread_local! {
 }
 
 pub struct Bench {
-    _dir: tempfile::TempDir,
     pub db: std::path::PathBuf,
     pub panel: Panel,
     pub app: App,
+    _room: Room,
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        // a window still on show keeps its panel, and with it the history, alive
+        let _ = self.panel.hide();
+    }
+}
+
+pub struct Room(pub tempfile::TempDir);
+
+impl Drop for Room {
+    fn drop(&mut self) {
+        // the counter lets go of the history a moment after the panel does
+        let until = std::time::Instant::now() + Duration::from_secs(5);
+        while std::fs::remove_dir_all(self.0.path()).is_err()
+            && self.0.path().exists()
+            && std::time::Instant::now() < until
+        {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
 }
 
 pub fn tick(ms: u64) {
@@ -49,10 +71,10 @@ pub fn bench_of(count: i64, where_left: bool, text: impl Fn(i64) -> String) -> B
     panel.show().expect("the panel shows");
     tick(600);
     Bench {
-        _dir: dir,
         db,
         panel,
         app,
+        _room: Room(dir),
     }
 }
 
@@ -118,6 +140,15 @@ fn top_in_sight(bench: &Bench) -> bool {
     let (top, _) = rows.span_of(at).expect("a span");
     let seen = -bench.panel.get_scroll_y();
     top >= seen && top < seen + bench.panel.get_viewport_height()
+}
+
+#[test]
+fn a_bench_leaves_nothing_behind() {
+    let bench = bench(3, false);
+    let room = bench._room.0.path().to_path_buf();
+    assert!(room.join("history.db").exists());
+    drop(bench);
+    assert!(!room.exists());
 }
 
 #[test]
