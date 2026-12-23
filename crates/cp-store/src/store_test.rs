@@ -2329,3 +2329,43 @@ fn a_joined_store_sees_what_the_opener_writes_after_the_join() {
     assert_eq!(joined.count().expect("counted"), 1);
     assert!(joined.item(id).expect("read").is_some());
 }
+
+#[test]
+fn an_item_deleted_while_it_is_being_read_is_still_read_whole() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("history.db");
+    let store = Store::open(&path).expect("opened");
+    let id = store
+        .insert_item("uuid-torn", &sample_item(), "hello", 1)
+        .expect("insert");
+    let whole = store.item(id).expect("read").expect("there");
+
+    let other = Connection::open(&path).expect("a second connection");
+    let deleted = std::sync::atomic::AtomicBool::new(false);
+    store
+        .raw()
+        .create_scalar_function(
+            "deleted_elsewhere",
+            1,
+            rusqlite::functions::FunctionFlags::SQLITE_UTF8,
+            move |_| {
+                if !deleted.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                    let deletion = other.unchecked_transaction()?;
+                    deletion.execute("UPDATE items SET deleted_at = 3 WHERE id = ?1", [id])?;
+                    deletion.execute("DELETE FROM item_formats WHERE item_id = ?1", [id])?;
+                    deletion.commit()?;
+                }
+                Ok(true)
+            },
+        )
+        .expect("registered");
+    store
+        .raw()
+        .execute_batch(
+            "CREATE TEMP VIEW items AS SELECT * FROM main.items WHERE deleted_elsewhere(id)",
+        )
+        .expect("shadowed");
+
+    assert_eq!(store.item(id).expect("read"), Some(whole));
+    assert_eq!(store.item(id).expect("read again"), None);
+}

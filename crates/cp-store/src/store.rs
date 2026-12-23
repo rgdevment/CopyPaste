@@ -865,32 +865,30 @@ impl Store {
     }
 
     pub fn item(&self, id: i64) -> Result<Option<Item>> {
-        let kind: Option<Option<String>> = self
-            .db
-            .query_row(
-                "SELECT kind FROM items WHERE id = ?1 AND deleted_at IS NULL",
-                [id],
-                |row| row.get(0),
-            )
-            .optional()?;
-        let Some(kind) = kind else {
-            return Ok(None);
-        };
         let mut stmt = self.db.prepare(
-            "SELECT format, size_bytes, inline_data, digest FROM item_formats
-             WHERE item_id = ?1 ORDER BY format",
+            "SELECT i.kind, f.format, f.size_bytes, f.inline_data, f.digest
+             FROM items i LEFT JOIN item_formats f ON f.item_id = i.id
+             WHERE i.id = ?1 AND i.deleted_at IS NULL ORDER BY f.format",
         )?;
         let rows = stmt.query_map([id], |row| {
             Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, Option<i64>>(1)?,
-                row.get::<_, Option<Vec<u8>>>(2)?,
-                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, Option<i64>>(2)?,
+                row.get::<_, Option<Vec<u8>>>(3)?,
+                row.get::<_, Option<String>>(4)?,
             ))
         })?;
-        let mut formats = Vec::new();
+        let mut found = None;
         for row in rows {
-            let (format, size, inline, blob) = row?;
+            let (kind, format, size, inline, blob) = row?;
+            let item = found.get_or_insert_with(|| Item {
+                kind: kind.and_then(|name| Kind::from_name(&name)),
+                formats: Vec::new(),
+            });
+            let Some(format) = format else {
+                continue;
+            };
             let payload = match (inline, blob, size) {
                 (Some(bytes), _, _) => Payload::Inline(bytes),
                 (None, Some(digest), _) => match self
@@ -908,15 +906,12 @@ impl Store {
                 },
                 (None, None, None) => Payload::Absent,
             };
-            formats.push(cp_core::item::Format {
+            item.formats.push(cp_core::item::Format {
                 id: format,
                 payload,
             });
         }
-        Ok(Some(Item {
-            kind: kind.and_then(|name| Kind::from_name(&name)),
-            formats,
-        }))
+        Ok(found)
     }
 
     pub fn formats_of(&self, id: i64) -> Result<Vec<String>> {
