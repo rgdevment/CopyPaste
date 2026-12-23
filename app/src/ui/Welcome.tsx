@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   asKeys,
   caps,
@@ -17,6 +17,7 @@ import {
 import { currentLanguage, items, oneKey, panelKey, t } from "../locales";
 import news from "../news.json";
 import panda from "../panda.svg";
+import { focusLost, whileBusy } from "./Bits";
 import Chrome from "./Chrome";
 
 export type Greeting =
@@ -125,6 +126,14 @@ export default function Welcome() {
     return () => {
       void heard.then((drop) => drop());
     };
+  }, []);
+
+  useEffect(() => {
+    const escaped = (event: KeyboardEvent) => {
+      if (event.key === "Escape") leave();
+    };
+    window.addEventListener("keydown", escaped);
+    return () => window.removeEventListener("keydown", escaped);
   }, []);
 
   const lost = greeting?.kind === "nothing" || (trouble !== null && kept === null);
@@ -350,7 +359,7 @@ function TryIt({
 
   if (taken) {
     return (
-      <Screen dots={dots} left={<Quiet says={skip} onPress={next} />} right={null}>
+      <Screen key="taken" dots={dots} left={<Quiet says={skip} onPress={next} />} right={null}>
         <Heading
           over={over}
           title={t("welcomeKeysTaken")}
@@ -616,11 +625,18 @@ function Screen({
   right: ReactNode;
   children: ReactNode;
 }) {
+  const side = useRef<HTMLDivElement>(null);
+  const alone = right === null;
+  useEffect(() => {
+    if (alone && focusLost()) side.current?.querySelector("button")?.focus();
+  }, [alone]);
   return (
     <main className="welcome">
       <div className="welcome-body">{children}</div>
       <footer className="welcome-foot">
-        <div className="welcome-left">{left}</div>
+        <div className="welcome-left" ref={side}>
+          {left}
+        </div>
         {dots}
         <div className="welcome-right">{right}</div>
       </footer>
@@ -687,8 +703,15 @@ function Quiet({ says, onPress }: { says: string; onPress: () => void }) {
 }
 
 function Strong({ says, onPress, busy }: { says: string; onPress: () => void; busy?: boolean }) {
+  const main = useRef<HTMLButtonElement>(null);
+  useEffect(() => main.current?.focus(), []);
   return (
-    <button type="button" className="strong welcome-strong" onClick={onPress} disabled={busy}>
+    <button
+      type="button"
+      className="strong welcome-strong"
+      ref={main}
+      {...whileBusy(busy === true, onPress)}
+    >
       {says}
     </button>
   );

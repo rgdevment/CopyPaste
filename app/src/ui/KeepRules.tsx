@@ -20,7 +20,7 @@ import {
   wouldErase,
 } from "../core";
 import { items, sizeSaid, t } from "../locales";
-import { asProse, Card, wentWrong } from "./Bits";
+import { asProse, besideRow, Card, focusLost, wentWrong } from "./Bits";
 import { hot, useErasing } from "./Erasing";
 import { chipName, Mark } from "./Filters";
 import { Bin, Cross } from "./Icons";
@@ -58,11 +58,13 @@ function SpanPicker({
   const [custom, setCustom] = useState(false);
   const [amount, setAmount] = useState("2");
   const [unit, setUnit] = useState<Unit>("days");
+  const span = useRef<HTMLSelectElement>(null);
   const choices: string[] = [...(skips ? ["skip"] : []), ...KEEP_PRESETS, "history"];
   if (!choices.includes(keep)) choices.splice(choices.length - 1, 0, keep);
   const set = () => {
     const count = Math.floor(Number(amount));
     if (count > 0) {
+      span.current?.focus();
       choose(`${Math.min(count * UNITS[unit], AT_MOST_HOURS)}h`);
       setCustom(false);
     }
@@ -70,6 +72,7 @@ function SpanPicker({
   return (
     <span className="keep-picker">
       <select
+        ref={span}
         className={keep === "history" && !custom ? "keep-span like" : "keep-span"}
         aria-label={label}
         value={custom ? "custom" : keep}
@@ -100,7 +103,9 @@ function SpanPicker({
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") set();
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              set();
             }}
           />
           <select
@@ -312,6 +317,14 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
   const appsId = useId();
   const rules = kept.rules ?? [];
   const appRules = rules.filter((rule) => rule.app);
+  const removing = useRef<{ button: HTMLElement; next: HTMLElement | null } | null>(null);
+
+  // a refused question leaves the row, so the focus moves only once the row is gone
+  useEffect(() => {
+    if (!removing.current || removing.current.button.isConnected) return;
+    if (focusLost()) removing.current.next?.focus();
+    removing.current = null;
+  });
 
   const apps = new Map<string, Holds>();
   for (const row of rows) {
@@ -408,7 +421,9 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
                   type="button"
                   className="chip-tool"
                   aria-label={t("rulesRemove", { name })}
-                  onClick={() =>
+                  onClick={(event) => {
+                    const button = event.currentTarget;
+                    removing.current = { button, next: besideRow(button) };
                     room.change({
                       origin,
                       from: "button",
@@ -416,8 +431,11 @@ export function AppRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
                         rules: (now.rules ?? []).filter((one) => !sameRule(one, rule)),
                       }),
                       count: rulesTake,
-                    })
-                  }
+                      dropped: () => {
+                        removing.current = null;
+                      },
+                    });
+                  }}
                 >
                   <Cross />
                 </button>

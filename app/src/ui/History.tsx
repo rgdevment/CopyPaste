@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   A_MEGABYTE,
   empty,
@@ -19,7 +19,7 @@ import {
   wouldErase,
 } from "../core";
 import { sized, t } from "../locales";
-import { asProse, Card, Knob, Line, wentWrong } from "./Bits";
+import { asProse, Card, focusLost, Knob, Line, wentWrong } from "./Bits";
 import { hot, useErasing } from "./Erasing";
 import { AppRules, heldSaid, KindRules, sum, useHeld } from "./KeepRules";
 
@@ -207,6 +207,58 @@ function Emptying() {
   );
 }
 
+function Ask({
+  says,
+  why,
+  no,
+  yes,
+  cancel,
+  accept,
+}: {
+  says: string;
+  why: string;
+  no: string;
+  yes: string;
+  cancel: () => void;
+  accept: () => void;
+}) {
+  const refuse = useRef<HTMLButtonElement>(null);
+  const cameFrom = useRef<Element | null>(null);
+
+  useEffect(() => {
+    cameFrom.current ??= document.activeElement;
+    refuse.current?.focus();
+  }, []);
+
+  const answer = (then: () => void) => {
+    if (cameFrom.current instanceof HTMLElement) cameFrom.current.focus();
+    then();
+  };
+
+  useEffect(() => {
+    const escaped = (event: KeyboardEvent) => {
+      if (event.key === "Escape") answer(cancel);
+    };
+    window.addEventListener("keydown", escaped);
+    return () => window.removeEventListener("keydown", escaped);
+  });
+
+  return (
+    <div className="ask" role="alertdialog" aria-label={says}>
+      <b>{says}</b>
+      {why}
+      <div className="ask-answers">
+        <button type="button" className="mild" ref={refuse} onClick={() => answer(cancel)}>
+          {no}
+        </button>
+        <button type="button" className="strong" onClick={() => answer(accept)}>
+          {yes}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Private({ kept, change }: { kept: Kept; change: Change }) {
   const room = useErasing();
   const [asking, setAsking] = useState(false);
@@ -231,27 +283,19 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
         hot={on ? "" : hot(room, "private")}
         more={
           asking ? (
-            <div className="ask" role="alertdialog" aria-label={t("privateAsk")}>
-              <b>{t("privateAsk")}</b>
-              {t("privateAskWhy")}
-              <div className="ask-answers">
-                <button type="button" className="mild" onClick={() => setAsking(false)}>
-                  {t("privateAskNo")}
-                </button>
-                <button
-                  type="button"
-                  className="strong"
-                  onClick={() => {
-                    setAsking(false);
-                    settle(kept["private-for"] ?? "until-closed", "button", {
-                      "keeps-private-windows": true,
-                    });
-                  }}
-                >
-                  {t("privateAskYes")}
-                </button>
-              </div>
-            </div>
+            <Ask
+              says={t("privateAsk")}
+              why={t("privateAskWhy")}
+              no={t("privateAskNo")}
+              yes={t("privateAskYes")}
+              cancel={() => setAsking(false)}
+              accept={() => {
+                setAsking(false);
+                settle(kept["private-for"] ?? "until-closed", "button", {
+                  "keeps-private-windows": true,
+                });
+              }}
+            />
           ) : null
         }
       >
@@ -295,6 +339,8 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
   const [asking, setAsking] = useState(false);
   const [looking, setLooking] = useState(false);
   const [looked, setLooked] = useState<Screenshots | null>(null);
+  const opens = useRef<HTMLButtonElement>(null);
+  const turnedOn = useRef(false);
 
   const look = useCallback(() => {
     lookAtScreenshots()
@@ -316,6 +362,7 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
   }, [blocked, look]);
 
   const turnOn = () => {
+    turnedOn.current = true;
     setAsking(false);
     setLooking(true);
     lookAtScreenshots()
@@ -329,6 +376,11 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
 
   const denied = blocked && looked?.access === "denied";
 
+  useEffect(() => {
+    if (denied && turnedOn.current && focusLost()) opens.current?.focus();
+    if (denied) turnedOn.current = false;
+  }, [denied]);
+
   return (
     <Card says={t("bandScreenshots")}>
       <Line
@@ -336,18 +388,14 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
         why={t("screenshotsWhy")}
         more={
           asking ? (
-            <div className="ask" role="alertdialog" aria-label={t("screenshotsAsk")}>
-              <b>{t("screenshotsAsk")}</b>
-              {t("screenshotsAskWhy")}
-              <div className="ask-answers">
-                <button type="button" className="mild" onClick={() => setAsking(false)}>
-                  {t("screenshotsAskNo")}
-                </button>
-                <button type="button" className="strong" onClick={turnOn}>
-                  {t("screenshotsAskYes")}
-                </button>
-              </div>
-            </div>
+            <Ask
+              says={t("screenshotsAsk")}
+              why={t("screenshotsAskWhy")}
+              no={t("screenshotsAskNo")}
+              yes={t("screenshotsAskYes")}
+              cancel={() => setAsking(false)}
+              accept={turnOn}
+            />
           ) : blocked ? (
             <>
               <div className="alarm">
@@ -370,6 +418,7 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
           <button
             type="button"
             className="strong"
+            ref={opens}
             title={t("screenshotsDenied")}
             onClick={() => {
               void openUrl(FILES_PANE).catch(() => {});
@@ -381,7 +430,7 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
           <Knob
             on={wanted && granted}
             says={t("screenshots")}
-            asleep={looking}
+            busy={looking}
             onPress={() => {
               if (wanted) {
                 change({ "keeps-screenshots": false });

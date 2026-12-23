@@ -77,10 +77,11 @@ export default function Tokens({
   const plain = plainOf(kept, choices, mode);
   const strong = kept["high-contrast"] ?? false;
   const warnings = unreadable(kept, choices);
+  const grid = useRef<HTMLDivElement>(null);
   const put = (colors: Colors) => void change({ colors });
 
   return (
-    <div className="tokens">
+    <div className="tokens" ref={grid}>
       <Segments
         name="tokens-mode"
         says={t("colorsFor")}
@@ -112,7 +113,14 @@ export default function Tokens({
       )}
       {owns(kept) && (
         <div className="token-reset">
-          <button type="button" className="mild" onClick={() => put({})}>
+          <button
+            type="button"
+            className="mild"
+            onClick={() => {
+              grid.current?.querySelector<HTMLElement>("input:checked")?.focus();
+              put({});
+            }}
+          >
             {t("colorsReset")}
           </button>
         </div>
@@ -170,6 +178,13 @@ function Pick({
     if (!input || drafting.current || document.activeElement === input) return;
     input.value = value.toLowerCase();
   }, [value]);
+  const cleared = useRef(false);
+  // after the value above: a focused field would keep the colour that was just cleared
+  useEffect(() => {
+    if (mine || !cleared.current) return;
+    cleared.current = false;
+    field.current?.focus();
+  }, [mine]);
   const says = t(TOKEN_SAYS[token]);
   return (
     <div className={mine ? "token mine" : "token"}>
@@ -187,7 +202,10 @@ function Pick({
           type="button"
           className="token-clear"
           aria-label={t("tokenClear", { token: says })}
-          onClick={() => pick(null)}
+          onClick={() => {
+            cleared.current = true;
+            pick(null);
+          }}
         >
           ×
         </button>

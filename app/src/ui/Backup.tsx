@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
 import { items, t } from "../locales";
-import { asProse, Card, Line, wentWrong } from "./Bits";
+import { asProse, Card, Line, wentWrong, whileBusy } from "./Bits";
 import DataFolder from "./DataFolder";
 import { hot, useErasing } from "./Erasing";
 
@@ -168,7 +168,7 @@ function Unlock({
       className="secret"
       onSubmit={(event) => {
         event.preventDefault();
-        open();
+        if (!asleep) open();
       }}
     >
       <input
@@ -178,14 +178,19 @@ function Unlock({
         aria-label={t("inPassword")}
         placeholder={t("inPassword")}
         value={said}
-        disabled={asleep}
+        readOnly={asleep}
         onChange={(event) => say(event.target.value)}
       />
       <div className="secret-does">
-        <button type="submit" className="strong" disabled={asleep || said.length === 0}>
+        <button
+          type="submit"
+          className="strong"
+          disabled={said.length === 0}
+          aria-disabled={asleep}
+        >
           {busy ? t("busy") : t("inOpen")}
         </button>
-        <button type="button" className="mild" disabled={asleep} onClick={cancel}>
+        <button type="button" className="mild" {...whileBusy(asleep, cancel)}>
           {t("inCancel")}
         </button>
       </div>
@@ -207,6 +212,7 @@ export default function Backup() {
   const [again, setAgain] = useState("");
   const [locked, setLocked] = useState<string | null>(null);
   const [key, setKey] = useState("");
+  const chooses = useRef<HTMLButtonElement>(null);
 
   const ready = !locking || (!tooShort(first) && first === again);
 
@@ -286,6 +292,7 @@ export default function Backup() {
   };
 
   const forget = () => {
+    chooses.current?.focus();
     setLocked(null);
     setKey("");
   };
@@ -308,7 +315,7 @@ export default function Backup() {
       setKey("");
       setCame(refused("failedIn", why));
       if (String(why) !== "wrong-password") {
-        setLocked(null);
+        forget();
       }
     } finally {
       setBusy(null);
@@ -397,8 +404,13 @@ export default function Backup() {
       <DataFolder />
 
       <Card says={t("bandCopies")}>
-        <Line says={t("out")} why={said ?? t("outWhy")}>
-          <button type="button" className="strong" disabled={busy !== null || !ready} onClick={out}>
+        <Line says={t("out")} told why={said ?? t("outWhy")}>
+          <button
+            type="button"
+            className="strong"
+            disabled={!ready}
+            {...whileBusy(busy !== null, out)}
+          >
             {busy === "out" ? t("busy") : t("outDo")}
           </button>
         </Line>
@@ -419,6 +431,7 @@ export default function Backup() {
 
         <Line
           says={t("in")}
+          told
           why={came ?? t("inWhy")}
           more={
             locked !== null && (
@@ -433,7 +446,7 @@ export default function Backup() {
             )
           }
         >
-          <button type="button" className="mild" disabled={busy !== null} onClick={bring}>
+          <button type="button" className="mild" ref={chooses} {...whileBusy(busy !== null, bring)}>
             {busy === "in" && locked === null ? t("busy") : t("inDo")}
           </button>
         </Line>
@@ -441,6 +454,7 @@ export default function Backup() {
         {former ? (
           <Line
             says={t("former")}
+            told
             why={crossed ?? stillThere(former)}
             more={<Crossing former={former} />}
             hot={hot(room, "former")}
@@ -448,16 +462,15 @@ export default function Backup() {
             <button
               type="button"
               className="grave quiet"
-              disabled={busy !== null}
-              onClick={() => askToDrop(former)}
+              {...whileBusy(busy !== null, () => askToDrop(former))}
             >
               {t("formerDrop")}
             </button>
             <button
               type="button"
               className="mild"
-              disabled={busy !== null || former.unreadable !== null || former.items === 0}
-              onClick={cross}
+              disabled={former.unreadable !== null || former.items === 0}
+              {...whileBusy(busy !== null, cross)}
             >
               {busy !== "former"
                 ? t((former.came ?? 0) > 0 ? "formerAgain" : "formerDo")
@@ -467,7 +480,7 @@ export default function Backup() {
             </button>
           </Line>
         ) : (
-          (crossed ?? trouble) && <Line says={t("former")} why={crossed ?? trouble} />
+          (crossed ?? trouble) && <Line says={t("former")} told why={crossed ?? trouble} />
         )}
       </Card>
     </>

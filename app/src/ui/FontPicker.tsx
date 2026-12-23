@@ -105,9 +105,14 @@ export default function FontPicker({
 
   const steer = (event: KeyboardEvent<HTMLInputElement>) => {
     const last = shown.length - 1;
+    const box = options.current;
+    const row = box?.querySelector<HTMLElement>('[role="option"]');
+    const page = (box && row && Math.floor(box.clientHeight / row.offsetHeight) - 1) || 1;
     const moves: Record<string, number> = {
       ArrowDown: Math.min(lit + 1, last),
       ArrowUp: Math.max(lit - 1, 0),
+      PageDown: Math.min(lit + page, last),
+      PageUp: Math.max(lit - page, 0),
       Home: 0,
       End: last,
     };
@@ -120,6 +125,10 @@ export default function FontPicker({
       choose(shown[lit]);
     } else if (event.key === "Escape") {
       event.preventDefault();
+      close(true);
+    } else if (event.key === "Tab") {
+      // from its own button the browser finds what comes next; from a field that is going, it does not
+      if (event.shiftKey) event.preventDefault();
       close(true);
     }
   };

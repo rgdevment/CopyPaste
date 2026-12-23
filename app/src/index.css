@@ -1175,13 +1175,16 @@ select:disabled {
   outline-offset: 1px;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
 .mild:disabled:hover,
-.grave:disabled:hover {
+.grave:disabled:hover,
+.mild[aria-disabled="true"]:hover,
+.grave[aria-disabled="true"]:hover {
   background: var(--field);
 }
 
