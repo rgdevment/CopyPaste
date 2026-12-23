@@ -802,9 +802,11 @@ export component Panel inherits Window {
                                         root.unfold-at(root.current);
                                         return accept;
                                     }
+                                    let to-the-start = Theme.apple && event.text == Key.LeftArrow && event.modifiers.control;
                                     if (event.text == Key.LeftArrow || event.text == Key.Escape)
                                         && root.current >= 0
-                                        && (root.expanded || root.opened) {
+                                        && (root.expanded || root.opened)
+                                        && !(to-the-start && root.query != "" && !root.expanded) {
                                         if (event.text == Key.Escape) {
                                             root.expanded = false;
                                             root.opened = false;

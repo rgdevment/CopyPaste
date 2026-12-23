@@ -285,6 +285,30 @@ fn right_opens_the_card_once_the_cursor_is_at_the_end_of_the_words() {
 }
 
 #[test]
+fn going_to_the_start_of_the_words_leaves_the_open_card_open() {
+    let bench = bench();
+    write(&bench, "clip");
+    strike(&bench, &[], Key::RightArrow);
+    assert!(bench.panel.get_opened());
+    to_the_edge(&bench.panel, Key::Home);
+    tick(300);
+    assert!(bench.panel.get_opened());
+    write(&bench, "x");
+    assert_eq!(bench.panel.get_query(), "xclip");
+}
+
+#[test]
+fn the_left_arrow_alone_closes_the_open_card_before_it_moves_the_cursor() {
+    let bench = bench();
+    write(&bench, "clip");
+    strike(&bench, &[], Key::RightArrow);
+    strike(&bench, &[], Key::LeftArrow);
+    assert!(!bench.panel.get_opened());
+    write(&bench, "x");
+    assert_eq!(bench.panel.get_query(), "clipx");
+}
+
+#[test]
 fn delete_with_words_in_the_search_needs_a_card_chosen_with_the_keys() {
     let bench = bench();
     if bench.panel.global::<crate::Theme>().get_apple() {
