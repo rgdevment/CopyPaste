@@ -520,6 +520,16 @@ export component Panel inherits Window {
                                 font-size: Theme.fs-body;
                                 single-line: true;
                                 edited => { root.search(self.text); }
+                                function take-marked() {
+                                    if !root.expanded && root.hovered >= 0 && root.hovered < root.cards.length
+                                        && root.hovered != root.current {
+                                        root.gliding = false;
+                                        root.current = root.hovered;
+                                        root.opened = false;
+                                        root.moved(root.current);
+                                    }
+                                    root.hovered = -1;
+                                }
                                 key-pressed(event) => {
                                     if root.sheet-open && root.sheet-making != "" {
                                         if event.text == Key.Escape {
@@ -621,12 +631,9 @@ export component Panel inherits Window {
                                         root.ask-settings();
                                         return accept;
                                     }
-                                    if event.text == Key.Return && root.expanded {
-                                        root.hovered = -1;
-                                    }
-                                    if event.text == Key.Return && root.hovered >= 0 {
-                                        root.current = root.hovered;
-                                        root.hovered = -1;
+                                    let letter = event.modifiers.shift ? event.text : event.text.to-lowercase();
+                                    if event.text == Key.Return {
+                                        self.take-marked();
                                     }
                                     if event.text == Key.Return
                                         && root.current >= 0
@@ -657,25 +664,29 @@ export component Panel inherits Window {
                                             || (Theme.apple && event.text == Key.Backspace && event.modifiers.control))
                                         && root.query == ""
                                         && root.current >= 0 {
+                                        self.take-marked();
                                         root.remove(root.cards[root.current].id);
                                         return accept;
                                     }
-                                    if event.text == "p" && event.modifiers.control && root.current >= 0 {
+                                    if letter == "p" && event.modifiers.control && root.current >= 0 {
+                                        self.take-marked();
                                         root.pin(root.cards[root.current].id, !root.cards[root.current].pinned);
                                         return accept;
                                     }
-                                    if event.text == "o" && event.modifiers.control && root.current >= 0 {
+                                    if letter == "o" && event.modifiers.control && root.current >= 0 {
+                                        self.take-marked();
                                         root.open-asked(root.cards[root.current].id);
                                         return accept;
                                     }
-                                    if (event.text == Key.F2 || (event.text == "e" && event.modifiers.control))
+                                    if (event.text == Key.F2 || (letter == "e" && event.modifiers.control))
                                         && root.current >= 0
                                         && (root.layout != "image" || root.way == "rows") {
+                                        self.take-marked();
                                         root.expanded = false;
                                         root.naming = root.cards[root.current].id;
                                         return accept;
                                     }
-                                    if (event.text == "g" || event.text == "t")
+                                    if (letter == "g" || letter == "t")
                                         && (event.modifiers.alt || (Theme.apple && event.modifiers.control)) {
                                         root.ask-kinds();
                                         return accept;
@@ -684,10 +695,11 @@ export component Panel inherits Window {
                                         root.pin-filter();
                                         return accept;
                                     }
-                                    if ((Theme.apple && event.text == "3") || (!Theme.apple && event.text == "t"))
+                                    if ((Theme.apple && event.text == "3") || (!Theme.apple && letter == "t"))
                                         && event.modifiers.control && !event.modifiers.alt
                                         && root.current >= 0
                                         && (root.layout != "image" || root.way == "rows") {
+                                        self.take-marked();
                                         root.expanded = false;
                                         root.ask-tags(root.cards[root.current].id);
                                         return accept;

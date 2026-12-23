@@ -1491,3 +1491,7 @@ mod tests;
 #[cfg(test)]
 #[path = "app_scroll_test.rs"]
 mod scroll_tests;
+
+#[cfg(test)]
+#[path = "app_marked_test.rs"]
+mod marked_tests;
