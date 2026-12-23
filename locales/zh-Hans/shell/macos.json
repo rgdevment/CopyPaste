@@ -1,5 +1,7 @@
 {
   "desktopFolder": "CoPanda 会读取 macOS 保存屏幕截图的文件夹，让你拍下的截图进入剪贴板历史记录。任何内容都不会离开你的 Mac。",
   "documentsFolder": "CoPanda 会读取 macOS 保存屏幕截图的文件夹，让你拍下的截图进入剪贴板历史记录。任何内容都不会离开你的 Mac。",
-  "downloadsFolder": "CoPanda 会读取 macOS 保存屏幕截图的文件夹，让你拍下的截图进入剪贴板历史记录。任何内容都不会离开你的 Mac。"
+  "downloadsFolder": "CoPanda 会读取 macOS 保存屏幕截图的文件夹，让你拍下的截图进入剪贴板历史记录。任何内容都不会离开你的 Mac。",
+  "removableVolumes": "CoPanda 会读取 macOS 保存屏幕截图的文件夹，让你拍下的截图进入剪贴板历史记录。任何内容都不会离开你的 Mac。",
+  "networkVolumes": "CoPanda 会读取 macOS 保存屏幕截图的文件夹，让你拍下的截图进入剪贴板历史记录。任何内容都不会离开你的 Mac。"
 }

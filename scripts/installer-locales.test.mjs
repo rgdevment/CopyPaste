@@ -301,12 +301,18 @@ test("a leading flag before a non-bundling command passes through unchanged", ()
   assert.deepEqual(argsFor([], "c.json"), []);
 });
 
-const USAGE = ["NSDesktopFolderUsageDescription", "NSDocumentsFolderUsageDescription", "NSDownloadsFolderUsageDescription"];
+const USAGE = [
+  "NSDesktopFolderUsageDescription",
+  "NSDocumentsFolderUsageDescription",
+  "NSDownloadsFolderUsageDescription",
+  "NSRemovableVolumesUsageDescription",
+  "NSNetworkVolumesUsageDescription",
+];
 const englishPermissions = JSON.parse(fs.readFileSync(path.join(realLocales, "en", "shell", "macos.json"), "utf8"));
 const spanishPermissions = JSON.parse(fs.readFileSync(path.join(realLocales, "es", "shell", "macos.json"), "utf8"));
 const plistValueOf = (plist, key) => new RegExp(`<key>${key}</key>\\s*<string>(.*?)</string>`).exec(plist)?.[1];
 
-test("the real locales put the three folder usage keys once each with the English text", () => {
+test("the real locales put the five usage keys once each with the English text", () => {
   const { plist } = render(realLocales, plistSource);
   for (const key of USAGE) {
     assert.equal(plist.match(new RegExp(`<key>${key}</key>`, "g")).length, 1, key);
@@ -326,6 +332,18 @@ test("Spanish gets its own InfoPlist.strings with the Spanish text", () => {
   const es = lproj.get("es");
   assert.ok(es.includes(`"NSDesktopFolderUsageDescription" = "${spanishPermissions.desktopFolder}";`));
   assert.ok(!lproj.has("en"));
+});
+
+test("every other language says all five usage texts in its own words", () => {
+  const { codes, lproj } = render(realLocales, plistSource);
+  for (const name of codes.filter((code) => code !== "en").flatMap((code) => appleOf(code))) {
+    const said = lproj.get(name);
+    for (const key of USAGE) {
+      const text = new RegExp(`"${key}" = "(.+)";`).exec(said)?.[1];
+      assert.ok(text, `${name} › ${key}`);
+      assert.ok(!Object.values(englishPermissions).includes(text), `${name} › ${key} is in English`);
+    }
+  }
 });
 
 test("stringsOf escapes quotes, backslashes and newlines", () => {
