@@ -1,8 +1,11 @@
 import { type CSSProperties, useState } from "react";
 import {
   BUBBLE_COLORS,
+  BUBBLE_CORNERS,
+  BUBBLE_INKS,
   BUBBLE_SHAPES,
   BUBBLE_SIZES,
+  BUBBLE_TEXTS,
   type Choices,
   DENSITIES,
   type Density,
@@ -105,7 +108,7 @@ export default function Appearance({
   const accent = kept.accent ?? "indigo";
   const panelSize = kept["panel-size"] ?? "normal";
   const contrast = kept["high-contrast"] ?? false;
-  const bubble = kept.bubble ?? !onMac();
+  const bubble = bubbles(kept);
   const bubbleColor = kept["bubble-color"] ?? "panel";
   const [painting, setPainting] = useState(() => owns(kept));
 
@@ -377,12 +380,49 @@ export function previewStyle(kept: Kept, choices: Choices | null): CSSProperties
   return style as CSSProperties;
 }
 
+function bubbles(kept: Kept): boolean {
+  return kept.bubble ?? !onMac();
+}
+
+function PreviewBubble({ kept }: { kept: Kept }) {
+  const color = BUBBLE_COLORS.find((one) => one.id === kept["bubble-color"]) ?? BUBBLE_COLORS[0];
+  const shape = kept["bubble-shape"] ?? "pointed";
+  const { font, width } = BUBBLE_TEXTS[kept["bubble-size"] ?? "medium"];
+  const { body, hue, edge } = BUBBLE_INKS[color.id];
+  // on a Mac the bubble fills its window, so it has no room for the tail
+  const pointed = shape === "pointed" && !onMac();
+  const style = {
+    "--b-paper": color.light,
+    "--b-body": body,
+    "--b-hue": hue,
+    "--b-edge": edge,
+    "--b-corner": `${BUBBLE_CORNERS[shape]}px`,
+    "--b-size": `${font}px`,
+    "--b-share": width / BUBBLE_TEXTS.large.width,
+  } as CSSProperties;
+  const worn = ["mock-bubble", pointed && "pointed", kept["high-contrast"] && "strong"];
+  return (
+    <div className={worn.filter(Boolean).join(" ")} style={style} aria-hidden>
+      <div className="mock-bubble-head">
+        <i />
+        {t("previewBubble")}
+      </div>
+      <p>{t("previewText")}</p>
+    </div>
+  );
+}
+
 function Preview({ kept, choices }: { kept: Kept; choices: Choices | null }) {
   const density = kept.density ?? "normal";
   const lines = SHUT_LINES[density];
   const strong = kept["high-contrast"] ?? false;
+  const large = ZOOM[kept["text-size"] ?? "normal"] > 1;
   return (
-    <figure className="preview" aria-label={t("preview")} style={previewStyle(kept, choices)}>
+    <figure
+      className={large ? "preview large" : "preview"}
+      aria-label={t("preview")}
+      style={previewStyle(kept, choices)}
+    >
       <Band says={t("preview")} />
       <div className={strong ? "mock strong" : "mock"}>
         <div className="mock-search">{t("previewSearch")}</div>
@@ -398,13 +438,6 @@ function Preview({ kept, choices }: { kept: Kept; choices: Choices | null }) {
         </div>
         <div className="mock-day">{t("previewToday")}</div>
         {density === "list" ? <PreviewRows /> : null}
-        <div className="mock-card lit" hidden={density === "list"}>
-          <div className="mock-head">
-            <b className="text">{t("previewKind")}</b>
-            <span>· Notas</span>
-          </div>
-          <p>{t("previewText")}</p>
-        </div>
         <div className="mock-card" hidden={density === "list"}>
           <div className="mock-head">
             <b className="code">{t("previewCode")}</b>
@@ -413,22 +446,30 @@ function Preview({ kept, choices }: { kept: Kept; choices: Choices | null }) {
           </div>
           <code>{lines > 1 ? 'git commit -m "listo"\ngit push' : 'git commit -m "listo"'}</code>
         </div>
+        <div className="mock-card lit" hidden={density === "list"}>
+          <div className="mock-head">
+            <b className="text">{t("previewKind")}</b>
+            <span>· Notas</span>
+          </div>
+          <p>{t("previewText")}</p>
+        </div>
       </div>
+      {bubbles(kept) && <PreviewBubble kept={kept} />}
     </figure>
   );
 }
 
 function PreviewRows() {
   const rows = [
-    { kind: "text", said: t("previewText"), age: t("previewAge") },
-    { kind: "code", said: 'git commit -m "listo"', age: "4 min" },
-    { kind: "text", said: t("previewText"), age: "9 min" },
-    { kind: "code", said: "git push", age: "15 min" },
+    { kind: "code", said: 'git commit -m "listo"', age: t("previewAge") },
+    { kind: "text", said: t("previewText"), age: "4 min" },
+    { kind: "code", said: "git push", age: "9 min" },
+    { kind: "text", said: t("previewText"), age: "15 min" },
   ];
   return (
     <>
       {rows.map((row, at) => (
-        <div key={row.age} className={at === 0 ? "mock-row lit" : "mock-row"}>
+        <div key={row.age} className={at === rows.length - 1 ? "mock-row lit" : "mock-row"}>
           <i className={`dot ${row.kind}`} />
           <span className={row.kind === "code" ? "mono" : undefined}>{row.said}</span>
           <em>{row.age}</em>

@@ -1,11 +1,20 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { listen } from "@tauri-apps/api/event";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
-import { type Kept, reachable } from "../core";
+import {
+  BUBBLE_COLORS,
+  BUBBLE_CORNERS,
+  BUBBLE_INKS,
+  BUBBLE_TEXTS,
+  type Kept,
+  reachable,
+} from "../core";
 import { adopt } from "../locales";
-import { contrast } from "../tokens";
+import { contrast, READABLE, rgbOf } from "../tokens";
 import Appearance, { accentSaid, previewStyle } from "../ui/Appearance";
 
 async function opened() {
@@ -335,6 +344,181 @@ describe("the full-text bubble", () => {
     expect(invoke).toHaveBeenCalledWith("keep", {
       config: expect.objectContaining({ "bubble-size": "large" }),
     });
+  });
+});
+
+const drawn = () => screen.getByRole("figure").querySelector<HTMLElement>(".mock-bubble");
+
+const worn = (name: string) => drawn()?.style.getPropertyValue(name);
+
+const bubbleChoice = (group: string, name: string) =>
+  within(screen.getByRole("radiogroup", { name: group })).getByRole("radio", { name });
+
+const bubbleSwitch = () => screen.getByRole("switch", { name: "Burbuja de texto completo" });
+
+describe("the bubble drawn in the preview", () => {
+  beforeEach(() => {
+    adopt("es");
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const onAMac = () =>
+    vi
+      .spyOn(navigator, "userAgent", "get")
+      .mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+
+  it("wears the paper and the inks of the colour chosen", async () => {
+    const who = await opened();
+    await who.click(bubbleChoice("Color de la burbuja", "Menta"));
+    expect(worn("--b-paper")).toBe("#DDF5E8");
+    expect(worn("--b-body")).toBe(BUBBLE_INKS.mint.body);
+    expect(worn("--b-hue")).toBe(BUBBLE_INKS.mint.hue);
+    expect(worn("--b-edge")).toBe(BUBBLE_INKS.mint.edge);
+  });
+
+  it("takes the corner of the shape, and only the pointed one has a tail", async () => {
+    const who = await opened();
+    for (const [name, corner, pointed] of [
+      ["Recta", "3px", false],
+      ["Redondeada", "14px", false],
+      ["Con pico", "12px", true],
+    ] as const) {
+      await who.click(bubbleChoice("Forma de la burbuja", name));
+      expect(worn("--b-corner")).toBe(corner);
+      expect(drawn()?.classList.contains("pointed")).toBe(pointed);
+    }
+  });
+
+  it("takes the letter and the share of the width of the size", async () => {
+    const who = await opened();
+    for (const [name, font, share] of [
+      ["S", "12px", "0.75"],
+      ["M", "13px", "0.85"],
+      ["L", "15px", "1"],
+    ]) {
+      await who.click(bubbleChoice("Tamaño de la burbuja", name));
+      expect(worn("--b-size")).toBe(font);
+      expect(worn("--b-share")).toBe(share);
+    }
+  });
+
+  it("leaves with the switch off and comes back with it on", async () => {
+    const who = await opened();
+    expect(drawn()).not.toBeNull();
+    await who.click(bubbleSwitch());
+    expect(drawn()).toBeNull();
+    await who.click(bubbleSwitch());
+    expect(drawn()).not.toBeNull();
+  });
+
+  it("is not drawn on a Mac until turned on, and never with a tail there", async () => {
+    onAMac();
+    const who = await opened();
+    expect(drawn()).toBeNull();
+    await who.click(bubbleSwitch());
+    expect(bubbleChoice("Forma de la burbuja", "Con pico")).toBeChecked();
+    expect(drawn()).not.toBeNull();
+    expect(drawn()).not.toHaveClass("pointed");
+  });
+
+  it("is marked strong under high contrast", async () => {
+    const who = await opened();
+    expect(drawn()).not.toHaveClass("strong");
+    await who.click(screen.getByRole("switch", { name: "Contraste alto" }));
+    expect(drawn()).toHaveClass("strong");
+  });
+
+  it("draws the factory colour for one it does not know", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const real = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation((what, args) =>
+      what === "settings"
+        ? Promise.resolve({ ...KEPT, "bubble-color": "violet" })
+        : (real?.(what, args) as Promise<unknown>),
+    );
+    try {
+      await opened();
+      expect(worn("--b-paper")).toBe(BUBBLE_COLORS[0].light);
+      expect(worn("--b-body")).toBe(BUBBLE_INKS.panel.body);
+    } finally {
+      vi.mocked(invoke).mockImplementation(real as never);
+    }
+  });
+
+  it("is hidden from readers and says the whole text of the marked card", async () => {
+    await opened();
+    const marked = screen.getByRole("figure").querySelector(".mock-card.lit p");
+    expect(drawn()).toHaveAttribute("aria-hidden", "true");
+    expect(marked?.textContent).toBeTruthy();
+    expect(drawn()?.querySelector("p")?.textContent).toBe(marked?.textContent);
+  });
+
+  it("sits under the marked card, which ends the drawing, in cards and in list", async () => {
+    const who = await opened();
+    const last = () =>
+      [...(screen.getByRole("figure").querySelector(".mock")?.children ?? [])]
+        .filter((one) => !(one as HTMLElement).hidden)
+        .at(-1);
+    expect(last()).toHaveClass("mock-card", "lit");
+    await who.click(
+      within(screen.getByRole("radiogroup", { name: "Densidad" })).getByRole("radio", {
+        name: "Lista",
+      }),
+    );
+    expect(last()).toHaveClass("mock-row", "lit");
+  });
+});
+
+describe("the measures and inks of the bubble", () => {
+  it("keeps its own colours under a contrast theme of the system", () => {
+    const sheet = readFileSync("src/index.css", "utf8");
+    const from = sheet.indexOf("\n.mock-bubble {");
+    expect(from).toBeGreaterThan(-1);
+    expect(sheet.slice(from, sheet.indexOf("}", from))).toContain("forced-color-adjust: none;");
+  });
+
+  const look = readFileSync(
+    join(__dirname, "..", "..", "..", "crates", "cp-config", "src", "look.rs"),
+    "utf8",
+  ).replaceAll("\r\n", "\n");
+
+  const said = (type: string, method: string) => {
+    const from = look.indexOf(`impl ${type} {`);
+    expect(from, type).toBeGreaterThan(-1);
+    const start = look.indexOf(`fn ${method}(`, from);
+    expect(start, method).toBeGreaterThan(-1);
+    const body = look.slice(start, look.indexOf("\n    }", start));
+    return Object.fromEntries(
+      [...body.matchAll(/Self::(\w+) => ([\d.]+)/g)].map(([, name, value]) => [
+        name.toLowerCase(),
+        Number(value),
+      ]),
+    );
+  };
+
+  it("measures the shapes and the sizes as the panel does", () => {
+    expect(BUBBLE_CORNERS).toEqual(said("BubbleShape", "radius"));
+    const font = said("BubbleSize", "font");
+    const width = said("BubbleSize", "width");
+    expect(Object.keys(width)).toEqual(Object.keys(font));
+    expect(BUBBLE_TEXTS).toEqual(
+      Object.fromEntries(
+        Object.keys(font).map((size) => [size, { font: font[size], width: width[size] }]),
+      ),
+    );
+  });
+
+  it.each(BUBBLE_COLORS)("reads on the $id paper", ({ id, light, dark }) => {
+    for (const paper of [light, dark]) {
+      for (const ink of [BUBBLE_INKS[id].body, BUBBLE_INKS[id].hue]) {
+        expect(rgbOf(ink)).not.toBeNull();
+        expect(rgbOf(paper)).not.toBeNull();
+        expect(contrast(ink, paper), `${ink} on ${paper}`).toBeGreaterThanOrEqual(READABLE);
+      }
+    }
   });
 });
 

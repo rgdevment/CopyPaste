@@ -410,6 +410,27 @@ test("a colour that differs from the panel fails, in the sheet and in its copies
   only(saidBy({ [SHEET]: sheet({ root: "--extra: #111111;" }) }), "--extra is #111111");
 });
 
+test("a bubble ink that differs from the panel's fails", () => {
+  const balloon = `export global Balloon {
+    in-out property <string> dye: "panel";
+    out property <color> paper: root.dye == "panel" ? #242840 : #FDE9B5;
+    out property <color> hue: root.dye == "panel" ? #A5B4FC : #7A4E07;
+    out property <color> edge: root.dye == "panel" ? #4A5085 : #F5D07A;
+}`;
+  const core = `export const BUBBLE_INKS = { panel: { hue: "#A5B4FC", edge: "#4A5085" } };\n`;
+  const inked = (one) => {
+    one.copies["app/src/core.ts"] = {
+      "BUBBLE_INKS.panel.hue": "bubble.panel.hue",
+      "BUBBLE_INKS.panel.edge": "bubble.panel.edge",
+    };
+    return one;
+  };
+  const over = (text) => ({ [THEME]: `${files()[THEME]}\n${balloon}`, "app/src/core.ts": text });
+  assert.deepEqual(saidBy(over(core), inked), []);
+  only(saidBy(over(core.replace("#4A5085", "#4A5086")), inked), "BUBBLE_INKS.panel.edge is #4A5086", "#4A5085");
+  only(saidBy(over(core.replace("#A5B4FC", "#A5B4FD")), inked), "BUBBLE_INKS.panel.hue is #A5B4FD", "#A5B4FC");
+});
+
 test("the two dark themes say the same", () => {
   const apart = sheet({ dark: "--extra: none;", system: "" });
   only(saidBy({ [SHEET]: apart }), "--extra is nothing");

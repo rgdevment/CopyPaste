@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   createEvent,
   fireEvent,
@@ -244,6 +245,21 @@ describe("the font picker", () => {
     await who.click(opener());
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(opener()).toHaveFocus();
+  });
+});
+
+describe("the chosen font on its button", () => {
+  const sheet = readFileSync("src/index.css", "utf8").replaceAll("\r\n", "\n");
+  const rules = [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors]) => /\.font-picked(?![\w-])/.test(selectors))
+    .map(([, , body]) => body);
+
+  it("wraps its name instead of cutting it", () => {
+    expect(rules.length).toBeGreaterThan(0);
+    for (const body of rules) {
+      expect(body).not.toMatch(/white-space:\s*nowrap|text-overflow/);
+    }
+    expect(rules.join("")).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
 

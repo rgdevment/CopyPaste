@@ -208,6 +208,25 @@ export const BUBBLE_COLORS: { id: BubbleColor; light: string; dark: string }[] =
   { id: "mint", light: "#DDF5E8", dark: "#DDF5E8" },
 ];
 
+export const BUBBLE_INKS: Record<BubbleColor, { body: string; hue: string; edge: string }> = {
+  panel: { body: "#E6E7EB", hue: "#A5B4FC", edge: "#4A5085" },
+  note: { body: "#3A2A06", hue: "#7A4E07", edge: "#F5D07A" },
+  indigo: { body: "#1B1D25", hue: "#4F46E5", edge: "#B4B1EC" },
+  mint: { body: "#12301F", hue: "#1D7A4A", edge: "#9FDDBC" },
+};
+
+export const BUBBLE_CORNERS: Record<BubbleShape, number> = {
+  straight: 3,
+  rounded: 14,
+  pointed: 12,
+};
+
+export const BUBBLE_TEXTS: Record<BubbleSize, { font: number; width: number }> = {
+  small: { font: 12, width: 300 },
+  medium: { font: 13, width: 340 },
+  large: { font: 15, width: 400 },
+};
+
 export const BUBBLE_SHAPES: BubbleShape[] = ["straight", "rounded", "pointed"];
 
 export const BUBBLE_SIZES: BubbleSize[] = ["small", "medium", "large"];
