@@ -49,8 +49,15 @@ describe("the window", () => {
     expect(await screen.findByText("Alt + Shift + V")).toBeDefined();
     expect(screen.getByText("Pegar como…")).toBeDefined();
     expect(screen.getByText("Ctrl + Alt + P")).toBeDefined();
-    expect(screen.getAllByRole("button", { name: "Cambiar" })).toHaveLength(3);
-    expect(screen.getAllByRole("button", { name: "Quitar" })).toHaveLength(2);
+    for (const name of [
+      "Cambiar: Atajo del panel",
+      "Cambiar: Pegar en texto plano",
+      "Cambiar: Pegar como…",
+      "Quitar: Pegar en texto plano",
+      "Quitar: Pegar como…",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
   });
 
   it("a paste shortcut can be left without a combination", async () => {
@@ -58,7 +65,7 @@ describe("the window", () => {
     const who = userEvent.setup();
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Atajos de teclado" }));
-    const [remove] = await screen.findAllByRole("button", { name: "Quitar" });
+    const [remove] = await screen.findAllByRole("button", { name: /^Quitar: / });
     await who.click(remove);
     const kept = vi
       .mocked(invoke)
@@ -74,10 +81,10 @@ describe("the window", () => {
     const who = userEvent.setup();
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Atajos de teclado" }));
-    const changes = await screen.findAllByRole("button", { name: "Cambiar" });
+    const changes = await screen.findAllByRole("button", { name: /^Cambiar: / });
     const before = vi.mocked(invoke).mock.calls.filter(([what]) => what === "keep").length;
     await who.click(changes[1]);
-    const stop = await screen.findByRole("button", { name: "Dejarlo como está" });
+    const stop = await screen.findByRole("button", { name: /^Dejarlo como está: / });
     stop.focus();
     await who.keyboard("{Control>}[KeyV]{/Control}");
     expect(await screen.findByText(/la de copiar, cortar o pegar/)).toBeDefined();
@@ -90,10 +97,10 @@ describe("the window", () => {
     const who = userEvent.setup();
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Atajos de teclado" }));
-    const changes = await screen.findAllByRole("button", { name: "Cambiar" });
+    const changes = await screen.findAllByRole("button", { name: /^Cambiar: / });
     const before = vi.mocked(invoke).mock.calls.filter(([what]) => what === "keep").length;
     await who.click(changes[2]);
-    const stop = await screen.findByRole("button", { name: "Dejarlo como está" });
+    const stop = await screen.findByRole("button", { name: /^Dejarlo como está: / });
     stop.focus();
     await who.keyboard("{Alt>}{Shift>}[KeyV]{/Shift}{/Alt}");
     expect(await screen.findByText(/ya la usa otro atajo de CoPanda/)).toBeDefined();
@@ -626,9 +633,9 @@ describe("the window", () => {
     const { invoke } = await import("@tauri-apps/api/core");
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "Atajos de teclado" }));
-    const [change] = await screen.findAllByRole("button", { name: "Cambiar" });
+    const [change] = await screen.findAllByRole("button", { name: /^Cambiar: / });
     await userEvent.click(change);
-    const stop = await screen.findByRole("button", { name: "Dejarlo como está" });
+    const stop = await screen.findByRole("button", { name: /^Dejarlo como está: / });
     stop.focus();
     await userEvent.keyboard("{Control>}{Alt>}[F9]{/Alt}{/Control}");
     const kept = vi

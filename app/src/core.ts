@@ -552,7 +552,7 @@ export function emptyKind(kind: string): Promise<void> {
   return invoke<void>("empty_kind", { kind });
 }
 
-export type Keys = { wanted: string; bound: boolean };
+export type Keys = { wanted: string; bound: boolean; types?: string | null };
 
 export type Role = "panel" | "plain" | "forms";
 
@@ -569,7 +569,7 @@ export function useKeys(shortcut: string, role: Role = "panel") {
             return;
           }
           setKeys(said);
-          if (said.bound) {
+          if (said.bound && !said.types) {
             setSpare([]);
             return;
           }
