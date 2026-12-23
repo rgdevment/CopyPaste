@@ -27,6 +27,14 @@ component Check inherits Rectangle {
     }
 }
 
+component ChosenBar inherits Rectangle {
+    x: 0px;
+    y: 7px;
+    width: 3px;
+    border-radius: 1.5px;
+    background: Theme.accent;
+}
+
 export component TagSheet inherits Rectangle {
     in property <[TagRow]> rows;
     in property <string> create;
@@ -107,7 +115,7 @@ export component TagSheet inherits Rectangle {
                     root.typed(self.text);
                 }
                 key-pressed(event) => {
-                    if event.text == Key.Escape {
+                    if event.text == Key.Escape || event.text == Key.Tab || event.text == Key.Backtab {
                         root.closed();
                         return accept;
                     }
@@ -133,6 +141,7 @@ export component TagSheet inherits Rectangle {
             height: 32px;
             border-radius: Theme.radius-control;
             background: root.current == 0 ? Theme.selected : make-touch.has-hover ? Theme.row-hover : transparent;
+            if root.current == 0 : ChosenBar { height: parent.height - 14px; }
             HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;
@@ -172,6 +181,7 @@ export component TagSheet inherits Rectangle {
             height: 30px;
             border-radius: Theme.radius-control;
             background: chosen-here ? Theme.selected : row-touch.has-hover ? Theme.row-hover : transparent;
+            if chosen-here : ChosenBar { height: parent.height - 14px; }
             HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;

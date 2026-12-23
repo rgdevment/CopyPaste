@@ -354,7 +354,7 @@ fn an_engine_that_started_closes_and_closing_it_twice_is_no_error() {
     let dir = aside("closing");
     let db = dir.join("history.db");
     let panels_own = Store::open(&db).expect("the store the panel keeps open meanwhile");
-    let engine = Engine::start(&db, |_, _| {}, |_| {}).expect("an engine");
+    let engine = Engine::start(&db, |_, _, _| {}, |_| {}).expect("an engine");
     let started = std::time::Instant::now();
     engine.close();
     engine.close();
@@ -370,7 +370,7 @@ fn an_engine_that_started_closes_and_closing_it_twice_is_no_error() {
 #[test]
 fn an_engine_nobody_closed_is_still_closed_by_dropping_it() {
     let dir = aside("dropping");
-    let engine = Engine::start(&dir.join("history.db"), |_, _| {}, |_| {}).expect("an engine");
+    let engine = Engine::start(&dir.join("history.db"), |_, _, _| {}, |_| {}).expect("an engine");
     let started = std::time::Instant::now();
     drop(engine);
     assert!(
@@ -746,7 +746,7 @@ fn a_counted_folder_is_told_and_a_missing_one_is_not() {
 #[test]
 fn a_write_given_up_is_handed_back_to_the_watcher() {
     let dir = aside("abandoning");
-    let engine = Engine::start(&dir.join("history.db"), |_, _| {}, |_| {}).expect("an engine");
+    let engine = Engine::start(&dir.join("history.db"), |_, _, _| {}, |_| {}).expect("an engine");
     let _ = engine.writing();
     assert!(
         engine.abandoned(),
@@ -1211,7 +1211,7 @@ fn a_copy_marked_a_moment_late_is_deleted_and_told_once_as_gone() {
         id,
         Late::Marked(Refusal::Marked("org.nspasteboard.ConcealedType")),
         2_000,
-        &|id, copied| tell(&said, id, copied),
+        &|id, copied, _| tell(&said, id, copied),
     );
     assert!(withdrawn);
     assert_eq!(store.item(id).expect("read"), None);
@@ -1224,7 +1224,7 @@ fn a_copy_that_was_only_moved_quiet_or_stopped_stays_and_nobody_is_told() {
     let id = keep(&store, &text("a plain note"), 1_000, None, None).expect("stored");
     let said = Said::default();
     for late in [Late::Moved, Late::Quiet, Late::Stopped] {
-        let withdrawn = withdrawn_if_marked(&store, id, late, 2_000, &|id, copied| {
+        let withdrawn = withdrawn_if_marked(&store, id, late, 2_000, &|id, copied, _| {
             tell(&said, id, copied)
         });
         assert!(!withdrawn);
@@ -1243,7 +1243,7 @@ fn the_other_copies_stay_when_one_is_taken_back_out() {
         secret,
         Late::Marked(Refusal::Marked("org.nspasteboard.ConcealedType")),
         2_000,
-        &|_, _| {},
+        &|_, _, _| {},
     );
     assert!(store.item(safe).expect("read").is_some());
     assert_eq!(store.item(secret).expect("read"), None);
@@ -1865,7 +1865,7 @@ fn an_engine_that_is_up_to_date_does_not_say_it_was_behind() {
 #[test]
 fn a_started_engine_has_a_thread_for_its_errands() {
     let dir = aside("errands-thread");
-    let engine = Engine::start(&dir.join("history.db"), |_, _| {}, |_| {}).expect("an engine");
+    let engine = Engine::start(&dir.join("history.db"), |_, _, _| {}, |_| {}).expect("an engine");
     assert!(engine.errands.lock().expect("held").is_some());
     engine.close();
     assert!(engine.errands.lock().expect("held").is_none());
@@ -1878,7 +1878,7 @@ fn the_thread_that_waits_for_late_markers_starts_and_stops_with_its_rest() {
     let db = dir.join("history.db");
     let panels_own = Store::open(&db).expect("the store the panel keeps open meanwhile");
     let rest = Arc::new(Rest::new());
-    let (watches, thread) = lingering(&db, rest.clone(), Arc::new(|_, _| {}));
+    let (watches, thread) = lingering(&db, rest.clone(), Arc::new(|_, _, _| {}));
     let (watches, thread) = (watches.expect("a way to send"), thread.expect("a thread"));
     drop(watches);
     rest.close();

@@ -56,7 +56,7 @@ pub fn bench_of(count: i64, where_left: bool, text: impl Fn(i64) -> String) -> B
     }
 }
 
-fn id_at(panel: &Panel, index: i32) -> i32 {
+pub fn id_at(panel: &Panel, index: i32) -> i32 {
     panel
         .get_cards()
         .row_data(usize::try_from(index).expect("a row"))
@@ -75,7 +75,7 @@ fn copied(bench: &Bench, text: &str, at: i64) -> i64 {
         .expect("another hand on the store")
         .insert_text(text, text, at)
         .expect("a new clip");
-    bench.panel.invoke_arrived();
+    bench.panel.invoke_arrived(false);
     tick(100);
     id
 }
@@ -1152,7 +1152,7 @@ fn large_json(bench: &Bench) -> i64 {
         .expect("another hand on the store")
         .insert_item("large", &item, "", 9_000)
         .expect("a large clip");
-    bench.panel.invoke_arrived();
+    bench.panel.invoke_arrived(false);
     tick(100);
     bench
         .panel

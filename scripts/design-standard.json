@@ -627,6 +627,7 @@
           "Action",
           "CardActions",
           "Check",
+          "ChosenBar",
           "FilesPill",
           "Fold",
           "GroupHead",

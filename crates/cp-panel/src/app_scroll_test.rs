@@ -328,7 +328,7 @@ fn a_new_copy_leaves_the_grid_where_the_wheel_took_it() {
     store
         .insert_item("picture new", &item, "", 901)
         .expect("a picture");
-    bench.panel.invoke_arrived();
+    bench.panel.invoke_arrived(false);
     bench.panel.set_total(46);
     frames(20);
     assert_eq!(bench.panel.get_current(), 6);
