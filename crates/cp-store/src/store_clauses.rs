@@ -7,6 +7,11 @@ use rusqlite::types::ToSql;
 const SCANNED: &str = "(instr(items.search_text, ?) > 0 OR instr(items.search_label, ?) > 0
      OR instr(items.search_app, ?) > 0 OR instr(items.search_ocr, ?) > 0)";
 
+pub(super) fn listed(ids: &[i64]) -> String {
+    let ids: Vec<String> = ids.iter().map(i64::to_string).collect();
+    format!("[{}]", ids.join(","))
+}
+
 pub(crate) struct Clauses {
     pub(crate) joins_index: bool,
     pub(crate) conditions: Vec<String>,
@@ -112,6 +117,12 @@ impl Clauses {
                 .conditions
                 .push("items.broken_since IS NOT NULL".into()),
             Broken::Shown => {}
+        }
+        if !filter.without.is_empty() {
+            clauses
+                .conditions
+                .push("items.id NOT IN (SELECT value FROM json_each(?))".into());
+            clauses.bound.push(Box::new(listed(&filter.without)));
         }
         Some(clauses)
     }

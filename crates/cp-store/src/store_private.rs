@@ -1,4 +1,5 @@
 use super::Store;
+use super::clauses::listed;
 use crate::Result;
 use cp_core::item::Item;
 use rusqlite::params;
@@ -107,10 +108,7 @@ impl Store {
         if ids.is_empty() {
             return Ok(0);
         }
-        let listed = format!(
-            "[{}]",
-            ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
-        );
+        let listed = listed(ids);
         let removed = self.erase_where(
             "pinned = 0 AND deleted_at IS NULL
              AND id IN (SELECT value FROM json_each(?2))

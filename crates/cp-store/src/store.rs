@@ -161,6 +161,7 @@ pub struct Filter {
     pub since: Option<i64>,
     pub broken: Broken,
     pub order: Order,
+    pub without: Vec<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -491,13 +492,6 @@ impl Store {
              WHERE id = ?1 AND deleted_at IS NULL",
             params![id, app, fold(app), at],
         )?;
-        Ok(())
-    }
-
-    pub fn mark_deleted(&self, id: i64, at: i64) -> Result<()> {
-        let gone = self.erase(id, at)?;
-        self.forget(&gone)?;
-        self.checkpoint_briefly()?;
         Ok(())
     }
 
@@ -955,7 +949,7 @@ impl Store {
     }
 
     pub fn set_pinned(&self, id: i64, pinned: bool, at: i64) -> Result<()> {
-        let transaction = self.db.unchecked_transaction()?;
+        let point = Point::open(&self.db, "pinning")?;
         if pinned {
             self.make_regular(id)?;
         }
@@ -964,7 +958,7 @@ impl Store {
              WHERE id = ?1 AND deleted_at IS NULL",
             params![id, i64::from(pinned), at],
         )?;
-        transaction.commit()?;
+        point.keep()?;
         Ok(())
     }
 
@@ -1419,6 +1413,9 @@ mod private;
 #[path = "store_identity.rs"]
 mod lookup;
 
+#[path = "store_seen.rs"]
+mod seen;
+
 pub use lookup::Found;
 pub use private::{PRIVATE, PRIVATE_FOR, PRIVATE_WINDOW};
 
@@ -1426,6 +1423,7 @@ pub use private::{PRIVATE, PRIVATE_FOR, PRIVATE_WINDOW};
 mod rehash;
 
 pub use rehash::REHASH;
+pub use seen::Seen;
 
 #[path = "store_grouped.rs"]
 mod grouped;
