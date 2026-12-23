@@ -62,6 +62,10 @@ async function pressing(target: HTMLElement, keys = "{Enter}") {
   await userEvent.keyboard(keys);
 }
 
+// an effect moves the focus once what it goes to is painted, so finding it can come first
+const focused = (target: () => Element | null | undefined) =>
+  waitFor(() => expect(target()).toHaveFocus());
+
 beforeEach(() => adopt("en"));
 
 afterEach(() => {
@@ -154,7 +158,7 @@ describe("screenshots that macOS refuses", () => {
     expect(knob).not.toBeDisabled();
     await act(async () => looking.settle({ offered: true, access: "denied", folder: null }));
     await waitFor(() => expect(screen.queryByRole("switch", { name: /screenshots/i })).toBeNull());
-    expect(document.activeElement).toHaveClass("strong");
+    await waitFor(() => expect(document.activeElement).toHaveClass("strong"));
   });
 });
 
@@ -178,21 +182,21 @@ describe("removing the rule of an app", () => {
     await pressing(crosses()[1]);
     await waitFor(() => expect(names()).toHaveLength(2));
     expect(names()[1]).toHaveValue("Three");
-    expect(names()[1]).toHaveFocus();
+    await focused(() => names()[1]);
   });
 
   it("goes to the row before when it was the last one", async () => {
     living(rules("One", "Two"));
     await pressing(crosses()[1]);
     await waitFor(() => expect(names()).toHaveLength(1));
-    expect(names()[0]).toHaveFocus();
+    await focused(() => names()[0]);
   });
 
   it("goes to the field that adds one when none is left", async () => {
     living(rules("One"));
     await pressing(crosses()[0]);
     await waitFor(() => expect(names()).toHaveLength(0));
-    expect(adding()).toHaveFocus();
+    await focused(adding);
   });
 
   it("stays on its own button when the erasing is refused", async () => {
@@ -200,7 +204,7 @@ describe("removing the rule of an app", () => {
     living(rules("One", "Two"));
     await pressing(crosses()[0]);
     await screen.findByRole("alertdialog");
-    expect(button("Cancel")).toHaveFocus();
+    await focused(() => button("Cancel"));
     await userEvent.keyboard("{Enter}");
     expect(crosses()).toHaveLength(2);
     expect(crosses()[0]).toHaveFocus();
@@ -213,7 +217,7 @@ describe("removing the rule of an app", () => {
     const bar = await screen.findByRole("alertdialog");
     await pressing(within(bar).getAllByRole("button")[0]);
     await waitFor(() => expect(names()).toHaveLength(1));
-    expect(names()[0]).toHaveFocus();
+    await focused(() => names()[0]);
   });
 });
 
@@ -236,7 +240,7 @@ describe("a question that another one replaces", () => {
     await pressing(within(screen.getByRole("alertdialog")).getAllByRole("button")[0]);
     await waitFor(() => expect(crosses()).toHaveLength(2));
     expect(screen.getAllByRole("combobox", { name: "App" })[1]).toHaveValue("Three");
-    expect(screen.getAllByRole("combobox", { name: "App" })[1]).toHaveFocus();
+    await focused(() => screen.getAllByRole("combobox", { name: "App" })[1]);
   });
 });
 
@@ -257,7 +261,7 @@ describe("a span of one's own", () => {
     const span = await custom(by);
     await waitFor(() => expect(span).toHaveValue("48h"));
     expect(screen.queryByRole("spinbutton")).toBeNull();
-    expect(span).toHaveFocus();
+    await focused(() => span);
   });
 
   it("is where the focus returns when the erasing is refused", async () => {
@@ -403,7 +407,7 @@ describe("copies", () => {
     await pressing(await screen.findByRole("button", { name: /Borrar la copia vieja|Borrar/ }));
     await pressing(within(await screen.findByRole("alertdialog")).getAllByRole("button")[0]);
     await screen.findByText(/41/, { selector: '[role="status"]' });
-    expect(button("Elegir archivo…")).toHaveFocus();
+    await focused(() => button("Elegir archivo…"));
   });
 
   it("importing keeps the focus and says how it went", async () => {
@@ -425,7 +429,7 @@ describe("copies", () => {
     await open();
     await pressing(button("Elegir archivo…"));
     const field = await screen.findByLabelText("Contraseña del respaldo");
-    await waitFor(() => expect(field).toHaveFocus());
+    await focused(() => field);
     await userEvent.keyboard("hunter2hunter2{Enter}");
     expect(count("load_backup")).toBe(1);
     expect(field).not.toBeDisabled();
@@ -494,15 +498,15 @@ describe("the welcome", () => {
   it("puts the focus on the main button of every step", async () => {
     render(<Welcome />);
     const bring = await screen.findByRole("button", { name: "Importar historial" });
-    expect(bring).toHaveFocus();
+    await focused(() => bring);
     await userEvent.keyboard("{Enter}");
     await screen.findByText(/1180 elementos/);
-    expect(button("Siguiente")).toHaveFocus();
+    await focused(() => button("Siguiente"));
     await userEvent.keyboard("{Enter}");
     expect(button("Comenzar")).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(await screen.findByText("Pruébalo ahora")).toBeInTheDocument();
-    expect(document.activeElement).toHaveClass("welcome-quiet");
+    await waitFor(() => expect(document.activeElement).toHaveClass("welcome-quiet"));
     await shown();
     expect(button("Siguiente")).toHaveFocus();
     await userEvent.keyboard("{Enter}");
@@ -519,6 +523,7 @@ describe("the welcome", () => {
     const count = await answering({ bring_former: () => bringing.promise });
     render(<Welcome />);
     const bring = await screen.findByRole("button", { name: "Importar historial" });
+    await focused(() => bring);
     await userEvent.keyboard("{Enter}{Enter}");
     expect(count("bring_former")).toBe(1);
     expect(bring).toHaveAttribute("aria-disabled", "true");
@@ -533,7 +538,7 @@ describe("the welcome", () => {
     asked.bound = true;
     await pressing(spare);
     await screen.findByText("Pruébalo ahora");
-    expect(button("Cerrar")).toHaveFocus();
+    await focused(() => button("Cerrar"));
   });
 
   it.each([
@@ -545,6 +550,7 @@ describe("the welcome", () => {
     asked.greeting = greeting;
     render(<Welcome />);
     await screen.findByRole("main");
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
     expect(theWindow.close).not.toHaveBeenCalled();
     await userEvent.keyboard("{Escape}");
     expect(theWindow.close).toHaveBeenCalledTimes(1);
