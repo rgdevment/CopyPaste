@@ -10,14 +10,19 @@ pub use platform::{
     FILE_LISTS, KEEPS_PRIVATE, LINGERS, Listening, THUMBNAILS_FILES, WATCHES_SCREENSHOTS, Watching,
     activated, ahead_now, booted_at, bubble_born, bubble_corner, bubble_grounded, bubble_on_screen,
     bubble_ordered, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
-    copied_from, data_dir, double_click, drag_out, dress, files_in, forward, front, front_now,
-    ground, hand_back, holds_front, host, in_front, is_screen_capture, keep_awake, kept_at,
-    keys_with_another_of_ours, lives, marked_late_since, media_of, narrowed, ocr_available,
-    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
-    rebuilds_whole, screen_of, screenshots_folder, sequence, still_open, system_is_light,
-    system_wants_contrast, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie,
-    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
+    copied_from, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
+    hand_back, holds_front, host, in_front, is_screen_capture, keep_awake, kept_at,
+    keys_with_another_of_ours, marked_late_since, media_of, narrowed, ocr_available, on_foreground,
+    open_link, open_path, ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole,
+    screen_of, sequence, still_open, system_is_light, system_wants_contrast, tell_the_stuck_read,
+    text_in, thumb_of_file, tie, to_clipboard, towards, unreadable, utc_offset_at, watch_start,
+    worn_sequence,
 };
+
+#[cfg(test)]
+pub use apart::{data_dir, lives, room, screenshots_folder, thumbs_dir};
+#[cfg(not(test))]
+pub use platform::{data_dir, lives, screenshots_folder, thumbs_dir};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pointer {
@@ -943,6 +948,10 @@ mod platform {
         cp_mac_sys::floating::keys_with_another_of_ours(appkit.ns_view)
     }
 }
+
+#[cfg(test)]
+#[path = "here_apart_test.rs"]
+mod apart;
 
 #[cfg(test)]
 #[path = "here_test.rs"]

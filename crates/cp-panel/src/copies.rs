@@ -7,12 +7,19 @@ use std::time::{Duration, SystemTime};
 pub const KEPT_FOR: Duration = Duration::from_secs(60 * 60);
 pub const PRIVATE_KEPT_FOR: Duration = Duration::from_secs(5 * 60);
 
+const OURS: &str = "CopyPaste";
 const PRIVATE: &str = "private";
 const OPENED: &str = "seen";
 const DRAGGED: &str = "dragged";
 
+#[cfg(not(test))]
 pub fn root() -> PathBuf {
-    std::env::temp_dir().join("CopyPaste")
+    std::env::temp_dir().join(OURS)
+}
+
+#[cfg(test)]
+pub fn root() -> PathBuf {
+    crate::here::room().join(OURS)
 }
 
 fn room(private: bool) -> PathBuf {

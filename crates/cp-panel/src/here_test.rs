@@ -12,10 +12,11 @@ fn what_the_platform_promises_about_file_thumbnails_is_what_it_does() {
 
 #[test]
 fn the_folders_the_panel_writes_into_hang_from_the_same_root() {
-    let Some(root) = data_dir() else {
+    let Some(root) = platform::data_dir() else {
         return;
     };
-    assert!(thumbs_dir().expect("miniaturas").starts_with(&root));
+    let thumbs = platform::thumbs_dir().expect("miniaturas");
+    assert!(thumbs.starts_with(&root));
 }
 
 #[test]
@@ -312,10 +313,10 @@ mod windows_forwarders {
 
     #[test]
     fn the_data_lives_somewhere_the_panel_can_name() {
-        let root = data_dir().expect("every Windows user has a folder for the data");
+        let root = platform::data_dir().expect("every Windows user has a folder for the data");
         assert!(root.is_absolute(), "{root:?}");
         assert!(
-            lives().is_some(),
+            platform::lives().is_some(),
             "where the history lives can always be told"
         );
     }
