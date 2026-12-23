@@ -4,6 +4,7 @@ use crate::aside::aimed_at;
 use crate::here;
 use crate::note::note;
 use crate::showing::{SLOW, appear, place, ready, vanish, zoom};
+use cp_core::emptying::{numbered, without_number};
 use slint::ComponentHandle;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -90,10 +91,8 @@ pub fn listen(
                         }
                     });
                 }
-                order if crate::emptying::ordered(order).is_some() => {
-                    let key = crate::emptying::ordered(order)
-                        .unwrap_or_default()
-                        .to_owned();
+                order if key_of(order).is_some() => {
+                    let key = key_of(order).unwrap_or_default();
                     shelf.renew();
                     let _ = ui.upgrade_in_event_loop(move |panel| panel.invoke_emptied(key.into()));
                 }
@@ -127,6 +126,12 @@ pub fn listen(
             let _ = slint::quit_event_loop();
         });
     });
+}
+
+fn key_of(order: &str) -> Option<String> {
+    let (order, number) = without_number(order);
+    let key = crate::emptying::ordered(order)?;
+    Some(number.map_or_else(|| key.to_owned(), |number| numbered(key, number)))
 }
 
 pub fn watch_signals(ui: slint::Weak<Panel>, dir: std::path::PathBuf, shelf: crate::kept::Shelf) {

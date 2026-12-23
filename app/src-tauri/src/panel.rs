@@ -1,3 +1,4 @@
+use crate::asked::{Asked, heard};
 use cp_core::trouble::Trouble as Reason;
 use std::sync::{Condvar, Mutex};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -51,6 +52,12 @@ fn heard_from_panel<R: Runtime>(app: &AppHandle<R>, said: &str) {
         }
         return;
     }
+    if let Some((number, done)) = cp_core::emptying::answered(said) {
+        if let Some(asked) = app.try_state::<Asked>() {
+            asked.answer(number, done);
+        }
+        return;
+    }
     if said == "shown" {
         let _ = app.emit("panel-shown", ());
         return;
@@ -92,6 +99,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>) {
     app.manage(Trouble::default());
     app.manage(Relights::default());
     app.manage(Parting::default());
+    app.manage(Asked::default());
     match light(app) {
         Ok(()) => crate::note::note("the panel waits in the background"),
         Err(why) => crate::note::note(&format!("the panel did not start: {why}")),
@@ -340,24 +348,31 @@ pub fn empty_order(span: Option<&str>) -> Option<&'static str> {
     }
 }
 
-pub fn empty<R: Runtime>(app: &AppHandle<R>, span: Option<&str>) -> Result<(), String> {
+pub async fn empty<R: Runtime>(app: &AppHandle<R>, span: Option<&str>) -> Result<(), String> {
     let order =
         empty_order(span).ok_or_else(|| "that span of the history is unknown".to_owned())?;
-    emptying(app, order)
+    emptying(app, order).await
 }
 
-pub fn empty_kind<R: Runtime>(app: &AppHandle<R>, kind: &str) -> Result<(), String> {
+pub async fn empty_kind<R: Runtime>(app: &AppHandle<R>, kind: &str) -> Result<(), String> {
     let kind = cp_core::Kind::from_name(kind).ok_or_else(|| "that kind is unknown".to_owned())?;
-    emptying(app, &cp_core::emptying::order_for(kind))
+    emptying(app, &cp_core::emptying::order_for(kind)).await
 }
 
-fn emptying<R: Runtime>(app: &AppHandle<R>, order: &str) -> Result<(), String> {
-    say(app, order).map_err(|said| {
+async fn emptying<R: Runtime>(app: &AppHandle<R>, order: &str) -> Result<(), String> {
+    let mut answer = None;
+    say_to(app, |whose| {
+        let (number, told) = app.try_state::<Asked>()?.wait(whose)?;
+        answer = Some(told);
+        Some(cp_core::emptying::numbered(order, number))
+    })
+    .map_err(|said| {
         if let Said::Broken = said {
             bring_back(app);
         }
         "the panel is not listening".to_owned()
-    })
+    })?;
+    heard(answer.ok_or("nobody waits for the panel's answer")?).await
 }
 
 pub fn sweep<R: Runtime>(app: &AppHandle<R>) {
@@ -415,7 +430,7 @@ pub fn relight<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri_plugin_shell:
 }
 
 fn light<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri_plugin_shell::Error> {
-    let (mut heard, child) = app.shell().sidecar("cp-panel")?.args(["--serve"]).spawn()?;
+    let (mut events, child) = app.shell().sidecar("cp-panel")?.args(["--serve"]).spawn()?;
     let whose = child.pid();
     if let Some(state) = app.try_state::<Sidecar>()
         && let Ok(mut held) = state.0.lock()
@@ -426,7 +441,7 @@ fn light<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri_plugin_shell::Error
     all_is_well(app);
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        while let Some(event) = heard.recv().await {
+        while let Some(event) = events.recv().await {
             match event {
                 CommandEvent::Stdout(line) => {
                     heard_from_panel(&handle, String::from_utf8_lossy(&line).trim());
@@ -460,14 +475,25 @@ fn light<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri_plugin_shell::Error
                 _ => {}
             }
         }
+        if let Some(asked) = handle.try_state::<Asked>() {
+            asked.nobody_answers(whose);
+        }
     });
     Ok(())
 }
 
 fn say<R: Runtime>(app: &AppHandle<R>, what: &str) -> Result<(), Said> {
+    say_to(app, |_| Some(what.to_owned()))
+}
+
+fn say_to<R: Runtime>(
+    app: &AppHandle<R>,
+    what: impl FnOnce(u32) -> Option<String>,
+) -> Result<(), Said> {
     let state = app.try_state::<Sidecar>().ok_or(Said::Gone)?;
     let mut held = state.0.lock().map_err(|_| Said::Gone)?;
     let child = held.as_mut().ok_or(Said::Gone)?;
+    let what = what(child.pid()).ok_or(Said::Gone)?;
     if child.write(format!("{what}\n").as_bytes()).is_err() {
         if let Some(child) = held.take() {
             crate::note::note("the panel stopped listening, so it was closed");

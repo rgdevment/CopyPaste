@@ -679,7 +679,9 @@ describe("the window", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
     await userEvent.click(await screen.findByRole("button", { name: "Borrar…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
-    expect(await screen.findByText("Listo, se borró lo copiado en ese tiempo")).toBeTruthy();
+    expect(
+      await screen.findByText("Listo, se borró lo copiado en ese tiempo. Lo anclado se queda"),
+    ).toBeTruthy();
     const first = vi
       .mocked(invoke)
       .mock.calls.filter(([what]) => what === "empty")
@@ -699,15 +701,15 @@ describe("the window", () => {
     );
   });
 
-  it("says the history is empty only after clearing everything", async () => {
+  it("says all that was copied is gone only after clearing everything", async () => {
     asked.taking = { items: 5, bytes: 0 };
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Qué borrar" }), "all");
     await userEvent.click(screen.getByRole("button", { name: "Borrar…" }));
-    expect(screen.queryByText("Listo, el historial quedó vacío")).toBeNull();
+    expect(screen.queryByText("Listo, se borró lo copiado. Lo anclado se queda")).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
-    expect(await screen.findByText("Listo, el historial quedó vacío")).toBeTruthy();
+    expect(await screen.findByText("Listo, se borró lo copiado. Lo anclado se queda")).toBeTruthy();
   });
 
   it("changing the period takes back the question and nothing is cleared", async () => {

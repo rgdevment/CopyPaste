@@ -216,6 +216,118 @@ describe("deleting what was copied", () => {
   });
 });
 
+describe("while what was copied is being deleted", () => {
+  const button = () => screen.getByRole("button", { name: "Delete…" });
+  const status = () => within(row(button())).getByRole("status");
+  const chooses = () => screen.getByRole("combobox", { name: "What to delete" });
+
+  function unanswered() {
+    const answer = { resolve: () => {}, reject: (_why: Error) => {} };
+    answering(
+      "empty",
+      () =>
+        new Promise<void>((resolve, reject) => {
+          answer.resolve = resolve;
+          answer.reject = reject;
+        }),
+    );
+    return answer;
+  }
+
+  const confirm = async () => {
+    await openPeriod();
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(calls("empty")).toHaveLength(1));
+  };
+
+  beforeEach(() => {
+    asked.taking = { items: 4, bytes: 0 };
+  });
+
+  it("says it is deleting and says done only once the panel answers", async () => {
+    const answer = unanswered();
+    shown();
+    await confirm();
+    expect(status()).toHaveTextContent("Deleting what you copied…");
+    expect(screen.queryByText(/^Done, /)).toBeNull();
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    const asks = counted().length;
+    await userEvent.click(button());
+    await settled();
+    expect(bar()).toBeNull();
+    expect(counted()).toHaveLength(asks);
+    expect(calls("empty")).toHaveLength(1);
+
+    const said = status();
+    answer.resolve();
+    await waitFor(() =>
+      expect(said).toHaveTextContent(
+        "Done, what you copied in that time is gone. What you pinned stays",
+      ),
+    );
+    expect(status()).toBe(said);
+    expect(button()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("never says done when the deleting fails", async () => {
+    const answer = unanswered();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    shown();
+    await confirm();
+    answer.reject(new Error("locked"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The history could not be emptied");
+    expect(status()).toBeEmptyDOMElement();
+    expect(screen.queryByText(/^Done, /)).toBeNull();
+    expect(button()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("still takes another change meanwhile", async () => {
+    unanswered();
+    const written = shown();
+    await confirm();
+    asked.taking = { items: 40, bytes: 0, extra: 0 };
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Keep" }), "7");
+    await waitFor(() => expect(written).toHaveBeenCalledWith({ "keeps-days": 7 }));
+  });
+
+  it("leaves another question open when the deleting fails late", async () => {
+    const answer = unanswered();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const written = shown();
+    await confirm();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Keep" }), "7");
+    const apply = await screen.findByRole("button", { name: "Remove and apply" });
+    answer.reject(new Error("locked"));
+    const failed = await screen.findByText(/^The history could not be emptied/);
+    expect(apply).toBeInTheDocument();
+    const said = failed.closest<HTMLElement>(".foot") as HTMLElement;
+    await userEvent.click(within(said).getByRole("button"));
+    expect(failed).not.toBeInTheDocument();
+    expect(apply).toBeInTheDocument();
+    await userEvent.click(apply);
+    await waitFor(() => expect(written).toHaveBeenCalledWith({ "keeps-days": 7 }));
+  });
+
+  it("keeps saying it when the period changes", async () => {
+    unanswered();
+    shown();
+    await confirm();
+    await userEvent.selectOptions(chooses(), "month");
+    expect(status()).toHaveTextContent("Deleting what you copied…");
+  });
+
+  it("says all that was copied is gone after deleting everything", async () => {
+    const answer = unanswered();
+    shown();
+    await userEvent.selectOptions(chooses(), "all");
+    await confirm();
+    answer.resolve();
+    await waitFor(() =>
+      expect(status()).toHaveTextContent("Done, what you copied is gone. What you pinned stays"),
+    );
+  });
+});
+
 describe("the bin of a kind", () => {
   const holding = () => {
     asked.held = [{ kind: "ip", app: null, items: 12, bytes: 3 * 1024 * 1024 }];
@@ -277,6 +389,19 @@ describe("the bin of a kind", () => {
       await screen.findByText("No hay nada que borrar. Lo anclado se queda"),
     ).toBeInTheDocument();
     expect(calls("empty_kind")).toHaveLength(0);
+  });
+
+  it("takes another question while the panel has not answered", async () => {
+    holding();
+    asked.taking = { items: 12, bytes: 0 };
+    answering("empty_kind", () => new Promise(() => {}));
+    shown();
+    await ready();
+    await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
+    await waitFor(() => expect(calls("empty_kind")).toHaveLength(1));
+    await userEvent.click(screen.getByRole("button", { name: "Borrar…" }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(counted().at(-1)).toEqual({ span: "hour" });
   });
 
   it("tells in the bar that emptying the kind failed", async () => {

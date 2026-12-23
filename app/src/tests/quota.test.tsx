@@ -120,7 +120,9 @@ describe("the space of the history in Settings", () => {
     asked.taking = { items: 3, bytes: 0 };
     await userEvent.click(screen.getByRole("button", { name: "Borrar…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Borrar" }));
-    expect(await screen.findByText("Listo, el historial quedó vacío")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Listo, se borró lo copiado. Lo anclado se queda"),
+    ).toBeInTheDocument();
     expect(screen.getByText(used("4 GB"))).toBeInTheDocument();
     asked.usedBytes = 0;
     const emptied = await heardOn("emptied");

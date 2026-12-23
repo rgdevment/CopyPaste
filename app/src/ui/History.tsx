@@ -19,7 +19,7 @@ import {
   wouldErase,
 } from "../core";
 import { sized, t } from "../locales";
-import { asProse, Card, focusLost, Knob, Line, wentWrong } from "./Bits";
+import { asProse, Card, focusLost, Knob, Line, wentWrong, whileBusy } from "./Bits";
 import { hot, useErasing } from "./Erasing";
 import { AppRules, heldSaid, KindRules, sum, useHeld } from "./KeepRules";
 
@@ -165,6 +165,8 @@ function Emptying() {
   const room = useErasing();
   const [span, setSpan] = useState<Span>("hour");
   const [said, setSaid] = useState<string | null>(null);
+  const [emptying, setEmptying] = useState(false);
+  const told = emptying ? t("emptyDoing") : said;
 
   const wipe = () => {
     setSaid(null);
@@ -174,16 +176,28 @@ function Emptying() {
       does: t("emptyNow"),
       nothing: t("emptyNothing"),
       count: () => wouldErase({ span }),
-      apply: () =>
-        empty(span)
+      apply: () => {
+        setEmptying(true);
+        void empty(span)
           .then(() => setSaid(t(span === "all" ? "emptyGone" : "emptyGoneSome")))
-          .catch((why) => room.tell(wentWrong("failedEmpty", why))),
+          .catch((why) => room.tell(wentWrong("failedEmpty", why)))
+          .finally(() => setEmptying(false));
+      },
     });
   };
 
   return (
     <Card says={t("empty")}>
-      <Line says={t("emptyWhat")} why={said ?? t("emptyWhy")} hot={hot(room, "empty")}>
+      <Line
+        says={t("emptyWhat")}
+        why={
+          <>
+            <span role="status">{told}</span>
+            {told === null && t("emptyWhy")}
+          </>
+        }
+        hot={hot(room, "empty")}
+      >
         <select
           aria-label={t("emptySpan")}
           value={span}
@@ -199,7 +213,7 @@ function Emptying() {
             </option>
           ))}
         </select>
-        <button type="button" className="grave quiet" onClick={wipe}>
+        <button type="button" className="grave quiet" {...whileBusy(emptying, wipe)}>
           {t("emptyDo")}
         </button>
       </Line>

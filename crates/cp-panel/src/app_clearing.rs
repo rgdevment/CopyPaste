@@ -94,7 +94,8 @@ pub(super) fn empty_asked(ui: &Panel, state: &Rc<RefCell<State>>, key: &str) {
 }
 
 pub(super) fn empty_from_settings(ui: &Panel, state: &Rc<RefCell<State>>, key: &str) {
-    let emptied = Emptied::FromSettings;
+    let (key, number) = cp_core::emptying::without_number(key);
+    let emptied = Emptied::FromSettings(number);
     let asked = doomed_by(state, key, now_ms())
         .is_some_and(|doomed| state.borrow().writer.ask(What::Empty(emptied, doomed)));
     if !asked {
@@ -109,22 +110,27 @@ pub(super) fn emptied_out(
     settled: &Settled,
 ) {
     let language = crate::say::current();
+    if let Emptied::FromSettings(Some(number)) = emptied {
+        let done = matches!(settled, Settled::Cleared(_));
+        crate::note::tell(&cp_core::emptying::answer(number, done));
+    }
     let Settled::Cleared(gone) = settled else {
         crate::note::trouble(
             cp_core::trouble::Trouble::Unemptied,
             "the history was not emptied",
         );
-        if emptied != Emptied::FromSettings {
+        if !matches!(emptied, Emptied::FromSettings(_)) {
             settling::say(ui, state, crate::emptying::failed(language));
         }
         return;
     };
     note(&format!("{gone} unpinned items were emptied out"));
     crate::note::tell(&format!("emptied {gone}"));
+    crate::note::well(cp_core::trouble::Trouble::Unemptied);
     crate::copies::drop_private(&crate::copies::root());
     let left = state.borrow().store.loose_and_pinned();
     let said = match (emptied, left) {
-        (Emptied::FromSettings, _) => return,
+        (Emptied::FromSettings(_), _) => return,
         (Emptied::Everything, Ok((0, pinned))) => crate::emptying::done(language, pinned),
         _ => crate::emptying::cleared(language, i64::try_from(*gone).unwrap_or(i64::MAX)),
     };
@@ -132,3 +138,7 @@ pub(super) fn emptied_out(
         complain(ui, &said);
     }
 }
+
+#[cfg(test)]
+#[path = "app_clearing_test.rs"]
+mod tests;
