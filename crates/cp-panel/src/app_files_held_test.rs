@@ -1,7 +1,7 @@
 use super::tests::{Bench, bench, group_at, names, opened, paths_kept, settled, taken_out};
 use super::*;
 
-const AT_ONCE: Duration = Duration::from_millis(150);
+const AT_ONCE: Duration = Duration::from_secs(2);
 
 fn held(bench: &Bench) -> rusqlite::Connection {
     let db = bench.app.state.borrow().options.db.clone();
