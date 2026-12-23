@@ -45,7 +45,7 @@
           "url": "ms-windows-store://*"
         },
         {
-          "url": "x-apple.systempreferences://*"
+          "url": "x-apple.systempreferences:com.apple.preference.security?*"
         }
       ]
     },
