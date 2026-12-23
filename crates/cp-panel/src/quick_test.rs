@@ -132,6 +132,18 @@ fn an_empty_history_draws_the_card_but_never_shows_it() {
 }
 
 #[test]
+fn the_card_speaks_a_moment_after_it_opens() {
+    let bench = bench(&["older", "newest"]);
+    bench.quick.choose();
+    let chooser = card(&bench);
+    assert!(!chooser.get_telling());
+    i_slint_backend_testing::mock_elapsed_time(crate::showing::TELLS_AFTER);
+    assert!(chooser.get_telling());
+    bench.quick.choose();
+    assert!(!chooser.get_telling());
+}
+
+#[test]
 fn the_card_opens_on_the_newest_copy_with_every_way_to_paste_it() {
     let bench = bench(&["older", "newest"]);
     bench.quick.choose();
@@ -156,6 +168,7 @@ fn the_arrows_walk_back_through_the_history_and_stop_at_both_ends() {
     let at = chooser.window().position();
     press(&chooser, Key::LeftArrow);
     assert_eq!(chooser.get_subject(), "older");
+    assert_eq!(chooser.get_spoken(), "Texto, older");
     assert_eq!(
         chooser.window().position(),
         at,

@@ -31,6 +31,12 @@ export component Action inherits Rectangle {
     in property <string> says;
     accessible-role: AccessibleRole.button;
     accessible-label: says;
+    accessible-enabled: root.awake;
+    accessible-action-default => {
+        if (root.awake) {
+            root.pressed();
+        }
+    }
     in property <image> icon;
     in property <Inks> ink: Theme.on-card;
     in property <color> hot: ink.body;
@@ -73,7 +79,10 @@ export component KindIcon inherits Icon {
 export component Pill inherits Rectangle {
     in property <Chip> chip;
     accessible-role: AccessibleRole.button;
-    accessible-label: chip.label;
+    accessible-label: chip.label + (chip.count != "" ? ", " + chip.count : "");
+    accessible-checkable: true;
+    accessible-checked: chip.selected;
+    accessible-action-default => { root.chosen(chip.key, false); }
     callback chosen(string, bool);
     callback asked-ways(string);
     property <bool> shows-arrow: chip.selected && chip.has-ways;
@@ -119,6 +128,9 @@ export component Pill inherits Rectangle {
     }
 
     if shows-arrow : Rectangle {
+        accessible-role: AccessibleRole.button;
+        accessible-label: Words.change-view;
+        accessible-action-default => { root.asked-ways(chip.key); }
         x: parent.width - 17px;
         width: 17px;
         height: parent.height;
@@ -167,6 +179,9 @@ export component Tag inherits Rectangle {
         }
         Text { text: tag.label; color: Theme.on-lit.accent; font-size: Theme.fs-meta; font-weight: Theme.fw-title; vertical-alignment: center; }
         Rectangle {
+            accessible-role: AccessibleRole.button;
+            accessible-label: Words.remove + ", " + tag.label;
+            accessible-action-default => { root.dropped(tag.key); }
             width: 14px;
             height: 14px;
             border-radius: 7px;
@@ -247,6 +262,7 @@ component KeyChip inherits Rectangle {
     callback pressed();
     accessible-role: AccessibleRole.button;
     accessible-label: root.says;
+    accessible-action-default => { root.pressed(); }
     height: 22px;
     width: chip-row.preferred-width;
     border-radius: Theme.radius-inset;
@@ -513,6 +529,8 @@ export component CardView inherits Rectangle {
     property <bool> special: card.paints || (!plain-way && (layout == "json" || layout == "video"
         || layout == "audio" || layout == "papers" || layout == "folder" || layout == "link"));
     in property <bool> current;
+    in property <int> at;
+    in property <int> total;
     in property <int> naming: -1;
     property <bool> being-named: root.naming == card.id;
     in property <bool> open;
@@ -535,6 +553,7 @@ export component CardView inherits Rectangle {
     callback copy(int);
     callback open-asked(int);
     callback forms(int);
+    callback marked();
     callback paste(int);
     callback plain(int);
     callback edit(int);
@@ -558,7 +577,12 @@ export component CardView inherits Rectangle {
     property <bool> hovering: touch.has-hover && !quiet;
     property <color> ground: lit ? Theme.selected : hovering ? Theme.row-hover : Theme.card;
     accessible-role: AccessibleRole.list-item;
-    accessible-label: (card.name != "" ? card.name + ", " : "") + card.title + (card.files-said != "" ? ", " + card.files-said : "") + ", " + card.body;
+    accessible-label: card.spoken;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.current;
+    accessible-item-index: root.at;
+    accessible-item-count: root.total;
+    accessible-action-default => { root.marked(); }
     border-radius: listed ? Theme.radius-inset : Theme.radius-card;
     border-width: 1px;
     border-color: lit ? Theme.lit-edge : Theme.card-edge;

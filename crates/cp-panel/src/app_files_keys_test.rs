@@ -235,3 +235,13 @@ fn delete_with_words_in_the_search_takes_out_the_file_chosen_with_the_arrows() {
     remove(&bench);
     assert_eq!(paths_kept(&bench, id).len(), 3);
 }
+
+#[test]
+fn the_chosen_file_and_its_place_are_told() {
+    let (bench, _) = spread_out();
+    strike(&bench, &[], Key::RightArrow);
+    let at = usize::try_from(bench.panel.get_spot_at()).expect("a file");
+    let name = &names(&bench.panel)[at];
+    let place = format!("{name}, {} de 4", at + 1);
+    assert_eq!(bench.panel.get_told(), place.as_str());
+}

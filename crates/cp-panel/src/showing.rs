@@ -13,10 +13,12 @@ const OUT: Duration = if cfg!(target_os = "macos") {
 };
 pub const SLOW: Duration = Duration::from_millis(100);
 const LINGERS_AT_MOST: Duration = Duration::from_millis(500);
+pub const TELLS_AFTER: Duration = Duration::from_millis(700);
 const LOOKS: Duration = Duration::from_millis(250);
 
 thread_local! {
     static CURTAIN: slint::Timer = slint::Timer::default();
+    static TELLS: slint::Timer = slint::Timer::default();
     static OPENED: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
@@ -162,6 +164,15 @@ pub fn appear(ui: &Panel) {
     OPENED.set(Some(Instant::now()));
     ui.set_shown(0.0);
     ui.set_notice_at(-1);
+    ui.set_telling(false);
+    let told = ui.as_weak();
+    TELLS.with(|timer| {
+        timer.start(slint::TimerMode::SingleShot, TELLS_AFTER, move || {
+            if let Some(ui) = told.upgrade() {
+                ui.set_telling(true);
+            }
+        });
+    });
     ui.invoke_settled();
     let weak = ui.as_weak();
     CURTAIN.with(|timer| {
@@ -202,6 +213,8 @@ impl Gone {
 }
 
 pub fn hidden(ui: &Panel, why: Gone) {
+    TELLS.with(slint::Timer::stop);
+    ui.set_telling(false);
     if ui.window().is_visible() {
         crate::note::note(&format!("the panel hid: {}", why.said()));
     }

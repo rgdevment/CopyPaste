@@ -26,8 +26,14 @@ export global Words {
     in property <string> unpin;
     in property <string> remove;
     in property <string> empty-it;
-    in property <string> one-kind;
-    in property <string> many-kinds;
+    pure callback placed(int, int) -> string;
+    in property <string> marked-state;
+    in property <string> tag-on-state;
+    in property <string> open-settings;
+    in property <string> clear-filters;
+    in property <string> only-pinned;
+    in property <string> add-kinds;
+    in property <string> change-view;
     in property <string> update-take;
     in property <string> update-later;
     in property <string> open-card;

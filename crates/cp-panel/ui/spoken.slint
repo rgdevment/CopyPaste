@@ -1,0 +1,30 @@
+import { Theme } from "theme.slint";
+
+export component Spoken inherits Rectangle {
+    in property <string> says;
+    in property <string> about: root.says;
+    property <string> said;
+    property <string> said-about;
+    x: 0px;
+    y: 0px;
+    width: 1px;
+    height: 1px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.said;
+    accessible-live-region: Theme.apple ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
+
+    changed about => {
+        if (root.said-about != root.about) {
+            wait.restart();
+        }
+    }
+
+    wait := Timer {
+        interval: 200ms;
+        running: root.said-about != root.about;
+        triggered => {
+            root.said = root.says;
+            root.said-about = root.about;
+        }
+    }
+}

@@ -1,6 +1,8 @@
 import { FormRow } from "types.slint";
 import { Theme, Inks } from "theme.slint";
 import { Hue } from "cards.slint";
+import { Words } from "words.slint";
+import { Spoken } from "spoken.slint";
 
 export component Chooser inherits Window {
     width: 340px;
@@ -15,6 +17,7 @@ export component Chooser inherits Window {
     in property <[FormRow]> rows;
     in property <string> kind;
     in property <string> subject;
+    in property <string> spoken;
     in property <string> said-when;
     in property <string> hints;
     in property <string> complaint;
@@ -34,10 +37,18 @@ export component Chooser inherits Window {
     callback step(int);
     callback dismiss();
     callback focus-keys();
+    in-out property <bool> telling;
     in property <int> digit;
     focus-keys => { keys.focus(); }
 
     forward-focus: keys;
+
+    Spoken {
+        says: !root.telling || root.rows.length == 0 ? ""
+            : root.complaint != "" ? root.complaint
+            : (root.current == 0 ? root.spoken + ", " : "") + root.rows[root.current].label
+                + ", " + Words.placed(root.current + 1, root.rows.length);
+    }
 
     keys := FocusScope {
         key-pressed(event) => {
@@ -129,6 +140,14 @@ export component Chooser inherits Window {
                     color: root.older ? Theme.on-panel.muted : Theme.field-border;
                     font-size: Theme.fs-body;
                     vertical-alignment: center;
+                    accessible-role: AccessibleRole.button;
+                    accessible-label: Words.previous;
+                    accessible-enabled: root.older;
+                    accessible-action-default => {
+                        if (root.older) {
+                            root.step(1);
+                        }
+                    }
                     TouchArea {
                         enabled: root.older;
                         clicked => { root.step(1); }
@@ -139,6 +158,14 @@ export component Chooser inherits Window {
                     color: root.newer ? Theme.on-panel.muted : Theme.field-border;
                     font-size: Theme.fs-body;
                     vertical-alignment: center;
+                    accessible-role: AccessibleRole.button;
+                    accessible-label: Words.next;
+                    accessible-enabled: root.newer;
+                    accessible-action-default => {
+                        if (root.newer) {
+                            root.step(-1);
+                        }
+                    }
                     TouchArea {
                         enabled: root.newer;
                         clicked => { root.step(-1); }
@@ -152,6 +179,13 @@ export component Chooser inherits Window {
             }
 
             for form[at] in root.rows : Rectangle {
+                accessible-role: AccessibleRole.list-item;
+                accessible-label: form.label;
+                accessible-item-selectable: true;
+                accessible-item-selected: self.chosen-here;
+                accessible-item-index: at;
+                accessible-item-count: root.rows.length;
+                accessible-action-default => { root.current = at; }
                 property <bool> chosen-here: at == root.current;
                 property <Inks> ink: chosen-here ? Theme.on-lit : row-touch.has-hover ? Theme.on-card : Theme.on-panel;
                 property <bool> making-here: root.making != "" && form.key == root.making;

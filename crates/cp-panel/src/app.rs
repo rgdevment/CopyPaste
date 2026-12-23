@@ -1454,6 +1454,8 @@ mod arriving;
 
 #[path = "app_moving.rs"]
 pub mod moving;
+#[path = "app_spoken.rs"]
+pub mod spoken;
 use moving::list_anew;
 
 #[path = "app_clearing.rs"]

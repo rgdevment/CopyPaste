@@ -7,10 +7,13 @@ import { ShowAll } from "pile.slint";
 export component GridCell inherits Rectangle {
     in property <Card> card;
     in property <bool> current;
+    in property <int> at;
+    in property <int> total;
     in property <bool> one-click;
     in property <bool> quiet;
     property <bool> hovering: touch.has-hover && !root.quiet;
     callback chosen();
+    callback marked();
     callback paste();
     callback paste-clicked(bool);
     callback open-asked();
@@ -29,7 +32,12 @@ export component GridCell inherits Rectangle {
     border-color: current ? Theme.accent : Theme.panel-border;
     clip: true;
     accessible-role: AccessibleRole.list-item;
-    accessible-label: card.title + (card.files-said != "" ? ", " + card.files-said : "") + ", " + card.body;
+    accessible-label: card.spoken;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.current;
+    accessible-item-index: root.at;
+    accessible-item-count: root.total;
+    accessible-action-default => { root.marked(); }
 
     touch := TouchArea {
         clicked => {
