@@ -350,6 +350,30 @@ test("the drawing of the panel is judged by the measure it enlarges", () => {
   only(saidBy(drawn("calc(var(--fs-body) * var(--zoom))")), "expected var(--fs-title)");
 });
 
+test("a size does not pass behind a variable that nobody judges", () => {
+  const behind = (value) => ({ [SHEET]: sheet({ rules: `.drawn h1 { --m-size: 9px; font-size: ${value}; }` }) });
+  only(saidBy(behind("var(--m-size, var(--fs-title))")), "var(--m-size, var(--fs-title))", "expected var(--fs-title)");
+  only(saidBy(behind("var(--look-size, var(--fs-title))")), "var(--look-size, var(--fs-title))", "expected var(--fs-title)");
+});
+
+test("a line height of the panel is a measure like the rest", () => {
+  const lines = saidBy({ [THEME]: files()[THEME].replace(/(out property <length> fs-body)/, "out property <length> line-keys: 17px;\n    $1") });
+  only(lines, "line-keys is 17px", "a measure of");
+});
+
+test("a difference for a system or a theme that does not exist fails", () => {
+  const stale = (one) => {
+    one.measures.title.differs = { settings: "20px", why: "for no reason" };
+    return one;
+  };
+  only(saidBy({}, stale), "title", "differs is for «settings»", "windows or macos");
+  const misspelt = (one) => {
+    one.colors.text.differs = { night: "#000000", why: "for no reason" };
+    return one;
+  };
+  only(saidBy({}, misspelt), "text", "differs is for «night»", "light or dark");
+});
+
 test("a difference declared is accepted only while it is one", () => {
   const undeclared = (one) => {
     delete one.measures.text.differs;

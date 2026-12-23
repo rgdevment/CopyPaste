@@ -377,7 +377,7 @@ function shorthand(one) {
 
 const variable = (value) => {
   const zoomed = /^calc\((var\(--[\w-]+\)) \* var\(--zoom\)\)$/.exec(value)?.[1] ?? value;
-  const chosen = /^var\(--(?:look|m)-[\w-]+, (var\(--[\w-]+\))\)$/.exec(zoomed)?.[1] ?? zoomed;
+  const chosen = /^var\(--(?:look-(?:font|mono)|m-[\w-]+), (var\(--(?!(?:fs|fw|lh|r)-)[\w-]+\))\)$/.exec(zoomed)?.[1] ?? zoomed;
   return /^var\((--[\w-]+)\)$/.exec(chosen)?.[1] ?? null;
 };
 const cornerOf = (value) => {
@@ -533,7 +533,7 @@ const needless = (got, property, say) =>
   say({ file: SHEET, line: got.line, where: ":root", property, found: got.value, expected: "a difference, as its «differs» says; there is none, so take it out" });
 
 function checkMeasures(norm, theme, roots, say) {
-  const worn = theme.names.filter((one) => /^(?:fs|fw|radius)(?:-|$)/.test(one));
+  const worn = theme.names.filter((one) => /^(?:(?:fs|fw|radius)(?:-|$)|line-)/.test(one));
   const base = roots.light;
   const known = { panel: new Set(), settings: new Set() };
   for (const [name, one] of Object.entries(norm.measures)) {
@@ -853,6 +853,13 @@ export function faultsOf(norm, files) {
     ...["measures", "colors"].flatMap((key) => Object.entries(norm[key]).filter(([, one]) => one.differs).map(([name, one]) => [name, "differs", one.differs.why])),
     ...["roles", "corners"].flatMap((key) => Object.entries(norm[key]).filter(([, one]) => [one.panel?.size, one.panel?.radius].includes("free")).map(([name, one]) => [name, "free", one.why])),
   ];
+  for (const [key, whens] of [["measures", ["windows", "macos"]], ["colors", ["light", "dark"]]]) {
+    for (const [name, one] of Object.entries(norm[key])) {
+      for (const when of Object.keys(one.differs ?? {}).filter((said) => said !== "why" && !whens.includes(said))) {
+        left.push({ file: "scripts/design-standard.json", line: 1, where: name, property: "differs", found: `for «${when}»`, expected: `one of ${whens.join(" or ")}: nobody reads the rest` });
+      }
+    }
+  }
   for (const [name, property] of reasoned.filter(([, , why]) => !why)) {
     left.push({ file: "scripts/design-standard.json", line: 1, where: name, property, found: "without its «why»", expected: "a reason" });
   }

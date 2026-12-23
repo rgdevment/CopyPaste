@@ -20,6 +20,7 @@
     "row line": { "panel": "line-body", "settings": "--lh-row", "windows": "20px", "macos": "19px" },
     "note line": { "panel": "line-note", "settings": "--lh-note", "windows": "16px", "macos": "15px" },
     "code line": { "panel": "line-mono", "settings": "--lh-mono", "windows": "18px", "macos": "17px" },
+    "keys line": { "panel": "line-keys", "windows": "17px", "macos": "16px" },
     "control line": { "settings": "--lh-control", "value": "24px" },
     "window corner": { "panel": "radius", "windows": "8px", "macos": "0px" },
     "card corner": { "panel": "radius-card", "settings": "--r-card", "windows": "4px", "macos": "10px" },
@@ -139,12 +140,23 @@
       "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["body"], "texts": ["GroupHead.said", "card.group-said"] },
       "settings": {
         "size": "--fs-meta",
-        "weight": ["--fw-title", "--fw-strong"],
+        "weight": "--fw-title",
         "family": "--ui",
         "line": "--lh-note",
-        "inks": ["--muted", "--title"],
-        "selectors": [".band", ".kinds thead th", ".chrome-who", ".mock-day"]
+        "inks": ["--muted"],
+        "selectors": [".band", ".kinds thead th", ".chrome-who"]
       }
+    },
+    "day in the drawing": { "settings": { "size": "--fs-meta", "weight": "--fw-title", "family": "--ui", "inks": ["--title"], "selectors": [".mock-day"] } },
+    "text in the drawing": { "settings": { "size": "--fs-body", "weight": "--fw-body", "family": "--ui", "line": "--lh-row", "inks": ["--ink"], "selectors": [".mock-card p"] } },
+    "clock in the drawing": {
+      "settings": { "size": "--fs-caption", "weight": "--fw-body", "family": "--ui", "line": "--lh-title", "inks": ["--title"], "selectors": [".welcome-bar .clock"] }
+    },
+    "heading in the drawing, in high contrast": {
+      "settings": { "size": "--fs-meta", "weight": "--fw-strong", "family": "--ui", "inks": ["--title"], "selectors": [".mock.strong .mock-day", ".mock.strong .mock-head b"] }
+    },
+    "count in the drawing, in high contrast": {
+      "settings": { "size": "--fs-caption", "weight": "--fw-mid", "family": "--ui", "inks": ["--muted"], "selectors": [".mock.strong .mock-chip small"] }
     },
     "sheet heading": {
       "panel": {
@@ -183,7 +195,7 @@
     },
     "card title": {
       "panel": { "size": "fs-meta", "weight": "fw-title", "family": "font", "inks": ["hue", "body", "danger"], "texts": ["card.title", "card.shape-said", "Bubble.head"] },
-      "settings": { "size": "--fs-meta", "weight": ["--fw-title", "--fw-strong"], "family": "--ui", "inks": ["--accent", "--hue-code"], "selectors": [".mock-head b"] }
+      "settings": { "size": "--fs-meta", "weight": "--fw-title", "family": "--ui", "inks": ["--accent", "--hue-code"], "selectors": [".mock-head b"] }
     },
     "row title": {
       "settings": {
@@ -234,9 +246,9 @@
         "size": "--fs-body",
         "weight": "--fw-body",
         "family": "--ui",
-        "line": ["--lh-text", "--lh-read", "--lh-row"],
+        "line": ["--lh-text", "--lh-read"],
         "inks": ["--ink", "--title", "--muted"],
-        "selectors": [".kinds", ".foot", ".chip-row", ".token", ".tag-rule", ".welcome-steps", ".welcome-news li", ".welcome-use dd", ".mock-card p"]
+        "selectors": [".kinds", ".foot", ".chip-row", ".token", ".tag-rule", ".welcome-steps", ".welcome-news li", ".welcome-use dd"]
       }
     },
     "strong text": {
@@ -408,11 +420,11 @@
       },
       "settings": {
         "size": "--fs-caption",
-        "weight": ["--fw-body", "--fw-mid"],
+        "weight": "--fw-body",
         "family": "--ui",
-        "line": ["--lh-text", "--lh-title"],
+        "line": "--lh-text",
         "inks": ["--muted", "--title"],
-        "selectors": [".chip-count", ".chip-name small", ".ready-stats dd", ".ready-private", ".welcome-where dt", ".welcome-bar .clock", ".mock-chip small"]
+        "selectors": [".chip-count", ".chip-name small", ".ready-stats dd", ".ready-private", ".welcome-where dt", ".mock-chip small"]
       }
     },
     "badge": {
@@ -694,9 +706,10 @@
     "pairs": [
       { "ink": "--ink", "on": ["--panel", "--rail", "--card", "--field", "--tile", "--selected"] },
       { "ink": "--title", "on": ["--panel", "--rail", "--card", "--field"] },
-      { "ink": "--muted", "on": ["--panel", "--rail", "--card", "--tile"] },
+      { "ink": "--muted", "on": ["--panel", "--rail", "--card", "--tile", "--selected"] },
       { "ink": "--placeholder", "on": ["--field"] },
       { "ink": "--accent", "on": ["--panel", "--card", "--selected", "--accent-soft over --card"] },
+      { "ink": "--hue-code", "on": ["--card"] },
       { "ink": "--on-accent", "on": ["--accent"] },
       { "ink": "--danger", "on": ["--panel", "--card", "--danger-soft over --card"] },
       { "ink": "--good", "on": ["--card", "--good-soft over --card"] },
