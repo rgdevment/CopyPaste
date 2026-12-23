@@ -1,13 +1,10 @@
-use cp_core::ocr_lines::{self, Area, Line, Script};
+use cp_core::ocr_lines::{self, Area, Line, Script, Unread};
 use objc2::AllocAnyThread;
 use objc2::rc::Retained;
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSLocale, NSString};
 use objc2_vision::{
     VNImageRequestHandler, VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel,
 };
-
-pub const PATIENCE: std::time::Duration = std::time::Duration::from_secs(8);
-static READING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 const LEVEL: VNRequestTextRecognitionLevel = VNRequestTextRecognitionLevel::Accurate;
 const CHINESE: [&str; 2] = ["zh-Hans", "zh-Hant"];
@@ -237,22 +234,14 @@ fn performed(handler: &VNImageRequestHandler, plan: &[Pass]) -> Option<Vec<Line>
     Some(lines)
 }
 
-fn read_within(bytes: &[u8]) -> Option<Vec<Line>> {
-    let owned = bytes.to_vec();
-    cp_core::reading::alone_within(&READING, PATIENCE, move || read(&owned))
-}
-
 pub fn text_in_image(bytes: &[u8]) -> Option<Vec<String>> {
-    Some(
-        read_within(bytes)?
-            .into_iter()
-            .map(|line| line.text)
-            .collect(),
-    )
+    Some(read(bytes)?.into_iter().map(|line| line.text).collect())
 }
 
-pub fn searchable_text(bytes: &[u8]) -> Option<String> {
-    ocr_lines::text_of(&read_within(bytes)?)
+pub fn searchable_text(bytes: &[u8]) -> Result<Option<String>, Unread> {
+    read(bytes)
+        .map(|lines| ocr_lines::text_of(&lines))
+        .ok_or(Unread)
 }
 
 #[cfg(test)]

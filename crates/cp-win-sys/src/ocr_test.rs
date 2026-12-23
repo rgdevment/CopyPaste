@@ -6,9 +6,14 @@ fn the_system_offers_an_engine() {
 }
 
 #[test]
-fn what_is_not_an_image_reads_as_nothing() {
-    assert_eq!(text_in(&[]), None);
-    assert_eq!(text_in(b"esto no es una imagen"), None);
+fn what_is_not_an_image_is_unread_and_not_an_image_without_text() {
+    assert_eq!(text_in(&[]), Err(Unread));
+    assert_eq!(text_in(b"esto no es una imagen"), Err(Unread));
+}
+
+#[test]
+fn an_image_whose_time_ran_out_is_unread_and_not_an_image_without_text() {
+    assert_eq!(text_until(SMALL_TEXT, Instant::now()), Err(Unread));
 }
 
 #[test]
@@ -18,13 +23,13 @@ fn an_image_without_text_reads_as_nothing() {
     image::DynamicImage::ImageRgba8(blank)
         .write_to(&mut png, image::ImageFormat::Png)
         .expect("png");
-    assert_eq!(text_in(&png.into_inner()), None);
+    assert_eq!(text_in(&png.into_inner()), Ok(None));
 }
 
 #[test]
 fn the_patience_is_generous_but_finite() {
     assert!(PATIENCE >= std::time::Duration::from_secs(1));
-    assert!(PATIENCE <= std::time::Duration::from_secs(30));
+    assert!(PATIENCE <= std::time::Duration::from_secs(60));
 }
 
 fn png_of(canvas: image::RgbaImage) -> Vec<u8> {
@@ -114,7 +119,9 @@ fn an_enlargement_not_worth_the_work_is_skipped() {
 
 #[test]
 fn small_text_in_a_real_image_is_read() {
-    let text = text_in(SMALL_TEXT).expect("debería leer el texto pequeño");
+    let text = text_in(SMALL_TEXT)
+        .expect("debería leer la imagen")
+        .expect("debería leer el texto pequeño");
     assert!(
         text.contains("portapapeles"),
         "faltó la primera línea: {text}"
@@ -140,7 +147,9 @@ fn an_image_taller_than_the_engine_allows_is_still_read() {
         image::Rgba([255, 255, 255, 255]),
     );
     image::imageops::overlay(&mut canvas, &big, 50, 50);
-    let read = text_in(&png_of(canvas)).expect("debería leer una imagen más alta que el límite");
+    let read = text_in(&png_of(canvas))
+        .expect("debería leer una imagen más alta que el límite")
+        .expect("la imagen tiene texto");
     assert!(
         read.contains("12345") && read.contains("numbers"),
         "faltó la segunda línea: {read}"

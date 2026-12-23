@@ -24,6 +24,9 @@ pub struct Line {
     pub area: Area,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unread;
+
 const SHARED: f32 = 0.5;
 const ENOUGH_TO_REPLACE: usize = 2;
 

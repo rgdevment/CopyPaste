@@ -810,8 +810,10 @@ fn main() -> std::process::ExitCode {
     b.case("H1", "the text inside an image is recognised", || {
         let png = std::fs::read("fixtures/texto-en-imagen.png")
             .map_err(|why| format!("the fixture is missing: {why}"))?;
-        let text =
-            cp_mac_sys::ocr::searchable_text(&png).ok_or("Vision could not manage the image")?;
+        let text = cp_mac_sys::ocr::searchable_text(&png)
+            .ok()
+            .flatten()
+            .ok_or("Vision could not manage the image")?;
         if !text.contains("AB-4417") {
             return Err(format!("it read «{text}»"));
         }
@@ -853,6 +855,8 @@ fn main() -> std::process::ExitCode {
                 .insert_item("uuid-captura", &light, "", 1)
                 .map_err(|why| why.to_string())?;
             let recognised = cp_mac_sys::ocr::searchable_text(&bytes)
+                .ok()
+                .flatten()
                 .ok_or("Vision could not manage what was captured")?;
             store
                 .set_ocr_text(id, &recognised, 2)

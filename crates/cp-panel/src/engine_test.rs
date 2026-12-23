@@ -703,6 +703,10 @@ fn a_refused_read_is_told_once_and_cleared_when_reading_comes_back() {
 
 fn unseen(_: i64) {}
 
+fn without_text() -> Reader {
+    Reader::new(|_| Ok(None), GIVES_UP_AFTER)
+}
+
 fn told(store: &Store, thumbs: &std::path::Path) -> Vec<i64> {
     let seen = std::cell::RefCell::new(Vec::new());
     for _ in 0..8 {
@@ -1036,8 +1040,15 @@ fn a_private_repeat_after_its_time_is_a_fresh_item() {
 
 fn run_sized(store: &Store, thumbs: &std::path::Path, side: u32) -> Vec<i64> {
     let seen = std::cell::RefCell::new(Vec::new());
+    let mut reader = without_text();
     for _ in 0..16 {
-        if !errand_sized(store, thumbs, &|id| seen.borrow_mut().push(id), side) {
+        if !errand_sized(
+            store,
+            thumbs,
+            &|id| seen.borrow_mut().push(id),
+            side,
+            &mut reader,
+        ) {
             break;
         }
     }
@@ -1132,7 +1143,13 @@ fn a_redraw_waits_until_the_rest_of_the_work_is_done() {
     let other = keep(&store, &text("to read"), 2_000, None, None).expect("stored");
     store.enqueue(id, cp_store::RETHUMB).expect("queued");
     store.enqueue(other, "ocr").expect("queued");
-    assert!(errand_sized(&store, &thumbs, &unseen, 768));
+    assert!(errand_sized(
+        &store,
+        &thumbs,
+        &unseen,
+        768,
+        &mut without_text()
+    ));
     assert!(waiting(&store, "ocr").is_empty(), "the reading came first");
     assert_eq!(
         waiting(&store, cp_store::RETHUMB),
@@ -1140,7 +1157,13 @@ fn a_redraw_waits_until_the_rest_of_the_work_is_done() {
         "the redraw waited"
     );
     assert_eq!(stamp_of(&store, id), Some("160".into()));
-    assert!(errand_sized(&store, &thumbs, &unseen, 768));
+    assert!(errand_sized(
+        &store,
+        &thumbs,
+        &unseen,
+        768,
+        &mut without_text()
+    ));
     assert!(waiting(&store, cp_store::RETHUMB).is_empty());
     assert_eq!(stamp_of(&store, id), Some("768".into()));
 }
@@ -1755,7 +1778,7 @@ fn an_image_that_was_read_is_stamped_and_leaves_the_queue() {
     let id = keep(&store, &image(), 1_000, None, None).expect("stored");
     assert_eq!(store.meta(id, cp_store::OCR_ROUND).expect("meta"), None);
 
-    assert!(read_out(&store, id, 1_000));
+    assert!(read_out(&store, id, 1_000, &mut without_text()));
 
     assert_eq!(
         store
@@ -1786,7 +1809,7 @@ fn an_image_never_read_is_queued_once_at_launch_and_not_again_after() {
     unread_again(&store);
     assert_eq!(waiting(&store, "ocr"), vec![id], "it was never read");
 
-    assert!(read_out(&store, id, 2_000));
+    assert!(read_out(&store, id, 2_000, &mut without_text()));
     catch_up(&store);
     assert!(
         waiting(&store, "ocr").is_empty(),
