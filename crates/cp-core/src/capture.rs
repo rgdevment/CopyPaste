@@ -218,7 +218,7 @@ pub struct Lingering {
 }
 
 pub const LINGERING: Lingering = Lingering {
-    pause: std::time::Duration::from_millis(25),
+    pause: std::time::Duration::from_millis(10),
     span: std::time::Duration::from_secs(2),
 };
 
