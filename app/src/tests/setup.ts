@@ -75,14 +75,14 @@ vi.mock("@tauri-apps/api/core", () => ({
             light: "#4F46E5",
             dark: "#A5B4FC",
             lightSelected: "#E9E9FB",
-            darkSelected: "#282C46",
+            darkSelected: "#30365A",
           },
           {
             id: "teal",
             light: "#0F766E",
             dark: "#5EEAD4",
-            lightSelected: "#DFF3F0",
-            darkSelected: "#1E3639",
+            lightSelected: "#E2EFEE",
+            darkSelected: "#2C4551",
           },
         ],
       });

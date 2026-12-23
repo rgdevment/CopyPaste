@@ -382,6 +382,10 @@ export function onMac() {
   return /Mac|iPhone|iPad/.test(navigator.userAgent);
 }
 
+export function wearSystem() {
+  if (onMac()) document.documentElement.dataset.system = "mac";
+}
+
 const MAC_KEYS: Record<string, string> = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Cmd: "⌘" };
 
 const WINDOWS_KEYS: Record<string, string> = { Cmd: "Win" };

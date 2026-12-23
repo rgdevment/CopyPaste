@@ -235,7 +235,7 @@ function Private({ kept, change }: { kept: Kept; change: Change }) {
               <b>{t("privateAsk")}</b>
               {t("privateAskWhy")}
               <div className="ask-answers">
-                <button type="button" onClick={() => setAsking(false)}>
+                <button type="button" className="mild" onClick={() => setAsking(false)}>
                   {t("privateAskNo")}
                 </button>
                 <button
@@ -340,7 +340,7 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
               <b>{t("screenshotsAsk")}</b>
               {t("screenshotsAskWhy")}
               <div className="ask-answers">
-                <button type="button" onClick={() => setAsking(false)}>
+                <button type="button" className="mild" onClick={() => setAsking(false)}>
                   {t("screenshotsAskNo")}
                 </button>
                 <button type="button" className="strong" onClick={turnOn}>
@@ -354,7 +354,11 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
                 {denied ? t("screenshotsDeniedWhy") : t("screenshotsMissing")}
               </div>
               <div className="ask-answers">
-                <button type="button" onClick={() => change({ "keeps-screenshots": false })}>
+                <button
+                  type="button"
+                  className="mild"
+                  onClick={() => change({ "keeps-screenshots": false })}
+                >
                   {t("screenshotsOff")}
                 </button>
               </div>
