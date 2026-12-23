@@ -22,6 +22,7 @@ pub fn dress(theme: crate::Theme<'_>, kept: crate::kept::Kept) {
 pub fn paint(theme: &crate::Theme<'_>, worn: &Palette) {
     theme.set_light_ground(worn.light_ground);
     theme.set_own_ground(worn.own_ground);
+    theme.set_own_card(worn.own_card);
     theme.set_on_panel(said(&worn.on_panel));
     theme.set_on_card(said(&worn.on_card));
     theme.set_on_lit(said(&worn.on_lit));
