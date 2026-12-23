@@ -85,7 +85,6 @@ pub fn run(app: &App) {
         }
     };
     timer.start(TimerMode::Repeated, KEYSTROKE, keystrokes);
-    std::mem::forget(timer);
 }
 
 fn scroll(
@@ -123,7 +122,6 @@ fn scroll(
         }
     };
     timer.start(TimerMode::Repeated, TICK, ticker);
-    std::mem::forget(timer);
 }
 
 fn report(gate: &str, over: &str, samples: usize, rows: i64, values: &[f64]) {
