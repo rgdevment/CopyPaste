@@ -348,3 +348,25 @@ fn a_drag_spends_no_steps_while_it_still_loads_rows() {
     frames(60);
     assert_eq!(bench.panel.get_last_seen(), 1_499);
 }
+
+#[test]
+fn a_notice_that_ends_leaves_the_list_where_the_wheel_took_it() {
+    let bench = mixed(300);
+    let at = over_the_list(&bench.panel);
+    point(&bench.panel, at);
+    for _ in 0..30 {
+        notch(&bench.panel, at, -240.0);
+        frames(4);
+    }
+    frames(40);
+    let before = (bench.panel.get_first_seen(), bench.panel.get_scroll_y());
+    assert!(before.0 > 20, "{before:?}");
+    complain(&bench.panel, "a notice");
+    tick(2_500);
+    frames(20);
+    assert!(!bench.panel.get_complaining());
+    assert_eq!(
+        (bench.panel.get_first_seen(), bench.panel.get_scroll_y()),
+        before
+    );
+}

@@ -704,11 +704,11 @@ impl App {
             let Some(ui) = ui.upgrade() else {
                 return;
             };
-            if arriving::busy(&ui) {
-                state.borrow_mut().behind |= ui.get_expanded();
-                recount(&state);
-            } else {
+            let behind = state.borrow().behind;
+            if behind && !arriving::busy(&ui) {
                 keeping_place(&ui, &state);
+            } else {
+                recount(&state);
             }
         });
         let ui = self.ui.clone();
@@ -1389,6 +1389,7 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
                         "it stays on the clipboard, unpasted: {why:?}: {said}"
                     ));
                     stop_lingering(&ui, &state.borrow().lingering);
+                    state.borrow_mut().behind = true;
                     if ui.show().is_ok() {
                         forward(&ui);
                         appear(&ui);
