@@ -10,9 +10,9 @@ use windows::core::RuntimeType;
 use windows_future::AsyncStatus;
 use windows_future::IAsyncOperation;
 
-use cp_core::ocr_lines::{self, Area, Line, Script};
+use cp_core::ocr_lines::{self, Area, Line, Script, Unread};
 
-pub const PATIENCE: Duration = Duration::from_secs(8);
+pub const PATIENCE: Duration = Duration::from_secs(60);
 
 const SMALL: f32 = 20.0;
 const COMFORTABLE: f32 = 32.0;
@@ -32,8 +32,19 @@ pub fn is_available() -> bool {
     !readers().is_empty()
 }
 
-pub fn text_in(image: &[u8]) -> Option<String> {
-    let until = Instant::now() + PATIENCE;
+pub fn text_in(image: &[u8]) -> Result<Option<String>, Unread> {
+    text_until(image, Instant::now() + PATIENCE)
+}
+
+fn text_until(image: &[u8], until: Instant) -> Result<Option<String>, Unread> {
+    let seen = seen_until(image, until).ok_or(Unread)?;
+    match ocr_lines::text_of(&seen) {
+        None if Instant::now() >= until => Err(Unread),
+        text => Ok(text),
+    }
+}
+
+fn seen_until(image: &[u8], until: Instant) -> Option<Vec<Line>> {
     let readers = readers();
     let (first, rest) = readers.split_first()?;
     let decoder = decoder_of(image, until)?;
@@ -42,7 +53,9 @@ pub fn text_in(image: &[u8]) -> Option<String> {
     let longest = OcrEngine::MaxImageDimension().unwrap_or(FALLBACK_LONGEST);
     let fit = fitting(wide, high, longest);
     let mut bitmap = bitmap_at(&decoder, wide, high, fit, until)?;
-    let mut lines = lines_of(&first.engine, &bitmap, until).unwrap_or_default();
+    let read = lines_of(&first.engine, &bitmap, until);
+    let first_failed = read.is_none();
+    let mut lines = read.unwrap_or_default();
     if let Some(factor) = enlarging(ocr_lines::middle_height(&lines), wide, high, fit, longest)
         && let Some(bigger) = bitmap_at(&decoder, wide, high, factor, until)
         && let Some(seen) = lines_of(&first.engine, &bigger, until)
@@ -59,7 +72,7 @@ pub fn text_in(image: &[u8]) -> Option<String> {
             lines = ocr_lines::merged(lines, seen, reader.own);
         }
     }
-    ocr_lines::text_of(&lines)
+    (!first_failed || !lines.is_empty()).then_some(lines)
 }
 
 pub(crate) fn fitting(wide: u32, high: u32, longest: u32) -> f32 {

@@ -41,6 +41,7 @@ mod private;
 mod quick;
 mod rail;
 mod reaching;
+mod reader;
 mod removing;
 mod ruled;
 mod say;

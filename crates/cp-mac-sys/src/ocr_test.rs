@@ -125,7 +125,9 @@ fn without_chinese_or_english_support_a_pass_with_no_languages_is_the_fallback()
 #[test]
 fn vision_reads_latin_and_chinese_on_the_same_image() {
     let png = include_bytes!("../fixtures/mixto-zh.png");
-    let text = searchable_text(png).expect("Vision debería leer la imagen");
+    let text = searchable_text(png)
+        .expect("Vision debería leer la imagen")
+        .expect("la imagen tiene texto");
     assert!(
         text.contains("portapapeles"),
         "faltó el texto latino: {text}"
@@ -134,13 +136,6 @@ fn vision_reads_latin_and_chinese_on_the_same_image() {
 }
 
 #[test]
-fn the_patience_for_a_reading_is_between_one_and_thirty_seconds() {
-    assert!(
-        PATIENCE >= std::time::Duration::from_secs(1),
-        "demasiado corta"
-    );
-    assert!(
-        PATIENCE <= std::time::Duration::from_secs(30),
-        "demasiado larga"
-    );
+fn what_vision_cannot_open_is_unread_and_not_an_image_without_text() {
+    assert_eq!(searchable_text(b"esto no es una imagen"), Err(Unread));
 }

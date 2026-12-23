@@ -354,7 +354,7 @@ fn what_is_read_inside_an_image(b: &mut Battery) {
             .map_err(|why| format!("could not read the fixture: {why}"))?;
         let started = std::time::Instant::now();
         let text = (0..3)
-            .find_map(|_| ocr::text_in(&png))
+            .find_map(|_| ocr::text_in(&png).ok().flatten())
             .ok_or("nothing was recognised in three tries")?;
         println!(
             "            {:?} to read «{}»",
@@ -371,8 +371,9 @@ fn what_is_read_inside_an_image(b: &mut Battery) {
             .write_to(&mut png, image::ImageFormat::Png)
             .map_err(|why| why.to_string())?;
         match ocr::text_in(&png.into_inner()) {
-            None => Ok(()),
-            Some(invented) => Err(format!("invented «{invented}»")),
+            Ok(None) => Ok(()),
+            Ok(Some(invented)) => Err(format!("invented «{invented}»")),
+            Err(_) => Err("the image could not be read".into()),
         }
     });
 }

@@ -380,7 +380,10 @@ mod windows_forwarders {
 
     #[test]
     fn what_is_no_picture_has_no_text_to_read_out() {
-        assert_eq!(text_in(b"this is not a picture at all"), None);
+        assert_eq!(
+            text_in(b"this is not a picture at all"),
+            Err(cp_core::ocr_lines::Unread)
+        );
         assert_eq!(ocr_available(), cp_win_sys::ocr::is_available());
     }
 

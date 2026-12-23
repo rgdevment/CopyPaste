@@ -250,7 +250,7 @@ mod platform {
         cp_win_sys::ocr::is_available()
     }
 
-    pub fn text_in(image: &[u8]) -> Option<String> {
+    pub fn text_in(image: &[u8]) -> Result<Option<String>, cp_core::ocr_lines::Unread> {
         cp_win_sys::ocr::text_in(image)
     }
 
@@ -673,7 +673,7 @@ mod platform {
         true
     }
 
-    pub fn text_in(image: &[u8]) -> Option<String> {
+    pub fn text_in(image: &[u8]) -> Result<Option<String>, cp_core::ocr_lines::Unread> {
         cp_mac_sys::ocr::searchable_text(image)
     }
 

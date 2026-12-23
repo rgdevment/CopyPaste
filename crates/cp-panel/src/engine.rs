@@ -1,6 +1,7 @@
 use crate::dressing::Copied;
 use crate::here;
 use crate::note::note;
+use crate::reader::{GIVES_UP_AFTER, Landed, Reader};
 use cp_core::capture::{Captured, Late, Unreadable};
 use cp_core::formats::Refusal;
 use cp_core::item::Item;
@@ -228,6 +229,7 @@ fn serve(
     let mut side = SIDE;
     let mut queued_for = None;
     let mut looked = Instant::now() - recheck;
+    let mut reader = Reader::new(here::text_in, GIVES_UP_AFTER);
     while !rest.closed() {
         rounds += 1;
         if looked.elapsed() >= recheck {
@@ -251,7 +253,7 @@ fn serve(
                 done(private + gone);
             }
         }
-        if !errand_sized(store, thumbs, changed, side) {
+        if !errand_sized(store, thumbs, changed, side, &mut reader) {
             rest.rest(recheck);
         }
     }
@@ -502,10 +504,17 @@ fn sized_as(store: &Store, was: Option<u32>, side: u32) -> Option<u32> {
 
 #[cfg(test)]
 fn errand(store: &Store, thumbs: &Path, changed: &dyn Fn(i64)) -> bool {
-    errand_sized(store, thumbs, changed, SIDE)
+    let mut reader = Reader::new(|_| Ok(None), GIVES_UP_AFTER);
+    errand_sized(store, thumbs, changed, SIDE, &mut reader)
 }
 
-fn errand_sized(store: &Store, thumbs: &Path, changed: &dyn Fn(i64), side: u32) -> bool {
+fn errand_sized(
+    store: &Store,
+    thumbs: &Path,
+    changed: &dyn Fn(i64),
+    side: u32,
+    reader: &mut Reader,
+) -> bool {
     let at = crate::app::now_ms();
     let drawing = Drawing {
         thumbs,
@@ -515,8 +524,13 @@ fn errand_sized(store: &Store, thumbs: &Path, changed: &dyn Fn(i64), side: u32) 
     if let Some(id) = first_waiting(store, "thumb", at) {
         return thumbed(store, id, at, "thumb", &drawing);
     }
-    if let Some(id) = first_waiting(store, "ocr", at) {
-        return read_out(store, id, at);
+    if let Some(landed) = reader.landed(std::time::Duration::ZERO) {
+        return read_landed(store, landed, at);
+    }
+    if reader.free()
+        && let Some(id) = first_waiting(store, "ocr", at)
+    {
+        return read_out(store, id, at, reader);
     }
     if let Some(id) = first_waiting(store, "media", at) {
         return measured(store, id, at, changed);
@@ -710,42 +724,81 @@ fn walked(store: &Store, id: i64, at: i64, changed: &dyn Fn(i64)) -> bool {
     }
 }
 
-fn read_out(store: &Store, id: i64, at: i64) -> bool {
+fn read_out(store: &Store, id: i64, at: i64, reader: &mut Reader) -> bool {
     if !here::ocr_available() {
         return done(store, id, "ocr");
     }
+    let unreachable = |why| format!("it could not be read in order to read it: {why}");
+    let was = match store.content_stamp(id) {
+        Ok(Some((hash, _))) => hash,
+        Ok(None) => return done(store, id, "ocr"),
+        Err(why) => return give_up(store, id, "ocr", &unreachable(why), at),
+    };
     let item = match store.item(id) {
         Ok(Some(item)) => item,
         Ok(None) => return done(store, id, "ocr"),
-        Err(why) => {
-            return give_up(
-                store,
-                id,
-                "ocr",
-                &format!("it could not be read in order to read it: {why}"),
-                at,
-            );
-        }
+        Err(why) => return give_up(store, id, "ocr", &unreachable(why), at),
     };
     let Ok(image) = image_to_read(&item) else {
         return give_up(store, id, "ocr", "its file did not answer in time", at);
     };
-    let found = image.and_then(|image| here::text_in(&image));
-    if let Some(text) = found
-        && let Err(why) = store.set_ocr_text(id, &text, at)
-    {
-        note(&format!("{id} was read and nobody wrote it down: {why}"));
-        return done(store, id, "ocr");
+    let Some(image) = image else {
+        return read_through(store, id);
+    };
+    reader.begin(id, was, image.into_owned());
+    match reader.landed(READS_FOR) {
+        Some(landed) => read_landed(store, landed, at),
+        None => true,
     }
+}
+
+fn read_landed(store: &Store, landed: Landed, at: i64) -> bool {
+    let Landed { id, was, found } = landed;
+    if let Ok(Some((hash, _))) = store.content_stamp(id)
+        && hash != was
+    {
+        return true;
+    }
+    match found {
+        Err(why) => return unread(store, id, why, at),
+        Ok(Some(text)) => {
+            if let Err(why) = store.set_ocr_text(id, &text, at) {
+                note(&format!("{id} was read and nobody wrote it down: {why}"));
+                return done(store, id, "ocr");
+            }
+        }
+        Ok(None) => {}
+    }
+    read_through(store, id)
+}
+
+fn read_through(store: &Store, id: i64) -> bool {
     if let Err(why) = store.set_meta(id, cp_store::OCR_ROUND, OCR_ROUND) {
         note(&format!("{id} was read and may be read again: {why}"));
     }
     done(store, id, "ocr")
 }
 
+fn unread(store: &Store, id: i64, why: &str, at: i64) -> bool {
+    match store.work_failed(id, "ocr", why, at + LATER) {
+        Ok(true) => true,
+        Ok(false) => {
+            note(&format!("{id} stays unread until the next launch: {why}"));
+            done(store, id, "ocr")
+        }
+        Err(trouble) => {
+            note(&format!(
+                "the ocr failure of {id} went unwritten: {trouble}"
+            ));
+            false
+        }
+    }
+}
+
 struct Unanswered;
 
-const OCR_ROUND: &str = "1";
+const OCR_ROUND: &str = "2";
+const READS_FOR: std::time::Duration = std::time::Duration::from_secs(2);
 const READS_A_FILE_FOR: std::time::Duration = std::time::Duration::from_secs(5);
 
 fn image_to_read(item: &Item) -> Result<Option<std::borrow::Cow<'_, [u8]>>, Unanswered> {
@@ -1164,3 +1217,7 @@ mod chain_tests;
 #[cfg(test)]
 #[path = "engine_ruled_test.rs"]
 mod ruled_tests;
+
+#[cfg(test)]
+#[path = "engine_ocr_test.rs"]
+mod ocr_tests;
