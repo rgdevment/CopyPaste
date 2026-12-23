@@ -100,6 +100,21 @@ describe("keeping the screenshots macOS saves as files", () => {
     expect(change).not.toHaveBeenCalled();
   });
 
+  it("asks with a mild button to cancel", async () => {
+    onSystem(MAC);
+    answering(looked("granted"));
+    render(shown(kept(), vi.fn()));
+    await userEvent.click(await screen.findByRole("switch", { name: "Keep screenshots" }));
+    expect(await screen.findByRole("button", { name: "Cancel" })).toHaveClass("mild");
+  });
+
+  it("offers to turn a blocked folder off with a mild button", async () => {
+    onSystem(MAC);
+    answering(looked("missing"));
+    render(shown(kept(true), vi.fn()));
+    expect(await screen.findByRole("button", { name: "Turn off" })).toHaveClass("mild");
+  });
+
   it("turns on only after the folder has been looked at", async () => {
     onSystem(MAC);
     let answer: (said: Screenshots) => void = () => {};

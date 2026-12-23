@@ -1,8 +1,6 @@
 use tauri::window::Color;
 use tauri::{AppHandle, Manager, Runtime, Theme, WebviewWindowBuilder};
 
-const LIGHT: Color = Color(0xF7, 0xF8, 0xFB, 0xFF);
-const DARK: Color = Color(0x1A, 0x1D, 0x2B, 0xFF);
 const WINDOWS: [&str; 3] = ["main", "welcome", "ready"];
 
 fn chosen() -> Option<Theme> {
@@ -23,12 +21,13 @@ fn system_is_light() -> bool {
 }
 
 fn ground(chosen: Option<Theme>) -> Color {
-    match chosen {
-        Some(Theme::Dark) => DARK,
-        Some(_) => LIGHT,
-        None if system_is_light() => LIGHT,
-        None => DARK,
-    }
+    let light = match chosen {
+        Some(Theme::Dark) => false,
+        Some(_) => true,
+        None => system_is_light(),
+    };
+    let [_, red, green, blue] = cp_config::look::surface(light).background.to_be_bytes();
+    Color(red, green, blue, 0xFF)
 }
 
 pub fn dressed<'a, R: Runtime, M: Manager<R>>(

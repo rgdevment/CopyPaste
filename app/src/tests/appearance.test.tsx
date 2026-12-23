@@ -51,14 +51,14 @@ const CHOICES = {
       light: "#4F46E5",
       dark: "#A5B4FC",
       lightSelected: "#E9E9FB",
-      darkSelected: "#282C46",
+      darkSelected: "#30365A",
     },
     {
       id: "teal",
       light: "#0F766E",
       dark: "#5EEAD4",
-      lightSelected: "#DFF3F0",
-      darkSelected: "#1E3639",
+      lightSelected: "#E2EFEE",
+      darkSelected: "#2C4551",
     },
   ],
 };
@@ -206,8 +206,8 @@ describe("the appearance", () => {
     expect(style["--lines"]).toBe(1);
     expect(style["--light"]).toBe("#0F766E");
     expect(style["--dark"]).toBe("#5EEAD4");
-    expect(style["--light-selected"]).toBe("#DFF3F0");
-    expect(style["--dark-selected"]).toBe("#1E3639");
+    expect(style["--light-selected"]).toBe("#E2EFEE");
+    expect(style["--dark-selected"]).toBe("#2C4551");
     expect(style["--look-font"]).toBe('"Avenir Next"');
     expect(style["--look-mono"]).toBe("Menlo");
   });
@@ -373,6 +373,124 @@ describe("the colours of the panel", () => {
     for (const name of ["background", "card", "text", "border", "tile", "muted"]) {
       expect(strong[`--light-${name}`]).toBeUndefined();
       expect(strong[`--dark-${name}`]).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ["accent", "#FF8800", { "": "#FF8800", "-selected": "#FFF1E0" }],
+    [
+      "background",
+      "#102030",
+      {
+        "": "#4F46E5",
+        "-selected": "#E9E9FB",
+        "-background": "#102030",
+        "-title": "#8B8C93",
+        "-border": "#293644",
+        "-edge": "#D1D1D4",
+      },
+    ],
+    [
+      "text",
+      "#123456",
+      {
+        "": "#4F46E5",
+        "-selected": "#E9E9FB",
+        "-title": "#123456",
+        "-text": "#123456",
+        "-muted": "#4D6780",
+        "-placeholder": "#5B6F83",
+        "-lit-text": "#123456",
+        "-lit-muted": "#4D6780",
+      },
+    ],
+    [
+      "card",
+      "#405060",
+      {
+        "": "#4F46E5",
+        "-selected": "#424E75",
+        "-card": "#405060",
+        "-tile": "#495867",
+        "-edge": "#5C6976",
+        "-placeholder": "#C9CCD0",
+        "-text": "#C0C0C4",
+        "-muted": "#CBCDD1",
+        "-hue-text": "#C0CBFD",
+        "-hue-code": "#8AD7FC",
+        "-lit-text": "#C3C3C7",
+        "-lit-muted": "#C1C4C8",
+        "-lit-hue-text": "#B3BFFC",
+      },
+    ],
+    [
+      "border",
+      "#FF00FF",
+      { "": "#4F46E5", "-selected": "#E9E9FB", "-border": "#FF00FF", "-edge": "#FF00FF" },
+    ],
+    [
+      "highlight",
+      "#123456",
+      {
+        "": "#4F46E5",
+        "-selected": "#123456",
+        "-lit-text": "#A0A1A6",
+        "-lit-muted": "#9C9DA5",
+        "-lit-hue-text": "#A5B4FC",
+      },
+    ],
+  ])("the preview emits what an own %s changes, in its mode only", (token, said, light) => {
+    const style = previewStyle({ ...KEPT, colors: { light: { [token]: said } } }, CHOICES);
+    const painted = (mode: string) =>
+      Object.fromEntries(Object.entries(style).filter(([name]) => name.startsWith(`--${mode}`)));
+    expect(painted("light")).toEqual(
+      Object.fromEntries(Object.entries(light).map(([name, value]) => [`--light${name}`, value])),
+    );
+    expect(painted("dark")).toEqual({ "--dark": "#A5B4FC", "--dark-selected": "#30365A" });
+  });
+
+  it("the preview emits the accent, its highlight and the ink that highlight lifts, high contrast or not", () => {
+    const paint = {
+      "--light": "#0F766E",
+      "--light-selected": "#E2EFEE",
+      "--dark": "#5EEAD4",
+      "--dark-selected": "#2C4551",
+      "--dark-lit-muted": "#ADAFBD",
+    };
+    const sheet = {
+      "--zoom": 1,
+      "--lines": 2,
+      "--look-font": "-apple-system",
+      "--look-mono": "Menlo",
+    };
+    expect(previewStyle({ ...KEPT, accent: "teal" }, CHOICES)).toEqual({ ...sheet, ...paint });
+    const every = {
+      accent: "#FF8800",
+      background: "#102030",
+      text: "#123456",
+      card: "#405060",
+      border: "#FF00FF",
+      highlight: "#654321",
+    };
+    const strong: Kept = {
+      ...KEPT,
+      accent: "teal",
+      "high-contrast": true,
+      colors: { light: every, dark: every },
+    };
+    expect(previewStyle(strong, CHOICES)).toEqual({ ...sheet, ...paint });
+  });
+
+  it("the preview lifts the lit inks when the highlight of another accent needs it", () => {
+    const choices = {
+      ...CHOICES,
+      accents: CHOICES.accents.map((one) =>
+        one.id === "teal" ? { ...one, lightSelected: "#2C4551" } : one,
+      ),
+    };
+    const style = previewStyle({ ...KEPT, accent: "teal" }, choices) as Record<string, unknown>;
+    for (const name of ["text", "muted", "hue-text"]) {
+      expect(contrast(String(style[`--light-lit-${name}`]), "#2C4551")).toBeGreaterThanOrEqual(4.5);
     }
   });
 

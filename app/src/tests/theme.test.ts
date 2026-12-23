@@ -23,6 +23,24 @@ describe("the three themes", () => {
   });
 });
 
+describe("the colours of the preview", () => {
+  const read = [...new Set([...sheet.matchAll(/var\(--m-([a-z-]+)/g)].map((one) => one[1]))];
+
+  it.each([
+    ["light", "the base", "\n.preview {"],
+    ["dark", "the system", ':root:not([data-theme="light"]) .preview {'],
+    ["dark", "the chosen", ':root[data-theme="dark"] .preview {'],
+  ])("takes every one it reads from the %s paint in %s block", (mode, _, opens) => {
+    const from = sheet.indexOf(opens);
+    expect(from).toBeGreaterThan(-1);
+    const block = sheet.slice(from, sheet.indexOf("}", from));
+    expect(read.length).toBeGreaterThan(0);
+    expect(read.filter((name) => !block.includes(`--m-${name}: var(--${mode}-${name});`))).toEqual(
+      [],
+    );
+  });
+});
+
 describe("the measures of each system", () => {
   const root = document.documentElement;
 

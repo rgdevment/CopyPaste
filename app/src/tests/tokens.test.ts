@@ -143,6 +143,28 @@ describe("what reads badly", () => {
     expect(said.every((one) => one.mode === "light" && one.ratio < READABLE)).toBe(true);
   });
 
+  it.each([
+    ["own text and highlight", { text: "#123456", highlight: "#123456" }, ["text on highlight"]],
+    [
+      "own accent and highlight",
+      { accent: "#0F766E", highlight: "#0F766E" },
+      ["accent on highlight"],
+    ],
+    ["own accent on the card", { accent: "#FFFF00" }, ["accent on card"]],
+  ])("warns of %s", (_, light, pairs) => {
+    const said = unreadable({ ...KEPT, colors: { light } }, CHOICES);
+    expect(said.map((one) => `${one.ink} on ${one.on}`)).toEqual(pairs);
+    expect(said.every((one) => one.mode === "light" && one.ratio < READABLE)).toBe(true);
+  });
+
+  it.each([
+    ["a dark highlight", { highlight: "#2C2E3A" }],
+    ["a dark card", { card: "#2C2E3A" }],
+    ["a dark background", { background: "#2C2E3A" }],
+  ])("says nothing when the panel makes the colour readable itself on %s", (_, light) => {
+    expect(unreadable({ ...KEPT, colors: { light } }, CHOICES)).toEqual([]);
+  });
+
   it("says nothing under high contrast", () => {
     const kept: Kept = { ...KEPT, "high-contrast": true, colors: { light: { text: "#FFFFFF" } } };
     expect(unreadable(kept, CHOICES)).toEqual([]);

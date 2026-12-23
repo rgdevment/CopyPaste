@@ -47,6 +47,7 @@
   --fs-mono: 13px;
   --fs-body: 14px;
   --fs-lead: 14px;
+  --fs-figure: 16px;
   --fs-title: 20px;
   --fs-hero: 26px;
   --fw-body: 400;
@@ -1937,7 +1938,7 @@ button:disabled {
 
 .welcome-stats b {
   font-family: var(--display);
-  font-size: var(--fs-title);
+  font-size: var(--fs-figure);
   font-weight: var(--fw-title);
   font-variant-numeric: tabular-nums;
 }
@@ -2390,10 +2391,16 @@ button:disabled {
   color: var(--m-muted, var(--muted));
 }
 
-.mock.strong {
+.mock.strong,
+.mock.strong .mock-chip small {
   font-weight: var(--fw-mid);
 }
 
+.mock.strong .mock-chip {
+  font-weight: var(--fw-title);
+}
+
+.mock.strong .mock-day,
 .mock.strong .mock-head b {
   font-weight: var(--fw-strong);
 }
@@ -2606,7 +2613,7 @@ button:disabled {
 
 .ready-stats dt {
   font-family: var(--display);
-  font-size: var(--fs-title);
+  font-size: var(--fs-figure);
   font-weight: var(--fw-title);
   font-variant-numeric: tabular-nums;
 }

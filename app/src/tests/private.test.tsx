@@ -57,6 +57,14 @@ describe("keeping what is copied in private windows", () => {
     expect(change).not.toHaveBeenCalled();
   });
 
+  it("asks with a mild button to cancel", async () => {
+    adopt("en");
+    onSystem(WINDOWS);
+    render(shown(kept(), vi.fn()));
+    await userEvent.click(await screen.findByRole("switch", { name: /private windows/i }));
+    expect(await screen.findByRole("button", { name: "Cancel" })).toHaveClass("mild");
+  });
+
   it("turns on keeping until the window closes once the confirmation is accepted", async () => {
     adopt("en");
     onSystem(WINDOWS);
