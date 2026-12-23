@@ -265,6 +265,26 @@ fn an_ink_that_already_reads_is_left_alone_and_one_that_cannot_ends_at_a_pole() 
 }
 
 #[test]
+fn only_a_card_of_ones_own_counts_as_one() {
+    let worn = |tokens, contrast| palette(Accent::Indigo, &own(tokens), false, contrast).own_card;
+    let card = Tokens {
+        card: Some(0x405060),
+        ..Tokens::default()
+    };
+    let around_it = Tokens {
+        background: Some(0x101010),
+        highlight: Some(0xFFE08A),
+        text: Some(0xFFFFFF),
+        accent: Some(0xFF8800),
+        border: Some(0x888888),
+        ..Tokens::default()
+    };
+    assert!(worn(card, false));
+    assert!(!worn(card, true));
+    assert!(!worn(around_it, false));
+}
+
+#[test]
 fn a_chosen_highlight_alone_turns_the_hover_into_a_veil() {
     let worn = |highlight| {
         let colors = own(Tokens {

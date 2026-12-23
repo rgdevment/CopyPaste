@@ -216,6 +216,8 @@ fn cards_of_ones_own() -> Vec<(&'static str, bool, Tokens)> {
         ("light with a dark card", true, card(0x405060)),
         ("dark with a middling card", false, card(0x666666)),
         ("dark with a light card", false, card(0xFF8800)),
+        ("light with the hardest card", true, card(0x667755)),
+        ("dark with a pale card", false, card(0xF5E6C8)),
     ]
 }
 
@@ -249,6 +251,13 @@ fn the_text_on_a_tile_reads_with_a_card_of_ones_own() {
     let mut tiled = cards();
     tiled.retain(|card| card.face == "block" || card.face == "keys");
     assert_reads(&cards_of_ones_own(), &tiled);
+}
+
+#[test]
+fn the_format_on_the_sheet_of_a_document_reads_with_a_card_of_ones_own() {
+    let mut papers = cards();
+    papers.retain(|card| !card.papers_format.is_empty());
+    assert_reads(&cards_of_ones_own(), &papers);
 }
 
 fn assert_reads(looks: &[(&str, bool, Tokens)], cards: &[Card]) {

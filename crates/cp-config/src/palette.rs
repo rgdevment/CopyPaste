@@ -35,6 +35,7 @@ pub struct Palette {
     pub on_lit: Inks,
     pub light_ground: bool,
     pub own_ground: bool,
+    pub own_card: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -180,6 +181,7 @@ fn strong(accent: Accent, light: bool) -> Palette {
         on_lit: on(body, &[worn.selected]),
         light_ground: light,
         own_ground: false,
+        own_card: false,
     }
 }
 
@@ -286,6 +288,7 @@ pub fn palette(accent: Accent, colors: &Colors, light: bool, contrast: bool) -> 
         on_lit: inks(lit_body, muted, lit_accent, &[selected]),
         light_ground,
         own_ground: own.background.is_some() || own.card.is_some() || own.highlight.is_some(),
+        own_card: own.card.is_some(),
     }
 }
 
