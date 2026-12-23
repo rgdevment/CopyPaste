@@ -16,7 +16,7 @@ that signs for the updater or publishes waits for both:
 | `on-main`            | Proof the tagged commit is on `main`, in seconds. The bundles wait for it. |
 | `tested`             | Proof the commit was green when it landed. Waits up to 40 minutes for CI on `main`, beside the bundles. |
 | `bundle-windows`     | `cp-panel` sidecar + the Tauri app, signed, as an NSIS installer.              |
-| `bundle-macos`       | The same, per architecture, signed and notarised, as a `.dmg`.          |
+| `bundle-macos`       | The same, per architecture, as a `.dmg`: it and the app inside are each signed and notarised. |
 | `bundle-msix`        | MSIX for the Microsoft Store.                                           |
 | `sign-updater`       | After `tested` and the bundles: the updater signatures over what they left, and nothing else. |
 | `publish`            | After `tested`: the GitHub Release with every artifact, and the `manifest` branch. |
