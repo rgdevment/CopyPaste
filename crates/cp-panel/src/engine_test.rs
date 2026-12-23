@@ -412,6 +412,7 @@ fn a_loose_blob_is_collected_even_when_the_user_keeps_everything_for_ever() {
         !blobs.exists(&digest),
         "a blob nobody references is nobody's, whatever the retention says"
     );
+    drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1979,6 +1980,7 @@ fn the_serving_loop_forgets_what_is_private_before_anything_else() {
     });
     closing.close();
     serving.join().expect("the loop ended");
+    drop(looking);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2013,6 +2015,7 @@ fn the_serving_loop_looks_at_the_side_wanted_before_anything_else() {
     });
     closing.close();
     serving.join().expect("the loop ended");
+    drop(looking);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2187,6 +2190,7 @@ fn a_sweep_that_finds_nothing_says_nothing() {
         !said.contains("0 went by age, 0 by room, 0 blobs were left loose and 0 thumbnails"),
         "{said}"
     );
+    drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2241,6 +2245,7 @@ fn a_sweep_says_what_it_let_go_whichever_of_the_four_things_it_was() {
         sweep_as_kept(&store, &path, &thumbs);
     });
     assert!(drawings.contains("1 thumbnails had no owner"), "{drawings}");
+    drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2474,6 +2479,7 @@ fn a_sweep_asked_for_forgets_an_overdue_private_copy_without_waiting_for_the_rou
     assert!(other.item(id).expect("read").is_none());
     rest.close();
     serving.join().expect("the loop ended");
+    drop(other);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2502,6 +2508,7 @@ fn a_sweep_as_the_rules_say_tells_how_many_it_took_and_then_none() {
     assert_eq!(sweep_as_kept(&store, &config, &thumbs), 3);
     assert_eq!(store.count().expect("counted"), 2);
     assert_eq!(sweep_as_kept(&store, &config, &thumbs), 0);
+    drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2515,6 +2522,7 @@ fn a_sweep_whose_rules_cannot_be_read_takes_nothing() {
     std::fs::write(&config, "keeps_days = [").expect("written");
     assert_eq!(sweep_as_kept(&store, &config, &dir.join("thumbs")), 0);
     assert_eq!(store.count().expect("counted"), 1);
+    drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2552,5 +2560,6 @@ fn a_sweep_counts_what_went_for_room_with_what_went_for_age() {
     cp_config::write(&config, &kept).expect("written");
     assert_eq!(sweep_as_kept(&store, &config, &dir.join("thumbs")), 1);
     assert_eq!(store.count().expect("counted"), 1);
+    drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }

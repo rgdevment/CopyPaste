@@ -206,7 +206,7 @@ fn a_paste_of_a_clip_no_longer_kept_fails() {
     assert!(!hand_over(&store, None, 42, Towards::Elsewhere));
 }
 
-fn shelves() -> (Shelves, tempfile::TempDir) {
+fn shelves() -> (tempfile::TempDir, Shelves) {
     let dir = tempfile::tempdir().expect("a folder to work in");
     let engine = crate::engine::Engine::start(&dir.path().join("history.db"), |_, _, _| {}, |_| {})
         .expect("an engine");
@@ -214,19 +214,19 @@ fn shelves() -> (Shelves, tempfile::TempDir) {
         store: std::rc::Rc::new(Store::in_memory().expect("a store")),
         engine: std::rc::Rc::new(engine),
     };
-    (shelves, dir)
+    (dir, shelves)
 }
 
 #[test]
 fn the_shelves_place_nothing_that_is_no_longer_kept() {
-    let (shelves, _dir) = shelves();
+    let (_dir, shelves) = shelves();
     assert_eq!(shelves.place(42, Towards::Elsewhere, 1), None);
     assert_eq!(shelves.place(42, Towards::Terminal, 1), None);
 }
 
 #[test]
 fn the_shelves_read_the_window_up_front_and_the_clipboard_as_they_are() {
-    let (shelves, _dir) = shelves();
+    let (_dir, shelves) = shelves();
     let before = here::sequence();
     let now = shelves.sequence();
     let after = here::sequence();
@@ -660,14 +660,14 @@ fn a_large_private_clip_shows_every_preview_at_once_and_is_never_kept() {
 }
 
 #[cfg(windows)]
-fn large_json() -> (Store, i64, tempfile::TempDir) {
+fn large_json() -> (tempfile::TempDir, Store, i64) {
     let dir = tempfile::tempdir().expect("a folder");
     let store = Store::open(&dir.path().join("handing.db")).expect("a store");
     let text = json_rows(4 * 1024 * 1024 + 4_096);
     let id = store
         .insert_item("big", &unicode_item(&text), "", 7)
         .expect("kept");
-    (store, id, dir)
+    (dir, store, id)
 }
 
 #[cfg(windows)]
@@ -680,7 +680,7 @@ fn all_ready(shown: &[Shown]) -> bool {
 #[cfg(windows)]
 #[test]
 fn a_large_clip_nobody_can_prepare_is_made_whole_as_its_menu_opens() {
-    let (store, id, _dir) = large_json();
+    let (_dir, store, id) = large_json();
     let (_, unheard) = shown_if(&store, id, None, Menu::Opening, |_| false).expect("a menu");
     assert_eq!(unheard.len(), 5);
     assert!(all_ready(&unheard), "{unheard:?}");
@@ -695,7 +695,7 @@ fn a_large_clip_nobody_can_prepare_is_made_whole_as_its_menu_opens() {
 #[cfg(windows)]
 #[test]
 fn a_menu_that_was_answered_never_promises_again() {
-    let (store, id, _dir) = large_json();
+    let (_dir, store, id) = large_json();
     let (_, promised) = shown_if(&store, id, None, Menu::Opening, |_| true).expect("a menu");
     assert!(!all_ready(&promised), "{promised:?}");
     let (_, answered) = shown_if(&store, id, None, Menu::Answered, |_| {

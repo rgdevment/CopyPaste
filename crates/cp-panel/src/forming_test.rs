@@ -460,7 +460,7 @@ fn unicode_item(text: &str) -> Item {
     }
 }
 
-fn store_at(first: i64) -> (Store, tempfile::TempDir) {
+fn store_at(first: i64) -> (tempfile::TempDir, Store) {
     let dir = tempfile::tempdir().expect("a folder");
     let store = Store::open(&dir.path().join("forming.db")).expect("a store");
     for at in 1..first {
@@ -468,19 +468,19 @@ fn store_at(first: i64) -> (Store, tempfile::TempDir) {
             .insert_text(&format!("pad-{at}"), "pad", at)
             .expect("a pad");
     }
-    (store, dir)
+    (dir, store)
 }
 
 #[test]
 fn a_clip_that_is_gone_is_not_prepared() {
-    let (store, _dir) = store_at(1);
+    let (_dir, store) = store_at(1);
     assert!(!prepared(&store, 4_242, true));
     assert!(!prepared(&store, 4_242, false));
 }
 
 #[test]
 fn a_small_clip_is_kept_only_when_it_was_asked_for() {
-    let (store, _dir) = store_at(1_100);
+    let (_dir, store) = store_at(1_100);
     let id = store.insert_text("small", "hello world", 5).expect("kept");
     assert!(id >= 1_100);
     forget(id);
@@ -502,7 +502,7 @@ fn a_small_clip_is_kept_only_when_it_was_asked_for() {
 #[cfg(windows)]
 #[test]
 fn a_large_clip_is_prepared_kept_and_goes_stale_when_it_changes() {
-    let (store, _dir) = store_at(1_200);
+    let (_dir, store) = store_at(1_200);
     let text = json_rows(4 * 1024 * 1024 + 4_096);
     let id = store
         .insert_item("big", &unicode_item(&text), "", 7)
@@ -550,7 +550,7 @@ fn a_large_clip_is_prepared_kept_and_goes_stale_when_it_changes() {
 
 #[test]
 fn a_private_clip_is_never_kept_even_when_asked_for() {
-    let (store, _dir) = store_at(1_300);
+    let (_dir, store) = store_at(1_300);
     let id = store
         .insert_private("secret", &Item::plain("a private note"), "", 9, None)
         .expect("kept");
@@ -562,7 +562,7 @@ fn a_private_clip_is_never_kept_even_when_asked_for() {
 
 #[test]
 fn a_picture_is_prepared_only_when_its_menu_asks_for_it() {
-    let (store, _dir) = store_at(1_400);
+    let (_dir, store) = store_at(1_400);
     let picture = image::RgbImage::from_fn(2_400, 1_600, |x, y| {
         image::Rgb([(x % 251) as u8, (y % 241) as u8, ((x * y) % 239) as u8])
     });
@@ -812,7 +812,7 @@ fn a_closed_worker_takes_no_more_questions() {
 
 #[test]
 fn a_menu_that_was_taken_is_answered_even_when_its_clip_cannot_be_prepared() {
-    let (store, _dir) = store_at(1);
+    let (_dir, store) = store_at(1);
     let (asking, _heard) = Asking::new();
     assert!(asking.ask_now(4_243));
     assert!(
@@ -825,7 +825,7 @@ fn a_menu_that_was_taken_is_answered_even_when_its_clip_cannot_be_prepared() {
 
 #[test]
 fn a_worker_answers_what_it_is_asked_and_takes_no_more_once_it_left() {
-    let (store, _dir) = store_at(1_600);
+    let (_dir, store) = store_at(1_600);
     let id = store.insert_text("asked", "hello there", 5).expect("kept");
     let stamp = store.content_stamp(id).expect("read").expect("there");
     forget(id);
@@ -882,7 +882,7 @@ fn a_worker_that_dies_answers_every_menu_it_owed_and_takes_no_more() {
 
 #[test]
 fn a_clip_that_changes_while_it_is_prepared_is_read_again_and_kept_as_it_is_now() {
-    let (store, _dir) = store_at(1_700);
+    let (_dir, store) = store_at(1_700);
     let id = store.insert_text("moving", "hello there", 5).expect("kept");
     forget(id);
     let now = store.content_stamp(id).expect("read").expect("there");
@@ -905,7 +905,7 @@ fn a_clip_that_changes_while_it_is_prepared_is_read_again_and_kept_as_it_is_now(
 
 #[test]
 fn a_clip_that_never_stops_changing_is_given_up_and_never_kept() {
-    let (store, _dir) = store_at(1_800);
+    let (_dir, store) = store_at(1_800);
     let id = store
         .insert_text("restless", "hello there", 5)
         .expect("kept");
