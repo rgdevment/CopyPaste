@@ -617,6 +617,20 @@ export component Panel inherits Window {
                                             return accept;
                                         }
                                     }
+                                    let letter = event.modifiers.shift ? event.text : event.text.to-lowercase();
+                                    let on-file = root.spreading && root.spot-keyed
+                                        && (root.expanded || root.hovered < 0 || root.hovered == root.current);
+                                    if on-file && root.query == ""
+                                        && !(event.modifiers.control && event.modifiers.shift)
+                                        && ((!Theme.apple && event.text == Key.Delete)
+                                            || (Theme.apple && event.text == Key.Backspace && event.modifiers.control)) {
+                                        root.spot-drop(root.spot-at);
+                                        return accept;
+                                    }
+                                    if on-file && letter == "o" && event.modifiers.control {
+                                        root.spot-open(root.spot-at);
+                                        return accept;
+                                    }
                                     if root.spreading && event.text == Key.Return {
                                         root.hovered = -1;
                                     }
@@ -631,7 +645,6 @@ export component Panel inherits Window {
                                         root.ask-settings();
                                         return accept;
                                     }
-                                    let letter = event.modifiers.shift ? event.text : event.text.to-lowercase();
                                     if event.text == Key.Return {
                                         self.take-marked();
                                     }

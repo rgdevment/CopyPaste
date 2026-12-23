@@ -5,7 +5,7 @@ use slint::platform::{Key, WindowEvent};
 use std::cell::Cell;
 
 type Heard = Rc<RefCell<Vec<(&'static str, i64)>>>;
-type Stroke = (&'static str, Vec<Key>, SharedString);
+pub type Stroke = (&'static str, Vec<Key>, SharedString);
 
 fn bench() -> Bench {
     let bench = bench_of(5, false, |at| format!("clip {at}"));
@@ -13,7 +13,7 @@ fn bench() -> Bench {
     bench
 }
 
-fn press(panel: &Panel, held: &[Key], text: &SharedString) {
+pub fn press(panel: &Panel, held: &[Key], text: &SharedString) {
     let window = panel.window();
     for key in held {
         let text = SharedString::from(*key);
@@ -31,7 +31,7 @@ fn apple(panel: &Panel) -> bool {
     panel.global::<crate::Theme>().get_apple()
 }
 
-fn removing(panel: &Panel) -> Stroke {
+pub fn removing(panel: &Panel) -> Stroke {
     if apple(panel) {
         ("remove", vec![Key::Control], Key::Backspace.into())
     } else {
