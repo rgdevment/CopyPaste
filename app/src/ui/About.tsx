@@ -25,7 +25,7 @@ import { composed } from "../markdown";
 import panda from "../panda.svg";
 import tabear from "../tabear.svg";
 import tisty from "../tisty.svg";
-import { Band, Card, Knob, Line } from "./Bits";
+import { Band, Card, Knob, Line, whileBusy } from "./Bits";
 
 const STARS = "https://github.com/rgdevment/CopyPaste";
 const SPONSOR = "https://github.com/sponsors/rgdevment";
@@ -159,7 +159,7 @@ function Action({
   const ready = seen?.ready ?? null;
   if (ready?.installs) {
     return (
-      <button type="button" className="strong" disabled={busy} onClick={onInstall}>
+      <button type="button" className="strong" {...whileBusy(busy, onInstall)}>
         {busy ? t("updateGetting") : t("updateDo")}
       </button>
     );
@@ -173,7 +173,7 @@ function Action({
   }
   if ((ready && seen?.route === "store") || seen?.notSold) return null;
   return (
-    <button type="button" className="mild" disabled={busy} onClick={onLook}>
+    <button type="button" className="mild" {...whileBusy(busy, onLook)}>
       {busy ? t("busy") : t("updateLook")}
     </button>
   );
@@ -517,7 +517,7 @@ export default function About({
             )
           }
         >
-          <button type="button" className="mild" disabled={saving} onClick={saveReport}>
+          <button type="button" className="mild" {...whileBusy(saving, saveReport)}>
             {saving ? t("busy") : t("troubleReport")}
           </button>
           <button type="button" className="mild" onClick={openLog}>

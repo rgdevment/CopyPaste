@@ -26,6 +26,23 @@ export function asProse(parts: string[]): string {
     .join(t("sentenceGap"));
 }
 
+export function whileBusy(busy: boolean, onClick: () => void) {
+  return { "aria-disabled": busy || undefined, onClick: busy ? undefined : onClick };
+}
+
+export function focusLost(): boolean {
+  return !document.activeElement || document.activeElement === document.body;
+}
+
+export function besideRow(button: HTMLElement): HTMLElement | null {
+  const row = button.closest("li");
+  const near =
+    row?.nextElementSibling ??
+    row?.previousElementSibling ??
+    row?.parentElement?.nextElementSibling;
+  return near?.querySelector<HTMLElement>("input, select, button") ?? null;
+}
+
 export function Band({ says, named }: { says: string; named?: string }) {
   return (
     <h2 className="band" id={named}>
@@ -60,6 +77,7 @@ export function Card({
 export function Line({
   says,
   why,
+  told,
   more,
   stacked,
   hot,
@@ -67,6 +85,7 @@ export function Line({
 }: {
   says: string;
   why?: ReactNode;
+  told?: boolean;
   more?: ReactNode;
   stacked?: boolean;
   hot?: string;
@@ -78,7 +97,11 @@ export function Line({
   const words = (
     <>
       <b>{says}</b>
-      {why && <span id={named}>{why}</span>}
+      {why && (
+        <span id={named} role={told ? "status" : undefined}>
+          {why}
+        </span>
+      )}
     </>
   );
   return (
@@ -116,6 +139,7 @@ export function Knob({
   on,
   says,
   asleep,
+  busy = false,
   onPress,
   id,
   "aria-describedby": described,
@@ -123,6 +147,7 @@ export function Knob({
   on: boolean;
   says: string;
   asleep?: boolean;
+  busy?: boolean;
   onPress: () => void;
   id?: string;
   "aria-describedby"?: string;
@@ -137,7 +162,7 @@ export function Knob({
       aria-label={says}
       aria-describedby={described}
       disabled={asleep}
-      onClick={onPress}
+      {...whileBusy(busy, onPress)}
     />
   );
 }

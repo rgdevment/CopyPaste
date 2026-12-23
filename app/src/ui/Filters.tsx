@@ -29,7 +29,7 @@ import {
   tagRuleOf,
 } from "../core";
 import { currentLanguage, type Said, t } from "../locales";
-import { Card, Segments } from "./Bits";
+import { besideRow, Card, Segments } from "./Bits";
 import { Cross, Down, Eye, EyeOff, Grip, Pencil, Up } from "./Icons";
 import TagRuleEditor, { TagRuleSaid } from "./TagRule";
 
@@ -299,7 +299,10 @@ export default function Filters({ kept, change }: { kept: Kept; change: Change }
             type="button"
             className="chip-tool"
             aria-label={t("chipsForget", { name: said })}
-            onClick={() => forget(one.key)}
+            onClick={(event) => {
+              besideRow(event.currentTarget)?.focus();
+              forget(one.key);
+            }}
           >
             <Cross />
           </button>
