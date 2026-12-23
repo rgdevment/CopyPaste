@@ -6,21 +6,23 @@ pub fn shut_lines_within(lines: i32) -> i32 {
     lines.clamp(1, 3)
 }
 
+const MAC: bool = cfg!(target_os = "macos");
+
 pub const TOP: f32 = 9.0;
 pub const META: f32 = 22.0;
 pub const GAP: f32 = 6.0;
 pub const BOTTOM: f32 = 10.0;
 pub const BETWEEN: f32 = 6.0;
-pub const LINE: f32 = 19.0;
-pub const MONO_LINE: f32 = 17.0;
-pub const KEYS_LINE: f32 = 16.0;
+pub const LINE: f32 = if MAC { 19.0 } else { 20.0 };
+pub const MONO_LINE: f32 = if MAC { 17.0 } else { 18.0 };
+pub const KEYS_LINE: f32 = if MAC { 16.0 } else { 17.0 };
 pub const BLOCK_PAD: f32 = 12.0;
 pub const THUMB: f32 = 50.0;
 pub const PAINT: f32 = 24.0;
-pub const TILE: f32 = 34.0;
+pub const TILE: f32 = if MAC { 34.0 } else { 36.0 };
 
 pub const OPEN_THUMB: f32 = 146.0;
-pub const NOTE: f32 = 15.0;
+pub const NOTE: f32 = if MAC { 15.0 } else { 16.0 };
 pub const KEYS_ROW: f32 = 22.0;
 pub const OPEN_PAINT: f32 = 48.0;
 
@@ -28,10 +30,10 @@ const OPEN_WORDS: i32 = 12;
 const OPEN_CODE: i32 = 12;
 const OPEN_JSON: i32 = 6;
 const OPEN_LINK: i32 = 3;
-const OPEN_PER_LINE: usize = 58;
-const MONO_PER_LINE: usize = 54;
-const WORDS_PER_LINE: usize = 52;
-const KEYS_PER_LINE: usize = 56;
+const OPEN_PER_LINE: usize = if MAC { 58 } else { 54 };
+const MONO_PER_LINE: usize = if MAC { 54 } else { 50 };
+pub const WORDS_PER_LINE: usize = if MAC { 52 } else { 48 };
+const KEYS_PER_LINE: usize = if MAC { 56 } else { 52 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Face {

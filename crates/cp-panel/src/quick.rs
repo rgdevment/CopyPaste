@@ -108,7 +108,7 @@ impl Quick {
             note("nothing to paste as: the history is empty");
             return;
         }
-        crate::app::dress_theme(chooser.global::<crate::Theme>(), (self.reach)().kept);
+        crate::dress::dress(chooser.global::<crate::Theme>(), (self.reach)().kept);
         chooser.set_complaint(Default::default());
         chooser.set_hints(crate::say::say(cp_core::words::panel::QUICK_HINTS).into());
         appear(chooser);

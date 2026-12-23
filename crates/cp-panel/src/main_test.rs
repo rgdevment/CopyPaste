@@ -522,14 +522,107 @@ fn theme_of(panel: &Panel) -> crate::Theme<'_> {
     panel.global::<crate::Theme>()
 }
 
+fn worn_by(theme: &crate::Theme<'_>, light: bool, contrast: bool) {
+    let worn = cp_config::palette::palette(
+        cp_config::look::Accent::Indigo,
+        &cp_config::look::Colors::default(),
+        light,
+        contrast,
+    );
+    theme.set_light(light);
+    theme.set_contrast(contrast);
+    crate::dress::paint(theme, &worn);
+}
+
+#[test]
+fn the_lines_the_theme_draws_are_the_ones_the_heights_are_counted_with() {
+    use crate::face::{KEYS_LINE, LINE, MONO_LINE, NOTE, TILE};
+    let bench = bench(1);
+    let theme = theme_of(&bench.panel);
+    assert_eq!(
+        (
+            theme.get_line_body(),
+            theme.get_line_mono(),
+            theme.get_line_keys(),
+            theme.get_line_note(),
+            theme.get_tile_body(),
+        ),
+        (LINE, MONO_LINE, KEYS_LINE, NOTE, TILE)
+    );
+}
+
+#[test]
+fn each_system_takes_its_own_text_sizes_and_corners() {
+    let bench = bench(1);
+    let theme = theme_of(&bench.panel);
+    let sizes = (
+        theme.get_fs_body(),
+        theme.get_fs_mono(),
+        theme.get_fs_meta(),
+        theme.get_fs_caption(),
+    );
+    let corners = (
+        theme.get_radius_card(),
+        theme.get_radius_control(),
+        theme.get_radius_inset(),
+    );
+    if cfg!(target_os = "macos") {
+        assert_eq!(sizes, (13.0, 12.0, 11.0, 10.0));
+        assert_eq!(corners, (10.0, 8.0, 6.0));
+    } else {
+        assert_eq!(sizes, (14.0, 13.0, 12.0, 12.0));
+        assert_eq!(corners, (4.0, 4.0, 4.0));
+    }
+}
+
+#[test]
+fn a_marked_card_says_its_text_in_the_inks_of_the_marked_surface() {
+    let bench = bench(1);
+    let theme = theme_of(&bench.panel);
+    let colors = cp_config::look::Colors {
+        light: cp_config::look::Tokens {
+            highlight: Some(0x101010),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let worn = cp_config::palette::palette(cp_config::look::Accent::Indigo, &colors, true, false);
+    crate::dress::paint(&theme, &worn);
+    assert_ne!(theme.get_on_lit().body, theme.get_on_card().body);
+    assert_eq!(theme.get_body(), theme.get_on_card().body);
+    assert_eq!(theme.get_grip_hover(), theme.get_on_panel().muted);
+}
+
+#[test]
+fn a_hovered_control_covers_what_lies_under_it_with_a_chosen_colour() {
+    let bench = bench(1);
+    let theme = theme_of(&bench.panel);
+    for light in [true, false] {
+        worn_by(&theme, light, false);
+        assert_eq!(theme.get_field_hover().alpha(), 255);
+    }
+    let colors = cp_config::look::Colors {
+        dark: cp_config::look::Tokens {
+            highlight: Some(0xFFE08A),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let worn = cp_config::palette::palette(cp_config::look::Accent::Indigo, &colors, false, false);
+    crate::dress::paint(&theme, &worn);
+    assert!(theme.get_hover().alpha() < 255);
+    assert_eq!(theme.get_field_hover().alpha(), 255);
+    assert_eq!(theme.get_field_hover(), theme.get_row_hover());
+}
+
 #[test]
 fn the_lit_edge_is_the_accent_only_with_contrast() {
     let bench = bench(1);
     let theme = theme_of(&bench.panel);
-    theme.set_contrast(false);
+    worn_by(&theme, true, false);
     assert_eq!(theme.get_lit_edge(), theme.get_card_edge());
     let swatch_edge = theme.get_selected_edge();
-    theme.set_contrast(true);
+    worn_by(&theme, true, true);
     assert_eq!(theme.get_lit_edge(), theme.get_accent());
     assert_eq!(
         theme.get_selected_edge(),
@@ -542,7 +635,7 @@ fn the_lit_edge_is_the_accent_only_with_contrast() {
 fn contrast_darkens_the_text_outlines_the_cards_and_thickens_the_type() {
     let bench = bench(1);
     let theme = theme_of(&bench.panel);
-    theme.set_contrast(false);
+    worn_by(&theme, true, false);
     let (body, edge, weight, mid, bar, light_body) = (
         theme.get_body(),
         theme.get_card_edge(),
@@ -551,13 +644,12 @@ fn contrast_darkens_the_text_outlines_the_cards_and_thickens_the_type() {
         theme.get_lit_bar(),
         theme.get_fw_body(),
     );
-    assert_eq!(edge.alpha(), 0, "no outline without contrast");
     assert_eq!((light_body, mid, weight), (400, 500, 600));
     assert_eq!(bar, 3.0);
 
-    theme.set_contrast(true);
+    worn_by(&theme, true, true);
     assert_ne!(theme.get_body(), body);
-    assert_ne!(theme.get_card_edge().alpha(), 0, "cards get an outline");
+    assert_ne!(theme.get_card_edge(), edge, "the outline gets darker");
     assert_eq!(theme.get_fw_body(), 500);
     assert_eq!(theme.get_fw_mid(), 600);
     assert_eq!(theme.get_fw_title(), 700);
@@ -641,8 +733,7 @@ fn dressed_bench(
 ) -> Bench {
     let bench = bench(0);
     let theme = theme_of(&bench.panel);
-    theme.set_contrast(contrast);
-    theme.set_light(light);
+    worn_by(&theme, light, contrast);
     theme.set_listing(density.lists());
     let (width, height) = size.wanted();
     theme.set_wanted_width(width);
@@ -711,9 +802,10 @@ fn failures_of_the_theme(
         theme.get_fw_title(),
     );
     let body = theme.get_body();
-    theme.set_contrast(!contrast);
+    let light = theme.get_light();
+    worn_by(&theme, light, !contrast);
     let other_body = theme.get_body();
-    theme.set_contrast(contrast);
+    worn_by(&theme, light, contrast);
     let checks = [
         (
             listing == if density.lists() { 2.0 } else { 6.0 },
@@ -721,7 +813,7 @@ fn failures_of_the_theme(
         ),
         (theme.get_row_listed() == 32.0, "row-listed"),
         (lit == if contrast { accent } else { edge }, "lit-edge"),
-        ((edge.alpha() != 0) == contrast, "card-edge"),
+        (edge.alpha() == 255, "card-edge"),
         (
             weights
                 == if contrast {

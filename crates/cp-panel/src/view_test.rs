@@ -242,14 +242,18 @@ fn a_card_asks_for_as_many_lines_as_its_text_needs() {
         "what is short does not grow when it opens"
     );
     assert_eq!(lines_of(""), 2);
-    assert_eq!(lines_of(&"a".repeat(57)), 2);
+    assert_eq!(lines_of(&"a".repeat(PER_LINE)), 2);
     assert_eq!(
-        lines_of(&"a".repeat(58)),
+        lines_of(&"a".repeat(PER_LINE + 1)),
         2,
         "two lines are still the floor"
     );
-    assert_eq!(lines_of(&"a".repeat(57 * 3)), 3);
-    assert_eq!(lines_of(&"a".repeat(57 * 20)), 7, "and there is a ceiling");
+    assert_eq!(lines_of(&"a".repeat(PER_LINE * 3)), 3);
+    assert_eq!(
+        lines_of(&"a".repeat(PER_LINE * 20)),
+        7,
+        "and there is a ceiling"
+    );
     assert_eq!(
         lines_of(
             "uno

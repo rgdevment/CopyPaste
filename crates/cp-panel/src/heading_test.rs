@@ -16,6 +16,7 @@ const TAGS: &str = "#facturas #clientes-del-norte #pendientes";
 const MARK: &str = "PRIVADO · hasta cerrar";
 const NAME: &str = "Factura de la renovación anual del servidor";
 const ASIDE: &str = "Google Chrome";
+const ALERT: &str = "CADUCADO";
 
 #[derive(Clone, Copy, PartialEq)]
 enum State {
@@ -72,60 +73,110 @@ fn width_of(panel: &Panel, said: &str) -> f32 {
     right - left
 }
 
+fn icons_of(panel: &Panel) -> (f32, f32) {
+    let icons = ElementHandle::find_by_element_type_name(panel, "HeadActions")
+        .next()
+        .expect("the icons are on the card");
+    let left = icons.absolute_position().x;
+    (left, left + icons.size().width)
+}
+
 #[test]
-fn the_kind_of_a_private_tagged_card_reads_whole_when_it_is_lit_or_open() {
+fn the_icons_of_a_marked_card_move_nothing_of_its_heading() {
+    for (badge, tags, name) in [
+        ("", TAG, ""),
+        (MARK, TAG, ""),
+        (MARK, TAGS, ""),
+        ("", TAGS, "Factura"),
+        (MARK, TAGS, NAME),
+    ] {
+        let resting = panel_with(card(badge, tags, name), State::Resting);
+        for state in [State::Lit, State::Opened] {
+            let panel = panel_with(card(badge, tags, name), state);
+            for said in [TITLE, name, tags, AGE] {
+                if !said.is_empty() {
+                    assert_eq!(span_of(&panel, said), span_of(&resting, said), "{said}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_icons_stop_before_the_age_and_leave_the_kind_in_sight() {
+    for (badge, tags) in [("", TAG), (MARK, TAGS)] {
+        for state in [State::Lit, State::Opened] {
+            let panel = panel_with(card(badge, tags, ""), state);
+            let (left, right) = icons_of(&panel);
+            let age = span_of(&panel, AGE);
+            assert!(right <= age.0 + 0.5, "{right} over {age:?}");
+            assert!(age.1 <= CARD_END, "{age:?}");
+            assert!(span_of(&panel, TITLE).1 <= left, "the kind is covered");
+        }
+    }
+}
+
+#[test]
+fn the_kind_of_a_private_tagged_card_reads_whole() {
     let whole = width_of(&panel_with(card("", "", ""), State::Resting), TITLE);
     for tags in [TAG, TAGS] {
-        let free = width_of(&panel_with(card(MARK, tags, ""), State::Resting), tags);
-        for state in [State::Lit, State::Opened] {
-            let panel = panel_with(card(MARK, tags, ""), state);
-            assert_eq!(width_of(&panel, TITLE), whole, "{tags}");
-            assert!(width_of(&panel, tags) < free, "the tags give way first");
-            if state == State::Lit {
-                assert!(span_of(&panel, AGE).1 <= CARD_END, "{tags}");
-            }
-        }
+        let panel = panel_with(card(MARK, tags, ""), State::Lit);
+        assert_eq!(width_of(&panel, TITLE), whole, "{tags}");
     }
 }
 
 #[test]
-fn the_name_of_a_private_tagged_card_keeps_more_room_than_its_kind_and_tags() {
-    for name in ["Factura", NAME] {
-        for state in [State::Lit, State::Opened] {
-            let panel = panel_with(card(MARK, TAGS, name), state);
-            let kept = width_of(&panel, name);
-            assert!(kept > width_of(&panel, TITLE), "{name}: {kept}");
-            assert!(kept > width_of(&panel, TAGS), "{name}: {kept}");
-            if state == State::Lit {
-                assert!(span_of(&panel, AGE).1 <= CARD_END, "{name}");
-            }
-        }
-    }
-}
-
-#[test]
-fn a_lit_card_with_room_shows_its_kind_and_its_tag_whole() {
-    let resting = panel_with(card("", TAG, ""), State::Resting);
-    let lit = panel_with(card("", TAG, ""), State::Lit);
-    assert_eq!(width_of(&lit, TITLE), width_of(&resting, TITLE));
-    assert_eq!(width_of(&lit, TAG), width_of(&resting, TAG));
-}
-
-#[test]
-fn the_kind_gives_way_while_the_card_is_renamed() {
+fn the_icons_give_their_place_to_the_name_while_it_is_written() {
     let panel = panel_with(card("", TAG, ""), State::Lit);
-    let whole = width_of(&panel, TITLE);
+    let age = span_of(&panel, AGE);
     panel.set_naming(1);
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
-    assert!(width_of(&panel, TITLE) < whole);
+    assert_eq!(
+        ElementHandle::find_by_element_type_name(&panel, "HeadActions").count(),
+        0
+    );
+    assert_eq!(span_of(&panel, AGE), age);
 }
 
 #[test]
 fn the_name_gives_way_when_an_alert_joins_the_private_mark() {
-    let name = "Factura";
-    let calm = panel_with(card(MARK, TAG, name), State::Opened);
-    let mut expired = card(MARK, TAG, name);
-    expired.alert = "CADUCADO".into();
+    let calm = panel_with(card(MARK, TAGS, NAME), State::Opened);
+    let mut expired = card(MARK, TAGS, NAME);
+    expired.alert = ALERT.into();
     let alerted = panel_with(expired, State::Opened);
-    assert!(width_of(&alerted, name) < width_of(&calm, name));
+    assert!(width_of(&alerted, NAME) < width_of(&calm, NAME));
+}
+
+#[test]
+fn an_alert_stays_in_sight_beside_the_age_under_the_icons() {
+    let mut expired = card(MARK, TAGS, NAME);
+    expired.alert = ALERT.into();
+    for (listing, by_kind) in [(false, false), (true, false), (false, true)] {
+        for state in [State::Lit, State::Opened] {
+            if listing && state == State::Opened {
+                continue;
+            }
+            let panel = panel_with(expired.clone(), state);
+            panel.global::<crate::Theme>().set_listing(listing);
+            panel.set_plain_way(by_kind);
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
+            let alert = span_of(&panel, ALERT);
+            assert!(icons_of(&panel).1 <= alert.0 + 0.5, "{listing} {by_kind}");
+            assert!(alert.1 <= span_of(&panel, AGE).0, "{listing} {by_kind}");
+        }
+    }
+}
+
+#[test]
+fn the_name_is_written_in_a_field_as_tall_in_every_view() {
+    for by_kind in [false, true] {
+        let panel = panel_with(card("", TAG, ""), State::Lit);
+        panel.set_plain_way(by_kind);
+        panel.set_naming(1);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
+        let field = ElementHandle::find_by_element_type_name(&panel, "NameField")
+            .next()
+            .expect("the name is being written");
+        assert_eq!(field.size().height, 22.0, "{by_kind}");
+    }
 }

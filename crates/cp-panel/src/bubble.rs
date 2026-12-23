@@ -6,7 +6,7 @@ use std::time::Duration;
 
 pub const RESTS: Duration = Duration::from_millis(250);
 pub const MOST_CHARS: usize = 4_000;
-const SHUT_CHARS_PER_LINE: usize = 52;
+const SHUT_CHARS_PER_LINE: usize = crate::face::WORDS_PER_LINE;
 const GAP: f64 = 8.0;
 const EDGE: f64 = 8.0;
 const TAIL_ROOM: f64 = 24.0;

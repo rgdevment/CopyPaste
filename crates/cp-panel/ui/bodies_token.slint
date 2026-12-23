@@ -1,8 +1,9 @@
 import { Card } from "types.slint";
-import { Theme } from "theme.slint";
+import { Theme, Inks } from "theme.slint";
 
 export component TokenBody inherits HorizontalLayout {
     in property <Card> card;
+    in property <Inks> ink: Theme.on-card;
     spacing: 12px;
     alignment: start;
     accessible-role: AccessibleRole.text;
@@ -11,18 +12,18 @@ export component TokenBody inherits HorizontalLayout {
     Text {
         accessible-role: AccessibleRole.none;
         text: card.claim-names;
-        color: Theme.muted;
+        color: root.ink.muted;
         font-family: Theme.mono-font;
-        font-size: Theme.fs-small;
+        font-size: Theme.fs-mono;
         wrap: no-wrap;
     }
 
     Text {
         accessible-role: AccessibleRole.none;
         text: card.claim-values;
-        color: Theme.body;
+        color: root.ink.body;
         font-family: Theme.mono-font;
-        font-size: Theme.fs-small;
+        font-size: Theme.fs-mono;
         wrap: no-wrap;
         overflow: elide;
         horizontal-stretch: 1;

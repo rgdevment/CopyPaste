@@ -27,7 +27,7 @@ component Step inherits Rectangle {
     border-radius: Theme.radius-inset;
     border-width: 1px;
     border-color: Theme.field-border;
-    background: touch.has-hover && root.awake ? Theme.hover : Theme.field;
+    background: touch.has-hover && root.awake ? Theme.field-hover : Theme.field;
     opacity: root.awake ? 1.0 : 0.4;
     Image {
         source: root.icon;
@@ -54,7 +54,7 @@ component Labelled inherits Rectangle {
     border-radius: Theme.radius-inset;
     border-width: 1px;
     border-color: root.strong ? Theme.selected-edge : Theme.field-border;
-    background: touch.has-hover ? Theme.hover : root.strong ? Theme.selected : Theme.field;
+    background: root.strong ? Theme.selected : touch.has-hover ? Theme.field-hover : Theme.field;
     row := HorizontalLayout {
         padding-left: 7px;
         padding-right: 10px;
@@ -64,12 +64,13 @@ component Labelled inherits Rectangle {
             width: 13px;
             height: 13px;
             y: (parent.height - 13px) / 2;
-            colorize: root.strong ? Theme.accent : Theme.body;
+            colorize: root.strong ? Theme.on-lit.accent : Theme.body;
         }
         Text {
             text: root.says;
-            color: root.strong ? Theme.accent : Theme.body;
-            font-size: Theme.fs-small;
+            color: root.strong ? Theme.on-lit.accent : Theme.body;
+            font-size: Theme.fs-meta;
+            font-weight: Theme.fw-title;
             vertical-alignment: center;
         }
     }
@@ -144,13 +145,13 @@ export component BigView inherits Rectangle {
                     width: 7px;
                     height: 7px;
                     y: (parent.height - 7px) / 2;
-                    border-radius: 2px;
-                    background: Hue.of(root.card.kind);
+                    border-radius: Theme.radius-mark;
+                    background: Hue.on(Theme.on-panel, root.card.kind);
                 }
                 Text {
                     text: root.card.name != "" ? root.card.name : root.card.title;
-                    color: Hue.of(root.card.kind);
-                    font-size: Theme.fs-meta;
+                    color: Hue.on(Theme.on-panel, root.card.kind);
+                    font-size: root.card.name != "" ? Theme.fs-small : Theme.fs-meta;
                     font-weight: Theme.fw-title;
                     vertical-alignment: center;
                     overflow: elide;
@@ -158,7 +159,7 @@ export component BigView inherits Rectangle {
                 }
                 Text {
                     text: (root.card.source != "" ? "· " + root.card.source + " " : "") + "· " + root.card.age;
-                    color: Theme.muted;
+                    color: Theme.on-panel.muted;
                     font-size: Theme.fs-meta;
                     vertical-alignment: center;
                     overflow: elide;
@@ -174,7 +175,7 @@ export component BigView inherits Rectangle {
             }
             Text {
                 text: root.at-said;
-                color: Theme.muted;
+                color: Theme.on-panel.muted;
                 font-size: Theme.fs-meta;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -210,7 +211,7 @@ export component BigView inherits Rectangle {
             spacing: 6px;
             frame := Rectangle {
                 vertical-stretch: 1;
-                border-radius: 8px;
+                border-radius: Theme.radius-control;
                 clip: true;
                 background: Theme.tile;
                 Image {
@@ -221,7 +222,7 @@ export component BigView inherits Rectangle {
                 }
             }
             Rectangle {
-                height: 15px;
+                height: Theme.line-note;
                 property <float> scale: root.big.picture.width > 0 && root.big.picture.height > 0
                     ? min(1.0, min(frame.width / 1px / root.big.picture.width, frame.height / 1px / root.big.picture.height))
                     : 1.0;
@@ -231,7 +232,7 @@ export component BigView inherits Rectangle {
                     width: parent.width;
                     height: parent.height;
                     text: root.big.measures + (parent.scale < 0.995 ? " · " + round(parent.scale * 100) + " %" : "");
-                    color: Theme.muted;
+                    color: Theme.on-panel.muted;
                     font-size: Theme.fs-meta;
                     horizontal-alignment: center;
                 }
@@ -242,8 +243,8 @@ export component BigView inherits Rectangle {
             spacing: 6px;
             Text {
                 text: root.big.domain;
-                color: Theme.title;
-                font-size: 16px;
+                color: Theme.on-panel.body;
+                font-size: Theme.fs-title;
                 font-weight: Theme.fw-title;
                 wrap: word-wrap;
             }
@@ -268,8 +269,8 @@ export component BigView inherits Rectangle {
                     y: 0px;
                     width: parent.width;
                     text: root.big.text;
-                    color: root.card.blank ? Theme.muted : root.big.mono ? Theme.mono : Theme.body;
-                    font-size: root.big.mono ? Theme.fs-small : Theme.fs-body;
+                    color: root.card.blank ? Theme.muted : Theme.body;
+                    font-size: root.big.mono ? Theme.fs-mono : Theme.fs-body;
                     font-family: root.big.mono ? Theme.mono-font : Theme.font;
                     wrap: root.big.mono ? char-wrap : word-wrap;
                     vertical-alignment: top;

@@ -55,7 +55,7 @@ export component Rail inherits Rectangle {
         height: root.standing.knob;
         border-radius: self.width / 2;
         background: grip.pressed
-            ? Theme.accent-dim
+            ? Theme.accent
             : grip.has-hover ? Theme.grip-hover : Theme.grip;
         opacity: root.needed && (!root.fleeting || root.near || root.stirring) ? 1.0 : 0.0;
         animate background, width, x, opacity { duration: 120ms; easing: ease-out; }

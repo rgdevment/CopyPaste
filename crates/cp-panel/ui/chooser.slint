@@ -1,5 +1,5 @@
 import { FormRow } from "types.slint";
-import { Theme } from "theme.slint";
+import { Theme, Inks } from "theme.slint";
 import { Hue } from "cards.slint";
 
 export component Chooser inherits Window {
@@ -101,13 +101,13 @@ export component Chooser inherits Window {
                 Rectangle {
                     width: 6px;
                     height: 6px;
-                    border-radius: 2px;
-                    background: Hue.of(root.kind);
+                    border-radius: Theme.radius-mark;
+                    background: Hue.on(Theme.on-panel, root.kind);
                     y: (parent.height - 6px) / 2;
                 }
                 Text {
                     text: root.subject;
-                    color: Theme.title;
+                    color: Theme.on-panel.body;
                     font-size: Theme.fs-small;
                     font-weight: Theme.fw-title;
                     vertical-alignment: center;
@@ -116,13 +116,13 @@ export component Chooser inherits Window {
                 }
                 Text {
                     text: root.said-when;
-                    color: Theme.muted;
+                    color: Theme.on-panel.muted;
                     font-size: Theme.fs-caption;
                     vertical-alignment: center;
                 }
                 Text {
                     text: "‹";
-                    color: root.older ? Theme.muted : Theme.field-border;
+                    color: root.older ? Theme.on-panel.muted : Theme.field-border;
                     font-size: Theme.fs-body;
                     vertical-alignment: center;
                     TouchArea {
@@ -132,7 +132,7 @@ export component Chooser inherits Window {
                 }
                 Text {
                     text: "›";
-                    color: root.newer ? Theme.muted : Theme.field-border;
+                    color: root.newer ? Theme.on-panel.muted : Theme.field-border;
                     font-size: Theme.fs-body;
                     vertical-alignment: center;
                     TouchArea {
@@ -149,9 +149,10 @@ export component Chooser inherits Window {
 
             for form[at] in root.rows : Rectangle {
                 property <bool> chosen-here: at == root.current;
+                property <Inks> ink: chosen-here ? Theme.on-lit : row-touch.has-hover ? Theme.on-card : Theme.on-panel;
                 property <bool> making-here: root.making != "" && form.key == root.making;
                 height: 32px;
-                border-radius: 8px;
+                border-radius: Theme.radius-control;
                 background: chosen-here ? Theme.selected : row-touch.has-hover ? Theme.row-hover : transparent;
                 animate background { duration: chosen-here || row-touch.has-hover ? 0ms : Theme.let-go; }
                 if chosen-here : Rectangle {
@@ -171,11 +172,11 @@ export component Chooser inherits Window {
                         width: 18px;
                         height: 18px;
                         y: (parent.height - 18px) / 2;
-                        border-radius: 5px;
+                        border-radius: Theme.radius-inset;
                         background: Theme.tile;
                         Text {
                             text: at + 1;
-                            color: chosen-here ? Theme.accent : Theme.muted;
+                            color: Theme.on-card.muted;
                             font-size: Theme.fs-caption;
                             font-weight: Theme.fw-title;
                             horizontal-alignment: center;
@@ -185,7 +186,7 @@ export component Chooser inherits Window {
                     if at >= 9 : Rectangle { width: 18px; }
                     Text {
                         text: form.label;
-                        color: chosen-here ? Theme.accent : Theme.body;
+                        color: chosen-here ? ink.accent : ink.body;
                         font-size: Theme.fs-body;
                         vertical-alignment: center;
                         min-width: 120px;
@@ -193,7 +194,7 @@ export component Chooser inherits Window {
                     }
                     if form.preview != "" && !making-here : Text {
                         text: form.preview;
-                        color: Theme.muted;
+                        color: ink.muted;
                         font-size: Theme.fs-meta;
                         font-family: Theme.mono-font;
                         vertical-alignment: center;
@@ -205,7 +206,7 @@ export component Chooser inherits Window {
                     if form.preview == "" && !making-here : Rectangle { horizontal-stretch: 1; }
                     if making-here && !root.slow : dots := Text {
                         text: root.busy ? "• • •" : form.preview;
-                        color: root.busy ? Theme.accent : Theme.muted;
+                        color: root.busy ? ink.accent : ink.muted;
                         property <float> beat: 0.4;
                         init => { self.beat = 1; }
                         animate beat { duration: 500ms; easing: ease-in-out; iteration-count: -1; direction: alternate; }
@@ -220,7 +221,7 @@ export component Chooser inherits Window {
                     }
                     if making-here && root.slow : Text {
                         text: root.wait;
-                        color: Theme.muted;
+                        color: ink.muted;
                         font-size: Theme.fs-meta;
                         vertical-alignment: center;
                         horizontal-alignment: right;
@@ -230,7 +231,7 @@ export component Chooser inherits Window {
                     }
                     if making-here && root.slow : Text {
                         text: root.cancel-said;
-                        color: cancel-touch.has-hover ? Theme.accent : Theme.body;
+                        color: cancel-touch.has-hover ? ink.accent : ink.body;
                         font-size: Theme.fs-meta;
                         font-weight: Theme.fw-title;
                         vertical-alignment: center;
@@ -270,7 +271,7 @@ export component Chooser inherits Window {
             Text {
                 height: 22px;
                 text: root.complaint != "" ? root.complaint : root.hints;
-                color: root.complaint != "" ? Theme.title : Theme.muted;
+                color: root.complaint != "" ? Theme.on-panel.body : Theme.on-panel.muted;
                 font-size: Theme.fs-caption;
                 vertical-alignment: center;
                 horizontal-alignment: center;

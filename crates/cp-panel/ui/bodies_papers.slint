@@ -1,36 +1,27 @@
 import { Card } from "types.slint";
-import { Theme } from "theme.slint";
+import { Theme, Inks } from "theme.slint";
 import { Pile } from "pile.slint";
-
-export global Paper {
-    out property <color> sheets: Theme.light-ground ? #137238 : #6FCF97;
-    out property <color> words: Theme.light-ground ? #1D4ED8 : #7FA9F0;
-    out property <color> slides: Theme.light-ground ? #A64D0A : #FCD34D;
-    out property <color> pages: Theme.light-ground ? #B91C1C : #F28B82;
-    out property <color> plain: Theme.light-ground ? #475569 : #9EA0A8;
-    pure public function of(family: string) -> color {
-        return family == "sheets" ? self.sheets
-            : family == "words" ? self.words
-            : family == "slides" ? self.slides
-            : family == "pages" ? self.pages
-            : self.plain;
-    }
-}
 
 export component PapersBody inherits HorizontalLayout {
     in property <Card> card;
+    in property <Inks> ink: Theme.on-card;
     height: Theme.body-papers;
     spacing: 9px;
 
-    Pile {
+    sheet := Pile {
         width: 34px;
         height: 34px;
         piled: card.files-badge != "";
-        tile: Paper.of(card.papers-family).transparentize(0.86);
+        property <color> hue: card.papers-family == "sheets" ? Theme.on-card.image
+            : card.papers-family == "words" ? Theme.on-card.link
+            : card.papers-family == "slides" ? Theme.on-card.folder
+            : card.papers-family == "pages" ? Theme.on-card.email
+            : Theme.on-card.plain;
+        tile: Theme.card.mix(self.hue, 0.86);
         y: 0;
         if card.papers-format != "" : Text {
             text: card.papers-format;
-            color: Paper.of(card.papers-family);
+            color: sheet.hue;
             font-size: Theme.fs-caption;
             font-weight: Theme.fw-title;
             horizontal-alignment: center;
@@ -40,7 +31,7 @@ export component PapersBody inherits HorizontalLayout {
             source: @image-url("../assets/icons/file.svg");
             width: 16px;
             height: 16px;
-            colorize: Paper.plain;
+            colorize: sheet.hue;
         }
     }
 
@@ -51,7 +42,7 @@ export component PapersBody inherits HorizontalLayout {
 
         Text {
             text: card.folder-name != "" ? card.folder-name : card.squeezed;
-            color: Theme.body;
+            color: root.ink.body;
             font-size: Theme.fs-body;
             overflow: elide;
             wrap: no-wrap;
@@ -60,7 +51,7 @@ export component PapersBody inherits HorizontalLayout {
 
         if card.folder-parent != "" : Text {
             text: card.folder-parent;
-            color: Theme.muted;
+            color: root.ink.muted;
             font-size: Theme.fs-meta;
             horizontal-stretch: 1;
             overflow: elide;

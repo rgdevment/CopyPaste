@@ -107,15 +107,16 @@ export component GridCell inherits Rectangle {
                     alignment: center;
                     Image {
                         source: @image-url("../assets/icons/image.svg");
-                        colorize: card.broken ? Theme.danger : Theme.field-border;
+                        colorize: card.broken ? (root.current ? Theme.on-lit.danger : Theme.danger) : Theme.field-border;
                         width: 22px;
                         height: 22px;
                     }
                 }
                 Text {
                     text: card.alert;
-                    color: Theme.danger;
+                    color: root.current ? Theme.on-lit.danger : Theme.danger;
                     font-size: Theme.fs-caption;
+                    font-weight: Theme.fw-title;
                     horizontal-alignment: center;
                     wrap: word-wrap;
                 }
@@ -131,7 +132,7 @@ export component GridCell inherits Rectangle {
                 spacing: 6px;
                 Text {
                     text: card.media-measures;
-                    color: Theme.title;
+                    color: Theme.body;
                     font-size: Theme.fs-meta;
                     vertical-alignment: center;
                     overflow: elide;

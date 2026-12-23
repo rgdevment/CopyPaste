@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub mod look;
+pub mod palette;
 pub mod rules;
 pub mod tag_rules;
 

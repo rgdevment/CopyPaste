@@ -1,5 +1,5 @@
 import { Spot } from "types.slint";
-import { Theme, Hue } from "theme.slint";
+import { Theme, Hue, Inks } from "theme.slint";
 import { Words } from "words.slint";
 
 component SpotAction inherits Rectangle {
@@ -12,15 +12,15 @@ component SpotAction inherits Rectangle {
     accessible-action-default => { root.pressed(); }
     width: 20px;
     height: 20px;
-    border-radius: 5px;
-    background: touch.has-hover ? Theme.hover : Theme.field;
+    border-radius: Theme.radius-inset;
+    background: touch.has-hover ? Theme.field-hover : Theme.field;
     border-width: 1px;
     border-color: Theme.field-border;
     Image {
         source: root.icon;
         width: 11px;
         height: 11px;
-        colorize: touch.has-hover ? root.hot : Theme.title;
+        colorize: touch.has-hover ? root.hot : Theme.body;
     }
     touch := TouchArea {
         mouse-cursor: MouseCursor.pointer;
@@ -30,6 +30,7 @@ component SpotAction inherits Rectangle {
 
 component SpotCell inherits Rectangle {
     in property <Spot> spot;
+    in property <Inks> ink;
     in property <bool> focused;
     callback marked();
     callback open-asked();
@@ -44,7 +45,7 @@ component SpotCell inherits Rectangle {
     border-radius: Theme.radius-inset;
     background: root.spot.marked ? Theme.selected : touch.has-hover ? Theme.row-hover : transparent;
     border-width: root.spot.marked || root.focused ? 2px : 1px;
-    border-color: root.spot.marked ? Theme.accent : root.focused ? Theme.focus : Theme.card-edge;
+    border-color: root.spot.marked || root.focused ? Theme.accent : Theme.card-edge;
     animate background { duration: 100ms; }
 
     touch := TouchArea {
@@ -57,7 +58,7 @@ component SpotCell inherits Rectangle {
         y: 4px;
         width: parent.width - 8px;
         height: parent.height - 24px;
-        border-radius: 5px;
+        border-radius: Theme.radius-inset;
         background: Theme.tile;
         clip: true;
         if root.spot.has-thumb : Image {
@@ -82,9 +83,9 @@ component SpotCell inherits Rectangle {
         x: 6px;
         y: parent.height - 19px;
         width: parent.width - 12px;
-        height: 15px;
+        height: Theme.line-note;
         text: root.spot.name;
-        color: root.spot.marked ? Theme.accent : Theme.title;
+        color: root.spot.marked ? Theme.on-lit.accent : touch.has-hover ? Theme.body : root.ink.body;
         font-size: Theme.fs-caption;
         overflow: elide;
         wrap: no-wrap;
@@ -105,7 +106,7 @@ component SpotCell inherits Rectangle {
             source: @image-url("../assets/icons/check.svg");
             width: 10px;
             height: 10px;
-            colorize: Theme.panel;
+            colorize: Theme.on-accent;
         }
     }
 
@@ -135,6 +136,7 @@ component SpotCell inherits Rectangle {
 
 export component SpreadGrid inherits Rectangle {
     in property <[Spot]> spots;
+    in property <Inks> ink: Theme.on-panel;
     in property <int> at;
     in property <bool> keyed;
     property <int> columns: Theme.spot-columns;
@@ -171,6 +173,7 @@ export component SpreadGrid inherits Rectangle {
             width: root.cell-width;
             height: Theme.spot-cell;
             spot: spot;
+            ink: root.ink;
             focused: root.keyed && index == root.at;
             marked => { root.marked(index); }
             open-asked => { root.open-asked(index); }
@@ -185,7 +188,7 @@ export component SpreadGrid inherits Rectangle {
         width: 3px;
         y: -flick.content-y / flick.content-height * flick.height;
         height: max(20px, flick.height * flick.height / flick.content-height);
-        border-radius: 2px;
+        border-radius: Theme.radius-mark;
         background: Theme.grip;
         opacity: 0.8;
     }

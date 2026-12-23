@@ -84,16 +84,16 @@ pub enum Accent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Swatch {
     pub accent: u32,
-    pub dim: u32,
     pub selected: u32,
+    pub lit: u32,
     pub edge: u32,
 }
 
-const fn swatch(accent: u32, dim: u32, selected: u32, edge: u32) -> Swatch {
+const fn swatch(accent: u32, selected: u32, lit: u32, edge: u32) -> Swatch {
     Swatch {
         accent,
-        dim,
         selected,
+        lit,
         edge,
     }
 }
@@ -131,23 +131,23 @@ impl Accent {
 
     fn on_light(self) -> Swatch {
         match self {
-            Self::Indigo => swatch(0x4F46E5, 0x6B63EA, 0xE9E9FB, 0xB4B1EC),
-            Self::Blue => swatch(0x1D4ED8, 0x3B6FE0, 0xE3ECFC, 0xA9C1F2),
-            Self::Teal => swatch(0x0F766E, 0x2A8C84, 0xDFF3F0, 0x9DD3CC),
-            Self::Green => swatch(0x166534, 0x2F8F4E, 0xE2F3E7, 0xA4D6B3),
-            Self::Amber => swatch(0x9A4A08, 0xC26A1E, 0xFBEEDD, 0xEDC596),
-            Self::Rose => swatch(0xBE123C, 0xD0365A, 0xFBE4EA, 0xEDAFC0),
+            Self::Indigo => swatch(0x4F46E5, 0xE9E9FB, 0xE9E9FB, 0xB4B1EC),
+            Self::Blue => swatch(0x1D4ED8, 0xE3ECFC, 0xE4EAFA, 0xA9C1F2),
+            Self::Teal => swatch(0x0F766E, 0xDFF3F0, 0xE2EFEE, 0x9DD3CC),
+            Self::Green => swatch(0x166534, 0xE2F3E7, 0xE3EDE7, 0xA4D6B3),
+            Self::Amber => swatch(0x9A4A08, 0xFBEEDD, 0xF3E9E1, 0xEDC596),
+            Self::Rose => swatch(0xBE123C, 0xFBE4EA, 0xF7E3E8, 0xEDAFC0),
         }
     }
 
     fn on_dark(self) -> Swatch {
         match self {
-            Self::Indigo => swatch(0xA5B4FC, 0x7C86C9, 0x282C46, 0x4A5085),
-            Self::Blue => swatch(0x93C5FD, 0x6D94C6, 0x22304A, 0x3E5A85),
-            Self::Teal => swatch(0x5EEAD4, 0x4AA89A, 0x1E3639, 0x33706A),
-            Self::Green => swatch(0x86EFAC, 0x5FAE7C, 0x213A2E, 0x3C7653),
-            Self::Amber => swatch(0xFCD34D, 0xC2A040, 0x3A3220, 0x7A6630),
-            Self::Rose => swatch(0xFDA4AF, 0xC67C86, 0x3E2632, 0x7E4A57),
+            Self::Indigo => swatch(0xA5B4FC, 0x282C46, 0x30365A, 0x4A5085),
+            Self::Blue => swatch(0x93C5FD, 0x22304A, 0x343F58, 0x3E5A85),
+            Self::Teal => swatch(0x5EEAD4, 0x1E3639, 0x2C4551, 0x33706A),
+            Self::Green => swatch(0x86EFAC, 0x213A2E, 0x32464B, 0x3C7653),
+            Self::Amber => swatch(0xFCD34D, 0x3A3220, 0x45423B, 0x7A6630),
+            Self::Rose => swatch(0xFDA4AF, 0x3E2632, 0x453A4B, 0x7E4A57),
         }
     }
 }
@@ -251,35 +251,22 @@ pub struct Surface {
 }
 
 pub const LIGHT_SURFACE: Surface = Surface {
-    background: 0xF7F8FB,
-    text: 0x3A3D4A,
+    background: 0xF1F2F8,
+    text: 0x2C2E3A,
     card: 0xFFFFFF,
-    border: 0xDCDEE8,
+    border: 0xD3D6E3,
 };
 
 pub const DARK_SURFACE: Surface = Surface {
-    background: 0x1A1D2B,
-    text: 0xD6D7DA,
-    card: 0x1E2132,
-    border: 0x262A3C,
+    background: 0x171925,
+    text: 0xE3E4E8,
+    card: 0x222638,
+    border: 0x353A52,
 };
 
 #[must_use]
 pub fn surface(light: bool) -> Surface {
     if light { LIGHT_SURFACE } else { DARK_SURFACE }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Palette {
-    pub accent: u32,
-    pub dim: u32,
-    pub selected: u32,
-    pub edge: u32,
-    pub background: Option<u32>,
-    pub text: Option<u32>,
-    pub card: Option<u32>,
-    pub border: Option<u32>,
-    pub light_ground: bool,
 }
 
 #[must_use]
@@ -298,52 +285,6 @@ pub fn mix(one: u32, other: u32, weight: f32) -> u32 {
         ((a * weight + b * (1.0 - weight)).round() as u32) << shift
     };
     at(16) | at(8) | at(0)
-}
-
-fn derived(accent: u32, back: u32, light: bool) -> Swatch {
-    let (dim, selected, edge) = if light {
-        (0.88, 0.08, 0.4)
-    } else {
-        (0.7, 0.1, 0.35)
-    };
-    swatch(
-        accent,
-        mix(accent, back, dim),
-        mix(accent, back, selected),
-        mix(accent, back, edge),
-    )
-}
-
-#[must_use]
-pub fn palette(accent: Accent, colors: &Colors, light: bool, contrast: bool) -> Palette {
-    let preset = accent.swatch(light);
-    if contrast {
-        return Palette {
-            accent: preset.accent,
-            dim: preset.dim,
-            selected: preset.selected,
-            edge: preset.edge,
-            background: None,
-            text: None,
-            card: None,
-            border: None,
-            light_ground: light,
-        };
-    }
-    let own = colors.of(light);
-    let back = own.background.unwrap_or(surface(light).background);
-    let worn = own.accent.map_or(preset, |one| derived(one, back, light));
-    Palette {
-        accent: worn.accent,
-        dim: worn.dim,
-        selected: own.highlight.unwrap_or(worn.selected),
-        edge: worn.edge,
-        background: own.background,
-        text: own.text,
-        card: own.card,
-        border: own.border,
-        light_ground: own.card.map_or(light, reads_light),
-    }
 }
 
 fn channel(value: u32) -> f64 {
@@ -491,6 +432,7 @@ const fn font(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fonts {
     pub text: Font,
+    pub better: Option<Font>,
     pub texts: &'static [Font],
     pub code: Font,
     pub codes: &'static [Font],
@@ -500,6 +442,7 @@ pub const MAC_DIR: &str = "/System/Library/Fonts";
 
 pub const MAC: Fonts = Fonts {
     text: font("", "SF Pro", "System Font", "SFNS.ttf", "-apple-system"),
+    better: None,
     texts: &[
         font(
             "sf-pro-rounded",
@@ -533,16 +476,19 @@ pub const MAC: Fonts = Fonts {
     )],
 };
 
+const SEGOE_VARIABLE: Font = font(
+    "segoe-ui-variable",
+    "Segoe UI Variable",
+    "Segoe UI Variable Text",
+    "SegUIVar.ttf",
+    "\"Segoe UI Variable Text\"",
+);
+
 pub const WINDOWS: Fonts = Fonts {
     text: font("", "Segoe UI", "Segoe UI", "segoeui.ttf", "\"Segoe UI\""),
+    better: Some(SEGOE_VARIABLE),
     texts: &[
-        font(
-            "segoe-ui-variable",
-            "Segoe UI Variable",
-            "Segoe UI Variable Text",
-            "SegUIVar.ttf",
-            "\"Segoe UI Variable Text\"",
-        ),
+        SEGOE_VARIABLE,
         font("calibri", "Calibri", "Calibri", "calibri.ttf", "Calibri"),
         font("arial", "Arial", "Arial", "arial.ttf", "Arial"),
     ],
@@ -752,7 +698,7 @@ fn offered(
 ) -> Vec<Offered> {
     let fixed: Vec<&Font> = fixed
         .iter()
-        .filter(|one| exists(&dir.join(one.file)) || installed(one.family, families).is_some())
+        .filter(|one| is_here(one, families, dir, exists))
         .collect();
     let taken = |name: &str| {
         skipped.is_some_and(|skipped| same(name, skipped))
@@ -772,7 +718,16 @@ fn offered(
     all
 }
 
-fn system_text(fonts: &Fonts, installed_here: &Installed) -> (Offered, bool) {
+fn is_here(font: &Font, families: &[Family], dir: &Path, exists: &dyn Fn(&Path) -> bool) -> bool {
+    exists(&dir.join(font.file)) || installed(font.family, families).is_some()
+}
+
+fn system_text(
+    fonts: &Fonts,
+    installed_here: &Installed,
+    dir: &Path,
+    exists: &dyn Fn(&Path) -> bool,
+) -> (Offered, bool) {
     let system = installed_here
         .system
         .as_deref()
@@ -786,7 +741,20 @@ fn system_text(fonts: &Fonts, installed_here: &Installed) -> (Offered, bool) {
             },
             false,
         ),
-        _ => (kept(&fonts.text), true),
+        _ => {
+            let own = fonts
+                .better
+                .as_ref()
+                .filter(|one| is_here(one, &installed_here.families, dir, exists));
+            let own = own.map_or_else(
+                || kept(&fonts.text),
+                |one| Offered {
+                    id: String::new(),
+                    ..kept(one)
+                },
+            );
+            (own, true)
+        }
     }
 }
 
@@ -797,7 +765,7 @@ pub fn choices(
     dir: &Path,
     exists: &dyn Fn(&Path) -> bool,
 ) -> Choices {
-    let (text, plain_system) = system_text(fonts, installed_here);
+    let (text, plain_system) = system_text(fonts, installed_here, dir, exists);
     let monos: Vec<Family> = installed_here
         .families
         .iter()
@@ -816,8 +784,8 @@ pub fn choices(
                 id: one.key(),
                 light: hex(one.swatch(true).accent),
                 dark: hex(one.swatch(false).accent),
-                light_selected: hex(one.swatch(true).selected),
-                dark_selected: hex(one.swatch(false).selected),
+                light_selected: hex(one.swatch(true).lit),
+                dark_selected: hex(one.swatch(false).lit),
             })
             .collect(),
         surfaces: Surfaces::default(),

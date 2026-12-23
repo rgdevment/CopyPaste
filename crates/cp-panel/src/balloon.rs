@@ -233,11 +233,13 @@ impl Balloon {
         let Some(bubble) = self.window() else {
             return;
         };
-        crate::app::dress_theme(bubble.global::<crate::Theme>(), kept);
+        crate::dress::dress(bubble.global::<crate::Theme>(), kept);
         let shown = trimmed(text);
         bubble.set_head(head_of(crate::say::current(), text).into());
         bubble.set_text(shown.into());
-        bubble.set_hue(chosen.color.as_str().into());
+        bubble
+            .global::<crate::Balloon>()
+            .set_dye(chosen.color.as_str().into());
         bubble.set_corner(chosen.shape.radius());
         bubble.set_points(chosen.shape.points());
         bubble.set_words_size(chosen.size.font());

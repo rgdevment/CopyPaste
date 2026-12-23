@@ -57,7 +57,7 @@ fn opening(first: &cp_config::Config) -> Opening {
     let weak = panel.as_weak();
     panel.on_fresh_start(move || {
         let panel = weak.unwrap();
-        crate::app::dress_theme(panel.global::<crate::Theme>(), held.get());
+        crate::dress::dress(panel.global::<crate::Theme>(), held.get());
     });
     let opening = Opening { panel, shelf, dir };
     opening.change_to(first);

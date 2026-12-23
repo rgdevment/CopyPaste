@@ -76,7 +76,7 @@ fn the_other_kinds_have_a_face_of_their_own() {
 fn every_face_is_as_tall_as_its_parts() {
     assert_eq!(
         Face::Words(1).shut_px(),
-        9.0 + 22.0 + 6.0 + 19.0 + 10.0 + 6.0
+        9.0 + 22.0 + 6.0 + LINE + 10.0 + 6.0
     );
     assert_eq!(Face::Words(2).shut_px() - Face::Words(1).shut_px(), LINE);
     assert_eq!(Face::Block(2).body_px(), BLOCK_PAD + 2.0 * MONO_LINE);
