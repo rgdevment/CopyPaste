@@ -9,10 +9,16 @@ thread_local! {
 }
 
 pub struct Bench {
-    dir: tempfile::TempDir,
     pub panel: Panel,
     pub app: App,
     pub paths: Vec<String>,
+    dir: crate::app::tests::Room,
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        let _ = self.panel.hide();
+    }
 }
 
 #[cfg(windows)]
@@ -79,10 +85,10 @@ pub fn bench() -> Bench {
         .set_size(slint::LogicalSize::new(480.0, 620.0));
     panel.show().expect("the panel shows");
     Bench {
-        dir,
         panel,
         app,
         paths,
+        dir: crate::app::tests::Room(dir),
     }
 }
 

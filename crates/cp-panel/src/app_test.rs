@@ -21,12 +21,18 @@ impl Drop for Bench {
 
 pub struct Room(pub tempfile::TempDir);
 
+impl Room {
+    pub fn path(&self) -> &std::path::Path {
+        self.0.path()
+    }
+}
+
 impl Drop for Room {
     fn drop(&mut self) {
-        // the counter lets go of the history a moment after the panel does
+        // the panel's threads let go of the history a moment after it does
         let until = std::time::Instant::now() + Duration::from_secs(5);
-        while std::fs::remove_dir_all(self.0.path()).is_err()
-            && self.0.path().exists()
+        while std::fs::remove_dir_all(self.path()).is_err()
+            && self.path().exists()
             && std::time::Instant::now() < until
         {
             std::thread::sleep(Duration::from_millis(5));
@@ -145,7 +151,7 @@ fn top_in_sight(bench: &Bench) -> bool {
 #[test]
 fn a_bench_leaves_nothing_behind() {
     let bench = bench(3, false);
-    let room = bench._room.0.path().to_path_buf();
+    let room = bench._room.path().to_path_buf();
     assert!(room.join("history.db").exists());
     drop(bench);
     assert!(!room.exists());

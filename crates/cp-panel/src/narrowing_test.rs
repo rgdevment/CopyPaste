@@ -29,11 +29,11 @@ fn files_item(paths: &[String]) -> Item {
 }
 
 struct Kept {
-    _dir: tempfile::TempDir,
     db: PathBuf,
     store: Store,
     id: i64,
     paths: Vec<String>,
+    _dir: tempfile::TempDir,
 }
 
 impl Kept {
@@ -50,11 +50,11 @@ impl Kept {
             .expect("files");
         store.raw().busy_timeout(BRIEF).expect("a short wait");
         Self {
-            _dir: dir,
             db,
             store,
             id,
             paths,
+            _dir: dir,
         }
     }
 
