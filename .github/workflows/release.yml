@@ -501,8 +501,6 @@ jobs:
             exit 1
           fi
           cp "$setup" "dist/copanda-installer-$v-windows-x86_64.exe"
-          # The same bytes under the name the feed offers, so an update is told apart from a new install.
-          cp "$setup" "dist/copanda-update-$v-windows-x86_64.exe"
           ls -l dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -515,9 +513,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: updater-windows
-          path: |
-            dist/copanda-installer-*-windows-x86_64.exe
-            dist/copanda-update-*-windows-x86_64.exe
+          path: dist/copanda-installer-*-windows-x86_64.exe
           retention-days: 7
           if-no-files-found: error
 
@@ -973,7 +969,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           v="${{ needs.version.outputs.version }}"
-          ships="dist/copanda-installer-$v-windows-x86_64.exe dist/copanda-update-$v-windows-x86_64.exe"
+          ships="dist/copanda-installer-$v-windows-x86_64.exe"
           if [ "${{ needs.version.outputs.macos }}" = "true" ]; then
             ships="$ships dist/copanda-$v-macos-aarch64.app.tar.gz dist/copanda-$v-macos-x86_64.app.tar.gz"
           fi
@@ -1044,7 +1040,7 @@ jobs:
         run: |
           v="${{ needs.version.outputs.version }}"
           status=0
-          want="dist/copanda-installer-$v-windows-x86_64.exe dist/copanda-update-$v-windows-x86_64.exe"
+          want="dist/copanda-installer-$v-windows-x86_64.exe"
           if [ "${BUILD_MACOS}" = "true" ]; then
             for arch in aarch64 x86_64; do
               want="$want dist/copanda-$v-macos-$arch.app.tar.gz"
@@ -1064,10 +1060,6 @@ jobs:
               status=1
             fi
           done
-          if ! cmp "dist/copanda-installer-$v-windows-x86_64.exe" "dist/copanda-update-$v-windows-x86_64.exe"; then
-            echo "::error::the update for Windows is not the installer under another name"
-            status=1
-          fi
           exit $status
 
       - name: The signature answers to a key this build ships
@@ -1081,7 +1073,6 @@ jobs:
           v="${{ needs.version.outputs.version }}"
 
           for one in "dist/copanda-installer-$v-windows-x86_64.exe" \
-                     "dist/copanda-update-$v-windows-x86_64.exe" \
                      "dist/copanda-$v-macos-aarch64.app.tar.gz" \
                      "dist/copanda-$v-macos-x86_64.app.tar.gz"; do
             [ -s "$one" ] || continue
@@ -1291,7 +1282,7 @@ jobs:
           base="https://github.com/$REPO/releases/download/${GITHUB_REF_NAME}"
           feeds=$(jq -cn --arg raw "https://raw.githubusercontent.com/$REPO/manifest/" \
             '["https://www.copanda.app/update/", "https://rgment.dev/update/copanda/", $raw]')
-          win="copanda-update-$v-windows-x86_64.exe"
+          win="copanda-installer-$v-windows-x86_64.exe"
           arm="copanda-$v-macos-aarch64.app.tar.gz"
           intel="copanda-$v-macos-x86_64.app.tar.gz"
 
