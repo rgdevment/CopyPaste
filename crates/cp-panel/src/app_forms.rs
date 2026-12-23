@@ -125,7 +125,7 @@ fn landed(ui: &Panel, state: &Rc<RefCell<State>>, formed: forming::Formed) {
     }
 }
 
-fn renew(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
+pub(super) fn renew(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
     if !ui.get_sheet_open() || state.borrow().asking != Asking::Forms(id) {
         return;
     }

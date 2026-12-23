@@ -577,7 +577,7 @@ impl Store {
         Ok(doomed.len())
     }
 
-    fn writing(&self) -> Result<Transaction<'_>> {
+    pub(crate) fn writing(&self) -> Result<Transaction<'_>> {
         Ok(Transaction::new_unchecked(
             &self.db,
             TransactionBehavior::Immediate,

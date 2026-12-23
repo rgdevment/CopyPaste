@@ -50,18 +50,34 @@ impl Spread {
         )
     }
 
-    pub fn without(&self, at: usize) -> Option<Vec<String>> {
-        if at >= self.paths.len() || self.paths.len() < 2 {
-            return None;
-        }
-        Some(
-            self.paths
-                .iter()
-                .enumerate()
-                .filter(|(index, _)| *index != at)
-                .map(|(_, path)| path.clone())
-                .collect(),
-        )
+    pub fn places_marked(&self) -> Vec<i32> {
+        self.places_marked_in(self)
+    }
+
+    pub fn places_marked_in(&self, was: &Self) -> Vec<i32> {
+        let marked: Vec<&String> = was
+            .paths
+            .iter()
+            .zip(&was.marked)
+            .filter(|(_, marked)| **marked)
+            .map(|(path, _)| path)
+            .collect();
+        (0..)
+            .zip(&self.paths)
+            .filter(|(_, path)| marked.contains(path))
+            .map(|(at, _)| at)
+            .collect()
+    }
+
+    pub fn place_from(&self, was: &Self, chosen: usize) -> i32 {
+        let still_before = was
+            .paths
+            .iter()
+            .take(chosen)
+            .filter(|path| self.paths.contains(path))
+            .count();
+        let last = self.paths.len().saturating_sub(1);
+        i32::try_from(still_before.min(last)).unwrap_or(0)
     }
 }
 

@@ -58,35 +58,47 @@ fn toggling_out_of_range_changes_nothing() {
     assert_eq!(spread.marked_count(), 0);
 }
 
-#[test]
-fn removing_one_file_leaves_the_others_in_order() {
-    let spread = three();
-    assert_eq!(
-        spread.without(0),
-        Some(vec!["C:/b.png".to_owned(), "C:/c.png".to_owned()])
-    );
-    assert_eq!(
-        spread.without(1),
-        Some(vec!["C:/a.png".to_owned(), "C:/c.png".to_owned()])
-    );
-    assert_eq!(
-        spread.without(2),
-        Some(vec!["C:/a.png".to_owned(), "C:/b.png".to_owned()])
-    );
+fn spread_of(paths: &[&str]) -> Spread {
+    Spread::of(7, paths.iter().map(|one| (*one).to_owned()).collect()).expect("files spread")
 }
 
 #[test]
-fn removing_a_file_that_is_not_there_gives_nothing() {
-    let spread = three();
-    assert_eq!(spread.without(3), None);
-    assert_eq!(spread.without(usize::MAX), None);
+fn the_marked_places_are_said_in_order() {
+    let mut spread = three();
+    assert!(spread.places_marked().is_empty());
+    spread.toggle(2);
+    spread.toggle(0);
+    assert_eq!(spread.places_marked(), [0, 2]);
 }
 
 #[test]
-fn a_group_of_two_can_lose_one_and_keeps_the_other() {
-    let spread = Spread::of(1, vec!["a".into(), "b".into()]).expect("two files spread");
-    assert_eq!(spread.without(0), Some(vec!["b".to_owned()]));
-    assert_eq!(spread.without(1), Some(vec!["a".to_owned()]));
+fn marks_follow_their_files_into_a_shorter_spread() {
+    let mut was = three();
+    was.toggle(0);
+    was.toggle(2);
+    let now = spread_of(&["C:/b.png", "C:/c.png"]);
+    assert_eq!(now.places_marked_in(&was), [1]);
+    assert!(now.places_marked().is_empty());
+}
+
+#[test]
+fn the_choice_stays_on_its_file_when_an_earlier_one_goes() {
+    let now = spread_of(&["C:/b.png", "C:/c.png"]);
+    assert_eq!(now.place_from(&three(), 2), 1);
+    assert_eq!(now.place_from(&three(), 1), 0);
+}
+
+#[test]
+fn a_choice_whose_file_went_keeps_its_place() {
+    let now = spread_of(&["C:/a.png", "C:/c.png"]);
+    assert_eq!(now.place_from(&three(), 1), 1);
+}
+
+#[test]
+fn a_choice_past_the_end_lands_on_the_last_file() {
+    let now = spread_of(&["C:/a.png", "C:/b.png"]);
+    assert_eq!(now.place_from(&three(), 2), 1);
+    assert_eq!(now.place_from(&three(), 9), 1);
 }
 
 #[test]

@@ -71,4 +71,10 @@ pub enum Error {
     },
 }
 
+impl Error {
+    pub fn is_busy(&self) -> bool {
+        matches!(self, Self::Db(why) if why.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy))
+    }
+}
+
 pub type Result<T> = std::result::Result<T, Error>;

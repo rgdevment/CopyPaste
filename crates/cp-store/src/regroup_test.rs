@@ -29,6 +29,7 @@ fn a_narrowed_group_keeps_its_id_and_holds_only_what_is_left() {
                 preview: "a\nc",
                 files: 2,
                 first_gone: false,
+                jobs: &[],
             },
             5,
         )
@@ -58,6 +59,7 @@ fn narrowing_what_is_gone_says_so() {
             preview: "a",
             files: 1,
             first_gone: true,
+            jobs: &[],
         },
         5,
     );
@@ -100,6 +102,7 @@ fn narrow(store: &Store, id: i64, left: &Item, preview: &str, first_gone: bool) 
                 preview,
                 files: 2,
                 first_gone,
+                jobs: &[],
             },
             9,
         )
@@ -200,6 +203,7 @@ fn narrowing_a_deleted_item_says_it_is_gone() {
             preview: "b\nc",
             files: 2,
             first_gone: false,
+            jobs: &[],
         },
         9,
     );
@@ -294,4 +298,129 @@ fn keeping_the_first_file_keeps_the_tags_too() {
     store.add_tag(id, "work", 3).expect("tagged");
     narrow(&store, id, &files("a\nc"), "a\nc", false);
     assert_eq!(store.tags_of(id).expect("read"), vec!["work"]);
+}
+
+fn narrow_with(store: &Store, id: i64, left: &Item, jobs: &[&str]) -> Result<()> {
+    store.narrow_files(
+        id,
+        &Narrowed {
+            item: left,
+            preview: "b\nc",
+            files: 2,
+            first_gone: true,
+            jobs,
+        },
+        9,
+    )
+}
+
+fn jobs_of(store: &Store, id: i64) -> Vec<String> {
+    let mut asked = store
+        .raw()
+        .prepare("SELECT job FROM pending_work WHERE item_id = ?1 ORDER BY job")
+        .expect("asked");
+    asked
+        .query_map([id], |row| row.get(0))
+        .expect("read")
+        .collect::<rusqlite::Result<_>>()
+        .expect("jobs")
+}
+
+#[test]
+fn the_jobs_asked_for_are_queued_as_the_group_is_narrowed() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+
+    narrow_with(&store, id, &files("b\nc"), &["thumb", "media"]).expect("narrowed");
+
+    assert_eq!(jobs_of(&store, id), ["media", "thumb"]);
+}
+
+#[test]
+fn a_job_that_cannot_be_queued_leaves_the_group_as_it_was() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    let before = store.item(id).expect("read");
+    store
+        .raw()
+        .execute_batch(
+            "CREATE TEMP TRIGGER refused BEFORE INSERT ON pending_work
+             WHEN NEW.job = 'media'
+             BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+        )
+        .expect("a trigger");
+
+    let said = narrow_with(&store, id, &files("b\nc"), &["thumb", "media"]);
+
+    assert!(said.is_err());
+    assert_eq!(store.item(id).expect("read"), before);
+    assert_eq!(jobs_of(&store, id), ["ocr"]);
+    assert_eq!(
+        store.thumb_path(id).expect("read"),
+        Some("thumbs/a.png".to_owned())
+    );
+    assert_eq!(store.ocr_text(id).expect("read"), Some("words".to_owned()));
+}
+
+#[test]
+fn a_blob_that_cannot_be_removed_does_not_undo_a_narrowing() {
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let mut whole = files("a\nb\nc");
+    whole.formats.push(Format {
+        id: "public.png".into(),
+        payload: Payload::Blob(vec![7; 200_000]),
+    });
+    let id = store
+        .insert_item("uuid-1", &whole, "a\nb\nc", 1)
+        .expect("stored");
+    let digest = store
+        .blobs_of(id)
+        .expect("blobs")
+        .pop()
+        .expect("there is one");
+    let blobs = store.blobs().expect("a blob store");
+    let blob = blobs.where_it_is(&digest).expect("a real digest");
+    std::fs::File::options()
+        .write(true)
+        .open(&blob)
+        .expect("opened")
+        .set_modified(std::time::UNIX_EPOCH)
+        .expect("aged");
+    let writable = std::fs::metadata(&blob).expect("there").permissions();
+    let mut locked = writable.clone();
+    locked.set_readonly(true);
+    std::fs::set_permissions(&blob, locked).expect("locked");
+
+    let said = narrow_with(&store, id, &files("b\nc"), &[]);
+    let still_refuses = blobs.remove_if_settled(&digest).is_err();
+    std::fs::set_permissions(&blob, writable).expect("unlocked");
+
+    assert!(still_refuses, "the obstacle is one the removal trips on");
+    said.expect("what was written stands");
+    assert_eq!(store.item(id).expect("read"), Some(files("b\nc")));
+    assert!(blob.exists());
+}
+
+#[test]
+fn a_history_held_by_another_writer_is_told_apart_as_busy() {
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let db = dir.path().join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let id = stored(&store);
+    store
+        .raw()
+        .busy_timeout(std::time::Duration::from_millis(5))
+        .expect("a short wait");
+    let other = rusqlite::Connection::open(&db).expect("another connection");
+    other
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+
+    let held = narrow_with(&store, id, &files("b\nc"), &[]);
+    other.execute_batch("ROLLBACK;").expect("let go");
+    let missing = narrow_with(&store, id + 100, &files("b\nc"), &[]);
+
+    assert!(held.expect_err("held").is_busy());
+    assert!(!missing.expect_err("not there").is_busy());
 }
