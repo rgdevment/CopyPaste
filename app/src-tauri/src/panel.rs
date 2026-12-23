@@ -6,7 +6,13 @@ use tauri_plugin_shell::ShellExt;
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 
 #[derive(Default)]
-pub struct Sidecar(Mutex<Option<CommandChild>>);
+pub struct Sidecar(Mutex<Option<Lit>>);
+
+// asked of the child itself, its number can wait on a lock held for as long as the panel lives
+struct Lit {
+    whose: u32,
+    child: CommandChild,
+}
 
 #[derive(Default)]
 pub struct Trouble(Mutex<Option<Reason>>);
@@ -306,9 +312,9 @@ fn allow<R: Runtime>(app: &AppHandle<R>) {
     #[cfg(target_os = "windows")]
     if let Some(state) = app.try_state::<Sidecar>()
         && let Ok(held) = state.0.lock()
-        && let Some(child) = held.as_ref()
+        && let Some(lit) = held.as_ref()
     {
-        cp_win_sys::frontmost::let_it_come_forward(child.pid());
+        cp_win_sys::frontmost::let_it_come_forward(lit.whose);
     }
     #[cfg(not(target_os = "windows"))]
     let _ = app;
@@ -410,7 +416,7 @@ pub fn quit<R: Runtime>(app: &AppHandle<R>) {
     }
     if let Some(state) = app.try_state::<Sidecar>()
         && let Ok(mut held) = state.0.lock()
-        && let Some(child) = held.take()
+        && let Some(Lit { child, .. }) = held.take()
     {
         crate::note::note("the panel would not leave on its own and had to be closed");
         let _ = child.kill();
@@ -434,9 +440,9 @@ fn light<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri_plugin_shell::Error
     let whose = child.pid();
     if let Some(state) = app.try_state::<Sidecar>()
         && let Ok(mut held) = state.0.lock()
-        && let Some(old) = held.replace(child)
+        && let Some(old) = held.replace(Lit { whose, child })
     {
-        let _ = old.kill();
+        let _ = old.child.kill();
     }
     all_is_well(app);
     let handle = app.clone();
@@ -492,10 +498,10 @@ fn say_to<R: Runtime>(
 ) -> Result<(), Said> {
     let state = app.try_state::<Sidecar>().ok_or(Said::Gone)?;
     let mut held = state.0.lock().map_err(|_| Said::Gone)?;
-    let child = held.as_mut().ok_or(Said::Gone)?;
-    let what = what(child.pid()).ok_or(Said::Gone)?;
-    if child.write(format!("{what}\n").as_bytes()).is_err() {
-        if let Some(child) = held.take() {
+    let lit = held.as_mut().ok_or(Said::Gone)?;
+    let what = what(lit.whose).ok_or(Said::Gone)?;
+    if lit.child.write(format!("{what}\n").as_bytes()).is_err() {
+        if let Some(Lit { child, .. }) = held.take() {
             crate::note::note("the panel stopped listening, so it was closed");
             let _ = child.kill();
         }
@@ -507,7 +513,7 @@ fn say_to<R: Runtime>(
 fn forget<R: Runtime>(app: &AppHandle<R>, whose: u32) -> bool {
     if let Some(state) = app.try_state::<Sidecar>()
         && let Ok(mut held) = state.0.lock()
-        && held.as_ref().is_some_and(|child| child.pid() == whose)
+        && held.as_ref().is_some_and(|lit| lit.whose == whose)
     {
         held.take();
         return true;
