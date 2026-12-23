@@ -149,3 +149,57 @@ fn in_the_large_view_the_remove_key_takes_out_the_chosen_file() {
     assert_eq!(names(&bench.panel), ["one.png", "three.png", "inner"]);
     assert_eq!(paths_kept(&bench, id).len(), 3);
 }
+
+fn chosen(bench: &Bench) -> String {
+    let at = usize::try_from(bench.panel.get_spot_at()).expect("a place");
+    names(&bench.panel)[at].clone()
+}
+
+#[test]
+fn removing_twice_in_the_middle_takes_the_chosen_file_and_the_one_after_it() {
+    let (bench, _) = spread_out();
+    strike(&bench, &[], Key::RightArrow);
+    remove(&bench);
+    assert_eq!(chosen(&bench), "three.png");
+    remove(&bench);
+    assert_eq!(names(&bench.panel), ["one.png", "inner"]);
+    assert_eq!(chosen(&bench), "inner");
+}
+
+#[test]
+fn removing_twice_at_the_end_takes_the_last_file_and_the_one_before_it() {
+    let (bench, _) = spread_out();
+    for _ in 0..3 {
+        strike(&bench, &[], Key::RightArrow);
+    }
+    remove(&bench);
+    assert_eq!(chosen(&bench), "three.png");
+    remove(&bench);
+    assert_eq!(names(&bench.panel), ["one.png", "two.txt"]);
+    assert_eq!(chosen(&bench), "two.txt");
+}
+
+#[test]
+fn the_button_on_another_file_leaves_the_choice_on_its_own() {
+    let (bench, _) = spread_out();
+    for _ in 0..2 {
+        strike(&bench, &[], Key::RightArrow);
+    }
+    assert_eq!(chosen(&bench), "three.png");
+    bench.panel.invoke_spot_drop(3);
+    tick();
+    assert_eq!(chosen(&bench), "three.png");
+    bench.panel.invoke_spot_drop(0);
+    tick();
+    assert_eq!(names(&bench.panel), ["two.txt", "three.png"]);
+    assert_eq!(chosen(&bench), "three.png");
+}
+
+#[test]
+fn the_button_on_the_chosen_file_leaves_the_choice_in_its_place() {
+    let (bench, _) = spread_out();
+    strike(&bench, &[], Key::RightArrow);
+    bench.panel.invoke_spot_drop(1);
+    tick();
+    assert_eq!(chosen(&bench), "three.png");
+}

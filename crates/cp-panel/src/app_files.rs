@@ -239,7 +239,11 @@ fn drop_one(ui: &Panel, state: &Rc<RefCell<State>>, at: i32) {
             engine.wake();
         }
     }
+    let chosen = ui.get_spot_at();
+    let stays = if at < chosen { chosen - 1 } else { chosen };
+    let last = i32::try_from(left.len() - 1).unwrap_or(0);
     regrouped(ui, state, id, files, preview);
+    ui.set_spot_at(stays.min(last));
 }
 
 fn regrouped(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, files: i64, preview: String) {
