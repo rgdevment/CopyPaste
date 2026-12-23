@@ -153,6 +153,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash scripts/changes.test.sh
 
+      - name: A mutant that was never measured is told apart as its tests say
+        if: ${{ !cancelled() }}
+        run: bash scripts/mutants_broken.test.sh
+
       - name: The winget listing lands on Komac's manifests as its tests say
         if: ${{ !cancelled() }}
         run: bash scripts/winget_listing.test.sh

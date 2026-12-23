@@ -84,6 +84,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           # symbols cost build time and disk for every mutant, and no one debugs one
           CARGO_PROFILE_DEV_DEBUG: 0
+          # macOS clears files dated days ago from its own temporary folder, and crates unpack theirs dated 2006
+          TMPDIR: ${{ runner.temp }}
         run: |
           set +e
           cargo mutants -p cp-core -p cp-store -p cp-config -p cp-mac --shard $(( SHARD - 1 ))/12 --sharding round-robin --no-times -j 2
@@ -155,6 +157,7 @@ jobs:
         shell: bash
         env:
           CODE: ${{ steps.run.outputs.code }}
+          PY: python
           TITLE: the crates Windows can build, shard ${{ matrix.shard }} of 12
         run: bash scripts/mutants-report.sh
 

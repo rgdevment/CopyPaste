@@ -3,6 +3,8 @@ import os
 import pathlib
 import sys
 
+from mutants_broken import broken
+
 CAUGHT = ("Killed", "Timeout")
 MISSED = ("Survived", "NoCoverage")
 
@@ -26,6 +28,14 @@ def of_crates(one: pathlib.Path) -> tuple[int, int] | None:
     # cargo mutants writes the report as it goes, so a shard cut off by its timeout still leaves one
     if not seen.get("end_time"):
         print(f"::error::{one} is from a shard that never finished, and a score over part of a sweep would be a lie")
+        return None
+    try:
+        unmeasured = broken(one)
+    except (OSError, ValueError, KeyError, TypeError) as why:
+        print(f"::error::{one} names no outcomes that can be read: {why!r}")
+        return None
+    if unmeasured:
+        print(f"::error::{one} left {len(unmeasured)} mutants unmeasured, the first one: {unmeasured[0]}")
         return None
     try:
         return (

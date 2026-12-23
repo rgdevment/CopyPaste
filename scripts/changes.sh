@@ -9,7 +9,7 @@ aside+='|\.github/(oversized|not-this-spanish|v2-release-pubkey)\.txt$|\.github/
 aside+='|\.github/workflows/(advisories|bundle|caches|cla|cla-recheck|commits|contributors|feed|locales'
 aside+='|mutants-sweep|outside-ci|release|rules)\.yml$'
 aside+='|scripts/(branches|commits|mutants-report|news|rules|signed_for|verify_manifest|verify_update)\.sh$'
-aside+='|scripts/(fill_manifest|generations|mutants_cover|mutants_score|oversized|workflows_parse)\.py$'
+aside+='|scripts/(fill_manifest|generations|mutants_broken|mutants_cover|mutants_score|oversized|workflows_parse)\.py$'
 aside+='|scripts/(locales|translate)(\.test)?\.mjs$|scripts/(third-party|licence-file)(\.test)?\.mjs$|scripts/stryker-vite-glob\.mjs$|scripts/licences/|locales/)'
 # English names every word the crates ask for, so a word added or dropped there can break any crate
 read_by_rust='^(app/src/locales\.ts|THIRD-PARTY-(BUNDLED|LICENSES)\.md|\.github/updater-retired\.pub'

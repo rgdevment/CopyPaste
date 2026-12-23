@@ -31,6 +31,8 @@ exclude_re = [
     "replace \\|\\| with && in shared",
     "replace > with >= in shared",
     "replace - with \\+ in inside_of",
+    # it writes zeros until the disk is full, and that takes the runner down
+    "replace -= with \\+= in remove_at",
 ]
 
 exclude_globs = [
