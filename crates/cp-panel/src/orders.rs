@@ -10,15 +10,23 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use std::time::{Duration, Instant};
 
 const ORDER_UP_TO: u64 = 64;
+pub const GOES_STALE_AFTER: Duration = Duration::from_secs(2);
+const WAS_QUEUED_WITHIN: Duration = Duration::from_millis(250);
+
+fn stale(order: &str, late: bool, heard: Duration) -> bool {
+    late && heard < WAS_QUEUED_WITHIN && matches!(order, "plain" | "forms")
+}
 
 pub fn listen(
     ui: slint::Weak<Panel>,
     ahead: Arc<AtomicIsize>,
     backdrop: String,
+    late: bool,
     shelf: crate::kept::Shelf,
 ) {
     std::thread::spawn(move || {
         use std::io::{BufRead, Read};
+        let began = Instant::now();
         let host = here::host();
         let input = std::io::stdin();
         let mut reader = std::io::BufReader::new(input.lock());
@@ -30,6 +38,11 @@ pub fn listen(
                 Ok(_) => {}
             }
             match said.trim() {
+                order if stale(order, late, began.elapsed()) => {
+                    note(
+                        "a paste asked for before the history opened was left out, its moment had passed",
+                    );
+                }
                 "show" => {
                     let asked = Instant::now();
                     let (in_front, aim) = (here::ahead_now(host), ahead.clone());

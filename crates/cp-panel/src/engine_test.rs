@@ -1874,6 +1874,34 @@ fn a_started_engine_has_a_thread_for_its_errands() {
 }
 
 #[test]
+fn an_engine_starts_while_the_history_is_held_and_lets_the_overdue_private_copy_go_later() {
+    let dir = aside("held-at-start");
+    let db = dir.join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let id = store
+        .insert_private("overdue", &text("overdue"), "overdue", 1_000, Some("gone"))
+        .expect("stored");
+    let other = Store::open(&db).expect("another hand on the store");
+    other
+        .raw()
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+
+    let began = std::time::Instant::now();
+    let engine = Engine::start(&db, |_, _, _| {}, |_| {}).expect("an engine");
+    let waited = began.elapsed();
+
+    assert!(waited < Duration::from_secs(3), "waited {waited:?}");
+    assert!(store.item(id).expect("read").is_some());
+    other.raw().execute_batch("COMMIT;").expect("let go");
+    eventually("the overdue private copy goes", || {
+        store.item(id).expect("read").is_none()
+    });
+    engine.close();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_thread_that_waits_for_late_markers_starts_and_stops_with_its_rest() {
     let dir = aside("lingering-thread");
     let db = dir.join("history.db");

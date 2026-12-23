@@ -20,6 +20,7 @@ mod group;
 mod handing;
 mod here;
 mod ideographs;
+mod insisting;
 mod kept;
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 mod landing;
@@ -99,7 +100,7 @@ fn fall(why: &str) {
 fn main() {
     note::catch_panics();
     note::end_on_panic(fall);
-    let options = match Options::from_args() {
+    let mut options = match Options::from_args() {
         Ok(options) => options,
         Err(why) => {
             note::trouble(why.trouble, &why.said);
@@ -119,7 +120,8 @@ fn main() {
     {
         note::note(&format!("the panel kept the default window system: {why}"));
     }
-    let store = match cp_store::open_or_set_aside(&options.db, app::now_ms()) {
+    let asked = std::time::Instant::now();
+    let store = match insisting::opened(&options.db, insisting::INSISTS_FOR) {
         Ok(opened) => {
             if let Some(kept) = opened.set_aside {
                 note::trouble(
@@ -140,6 +142,7 @@ fn main() {
             std::process::exit(1);
         }
     };
+    options.late = asked.elapsed() >= orders::GOES_STALE_AFTER;
     let (panel, app) = match app::App::start(store, options.clone()) {
         Ok(started) => started,
         Err(why) => {
@@ -167,6 +170,7 @@ pub struct Options {
     pub serve: bool,
     pub signals: Option<PathBuf>,
     pub backdrop: String,
+    pub late: bool,
 }
 
 impl Options {
@@ -196,6 +200,7 @@ impl Options {
             serve,
             signals: std::env::var_os("CP_PANEL_SIGNALS").map(PathBuf::from),
             backdrop,
+            late: false,
         })
     }
 }

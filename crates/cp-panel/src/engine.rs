@@ -46,7 +46,6 @@ impl Engine {
         changed: impl Fn(i64) + Send + 'static,
     ) -> Result<Self, cp_store::Error> {
         let store = Store::open(db)?;
-        forget_private(&store);
         let rest = Arc::new(Rest::new());
         let waking = rest.clone();
         let fresh: Told = Arc::new(fresh);
@@ -198,6 +197,7 @@ fn errands(
     let spawned = std::thread::Builder::new()
         .name(crate::note::ERRANDS.to_owned())
         .spawn(move || {
+            forget_private(&store);
             catch_up(&store);
             serve(&store, &thumbs, &rest, &asked, RECHECK, &changed);
         });

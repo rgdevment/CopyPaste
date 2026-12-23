@@ -45,3 +45,19 @@ fn a_down_nudge_moves_the_mark_to_the_next_card() {
     nudged(&panel, true);
     assert_eq!(panel.get_current(), 1);
 }
+
+#[test]
+fn a_paste_queued_while_the_history_was_waited_for_is_left_out() {
+    for order in ["plain", "forms"] {
+        assert!(stale(order, true, Duration::ZERO), "{order}");
+        assert!(!stale(order, false, Duration::ZERO), "{order} on time");
+        assert!(!stale(order, true, WAS_QUEUED_WITHIN), "{order} afterwards");
+    }
+}
+
+#[test]
+fn what_is_not_a_paste_is_obeyed_however_late_the_history_opened() {
+    for order in ["show", "hide", "quit", "sweep", "tagged"] {
+        assert!(!stale(order, true, Duration::ZERO), "{order}");
+    }
+}
