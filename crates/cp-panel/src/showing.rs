@@ -1,7 +1,9 @@
 use crate::Panel;
+use cp_core::watching::CAUGHT_UP_WITHIN;
 use slint::ComponentHandle;
+use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub const NEXT_FRAME: Duration = Duration::from_millis(16);
 const OUT: Duration = if cfg!(target_os = "macos") {
@@ -15,6 +17,13 @@ const LOOKS: Duration = Duration::from_millis(250);
 
 thread_local! {
     static CURTAIN: slint::Timer = slint::Timer::default();
+    static OPENED: Cell<Option<Instant>> = const { Cell::new(None) };
+}
+
+pub fn was_open_before(heard: Instant) -> bool {
+    OPENED
+        .get()
+        .is_some_and(|opened| heard.saturating_duration_since(opened) > CAUGHT_UP_WITHIN)
 }
 
 fn fit(panel: &Panel, screen: Option<crate::here::Pointer>) {
@@ -150,6 +159,7 @@ pub fn nudge(panel: &Panel, dx: f32, dy: f32) {
 
 pub fn appear(ui: &Panel) {
     crate::note::tell("shown");
+    OPENED.set(Some(Instant::now()));
     ui.set_shown(0.0);
     ui.invoke_settled();
     let weak = ui.as_weak();

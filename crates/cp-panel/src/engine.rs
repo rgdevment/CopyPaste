@@ -12,6 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
+use std::time::Instant;
 
 pub struct Engine {
     watching: here::Watching,
@@ -22,7 +23,7 @@ pub struct Engine {
     shots: Option<crate::shots::Shots>,
 }
 
-type Told = Arc<dyn Fn(i64, Option<Copied>) + Send + Sync>;
+type Told = Arc<dyn Fn(i64, Option<Copied>, Instant) + Send + Sync>;
 
 type Asked = std::sync::Mutex<Option<Box<dyn FnOnce(usize) + Send>>>;
 
@@ -41,7 +42,7 @@ struct Watch {
 impl Engine {
     pub fn start(
         db: &Path,
-        fresh: impl Fn(i64, Option<Copied>) + Send + Sync + 'static,
+        fresh: impl Fn(i64, Option<Copied>, Instant) + Send + Sync + 'static,
         changed: impl Fn(i64) + Send + 'static,
     ) -> Result<Self, cp_store::Error> {
         let store = Store::open(db)?;
@@ -60,12 +61,13 @@ impl Engine {
         let mut notice = Notice::default();
         let mut ruler = crate::ruled::Ruler::default();
         let watching = here::watch_start(move || {
+            let heard = Instant::now();
             if let Some((kept, copied)) = kept(&store, &mut notice) {
                 if let Some(config) = settings() {
                     ruler.tag(&store, kept.id, config.tag_rules, crate::app::now_ms());
                 }
                 waking.wake();
-                fresh(kept.id, copied);
+                fresh(kept.id, copied, heard);
                 if let (true, Some(watches), Some(at)) = (kept.new, &watches, here::kept_at()) {
                     let _ = watches.send(Watch { id: kept.id, at });
                 }
@@ -168,9 +170,10 @@ fn screenshots(db: &Path, waking: Arc<Rest>, fresh: Told) -> Option<crate::shots
         }
     };
     crate::shots::start(move |item| {
+        let heard = Instant::now();
         if let Some(kept) = keep(&store, &item, crate::app::now_ms(), None, None) {
             waking.wake();
-            fresh(kept.id, None);
+            fresh(kept.id, None, heard);
         }
     })
 }
@@ -219,18 +222,18 @@ fn serve(
     recheck: std::time::Duration,
     changed: &dyn Fn(i64),
 ) -> usize {
-    let mut swept = std::time::Instant::now() - SWEEPS_EVERY;
-    let mut forgot = std::time::Instant::now() - PRIVATE_SWEEPS_EVERY;
+    let mut swept = Instant::now() - SWEEPS_EVERY;
+    let mut forgot = Instant::now() - PRIVATE_SWEEPS_EVERY;
     let mut rounds = 0;
     let mut side = SIDE;
     let mut queued_for = None;
-    let mut looked = std::time::Instant::now() - recheck;
+    let mut looked = Instant::now() - recheck;
     while !rest.closed() {
         rounds += 1;
         if looked.elapsed() >= recheck {
             side = thumb_side();
             queued_for = sized_as(store, queued_for, side);
-            looked = std::time::Instant::now();
+            looked = Instant::now();
         }
         let done = asked
             .lock()
@@ -239,11 +242,11 @@ fn serve(
         let mut private = 0;
         if done.is_some() || forgot.elapsed() >= PRIVATE_SWEEPS_EVERY {
             private = forget_private(store);
-            forgot = std::time::Instant::now();
+            forgot = Instant::now();
         }
         if done.is_some() || swept.elapsed() >= SWEEPS_EVERY {
             let gone = sweep(store, thumbs);
-            swept = std::time::Instant::now();
+            swept = Instant::now();
             if let Some(done) = done {
                 done(private + gone);
             }
@@ -321,7 +324,7 @@ fn withdrawn_if_marked(
     id: i64,
     late: Late,
     at: i64,
-    told: &dyn Fn(i64, Option<Copied>),
+    told: &dyn Fn(i64, Option<Copied>, Instant),
 ) -> bool {
     let Late::Marked(refusal) = late else {
         return false;
@@ -337,7 +340,7 @@ fn withdrawn_if_marked(
         "{id} was taken back out: a moment after it was stored, the app it came from marked it with {}",
         refusal.marker()
     ));
-    told(id, None);
+    told(id, None, Instant::now());
     true
 }
 

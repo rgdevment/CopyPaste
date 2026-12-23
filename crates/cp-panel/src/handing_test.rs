@@ -208,7 +208,7 @@ fn a_paste_of_a_clip_no_longer_kept_fails() {
 
 fn shelves() -> (Shelves, tempfile::TempDir) {
     let dir = tempfile::tempdir().expect("a folder to work in");
-    let engine = crate::engine::Engine::start(&dir.path().join("history.db"), |_, _| {}, |_| {})
+    let engine = crate::engine::Engine::start(&dir.path().join("history.db"), |_, _, _| {}, |_| {})
         .expect("an engine");
     let shelves = Shelves {
         store: std::rc::Rc::new(Store::in_memory().expect("a store")),

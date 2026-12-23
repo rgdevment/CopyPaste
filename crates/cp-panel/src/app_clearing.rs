@@ -11,8 +11,8 @@ impl App {
             engine.sweep_now(move |gone| {
                 crate::note::tell(&format!("emptied {gone}"));
                 let _ = ui.upgrade_in_event_loop(|panel| {
-                    if panel.window().is_visible() && !panel.get_sheet_open() {
-                        panel.invoke_arrived();
+                    if panel.window().is_visible() {
+                        panel.invoke_arrived(false);
                     }
                 });
             });

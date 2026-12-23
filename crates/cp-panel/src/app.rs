@@ -47,6 +47,7 @@ struct State {
     ways: std::collections::HashMap<&'static str, String>,
     rows: Option<Rc<Rows>>,
     left: Option<i64>,
+    behind: bool,
     options: Options,
     metrics: Metrics,
     asking: Asking,
@@ -135,6 +136,7 @@ impl App {
             ways: std::collections::HashMap::new(),
             rows: None,
             left: None,
+            behind: false,
             options,
             metrics,
             asking: Asking::Kinds,
@@ -235,14 +237,16 @@ impl App {
         let latest: crate::dressing::Latest = Arc::new(std::sync::Mutex::new(None));
         let noted = latest.clone();
         crate::forming::start(&db);
-        let arrived = move |id, copied| {
+        let arrived = move |id, copied, heard| {
             crate::forming::ask(id);
             if let Ok(mut held) = noted.lock() {
                 *held = copied;
             }
-            let _ = ui.upgrade_in_event_loop(|panel| {
-                if panel.window().is_visible() && !panel.get_sheet_open() {
-                    panel.invoke_arrived();
+            let _ = ui.upgrade_in_event_loop(move |panel| {
+                if panel.window().is_visible() {
+                    let keeps_the_mark =
+                        here::activated() && crate::showing::was_open_before(heard);
+                    panel.invoke_arrived(keeps_the_mark);
                 }
                 panel.invoke_copied();
             });
@@ -733,13 +737,7 @@ impl App {
                 empty_out(&ui, &state, span);
             }
         });
-        let ui = self.ui.clone();
-        let state = self.state.clone();
-        panel.on_arrived(move || {
-            if let Some(ui) = ui.upgrade() {
-                keeping_place(&ui, &state);
-            }
-        });
+        self.wire_arriving(panel);
         self.wire_sweeping(panel);
         self.wire_chrome(panel);
         let ui = self.ui.clone();
@@ -967,6 +965,7 @@ fn following(ui: &Panel, state: &Rc<RefCell<State>>, id: i64) {
 fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
     let was = ui.get_current();
     let chosen = id_at(ui, was);
+    let behind = state.borrow().behind;
     if !ui.window().is_visible() {
         let mut state = state.borrow_mut();
         state.left = state.left.or_else(|| left_at(ui));
@@ -976,7 +975,7 @@ fn keeping_place(ui: &Panel, state: &Rc<RefCell<State>>) {
         .and_then(|id| state.borrow().rows.as_ref().and_then(|rows| rows.reach(id)))
         .and_then(|at| i32::try_from(at).ok());
     let rows = state.borrow().rows.as_ref().map_or(0, |rows| rows.loaded());
-    if rows == 0 || was <= 0 {
+    if rows == 0 || was < 0 || (was == 0 && !behind) {
         return;
     }
     let back = found.unwrap_or_else(|| was.min(rows as i32 - 1));
@@ -988,6 +987,8 @@ fn refresh(ui: &Panel, state: &Rc<RefCell<State>>) {
     let started = Instant::now();
     ui.set_sheet_open(false);
     ui.set_tags_open(false);
+    ui.set_naming(-1);
+    state.borrow_mut().behind = false;
     let now = now_ms();
     let (store, filter, base, metrics) = {
         let state = state.borrow();
@@ -1439,6 +1440,9 @@ mod widening;
 #[path = "app_files.rs"]
 mod files;
 use files::{forms_now, picked_now};
+
+#[path = "app_arriving.rs"]
+mod arriving;
 
 #[path = "app_clearing.rs"]
 mod clearing;

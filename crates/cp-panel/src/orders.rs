@@ -91,8 +91,8 @@ pub fn listen(
                 "tagged" => {
                     shelf.renew();
                     let _ = ui.upgrade_in_event_loop(|panel| {
-                        if panel.window().is_visible() && !panel.get_sheet_open() {
-                            panel.invoke_arrived();
+                        if panel.window().is_visible() {
+                            panel.invoke_arrived(false);
                         }
                     });
                 }

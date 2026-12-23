@@ -18,6 +18,7 @@ impl App {
             let Some(ui) = ui.upgrade() else {
                 return;
             };
+            super::arriving::freed(&ui, &state);
             let mine = Rc::downgrade(&state);
             let balloon = state.borrow().balloon.clone();
             balloon.settled(&ui, move |ui| {
