@@ -8,10 +8,10 @@ thread_local! {
     static PLATFORM: Cell<bool> = const { Cell::new(false) };
 }
 
-struct Bench {
+pub struct Bench {
     dir: tempfile::TempDir,
-    panel: Panel,
-    app: App,
+    pub panel: Panel,
+    pub app: App,
     paths: Vec<String>,
 }
 
@@ -44,7 +44,7 @@ fn picture(at: &std::path::Path) {
         .expect("a picture");
 }
 
-fn bench() -> Bench {
+pub fn bench() -> Bench {
     if !PLATFORM.replace(true) {
         i_slint_backend_testing::init_no_event_loop();
     }
@@ -98,7 +98,7 @@ fn group_at(panel: &Panel) -> i32 {
         .expect("the group is listed")
 }
 
-fn opened(bench: &Bench) -> i64 {
+pub fn opened(bench: &Bench) -> i64 {
     let at = group_at(&bench.panel);
     bench.panel.set_current(at);
     bench.panel.set_opened(true);
@@ -106,7 +106,7 @@ fn opened(bench: &Bench) -> i64 {
     i64::from(bench.panel.get_spread())
 }
 
-fn names(panel: &Panel) -> Vec<String> {
+pub fn names(panel: &Panel) -> Vec<String> {
     let spots = panel.get_spots();
     (0..spots.row_count())
         .filter_map(|at| spots.row_data(at))
@@ -114,7 +114,7 @@ fn names(panel: &Panel) -> Vec<String> {
         .collect()
 }
 
-fn paths_kept(bench: &Bench, id: i64) -> Vec<String> {
+pub fn paths_kept(bench: &Bench, id: i64) -> Vec<String> {
     let store = bench.app.state.borrow().store.clone();
     let item = store.item(id).expect("read").expect("still there");
     here::content_of(&item, None).paths

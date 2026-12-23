@@ -365,3 +365,7 @@ fn shown(ui: &Panel, at: usize, drawn: Drawn) {
 #[cfg(test)]
 #[path = "app_files_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "app_files_keys_test.rs"]
+mod keys_tests;
