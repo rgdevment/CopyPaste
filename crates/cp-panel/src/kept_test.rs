@@ -104,7 +104,8 @@ fn the_shelf_hands_out_what_was_last_set_across_clones() {
         },
     };
     other.set(wanted.clone());
-    assert_eq!(one.get(), wanted);
+    let system = crate::here::system_wants_contrast();
+    assert_eq!(one.get(), wanted.following(system));
 }
 
 #[test]
@@ -115,7 +116,12 @@ fn renewing_reads_what_the_settings_say_now() {
     cp_config::write(&cp_config::at(dir.path()), &written).expect("written");
     let kept = shelf.renew_from(Some(dir.path()));
     assert_eq!(kept, resolve(Some(&written), &fonts()));
-    assert_eq!(shelf.get(), kept, "the shelf holds what was just read");
+    let system = crate::here::system_wants_contrast();
+    assert_eq!(
+        shelf.get(),
+        kept.following(system),
+        "the shelf holds what was just read"
+    );
 }
 
 #[test]
@@ -270,6 +276,25 @@ fn the_panel_size_and_the_contrast_chosen_reach_the_panel() {
     let plain = look_of(&cp_config::Config::default(), &fonts());
     assert_eq!(plain.panel_size, cp_config::PanelSize::Normal);
     assert!(!plain.contrast);
+}
+
+#[test]
+fn a_contrast_theme_of_the_system_raises_the_contrast_until_it_goes() {
+    let plain = resolve(None, &fonts());
+    let raised = plain.clone().following(true);
+    assert!(raised.look.contrast);
+    assert_eq!(raised.following(false), plain);
+}
+
+#[test]
+fn the_contrast_someone_chose_stays_when_the_system_theme_goes() {
+    let chosen = cp_config::Config {
+        high_contrast: true,
+        ..cp_config::Config::default()
+    };
+    let kept = resolve(Some(&chosen), &fonts());
+    assert_eq!(kept.clone().following(true).following(false), kept);
+    assert!(kept.look.contrast);
 }
 
 #[test]

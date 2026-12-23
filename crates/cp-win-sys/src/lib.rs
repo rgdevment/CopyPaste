@@ -5,6 +5,7 @@ pub mod badge;
 pub mod clipboard;
 pub mod clock;
 pub mod com;
+pub mod contrast;
 pub mod dragging;
 pub mod files;
 pub mod fonts;

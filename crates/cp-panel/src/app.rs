@@ -1425,7 +1425,12 @@ pub fn forward(panel: &Panel) {
 
 fn watch_leaving(ui: &Panel, state: &Rc<RefCell<State>>) {
     let held = state.borrow();
-    crate::showing::watch_leaving(ui, &held.leaving, held.kept.get().hides);
+    let (kept, backdrop) = (held.kept.get(), held.options.backdrop.clone());
+    crate::showing::watch_leaving(ui, &held.leaving, kept.hides);
+    crate::contrast::watch(ui, kept, move |ui, kept| {
+        dress(ui, &backdrop, kept.light(here::system_is_light()));
+        crate::dress::dress(ui.global::<crate::Theme>(), kept);
+    });
 }
 
 #[path = "app_widening.rs"]

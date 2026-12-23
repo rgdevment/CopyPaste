@@ -15,8 +15,8 @@ pub use platform::{
     keys_with_another_of_ours, lives, marked_late_since, media_of, narrowed, ocr_available,
     on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
     rebuilds_whole, screen_of, screenshots_folder, sequence, still_open, system_is_light,
-    tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie, to_clipboard, towards,
-    unreadable, utc_offset_at, watch_start, worn_sequence,
+    system_wants_contrast, tell_the_stuck_read, text_in, thumb_of_file, thumbs_dir, tie,
+    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -340,7 +340,14 @@ mod platform {
     }
 
     pub fn system_is_light() -> bool {
+        if system_wants_contrast() {
+            return cp_win_sys::contrast::window_is_light();
+        }
         cp_win_sys::theme::wants_light().unwrap_or(false)
+    }
+
+    pub fn system_wants_contrast() -> bool {
+        cp_win_sys::contrast::wants_contrast().unwrap_or(false)
     }
 
     pub fn host() -> u32 {
@@ -741,6 +748,10 @@ mod platform {
 
     pub fn system_is_light() -> bool {
         cp_mac_sys::theme::wants_light().unwrap_or(false)
+    }
+
+    pub fn system_wants_contrast() -> bool {
+        false
     }
 
     pub fn host() -> u32 {
