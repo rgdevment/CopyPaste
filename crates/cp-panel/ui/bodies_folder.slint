@@ -1,9 +1,10 @@
 import { Card } from "types.slint";
-import { Theme, Hue } from "theme.slint";
+import { Theme, Inks } from "theme.slint";
 import { Pile } from "pile.slint";
 
 export component FolderBody inherits HorizontalLayout {
     in property <Card> card;
+    in property <Inks> ink: Theme.on-card;
     height: Theme.body-folder;
     spacing: 9px;
 
@@ -11,7 +12,7 @@ export component FolderBody inherits HorizontalLayout {
         source: @image-url("../assets/icons/folder.svg");
         width: 18px;
         height: 18px;
-        colorize: Hue.folder;
+        colorize: root.ink.folder;
         y: 0;
     }
     if card.files-badge != "" : Pile {
@@ -19,13 +20,13 @@ export component FolderBody inherits HorizontalLayout {
         height: 26px;
         piled: true;
         step: 2px;
-        corner: 5px;
+        corner: Theme.radius-inset;
         y: 0;
         Image {
             source: @image-url("../assets/icons/folder.svg");
             width: 16px;
             height: 16px;
-            colorize: Hue.folder;
+            colorize: Theme.on-card.folder;
         }
     }
 
@@ -34,14 +35,14 @@ export component FolderBody inherits HorizontalLayout {
         horizontal-stretch: 1;
         Text {
             text: card.folder-name;
-            color: Theme.body;
+            color: root.ink.body;
             font-size: Theme.fs-body;
             overflow: elide;
             wrap: no-wrap;
         }
         Text {
             text: card.folder-parent;
-            color: Theme.muted;
+            color: root.ink.muted;
             font-size: Theme.fs-meta;
             overflow: elide;
             wrap: no-wrap;
@@ -50,7 +51,7 @@ export component FolderBody inherits HorizontalLayout {
 
     if card.files-said == "" && card.folder-said != "" : Text {
         text: card.folder-said;
-        color: Theme.muted;
+        color: root.ink.muted;
         font-size: Theme.fs-meta;
         vertical-alignment: center;
     }

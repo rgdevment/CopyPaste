@@ -12,7 +12,7 @@ use cp_store::{Facet, FoundIn, Listed, Snippet};
 pub type MetaOfOne = std::collections::HashMap<String, String>;
 
 const LEAD: usize = 30;
-const PER_LINE: usize = 57;
+const PER_LINE: usize = if cfg!(target_os = "macos") { 57 } else { 53 };
 const SHUT: i32 = 2;
 const OPEN_AT_MOST: i32 = 7;
 

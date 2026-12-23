@@ -1,9 +1,10 @@
 use super::*;
+use crate::palette::palette;
 
 const LIGHT_CARD: u32 = 0xFFFFFF;
-const LIGHT_PANEL: u32 = 0xF7F8FB;
-const DARK_CARD: u32 = 0x1E2132;
-const DARK_PANEL: u32 = 0x1A1D2B;
+const LIGHT_PANEL: u32 = 0xF1F2F8;
+const DARK_CARD: u32 = 0x222638;
+const DARK_PANEL: u32 = 0x171925;
 
 #[test]
 fn every_accent_reads_as_text_on_the_cards_of_its_own_theme() {
@@ -13,15 +14,13 @@ fn every_accent_reads_as_text_on_the_cards_of_its_own_theme() {
             (false, [DARK_CARD, DARK_PANEL]),
         ] {
             let swatch = one.swatch(light);
-            for back in backs.into_iter().chain([swatch.selected]) {
+            for back in backs.into_iter().chain([swatch.selected, swatch.lit]) {
                 let said = contrast(swatch.accent, back);
                 assert!(
                     said >= 4.5,
                     "{one:?} light={light} on {back:06X}: {said:.2}"
                 );
             }
-            let dim = contrast(swatch.dim, backs[0]);
-            assert!(dim >= 3.0, "{one:?} light={light} dim: {dim:.2}");
         }
     }
 }
@@ -31,11 +30,11 @@ fn the_default_accent_is_the_one_the_panel_always_had() {
     assert_eq!(Accent::default(), Accent::Indigo);
     assert_eq!(
         Accent::Indigo.swatch(true),
-        swatch(0x4F46E5, 0x6B63EA, 0xE9E9FB, 0xB4B1EC)
+        swatch(0x4F46E5, 0xE9E9FB, 0xE9E9FB, 0xB4B1EC)
     );
     assert_eq!(
         Accent::Indigo.swatch(false),
-        swatch(0xA5B4FC, 0x7C86C9, 0x282C46, 0x4A5085)
+        swatch(0xA5B4FC, 0x282C46, 0x30365A, 0x4A5085)
     );
 }
 
@@ -132,7 +131,7 @@ fn a_legacy_font_is_offered_when_its_file_is_on_disk() {
     assert_eq!(offered.accents[0].light, "#4F46E5");
     assert_eq!(offered.accents[0].dark, "#A5B4FC");
     assert_eq!(offered.accents[0].light_selected, "#E9E9FB");
-    assert_eq!(offered.accents[0].dark_selected, "#282C46");
+    assert_eq!(offered.accents[0].dark_selected, "#30365A");
 }
 
 #[test]
@@ -283,6 +282,29 @@ fn with_no_choice_the_text_is_system_and_the_old_default_id_reads_as_system() {
 }
 
 #[test]
+fn the_variable_segoe_is_the_default_where_windows_has_it() {
+    let families = vec![
+        family("Segoe UI", false),
+        family("Segoe UI Variable Text", false),
+    ];
+    for system in [None, Some("Segoe UI")] {
+        let offered = windows_with(families.clone(), system);
+        assert!(offered.plain_system);
+        assert_eq!(offered.text.id, "");
+        assert_eq!(offered.text_family(None), "Segoe UI Variable Text");
+        assert_eq!(offered.text_family(Some("Segoe UI")), "Segoe UI");
+        assert_eq!(offered.text.css, "\"Segoe UI Variable Text\"");
+    }
+    let by_file = choices(
+        &WINDOWS,
+        &Installed::default(),
+        Path::new("/fonts"),
+        &|path: &Path| path.ends_with("SegUIVar.ttf"),
+    );
+    assert_eq!(by_file.text_family(None), "Segoe UI Variable Text");
+}
+
+#[test]
 fn an_installed_system_font_that_is_not_the_platform_one_becomes_the_default() {
     let offered = windows_with(
         vec![family("Segoe UI", false), family("Comic Sans MS", false)],
@@ -374,7 +396,7 @@ fn the_fonts_offered_are_those_of_the_system_it_runs_on() {
 fn the_window_reads_the_selected_colours_in_its_own_case() {
     let said = serde_json::to_value(&choices_here().accents[0]).expect("serializes");
     assert_eq!(said["lightSelected"], "#E9E9FB");
-    assert_eq!(said["darkSelected"], "#282C46");
+    assert_eq!(said["darkSelected"], "#30365A");
 }
 
 #[test]
@@ -530,157 +552,6 @@ fn a_plain_config_writes_no_colors_and_an_own_colour_is_written_in_uppercase() {
     assert!(!text.contains("light"), "{text}");
 }
 
-fn own(tokens: Tokens, light: bool) -> Colors {
-    if light {
-        Colors {
-            light: tokens,
-            ..Colors::default()
-        }
-    } else {
-        Colors {
-            dark: tokens,
-            ..Colors::default()
-        }
-    }
-}
-
-#[test]
-fn with_no_own_colours_the_palette_is_the_preset_of_the_accent() {
-    for accent in Accent::ALL {
-        for light in [true, false] {
-            let preset = accent.swatch(light);
-            let said = palette(accent, &Colors::default(), light, false);
-            assert_eq!(
-                (said.accent, said.dim, said.selected, said.edge),
-                (preset.accent, preset.dim, preset.selected, preset.edge),
-                "{accent:?} light={light}"
-            );
-            assert_eq!(
-                (said.background, said.text, said.card, said.border),
-                (None, None, None, None)
-            );
-        }
-    }
-}
-
-#[test]
-fn high_contrast_ignores_every_own_colour() {
-    let all = Tokens {
-        accent: Some(0x123456),
-        background: Some(0x111111),
-        text: Some(0x222222),
-        card: Some(0x333333),
-        border: Some(0x444444),
-        highlight: Some(0x555555),
-    };
-    for light in [true, false] {
-        let colors = Colors {
-            light: all,
-            dark: all,
-        };
-        let said = palette(Accent::Teal, &colors, light, true);
-        let preset = Accent::Teal.swatch(light);
-        assert_eq!(said.accent, preset.accent);
-        assert_eq!(said.dim, preset.dim);
-        assert_eq!(said.selected, preset.selected);
-        assert_eq!(said.edge, preset.edge);
-        assert_eq!(
-            (said.background, said.text, said.card, said.border),
-            (None, None, None, None)
-        );
-    }
-}
-
-#[test]
-fn an_own_accent_is_mixed_with_the_own_background_or_else_the_default_surface() {
-    let accent = 0xFF8800;
-    let back = 0x202020;
-    let with_back = palette(
-        Accent::Indigo,
-        &own(
-            Tokens {
-                accent: Some(accent),
-                background: Some(back),
-                ..Tokens::default()
-            },
-            true,
-        ),
-        true,
-        false,
-    );
-    assert_eq!(with_back.accent, accent);
-    assert_eq!(with_back.dim, mix(accent, back, 0.88));
-    assert_eq!(with_back.selected, mix(accent, back, 0.08));
-    assert_eq!(with_back.edge, mix(accent, back, 0.4));
-    assert_eq!(with_back.background, Some(back));
-    let bare = palette(
-        Accent::Indigo,
-        &own(
-            Tokens {
-                accent: Some(accent),
-                ..Tokens::default()
-            },
-            true,
-        ),
-        true,
-        false,
-    );
-    assert_eq!(bare.dim, mix(accent, LIGHT_SURFACE.background, 0.88));
-    assert_eq!(bare.background, None);
-}
-
-#[test]
-fn an_own_highlight_wins_over_the_derived_one() {
-    let said = palette(
-        Accent::Indigo,
-        &own(
-            Tokens {
-                accent: Some(0xFF8800),
-                highlight: Some(0x123456),
-                ..Tokens::default()
-            },
-            false,
-        ),
-        false,
-        false,
-    );
-    assert_eq!(said.selected, 0x123456);
-    assert_eq!(said.accent, 0xFF8800);
-    let alone = palette(
-        Accent::Indigo,
-        &own(
-            Tokens {
-                highlight: Some(0x123456),
-                ..Tokens::default()
-            },
-            false,
-        ),
-        false,
-        false,
-    );
-    assert_eq!(alone.selected, 0x123456);
-    assert_eq!(alone.accent, Accent::Indigo.swatch(false).accent);
-}
-
-#[test]
-fn the_colours_of_the_other_mode_do_not_leak() {
-    let tokens = Tokens {
-        accent: Some(0xFF8800),
-        background: Some(0x010101),
-        text: Some(0x020202),
-        card: Some(0x030303),
-        border: Some(0x040404),
-        highlight: Some(0x050505),
-    };
-    let dark_only = own(tokens, false);
-    let said = palette(Accent::Blue, &dark_only, true, false);
-    let preset = Accent::Blue.swatch(true);
-    assert_eq!(said.accent, preset.accent);
-    assert_eq!(said.selected, preset.selected);
-    assert_eq!(said.background, None);
-    assert_eq!(said.border, None);
-}
-
 #[test]
 fn mixing_at_the_ends_gives_one_colour_or_the_other_and_clamps() {
     assert_eq!(mix(0x102030, 0xA0B0C0, 1.0), 0x102030);
@@ -710,7 +581,7 @@ fn the_defaults_never_warn_every_preset_accent_reads_on_the_default_surfaces() {
                 ("text/card", surface.text, surface.card),
                 ("text/highlight", surface.text, said.selected),
                 ("accent/card", said.accent, surface.card),
-                ("accent/highlight", said.accent, said.selected),
+                ("accent/highlight", said.on_lit.accent, said.selected),
             ] {
                 let ratio = contrast(ink, back);
                 assert!(
@@ -723,79 +594,20 @@ fn the_defaults_never_warn_every_preset_accent_reads_on_the_default_surfaces() {
 }
 
 #[test]
-fn the_default_surfaces_are_the_ones_the_panel_theme_paints() {
-    let slint = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cp-panel/ui/theme.slint"),
-    )
-    .expect("the theme is there");
-    let line = |name: &str| {
-        slint
-            .lines()
-            .find(|one| one.contains(&format!("property <color> {name}:")))
-            .unwrap_or_else(|| panic!("{name} is not in the theme"))
-            .to_owned()
-    };
-    for (name, light, dark) in [
-        ("panel", LIGHT_SURFACE.background, DARK_SURFACE.background),
-        ("card", LIGHT_SURFACE.card, DARK_SURFACE.card),
-        ("body", LIGHT_SURFACE.text, DARK_SURFACE.text),
-        ("panel-border", LIGHT_SURFACE.border, DARK_SURFACE.border),
-    ] {
-        let said = line(name);
-        assert!(
-            said.contains(&format!("light ? {} : {}", hex(light), hex(dark))),
-            "{said}"
+fn the_default_surfaces_are_the_ones_the_panel_paints() {
+    for light in [true, false] {
+        let said = palette(Accent::Indigo, &Colors::default(), light, false);
+        let surface = surface(light);
+        assert_eq!(
+            (said.panel, said.card, said.on_card.body, said.panel_border),
+            (
+                surface.background,
+                surface.card,
+                surface.text,
+                surface.border
+            )
         );
     }
-}
-
-#[test]
-fn an_own_orange_accent_on_dark_gives_these_exact_colours() {
-    let said = palette(
-        Accent::Indigo,
-        &own(
-            Tokens {
-                accent: Some(0xFF8800),
-                ..Tokens::default()
-            },
-            false,
-        ),
-        false,
-        false,
-    );
-    assert_eq!(
-        (said.accent, said.dim, said.selected, said.edge),
-        (0xFF8800, 0xBA680D, 0x312827, 0x6A421C)
-    );
-}
-
-#[test]
-fn the_kind_colours_follow_how_light_the_own_cards_are_not_the_mode() {
-    let white_cards = Colors {
-        dark: Tokens {
-            card: Some(0xFFFFFF),
-            ..Tokens::default()
-        },
-        light: Tokens {
-            card: Some(0x14161C),
-            ..Tokens::default()
-        },
-    };
-    assert!(palette(Accent::Indigo, &white_cards, false, false).light_ground);
-    assert!(!palette(Accent::Indigo, &white_cards, true, false).light_ground);
-    assert!(!palette(Accent::Indigo, &white_cards, false, true).light_ground);
-    assert!(palette(Accent::Indigo, &white_cards, true, true).light_ground);
-    let plain = Colors::default();
-    assert!(palette(Accent::Indigo, &plain, true, false).light_ground);
-    assert!(!palette(Accent::Indigo, &plain, false, false).light_ground);
-    let only_ground = Colors {
-        dark: Tokens {
-            background: Some(0xF3EFE6),
-            ..Tokens::default()
-        },
-        ..Colors::default()
-    };
-    assert!(!palette(Accent::Indigo, &only_ground, false, false).light_ground);
 }
 
 #[test]

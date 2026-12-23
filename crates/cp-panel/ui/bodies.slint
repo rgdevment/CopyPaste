@@ -1,8 +1,9 @@
 import { Card } from "types.slint";
-import { Theme } from "theme.slint";
+import { Theme, Inks } from "theme.slint";
 
 export component JsonBody inherits VerticalLayout {
     in property <Card> card;
+    in property <Inks> ink: Theme.on-card;
     height: Theme.body-json;
     spacing: 7px;
 
@@ -20,7 +21,7 @@ export component JsonBody inherits VerticalLayout {
                 padding-right: 5px;
                 Text {
                     text: card.shape-root;
-                    color: Theme.accent;
+                    color: Theme.on-card.accent;
                     font-family: Theme.mono-font;
                     font-size: Theme.fs-meta;
                     vertical-alignment: center;
@@ -29,7 +30,7 @@ export component JsonBody inherits VerticalLayout {
         }
         Text {
             text: card.shape-said;
-            color: Theme.title;
+            color: root.ink.body;
             font-size: Theme.fs-meta;
             font-weight: Theme.fw-title;
             vertical-alignment: center;
@@ -39,9 +40,9 @@ export component JsonBody inherits VerticalLayout {
 
     Text {
         text: card.shape-keys;
-        color: Theme.muted;
+        color: root.ink.muted;
         font-family: Theme.mono-font;
-        font-size: Theme.fs-small;
+        font-size: Theme.fs-mono;
         wrap: word-wrap;
         overflow: elide;
         height: 36px;

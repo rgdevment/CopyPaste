@@ -1,15 +1,16 @@
 import { Card } from "types.slint";
-import { Theme } from "theme.slint";
+import { Theme, Inks } from "theme.slint";
 
 export component LinkBody inherits VerticalLayout {
     in property <Card> card;
+    in property <Inks> ink: Theme.on-card;
     height: Theme.body-link;
     spacing: 3px;
 
     Text {
         text: card.link-domain;
-        color: Theme.accent;
-        font-size: Theme.fs-meta;
+        color: root.ink.accent;
+        font-size: Theme.fs-body;
         font-weight: Theme.fw-title;
         overflow: elide;
         wrap: no-wrap;
@@ -17,7 +18,7 @@ export component LinkBody inherits VerticalLayout {
 
     Text {
         text: card.link-path != "" ? card.link-path : card.squeezed;
-        color: Theme.body;
+        color: root.ink.body;
         font-size: Theme.fs-body;
         overflow: elide;
         wrap: no-wrap;

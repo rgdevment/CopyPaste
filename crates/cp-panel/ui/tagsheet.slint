@@ -15,7 +15,7 @@ component Check inherits Rectangle {
     in property <bool> on;
     width: 14px;
     height: 14px;
-    border-radius: 4px;
+    border-radius: Theme.radius-badge;
     border-width: 1.5px;
     border-color: on ? Theme.accent : Theme.field-border;
     background: on ? Theme.accent : transparent;
@@ -23,7 +23,7 @@ component Check inherits Rectangle {
         source: @image-url("../assets/icons/check.svg");
         width: 10px;
         height: 10px;
-        colorize: Theme.panel;
+        colorize: Theme.on-accent;
     }
 }
 
@@ -74,7 +74,7 @@ export component TagSheet inherits Rectangle {
         }
         Rectangle {
             height: 30px;
-            border-radius: 7px;
+            border-radius: Theme.radius-control;
             background: Theme.tile;
             border-width: 1px;
             border-color: Theme.accent;
@@ -82,7 +82,7 @@ export component TagSheet inherits Rectangle {
                 x: 10px;
                 height: parent.height;
                 text: Words.tags-hint;
-                color: Theme.muted;
+                color: Theme.placeholder;
                 font-size: Theme.fs-body;
                 vertical-alignment: center;
             }
@@ -95,7 +95,7 @@ export component TagSheet inherits Rectangle {
                 text <=> root.text;
                 color: Theme.body;
                 selection-background-color: Theme.accent;
-                selection-foreground-color: Theme.panel;
+                selection-foreground-color: Theme.on-accent;
                 font-size: Theme.fs-body;
                 single-line: true;
                 vertical-alignment: center;
@@ -131,7 +131,7 @@ export component TagSheet inherits Rectangle {
         }
         if root.create != "" : Rectangle {
             height: 32px;
-            border-radius: 8px;
+            border-radius: Theme.radius-control;
             background: root.current == 0 ? Theme.selected : make-touch.has-hover ? Theme.row-hover : transparent;
             HorizontalLayout {
                 padding-left: 10px;
@@ -139,14 +139,14 @@ export component TagSheet inherits Rectangle {
                 spacing: 8px;
                 Text {
                     text: "+";
-                    color: Theme.accent;
+                    color: root.current == 0 ? Theme.on-lit.accent : Theme.on-card.accent;
                     font-size: Theme.fs-body;
                     font-weight: Theme.fw-title;
                     vertical-alignment: center;
                 }
                 Text {
                     text: root.create;
-                    color: root.current == 0 ? Theme.accent : Theme.body;
+                    color: root.current == 0 ? Theme.on-lit.accent : Theme.body;
                     font-size: Theme.fs-body;
                     vertical-alignment: center;
                     overflow: elide;
@@ -154,7 +154,7 @@ export component TagSheet inherits Rectangle {
                 }
                 Text {
                     text: "⏎";
-                    color: Theme.muted;
+                    color: root.current == 0 ? Theme.on-lit.muted : Theme.muted;
                     font-size: Theme.fs-caption;
                     vertical-alignment: center;
                 }
@@ -170,7 +170,7 @@ export component TagSheet inherits Rectangle {
         for row[at] in root.rows : Rectangle {
             property <bool> chosen-here: at + root.shift == root.current;
             height: 30px;
-            border-radius: 8px;
+            border-radius: Theme.radius-control;
             background: chosen-here ? Theme.selected : row-touch.has-hover ? Theme.row-hover : transparent;
             HorizontalLayout {
                 padding-left: 10px;
@@ -182,7 +182,7 @@ export component TagSheet inherits Rectangle {
                 }
                 Text {
                     text: "#" + row.name;
-                    color: chosen-here ? Theme.accent : Theme.body;
+                    color: chosen-here ? Theme.on-lit.accent : Theme.body;
                     font-size: Theme.fs-body;
                     vertical-alignment: center;
                     overflow: elide;
@@ -190,7 +190,7 @@ export component TagSheet inherits Rectangle {
                 }
                 Text {
                     text: row.count;
-                    color: Theme.muted;
+                    color: chosen-here ? Theme.on-lit.muted : Theme.muted;
                     font-size: Theme.fs-meta;
                     vertical-alignment: center;
                 }
@@ -215,7 +215,7 @@ export component TagSheet inherits Rectangle {
             Rectangle {
                 width: 7px;
                 height: 7px;
-                border-radius: 2px;
+                border-radius: Theme.radius-mark;
                 background: Hue.of(root.kind);
                 y: (parent.height - 7px) / 2;
             }

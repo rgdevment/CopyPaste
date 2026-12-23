@@ -1,3 +1,24 @@
+export struct Inks {
+    body: color,
+    muted: color,
+    accent: color,
+    danger: color,
+    text: color,
+    code: color,
+    json: color,
+    link: color,
+    email: color,
+    phone: color,
+    paint: color,
+    plain: color,
+    token: color,
+    image: color,
+    file: color,
+    folder: color,
+    audio: color,
+    video: color,
+}
+
 export global Theme {
     in-out property <bool> light: false;
     in-out property <bool> light-ground: light;
@@ -7,73 +28,77 @@ export global Theme {
     in-out property <float> zoom: 1;
     in-out property <bool> contrast: false;
     in-out property <bool> listing: false;
-    in-out property <color> own-background: transparent;
-    in-out property <color> own-text: transparent;
-    in-out property <color> own-card: transparent;
-    in-out property <color> own-border: transparent;
-    out property <bool> owns-background: !contrast && own-background.alpha > 0;
-    out property <bool> owns-text: !contrast && own-text.alpha > 0;
-    out property <bool> owns-card: !contrast && own-card.alpha > 0;
-    out property <bool> owns-border: !contrast && own-border.alpha > 0;
-    in-out property <color> panel: owns-background ? own-background : light ? #F7F8FB : #1A1D2B;
-    out property <color> panel-border: contrast ? (light ? #B7BACB : #3B405A) : owns-border ? own-border : (light ? #DCDEE8 : #262A3C);
-    out property <color> footer: owns-background ? own-background.mix(body, 0.96) : light ? #EEF0F5 : #1B1E2C;
-    out property <color> card: owns-card ? own-card : light ? #FFFFFF : #1E2132;
-    out property <color> card-edge: contrast ? (light ? #C6C9D8 : #3C4161) : transparent;
-    out property <color> row-hover: owns-card ? own-card.mix(body, 0.94) : light ? #EEF0F6 : #242840;
-    out property <color> field: owns-card ? own-card : light ? #FFFFFF : #1F2234;
-    out property <color> field-border: contrast ? (light ? #A7ABBE : #484D6D) : owns-border ? own-border : (light ? #D0D3E0 : #2A2E44);
-    out property <color> tile: owns-card ? own-card.mix(body, 0.94) : light ? #EEF0F6 : #262A40;
-    out property <color> hover: owns-background || owns-card ? body.with-alpha(0.14) : light ? #1418301F : #333853;
-    out property <color> pressed: owns-background || owns-card ? body.with-alpha(0.2) : light ? #14183029 : #3A3F66;
-    in-out property <color> grip: light ? #B4B1EC : #4A5085;
-    out property <color> grip-hover: light ? #6B6D7A : #8E90A0;
-    out property <color> body: contrast ? (light ? #15171E : #F4F5F7) : owns-text ? own-text : (light ? #3A3D4A : #D6D7DA);
-    out property <color> title: contrast ? (light ? #1B1D25 : #E6E7EB) : owns-text ? own-text : (light ? #3A3D4A : #BCBDC2);
-    out property <color> mono: contrast ? (light ? #15171E : #EEEFF2) : owns-text ? own-text : (light ? #3A3D4A : #C3C5CC);
-    out property <color> muted: contrast ? (light ? #464955 : #BABCC9) : owns-text ? own-text.mix(panel, 0.68) : (light ? #6B6D7A : #8E90A0);
-    out property <color> placeholder: contrast ? (light ? #5E6170 : #9EA1AF) : owns-text ? own-text.mix(panel, 0.52) : (light ? #8A8C99 : #6D6F7B);
-    in-out property <color> accent: light ? #4F46E5 : #A5B4FC;
-    in-out property <color> accent-dim: light ? #6B63EA : #7C86C9;
-    in-out property <color> focus: light ? #6B63EA : #7C86C9;
-    in-out property <color> selected: light ? #E9E9FB : #282C46;
-    in-out property <color> selected-edge: light ? #B4B1EC : #4A5085;
-    out property <color> lit-edge: contrast ? accent : card-edge;
-    out property <color> danger: light-ground ? #C0392B : #F28B82;
-    out property <color> alert-back: light ? #FDE9B5 : #46351C;
-    out property <color> alert-ink: light ? #7A4E07 : #FCD34D;
+    in-out property <bool> own-ground: false;
+    in-out property <Inks> on-panel;
+    in-out property <Inks> on-card;
+    in-out property <Inks> on-lit;
+    in-out property <color> panel;
+    in-out property <color> panel-border;
+    in-out property <color> footer;
+    in-out property <color> card;
+    in-out property <color> card-edge;
+    in-out property <color> lit-edge;
+    in-out property <color> row-hover;
+    out property <color> field: card;
+    in-out property <color> field-border;
+    in-out property <color> tile;
+    out property <color> hover: own-ground ? body.with-alpha(0.14) : light ? #1418301F : #333853;
+    out property <color> field-hover: own-ground ? row-hover : light ? #E2E3E6 : hover;
+    out property <color> pressed: own-ground ? body.with-alpha(0.2) : light ? #14183029 : #3A3F66;
+    in-out property <color> grip;
+    out property <color> grip-hover: on-panel.muted;
+    out property <color> body: on-card.body;
+    out property <color> muted: on-card.muted;
+    in-out property <color> placeholder;
+    in-out property <color> accent;
+    in-out property <color> on-accent;
+    in-out property <color> selected;
+    in-out property <color> selected-edge;
+    out property <color> danger: on-card.danger;
+    out property <color> alert-back: light-ground ? #FDE9B5 : #46351C;
+    out property <color> alert-ink: light-ground ? #7A4E07 : #FCD34D;
     out property <color> scrim: #000000A6;
+    out property <color> on-scrim: #FFFFFF;
     out property <length> radius: apple ? 0px : 8px;
-    out property <length> radius-card: 10px;
-    out property <length> radius-control: 8px;
-    out property <length> radius-inset: 6px;
+    out property <length> radius-card: apple ? 10px : 4px;
+    out property <length> radius-control: apple ? 8px : 4px;
+    out property <length> radius-inset: apple ? 6px : 4px;
     out property <length> radius-badge: 4px;
-    out property <length> fs-caption: 10px;
-    out property <length> fs-meta: 11px;
+    out property <length> radius-mark: 2px;
+    out property <length> fs-caption: apple ? 10px : 12px;
+    out property <length> fs-meta: apple ? 11px : 12px;
     out property <length> fs-small: 12px;
-    out property <length> fs-body: 13px;
+    out property <length> fs-mono: apple ? 12px : 13px;
+    out property <length> fs-title: 16px;
+    out property <length> fs-body: apple ? 13px : 14px;
+    out property <length> line-body: apple ? 19px : 20px;
+    out property <length> line-mono: apple ? 17px : 18px;
+    out property <length> line-keys: apple ? 16px : 17px;
+    out property <length> line-note: apple ? 15px : 16px;
+    out property <length> two-lines: apple ? 36px : 40px;
+    out property <length> tile-body: apple ? 34px : 36px;
     out property <int> fw-body: contrast ? 500 : 400;
     out property <int> fw-mid: contrast ? 600 : 500;
     out property <int> fw-title: contrast ? 700 : 600;
     out property <length> lit-bar: contrast ? 4px : 3px;
     out property <length> row-thumb: 146px;
-    out property <length> row-plain: 86px;
+    out property <length> row-plain: apple ? 86px : 90px;
     out property <length> row-mixed: 60px;
     out property <length> body-json: 59px;
-    out property <length> body-link: 36px;
-    out property <length> body-folder: 36px;
+    out property <length> body-link: apple ? 38px : 42px;
+    out property <length> body-folder: apple ? 36px : 40px;
     out property <length> body-papers: 40px;
-    out property <length> body-media: 36px;
+    out property <length> body-media: apple ? 36px : 40px;
     out property <length> row-json: 112px;
-    out property <length> row-head: 23px;
+    out property <length> row-head: apple ? 23px : 24px;
     out property <length> cell: 184px;
     out property <length> spot-cell: 80px;
     out property <length> spot-gap: 6px;
     out property <int> spot-columns: 4;
     out property <int> spot-rows: 3;
-    out property <length> row-found: 68px;
+    out property <length> row-found: apple ? 68px : 70px;
     out property <length> row-frame: 50px;
-    out property <length> line: 18px;
+    out property <length> line: apple ? 18px : 20px;
     in-out property <length> width: 480px;
     in-out property <length> height: 620px;
     in-out property <length> wanted-width: 480px;
@@ -90,34 +115,43 @@ export global Theme {
 }
 
 export global Hue {
-    out property <color> text: Theme.light-ground ? #4F46E5 : #A5B4FC;
-    out property <color> code: Theme.light-ground ? #0369A1 : #7DD3FC;
-    out property <color> json: Theme.light-ground ? #7C3AED : #C4B5FD;
-    out property <color> link: Theme.light-ground ? #1D4ED8 : #93C5FD;
-    out property <color> email: Theme.light-ground ? #B91C1C : #FCA5A5;
-    out property <color> phone: Theme.light-ground ? #92570A : #FCD34D;
-    out property <color> paint: Theme.light-ground ? #A21CAF : #F0ABFC;
-    out property <color> plain: Theme.light-ground ? #475569 : #94A3B8;
-    out property <color> token: Theme.light-ground ? #B83D0B : #FDBA74;
-    out property <color> image: Theme.light-ground ? #137238 : #86EFAC;
-    out property <color> file: Theme.light-ground ? #525252 : #A3A3A3;
-    out property <color> folder: Theme.light-ground ? #A64D0A : #FBBF24;
-    out property <color> audio: Theme.light-ground ? #BE185D : #F9A8D4;
-    out property <color> video: Theme.light-ground ? #0E7490 : #67E8F9;
-    pure public function of(kind: string) -> color {
-        return kind == "code" ? self.code
-            : kind == "json" ? self.json
-            : kind == "link" ? self.link
-            : kind == "email" ? self.email
-            : kind == "phone" ? self.phone
-            : kind == "color" ? self.paint
-            : kind == "ip" || kind == "uuid" ? self.plain
-            : kind == "token" ? self.token
-            : kind == "image" ? self.image
-            : kind == "file" ? self.file
-            : kind == "folder" ? self.folder
-            : kind == "audio" ? self.audio
-            : kind == "video" ? self.video
-            : self.text;
+    pure public function on(ink: Inks, kind: string) -> color {
+        return kind == "code" ? ink.code
+            : kind == "json" ? ink.json
+            : kind == "link" ? ink.link
+            : kind == "email" ? ink.email
+            : kind == "phone" ? ink.phone
+            : kind == "color" ? ink.paint
+            : kind == "ip" || kind == "uuid" ? ink.plain
+            : kind == "token" ? ink.token
+            : kind == "image" ? ink.image
+            : kind == "file" ? ink.file
+            : kind == "folder" ? ink.folder
+            : kind == "audio" ? ink.audio
+            : kind == "video" ? ink.video
+            : ink.text;
     }
+    pure public function of(kind: string) -> color {
+        return on(Theme.on-card, kind);
+    }
+}
+
+export global Balloon {
+    in-out property <string> dye: "panel";
+    out property <color> paper: root.dye == "panel" ? #242840
+        : root.dye == "indigo" ? #E9E9FB
+        : root.dye == "mint" ? #DDF5E8
+        : #FDE9B5;
+    out property <color> body: root.dye == "panel" ? #E6E7EB
+        : root.dye == "indigo" ? #1B1D25
+        : root.dye == "mint" ? #12301F
+        : #3A2A06;
+    out property <color> hue: root.dye == "panel" ? #A5B4FC
+        : root.dye == "indigo" ? #4F46E5
+        : root.dye == "mint" ? #1D7A4A
+        : #7A4E07;
+    out property <color> edge: root.dye == "panel" ? #4A5085
+        : root.dye == "indigo" ? #B4B1EC
+        : root.dye == "mint" ? #9FDDBC
+        : #F5D07A;
 }

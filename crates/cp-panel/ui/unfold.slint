@@ -5,7 +5,6 @@ component Fold inherits Rectangle {
     in property <image> icon;
     in property <string> says;
     in property <bool> strong;
-    in property <bool> awake: true;
     callback pressed();
     accessible-role: AccessibleRole.button;
     accessible-label: root.says;
@@ -15,16 +14,15 @@ component Fold inherits Rectangle {
     border-radius: Theme.radius-inset;
     border-width: 1px;
     border-color: root.strong ? Theme.selected-edge : Theme.field-border;
-    background: touch.has-hover && root.awake ? Theme.hover : root.strong ? Theme.selected : Theme.field;
+    background: root.strong ? Theme.selected : touch.has-hover ? Theme.field-hover : Theme.field;
     animate background { duration: 100ms; }
     Image {
         source: root.icon;
         width: 12px;
         height: 12px;
-        colorize: root.strong ? Theme.accent : Theme.title;
+        colorize: root.strong ? Theme.on-lit.accent : Theme.body;
     }
     touch := TouchArea {
-        enabled: root.awake;
         mouse-cursor: MouseCursor.pointer;
         clicked => { root.pressed(); }
     }
@@ -32,7 +30,6 @@ component Fold inherits Rectangle {
 
 export component Unfold inherits HorizontalLayout {
     in property <bool> open;
-    in property <bool> awake: true;
     callback unfold();
     callback fold();
     spacing: 3px;
@@ -40,7 +37,6 @@ export component Unfold inherits HorizontalLayout {
     if root.open : Fold {
         icon: @image-url("../assets/icons/chevron-up.svg");
         says: Words.close-card;
-        awake: root.awake;
         y: (parent.height - 20px) / 2;
         pressed => { root.fold(); }
     }
@@ -48,7 +44,6 @@ export component Unfold inherits HorizontalLayout {
         icon: root.open ? @image-url("../assets/icons/maximize-2.svg") : @image-url("../assets/icons/chevron-down.svg");
         says: root.open ? Words.widen-it : Words.open-card;
         strong: true;
-        awake: root.awake;
         y: (parent.height - 20px) / 2;
         pressed => { root.unfold(); }
     }

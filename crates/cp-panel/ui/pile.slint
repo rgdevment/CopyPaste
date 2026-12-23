@@ -3,7 +3,7 @@ import { Theme } from "theme.slint";
 export component Pile inherits Rectangle {
     in property <bool> piled;
     in property <length> step: 3px;
-    in property <length> corner: 7px;
+    in property <length> corner: Theme.radius-inset;
     in property <brush> tile: Theme.tile;
     in property <brush> back: Theme.tile;
     in property <brush> under: Theme.card;
@@ -64,9 +64,9 @@ export component FilesPill inherits Rectangle {
     accessible-label: root.says;
     accessible-action-default => { root.pressed(); }
     width: files-row.preferred-width;
-    height: 15px;
+    height: Theme.line-note;
     border-radius: Theme.radius-badge;
-    background: touch.has-hover ? Theme.hover : Theme.tile;
+    background: touch.has-hover ? Theme.field-hover : Theme.tile;
     files-row := HorizontalLayout {
         padding-left: 5px;
         padding-right: 5px;
@@ -90,7 +90,7 @@ export component ShowAll inherits Rectangle {
     border-radius: Theme.radius-inset;
     border-width: 1px;
     border-color: touch.has-hover || root.open ? Theme.selected-edge : Theme.field-border;
-    background: touch.has-hover ? Theme.hover : root.open ? Theme.selected : Theme.field;
+    background: root.open ? Theme.selected : touch.has-hover ? Theme.field-hover : Theme.field;
     animate background { duration: 100ms; }
     show-row := HorizontalLayout {
         padding-left: 7px;
@@ -98,9 +98,9 @@ export component ShowAll inherits Rectangle {
         spacing: 4px;
         Text {
             text: root.says;
-            color: root.open || touch.has-hover ? Theme.accent : Theme.title;
+            color: root.open ? Theme.on-lit.accent : touch.has-hover ? Theme.on-card.accent : Theme.body;
             font-size: Theme.fs-meta;
-            font-weight: Theme.fw-mid;
+            font-weight: Theme.fw-title;
             vertical-alignment: center;
         }
         Image {
@@ -108,7 +108,7 @@ export component ShowAll inherits Rectangle {
             width: 11px;
             height: 11px;
             y: (parent.height - 11px) / 2;
-            colorize: root.open || touch.has-hover ? Theme.accent : Theme.muted;
+            colorize: root.open ? Theme.on-lit.accent : touch.has-hover ? Theme.on-card.accent : Theme.muted;
         }
     }
     touch := TouchArea {
