@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FILES_PANE, type Kept, type Screenshots } from "../core";
@@ -170,6 +170,26 @@ describe("keeping the screenshots macOS saves as files", () => {
     expect(screen.queryByRole("switch", { name: "Keep screenshots" })).toBeNull();
     await userEvent.click(button);
     expect(openUrl).toHaveBeenCalledWith(FILES_PANE);
+  });
+
+  it("notices a permission taken away while the page is open, once the window is back in front", async () => {
+    onSystem(MAC);
+    answering(looked("granted"));
+    render(shown(kept(true), vi.fn()));
+    const knob = await screen.findByRole("switch", { name: "Keep screenshots" });
+    await waitFor(() => expect(knob.getAttribute("aria-checked")).toBe("true"));
+    answering(looked("denied"));
+    fireEvent.focus(window);
+    expect(await screen.findByRole("button", { name: /No permission/ })).toBeTruthy();
+  });
+
+  it("does not look at the folder when the window comes back and it is off", async () => {
+    onSystem(MAC);
+    answering(looked("granted"));
+    render(shown(kept(false), vi.fn()));
+    await screen.findByRole("switch", { name: "Keep screenshots" });
+    fireEvent.focus(window);
+    expect(calls("screenshots")).toHaveLength(0);
   });
 
   it("lets the person turn it off from the denied state", async () => {
