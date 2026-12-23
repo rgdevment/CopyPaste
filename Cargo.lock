@@ -1428,6 +1428,7 @@ dependencies = [
  "cp-win-sys",
  "i-slint-backend-testing",
  "i-slint-backend-winit",
+ "i-slint-core",
  "image",
  "raw-window-handle",
  "rusqlite",

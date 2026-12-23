@@ -35,6 +35,7 @@ mod pictures;
 mod placing;
 mod private;
 mod quick;
+mod rail;
 mod reaching;
 mod removing;
 mod ruled;
@@ -234,3 +235,7 @@ mod tongues;
 #[cfg(test)]
 #[path = "main_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "wheel_test.rs"]
+mod wheel;

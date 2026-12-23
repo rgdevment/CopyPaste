@@ -104,6 +104,7 @@ slint = { version = "=1.19.1", default-features = false, features = ["std", "com
 slint-build = "=1.19.1"
 i-slint-backend-winit = "=1.19.1"
 i-slint-backend-testing = "=1.19.1"
+i-slint-core = { version = "=1.19.1", default-features = false }
 raw-window-handle = "0.6"
 
 objc2 = "0.6"

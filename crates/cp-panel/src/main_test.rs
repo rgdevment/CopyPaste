@@ -34,15 +34,15 @@ fn card(id: i32) -> Card {
     }
 }
 
-struct Bench {
-    panel: Panel,
+pub struct Bench {
+    pub panel: Panel,
     cards: Rc<VecModel<Card>>,
     pasted: Rc<RefCell<Vec<i32>>>,
     moved: Rc<RefCell<Vec<i32>>>,
     tapped: Rc<RefCell<Vec<(i32, bool)>>>,
 }
 
-fn tick(ms: u64) {
+pub fn tick(ms: u64) {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
 }
 
@@ -65,7 +65,7 @@ fn open_one(panel: &Panel) -> Option<usize> {
     (panel.get_opened() && panel.get_current() >= 0).then(|| panel.get_current() as usize)
 }
 
-fn bench(count: i32) -> Bench {
+pub fn bench(count: i32) -> Bench {
     if !PLATFORM.replace(true) {
         i_slint_backend_testing::init_no_event_loop();
     }

@@ -5,18 +5,22 @@ thread_local! {
     static PLATFORM: Cell<bool> = const { Cell::new(false) };
 }
 
-struct Bench {
+pub struct Bench {
     _dir: tempfile::TempDir,
-    db: std::path::PathBuf,
-    panel: Panel,
-    app: App,
+    pub db: std::path::PathBuf,
+    pub panel: Panel,
+    pub app: App,
 }
 
-fn tick(ms: u64) {
+pub fn tick(ms: u64) {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
 }
 
 fn bench(count: i64, where_left: bool) -> Bench {
+    bench_of(count, where_left, |at| format!("clip {at}"))
+}
+
+pub fn bench_of(count: i64, where_left: bool, text: impl Fn(i64) -> String) -> Bench {
     if !PLATFORM.replace(true) {
         i_slint_backend_testing::init_no_event_loop();
     }
@@ -25,7 +29,7 @@ fn bench(count: i64, where_left: bool) -> Bench {
     let store = Store::open(&db).expect("a store");
     for at in 1..=count {
         store
-            .insert_text(&format!("u{at}"), &format!("clip {at}"), at)
+            .insert_text(&format!("u{at}"), &text(at), at)
             .expect("a clip");
     }
     let options = Options {
@@ -390,12 +394,100 @@ fn the_pointer_leaving_the_rows_clears_the_hover_at_once_and_for_good() {
 }
 
 #[test]
-fn the_pointer_resting_on_a_row_hovers_it_after_a_while() {
-    let bench = bench(3, false);
-    bench.panel.set_hovered(-1);
-    bench.panel.invoke_stirred(2);
-    tick(1_000);
-    assert_eq!(bench.panel.get_hovered(), 2);
+fn the_pointer_entering_a_row_marks_it_at_once() {
+    let bench = bench(5, false);
+    for at in [2, 1, 3] {
+        crate::wheel::point(&bench.panel, over_card(&bench, at));
+        assert_eq!(bench.panel.get_hovered(), i32::try_from(at).unwrap());
+    }
+}
+
+fn over_card(bench: &Bench, at: usize) -> slint::LogicalPosition {
+    slint::LogicalPosition::new(200.0, card_middle(bench, at) + 8.0)
+}
+
+fn under(bench: &Bench, at: slint::LogicalPosition) -> i32 {
+    let state = bench.app.state.borrow();
+    let rows = state.rows.as_ref().expect("rows");
+    let y = at.y - bench.panel.get_list_top() - bench.panel.get_scroll_y();
+    (0..rows.loaded())
+        .find(|at| {
+            rows.span_of(*at)
+                .is_some_and(|(top, height)| (top..top + height).contains(&y))
+        })
+        .and_then(|at| i32::try_from(at).ok())
+        .expect("a card under the pointer")
+}
+
+#[test]
+fn the_mark_stays_on_its_card_while_the_wheel_moves_the_list_and_lands_under_the_pointer() {
+    let bench = bench(200, false);
+    let at = over_card(&bench, 2);
+    crate::wheel::point(&bench.panel, at);
+    for turn in 0..12 {
+        crate::wheel::notch(&bench.panel, at, -60.0);
+        for _ in 0..6 {
+            tick(10);
+            assert_eq!(bench.panel.get_hovered(), 2, "it jumped at turn {turn}");
+        }
+        let shaken = slint::LogicalPosition::new(at.x + (turn % 3) as f32 * 4.0, at.y);
+        crate::wheel::point(&bench.panel, shaken);
+        assert_eq!(bench.panel.get_hovered(), 2, "it jumped at turn {turn}");
+    }
+    crate::wheel::frames(40);
+    let now = under(&bench, at);
+    assert!(now > 2, "the list did not move");
+    assert_eq!(bench.panel.get_hovered(), now);
+}
+
+#[test]
+fn fingers_that_pause_on_the_trackpad_leave_the_mark_under_the_pointer() {
+    use i_slint_core::input::TouchPhase;
+    let bench = bench(200, false);
+    let at = over_card(&bench, 2);
+    crate::wheel::point(&bench.panel, at);
+    crate::wheel::turn(&bench.panel, at, 0.0, TouchPhase::Started);
+    for _ in 0..30 {
+        crate::wheel::turn(&bench.panel, at, -20.0, TouchPhase::Moved);
+        tick(10);
+    }
+    crate::wheel::frames(40);
+    let now = under(&bench, at);
+    assert!(now > 2, "the list did not move");
+    assert_eq!(bench.panel.get_hovered(), now);
+}
+
+#[test]
+fn a_key_pressed_while_the_wheel_still_moves_the_list_keeps_its_card_marked() {
+    let bench = bench(200, false);
+    let at = over_card(&bench, 2);
+    crate::wheel::point(&bench.panel, at);
+    crate::wheel::notch(&bench.panel, at, -60.0);
+    tick(20);
+    let down: slint::SharedString = slint::platform::Key::DownArrow.into();
+    bench.panel.invoke_focus_search();
+    bench
+        .panel
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: down });
+    crate::wheel::frames(60);
+    assert_eq!(bench.panel.get_hovered(), -1);
+    assert_eq!(bench.panel.get_marked(), 3);
+}
+
+#[test]
+fn a_wheel_that_ends_with_the_pointer_gone_marks_the_chosen_card() {
+    let bench = bench(200, false);
+    let at = over_card(&bench, 2);
+    crate::wheel::point(&bench.panel, at);
+    crate::wheel::notch(&bench.panel, at, -60.0);
+    bench
+        .panel
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::PointerExited);
+    crate::wheel::frames(40);
+    assert_eq!(bench.panel.get_hovered(), -1);
+    assert_eq!(bench.panel.get_marked(), bench.panel.get_current());
 }
 
 fn pinned_card(bench: &Bench, at: i32) -> i64 {

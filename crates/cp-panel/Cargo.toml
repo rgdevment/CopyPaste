@@ -33,6 +33,7 @@ image.workspace = true
 rusqlite.workspace = true
 unicode-normalization.workspace = true
 i-slint-backend-testing.workspace = true
+i-slint-core.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true

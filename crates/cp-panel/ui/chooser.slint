@@ -203,10 +203,13 @@ export component Chooser inherits Window {
                         horizontal-stretch: 1;
                     }
                     if form.preview == "" && !making-here : Rectangle { horizontal-stretch: 1; }
-                    if making-here && !root.slow : Text {
+                    if making-here && !root.slow : dots := Text {
                         text: root.busy ? "• • •" : form.preview;
                         color: root.busy ? Theme.accent : Theme.muted;
-                        opacity: root.busy ? 0.4 + 0.6 * abs(sin(animation-tick() / 1s * 180deg)) : 1;
+                        property <float> beat: 0.4;
+                        init => { self.beat = 1; }
+                        animate beat { duration: 500ms; easing: ease-in-out; iteration-count: -1; direction: alternate; }
+                        opacity: root.busy ? self.beat : 1;
                         font-size: Theme.fs-meta;
                         font-family: Theme.mono-font;
                         vertical-alignment: center;

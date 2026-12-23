@@ -8,18 +8,20 @@ export component GridCell inherits Rectangle {
     in property <Card> card;
     in property <bool> current;
     in property <bool> one-click;
+    in property <bool> quiet;
+    property <bool> hovering: touch.has-hover && !root.quiet;
     callback chosen();
     callback paste();
     callback paste-clicked(bool);
     callback open-asked();
-    callback stirred();
+    callback stirred(length, length);
     callback dragged();
     callback unfolded();
     property <bool> dragging;
     property <bool> shifted;
     border-radius: Theme.radius-card;
-    background: current ? Theme.selected : touch.has-hover ? Theme.row-hover : Theme.card;
-    animate background { duration: current || touch.has-hover ? 0ms : Theme.let-go; }
+    background: current ? Theme.selected : hovering ? Theme.row-hover : Theme.card;
+    animate background { duration: current || hovering ? 0ms : Theme.let-go; }
     border-width: current ? 2px : 1px;
     border-color: current ? Theme.accent : Theme.panel-border;
     clip: true;
@@ -48,7 +50,7 @@ export component GridCell inherits Rectangle {
                 root.shifted = event.modifiers.shift;
             }
             if (event.kind == PointerEventKind.move) {
-                root.stirred();
+                root.stirred(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
                 if (touch.pressed && !root.dragging && card.can-drag
                     && (abs(touch.mouse-x - touch.pressed-x) > Theme.drag-start
                         || abs(touch.mouse-y - touch.pressed-y) > Theme.drag-start)) {
