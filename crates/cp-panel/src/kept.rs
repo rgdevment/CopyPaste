@@ -40,6 +40,7 @@ pub struct Look {
     pub mono: String,
     pub panel_size: cp_config::PanelSize,
     pub contrast: bool,
+    pub own_contrast: bool,
     pub colors: cp_config::look::Colors,
     pub bubble: Bubble,
 }
@@ -78,6 +79,7 @@ impl Default for Look {
             mono: fonts.code.family.to_owned(),
             panel_size: cp_config::PanelSize::default(),
             contrast: false,
+            own_contrast: false,
             colors: cp_config::look::Colors::default(),
             bubble: Bubble::default(),
         }
@@ -93,6 +95,7 @@ pub fn look_of(config: &cp_config::Config, fonts: &cp_config::look::Choices) -> 
         mono: fonts.code_family(config.code_font.as_deref()).to_owned(),
         panel_size: config.panel_size,
         contrast: config.high_contrast,
+        own_contrast: config.high_contrast,
         colors: config.colors,
         bubble: bubble_of(config),
     }
@@ -101,6 +104,11 @@ pub fn look_of(config: &cp_config::Config, fonts: &cp_config::look::Choices) -> 
 impl Kept {
     pub fn light(&self, the_system_is_light: bool) -> bool {
         light_for(self.theme, the_system_is_light)
+    }
+
+    pub fn following(mut self, the_system_wants_contrast: bool) -> Self {
+        self.look.contrast = self.look.own_contrast || the_system_wants_contrast;
+        self
     }
 }
 
@@ -123,6 +131,7 @@ impl Shelf {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+            .following(crate::here::system_wants_contrast())
     }
 
     pub fn set(&self, kept: Kept) {
@@ -131,6 +140,7 @@ impl Shelf {
 
     pub fn renew(&self) -> Kept {
         self.renew_from(crate::here::data_dir().as_deref())
+            .following(crate::here::system_wants_contrast())
     }
 
     pub fn renew_from(&self, dir: Option<&std::path::Path>) -> Kept {
@@ -164,6 +174,7 @@ pub fn resolve(config: Option<&cp_config::Config>, fonts: &cp_config::look::Choi
 
 pub fn read(fonts: &cp_config::look::Choices) -> Kept {
     read_from(crate::here::data_dir().as_deref(), fonts)
+        .following(crate::here::system_wants_contrast())
 }
 
 pub fn read_from(dir: Option<&std::path::Path>, fonts: &cp_config::look::Choices) -> Kept {

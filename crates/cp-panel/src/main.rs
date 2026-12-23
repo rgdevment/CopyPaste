@@ -4,6 +4,7 @@ mod aside;
 mod balloon;
 mod big;
 mod bubble;
+mod contrast;
 mod copies;
 mod dragging;
 mod dress;
