@@ -1,7 +1,7 @@
 {
-  "desktopFolder": "CoPanda lee la carpeta donde macOS guarda las capturas de pantalla, para que las que tomes entren a tu historial del portapapeles. Nada sale de tu Mac.",
-  "documentsFolder": "CoPanda lee la carpeta donde macOS guarda las capturas de pantalla, para que las que tomes entren a tu historial del portapapeles. Nada sale de tu Mac.",
-  "downloadsFolder": "CoPanda lee la carpeta donde macOS guarda las capturas de pantalla, para que las que tomes entren a tu historial del portapapeles. Nada sale de tu Mac.",
-  "removableVolumes": "CoPanda lee la carpeta donde macOS guarda las capturas de pantalla, para que las que tomes entren a tu historial del portapapeles. Nada sale de tu Mac.",
-  "networkVolumes": "CoPanda lee la carpeta donde macOS guarda las capturas de pantalla, para que las que tomes entren a tu historial del portapapeles. Nada sale de tu Mac."
+  "desktopFolder": "CoPanda lee aquí las capturas de pantalla que guarda macOS y los archivos que copias, para mostrarlos en tu historial del portapapeles. Nada sale de tu Mac.",
+  "documentsFolder": "CoPanda lee aquí las capturas de pantalla que guarda macOS y los archivos que copias, para mostrarlos en tu historial del portapapeles. Nada sale de tu Mac.",
+  "downloadsFolder": "CoPanda lee aquí las capturas de pantalla que guarda macOS y los archivos que copias, para mostrarlos en tu historial del portapapeles. Nada sale de tu Mac.",
+  "removableVolumes": "CoPanda lee aquí las capturas de pantalla que guarda macOS y los archivos que copias, para mostrarlos en tu historial del portapapeles. Nada sale de tu Mac.",
+  "networkVolumes": "CoPanda lee aquí las capturas de pantalla que guarda macOS y los archivos que copias, para mostrarlos en tu historial del portapapeles. Nada sale de tu Mac."
 }
