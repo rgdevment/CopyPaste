@@ -90,7 +90,7 @@
   "grantLine": "Falta el permiso de accesibilidad; sigue copiado",
   "grantAsk": "Conceder",
   "grantOpen": "Abrir Ajustes del Sistema",
-  "grantKey": "Intro",
+  "grantKey": "Enter",
   "inputProtected": "el sistema protege lo que se escribe; sigue copiado",
   "targetElevated": "esa ventana corre como administrador; sigue copiado",
   "cannotOpen": "no se pudo abrir: puede que ya no esté ahí",

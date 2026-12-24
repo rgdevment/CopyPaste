@@ -276,3 +276,21 @@ fn once_granted_with_the_panel_away_it_does_not_come_back() {
     refuse(&bench, Failure::SendDenied);
     assert_eq!(bench.panel.get_grant().take, first);
 }
+
+#[test]
+fn searching_within_the_wait_after_a_click_leaves_the_offer_out() {
+    let bench = bench_of(6, false, |at| format!("clip {at}"));
+    without_permission();
+    unpasted(
+        &bench.panel,
+        &bench.app.state,
+        0,
+        Failure::SendDenied,
+        Going::Lingering,
+    );
+    bench.panel.invoke_focus_search();
+    press(&bench.panel, &[], &"c".into());
+    tick(600);
+    assert_eq!(bench.panel.get_query(), "c");
+    assert!(!offers(&bench));
+}

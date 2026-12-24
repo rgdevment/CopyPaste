@@ -52,6 +52,7 @@ thread_local! {
     static ASKED: Cell<bool> = const { Cell::new(false) };
     static OWED: Cell<bool> = const { Cell::new(false) };
     static LOOKING: slint::Timer = slint::Timer::default();
+    static LATER: slint::Timer = slint::Timer::default();
 }
 
 pub fn offered(why: Failure) -> bool {
@@ -60,6 +61,14 @@ pub fn offered(why: Failure) -> bool {
 
 pub fn show(ui: &impl Bears) {
     show_at(ui, TAKE);
+}
+
+pub fn show_unmarked(ui: &impl Bears) {
+    show_at(ui, NOWHERE);
+}
+
+pub fn later(after: Duration, offer: impl FnMut() + 'static) {
+    LATER.with(|timer| timer.start(slint::TimerMode::SingleShot, after, offer));
 }
 
 // what was asked for and is still missing is offered again each time the window opens
@@ -94,6 +103,7 @@ fn show_at(ui: &impl Bears, at: i32) {
 }
 
 pub fn dismiss(ui: &impl Bears) {
+    LATER.with(slint::Timer::stop);
     OWED.set(false);
     put_away(ui);
 }

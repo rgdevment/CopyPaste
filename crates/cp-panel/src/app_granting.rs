@@ -44,7 +44,7 @@ pub fn unpasted(ui: &Panel, state: &Rc<RefCell<State>>, ahead: isize, why: Failu
     // the strip moves the cards, and a double click still owes its second one
     let weak = ui.as_weak();
     let lasts = crate::showing::lingering_for(here::double_click());
-    slint::Timer::single_shot(lasts, move || {
+    crate::granting::later(lasts, move || {
         if let Some(ui) = weak.upgrade().filter(|ui| ui.window().is_visible()) {
             offer_to_grant(&ui);
         }

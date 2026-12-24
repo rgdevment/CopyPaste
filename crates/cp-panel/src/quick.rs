@@ -474,7 +474,7 @@ fn excuse(chooser: &Chooser, why: Failure, said: &str) {
     if !crate::granting::offered(why) {
         return complain(chooser, said);
     }
-    crate::granting::show(chooser);
+    crate::granting::show_unmarked(chooser);
     let grown = chooser.as_weak();
     slint::Timer::single_shot(crate::showing::NEXT_FRAME, move || {
         if let Some(chooser) = grown.upgrade().filter(|one| one.window().is_visible()) {

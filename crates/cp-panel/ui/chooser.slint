@@ -27,6 +27,8 @@ export component Chooser inherits Window {
     callback grant-taken();
     callback grant-put-away();
     property <bool> granting: root.grant.line != "";
+    property <int> offered-on: -1;
+    changed granting => { root.offered-on = root.granting ? root.current : -1; }
     in property <bool> older;
     in property <bool> newer;
     in-out property <int> current: 0;
@@ -53,7 +55,8 @@ export component Chooser inherits Window {
         says: !root.telling || root.rows.length == 0 ? ""
             : root.granting && root.notice-at >= 0 ? Granting.said(root.grant, root.notice-at)
             : root.complaint != "" ? root.complaint
-            : (root.current == 0 ? root.spoken + ", " : "") + root.rows[root.current].label
+            : (root.granting && root.current == root.offered-on ? root.grant.line + ", " + root.grant.take + ", " : "")
+                + (root.current == 0 ? root.spoken + ", " : "") + root.rows[root.current].label
                 + ", " + Words.placed(root.current + 1, root.rows.length);
     }
 
@@ -92,7 +95,8 @@ export component Chooser inherits Window {
                 root.dismiss();
                 return accept;
             }
-            if root.granting && event.text == Key.DownArrow && root.current == root.rows.length - 1 {
+            if root.granting && ((event.text == Key.DownArrow && root.current == root.rows.length - 1)
+                || (event.text == Key.UpArrow && root.current == 0)) {
                 root.notice-at = event.repeat ? -1 : 1;
                 return accept;
             }

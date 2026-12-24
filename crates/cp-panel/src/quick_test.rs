@@ -636,6 +636,7 @@ fn a_chosen_paste_without_the_permission_offers_to_grant_it_on_the_card() {
     assert_eq!(chooser.get_complaint(), "");
     tick(60_000);
     assert!(offers(&chooser));
+    press(&chooser, Key::UpArrow);
     press(&chooser, Key::Return);
     assert_eq!(crate::granting::asked_and_opened(), (1, 0));
     press(&chooser, Key::Return);
@@ -654,6 +655,7 @@ fn a_plain_paste_without_the_permission_offers_to_grant_it_on_the_card() {
 #[test]
 fn escape_puts_the_offer_away_before_it_closes_the_card() {
     let (_bench, chooser) = denied(&["newest"]);
+    press(&chooser, Key::UpArrow);
     press(&chooser, Key::Escape);
     assert!(!offers(&chooser));
     assert!(chooser.window().is_visible());
@@ -664,6 +666,9 @@ fn escape_puts_the_offer_away_before_it_closes_the_card() {
 #[test]
 fn the_card_reaches_the_offer_past_its_last_row_and_leaves_it_with_up() {
     let (_bench, chooser) = denied(&["newest"]);
+    assert_eq!(chooser.get_notice_at(), -1);
+    press(&chooser, Key::UpArrow);
+    assert_eq!(chooser.get_notice_at(), 1);
     press(&chooser, Key::UpArrow);
     assert_eq!(chooser.get_notice_at(), -1);
     let rows = i32::try_from(chooser.get_rows().row_count()).expect("a few rows");
@@ -677,23 +682,38 @@ fn the_card_reaches_the_offer_past_its_last_row_and_leaves_it_with_up() {
 fn the_card_grows_to_hold_the_offer_and_shrinks_when_it_goes() {
     let (_bench, chooser) = denied(&["newest"]);
     let tall = chooser.get_tall();
+    press(&chooser, Key::UpArrow);
     press(&chooser, Key::Escape);
     tick(100);
     assert!(chooser.get_tall() < tall);
 }
 
 #[test]
-fn the_card_says_the_offer_and_its_key() {
+fn the_card_says_the_offer_at_once_and_its_key_when_marked() {
     let (_bench, chooser) = denied(&["newest"]);
-    for _ in 0..10 {
-        tick(300);
-    }
-    let grant = chooser.get_grant();
-    let said = format!("{}, {}, {}", grant.line, grant.take, grant.key);
-    assert!(
+    let says = |said: &str| {
+        for _ in 0..10 {
+            tick(300);
+        }
         i_slint_backend_testing::ElementHandle::find_by_element_type_name(&chooser, "Spoken")
-            .any(|one| one.accessible_label().is_some_and(|label| label == said))
-    );
+            .filter_map(|one| one.accessible_label())
+            .any(|label| label.starts_with(said))
+    };
+    let grant = chooser.get_grant();
+    let offer = format!("{}, {}, ", grant.line, grant.take);
+    assert!(says(&offer));
+    assert!(!says(&format!("{offer}{}", grant.key)));
+    press(&chooser, Key::UpArrow);
+    assert!(says(&format!("{offer}{}", grant.key)));
+}
+
+#[test]
+fn whoever_goes_on_typing_does_not_ask_from_the_card() {
+    let (_bench, chooser) = denied(&["newest"]);
+    press(&chooser, " ");
+    press(&chooser, Key::Return);
+    tick(300);
+    assert_eq!(crate::granting::asked_and_opened(), (0, 0));
 }
 
 #[test]
