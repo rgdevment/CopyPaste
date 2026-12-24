@@ -18,6 +18,24 @@ pub struct Bench {
 impl Drop for Bench {
     fn drop(&mut self) {
         let _ = self.panel.hide();
+        let state = self.app.state.borrow();
+        state.spreading.fetch_add(1, Ordering::SeqCst);
+        nobody_draws(&state.spreading);
+    }
+}
+
+// a process that ends with a thread inside the Windows shell can wait for ever to unload it
+fn nobody_draws(spreading: &Arc<AtomicU64>) {
+    let began = Instant::now();
+    while Arc::strong_count(spreading) > 1 {
+        if began.elapsed() > Duration::from_secs(30) {
+            assert!(
+                std::thread::panicking(),
+                "a thread is still drawing the files of a group after 30 s"
+            );
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(1));
     }
 }
 
@@ -561,11 +579,30 @@ fn the_drawing_thread_stops_when_nothing_listens() {
     );
     draw(
         bench.panel.as_weak(),
-        (spreading, 2),
+        (spreading.clone(), 2),
         bench.paths.clone(),
         bench.dir.path().join("thumbs"),
         SIDE,
     );
-    std::thread::sleep(Duration::from_millis(300));
+    nobody_draws(&spreading);
     assert_eq!(names(&bench.panel).len(), 0, "nothing was spread meanwhile");
+}
+
+#[test]
+fn a_bench_is_not_let_go_while_a_thread_draws() {
+    let bench = bench();
+    let spreading = bench.app.state.borrow().spreading.clone();
+    let turn = spreading.load(Ordering::SeqCst);
+    let left = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let leaves = left.clone();
+    std::thread::spawn(move || {
+        while spreading.load(Ordering::SeqCst) == turn {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        std::thread::sleep(Duration::from_millis(50));
+        leaves.store(true, Ordering::SeqCst);
+        drop(spreading);
+    });
+    drop(bench);
+    assert!(left.load(Ordering::SeqCst), "a thread was still drawing");
 }
