@@ -565,6 +565,54 @@ fn a_loose_file_that_cannot_be_removed_does_not_keep_the_others() {
     assert_eq!(files_under(&blobs.root), [paths[0].clone()]);
 }
 
+#[cfg(windows)]
+fn kept_from_going(path: &Path) -> impl Sized {
+    use std::os::windows::fs::OpenOptionsExt;
+    const READ_AND_WRITE: u32 = 3;
+    std::fs::File::options()
+        .read(true)
+        .share_mode(READ_AND_WRITE)
+        .open(path)
+        .expect("held")
+}
+
+#[cfg(unix)]
+fn kept_from_going(path: &Path) -> impl Sized {
+    use std::os::unix::fs::PermissionsExt;
+    struct Shut(PathBuf);
+    impl Drop for Shut {
+        fn drop(&mut self) {
+            let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o700));
+        }
+    }
+    let folder = path.parent().expect("a folder").to_path_buf();
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o500)).expect("shut");
+    Shut(folder)
+}
+
+#[test]
+fn a_file_that_can_be_written_but_not_removed_is_emptied_once_and_not_again() {
+    let (_dir, blobs) = temporary();
+    let digest = blobs.put(&vec![7; 200_000]).expect("stored");
+    let path = where_it_goes(&blobs, &digest);
+    let held = kept_from_going(&path);
+
+    assert!(remove_at(&path).is_err());
+    assert_eq!(std::fs::metadata(&path).expect("it stays").len(), 0);
+
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
+        .expect("aged");
+    assert!(remove_at(&path).is_err());
+    assert!(!is_fresh(&path), "nothing was written the second time");
+
+    drop(held);
+    remove_at(&path).expect("free");
+    assert!(!path.exists());
+}
+
 #[test]
 fn a_sweep_that_cannot_ask_who_holds_a_file_asks_once_and_leaves_them_all() {
     let (_dir, blobs) = temporary();

@@ -427,6 +427,74 @@ fn a_file_that_cannot_be_removed_does_not_keep_the_others_of_an_emptying() {
     }
 }
 
+fn unlocked(path: &std::path::Path) {
+    let mut writable = std::fs::metadata(path).expect("there").permissions();
+    #[allow(clippy::permissions_set_readonly_false)]
+    writable.set_readonly(false);
+    std::fs::set_permissions(path, writable).expect("unlocked");
+}
+
+#[test]
+fn a_sweep_ends_with_a_locked_file_and_says_so() {
+    let (dir, store) = on_disk();
+    let blobs = store.blobs().expect("blobs");
+    for byte in 1..=3 {
+        blobs.put(&vec![byte; 100_000]).expect("left loose");
+    }
+    settle_blobs(dir.path());
+    let files = crate::blobs::files_under(&dir.path().join("blobs"));
+    locked(&files[0]);
+
+    let swept = store.sweep(&Policy::default(), 1).expect("it ends");
+
+    assert!(swept.stuck.is_some(), "what stayed is told");
+    assert!(swept.truncated, "and what comes after is done");
+    assert_eq!(
+        crate::blobs::files_under(&dir.path().join("blobs")),
+        [files[0].clone()]
+    );
+}
+
+#[test]
+fn a_locked_file_is_tried_again_on_its_own_and_goes_once_it_is_free() {
+    for swept in [false, true] {
+        let (dir, store) = on_disk();
+        let id = store
+            .insert_item("uuid-locked", &image(6, 100_000), "", 1)
+            .expect("insert");
+        settle_blobs(dir.path());
+        let file = crate::blobs::files_under(&dir.path().join("blobs")).remove(0);
+        locked(&file);
+        store.mark_deleted(id, 2).expect("removed");
+        if swept {
+            assert_eq!(store.let_go_of_the_young().ok(), None);
+            store.sweep(&Policy::default(), 3).expect("it ends");
+        }
+        for _ in 0..2 {
+            assert!(store.let_go_of_the_young().is_err(), "still held");
+        }
+
+        unlocked(&file);
+
+        assert_eq!(store.let_go_of_the_young().expect("asked"), 1);
+        assert_eq!(blobs_in(dir.path()), 0);
+    }
+}
+
+#[test]
+fn a_locked_thumbnail_does_not_keep_the_others() {
+    for stuck in 0..3 {
+        let (dir, store) = on_disk();
+        let thumbs = dir.path().join("thumbs");
+        let drawn = ["1.png", "2.png", "3.png"].map(|name| a_thumb(&thumbs, name));
+        locked(&drawn[stuck]);
+
+        assert!(store.sweep_thumbs(&thumbs).is_err(), "what stayed is told");
+
+        assert_eq!(crate::blobs::files_under(&thumbs), [drawn[stuck].clone()]);
+    }
+}
+
 #[test]
 fn a_loose_file_still_young_for_the_sweep_goes_in_minutes_not_with_the_next_one() {
     let (dir, store) = on_disk();
@@ -544,6 +612,7 @@ fn everything_at_once_reports_each_count() {
             over_count: 1,
             over_bytes: 0,
             orphans: 0,
+            stuck: None,
             truncated: true,
         },
         "each rule counts what is its own, in order, without counting twice"
