@@ -228,3 +228,84 @@ fn a_link_is_neither_carried_nor_cleared_out_of_the_folder_it_is_in() {
     );
     assert!(outside.exists());
 }
+
+fn pictured(dir: &Path) -> i64 {
+    let store = crate::Store::open(&dir.join("history.db")).expect("opened");
+    let id = store
+        .insert_text("uuid-pictured", "a picture", 1)
+        .expect("insert");
+    let thumb = dir.join("thumbs").join(format!("{id}.png"));
+    std::fs::create_dir_all(dir.join("thumbs")).expect("thumbs");
+    std::fs::write(&thumb, b"drawn").expect("thumb");
+    store
+        .set_thumb(id, Some(&thumb.to_string_lossy()), 2)
+        .expect("set");
+    id
+}
+
+fn moved(from: &Path, to: &Path, usual: &Path) {
+    let carried = copy_over(from, to, usual).expect("copied");
+    assert_eq!(clear_out(from, &carried), 0);
+}
+
+fn seen_at(dir: &Path, id: i64) -> (Option<String>, Option<String>) {
+    let store = crate::Store::open(&dir.join("history.db")).expect("opened");
+    let listed = store
+        .list(&crate::Filter::default(), 10, None)
+        .expect("listed")
+        .rows
+        .into_iter()
+        .find(|row| row.id == id)
+        .expect("the picture");
+    (listed.thumb_path, store.thumb_path(id).expect("read"))
+}
+
+fn thumb_in(dir: &Path, id: i64) -> Option<String> {
+    let at = dir.join("thumbs").join(format!("{id}.png"));
+    assert!(at.is_file(), "{at:?}");
+    Some(at.to_string_lossy().into_owned())
+}
+
+#[test]
+fn a_picture_keeps_its_preview_wherever_the_folder_goes_and_when_it_comes_back() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = root.path().join("usual");
+    let id = pictured(&usual);
+    let first = root.path().join("first");
+    let second = root.path().join("second");
+    for (from, to) in [(&usual, &first), (&first, &second), (&second, &usual)] {
+        moved(from, to, &usual);
+        let there = thumb_in(to, id);
+        assert_eq!(seen_at(to, id), (there.clone(), there));
+    }
+}
+
+#[test]
+fn deleting_a_picture_after_a_move_takes_its_own_preview_and_never_the_one_left_behind() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = root.path().join("usual");
+    let chosen = root.path().join("chosen");
+    let id = pictured(&usual);
+    moved(&usual, &chosen, &usual);
+    assert_eq!(pictured(&usual), id, "a new history numbers from the start");
+
+    let store = crate::Store::open(&chosen.join("history.db")).expect("opened");
+    store.mark_deleted(id, 3).expect("deleted");
+    assert!(!chosen.join("thumbs").join(format!("{id}.png")).exists());
+    assert!(usual.join("thumbs").join(format!("{id}.png")).is_file());
+}
+
+#[test]
+fn a_preview_that_is_not_beside_the_history_keeps_the_path_it_was_given() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = root.path().join("usual");
+    let id = pictured(&usual);
+    std::fs::remove_file(usual.join("thumbs").join(format!("{id}.png"))).expect("gone");
+    let apart = root.path().join("apart").join("thumbs").join("1.png");
+    let said = Some(apart.to_string_lossy().into_owned());
+    crate::Store::open(&usual.join("history.db"))
+        .expect("opened")
+        .set_thumb(id, said.as_deref(), 3)
+        .expect("set");
+    assert_eq!(seen_at(&usual, id), (said.clone(), said));
+}

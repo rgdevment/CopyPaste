@@ -25,6 +25,10 @@ impl Blobs {
         })
     }
 
+    pub(crate) fn beside(&self, folder: &str) -> Option<PathBuf> {
+        Some(self.root.parent()?.join(folder))
+    }
+
     fn path_of(&self, digest: &str) -> PathBuf {
         self.root
             .join(&digest[0..2])
