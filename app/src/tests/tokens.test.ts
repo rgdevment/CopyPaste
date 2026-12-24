@@ -289,6 +289,7 @@ describe("the same colours as the panel", () => {
       placeholder: said.placeholder,
       selected: said.highlight,
       under: said.under,
+      focusedEdge: said.focusedEdge,
     }).toEqual(one.worn);
     expect(said.sheet).toEqual(one.sheet);
     expect(said.litSheet).toEqual(one.litSheet);

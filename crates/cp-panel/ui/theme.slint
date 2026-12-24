@@ -62,6 +62,9 @@ export global Theme {
         : @linear-gradient(180deg, key-shades.rim-top 0%, key-shades.rim-low 94%, grip 98%);
     in-out property <color> under;
     in-out property <bool> outlined;
+    in-out property <color> focused-edge;
+    out property <color> focused-halo: accent.with-alpha(focused-edge == accent ? 0.2 : 0.1);
+    out property <color> window-edge: apple && !light-ground && !outlined ? panel : panel-border;
     out property <length> outline: outlined ? 1px : 0px;
     public pure function shade-at(shades: Shades, down: float) -> color {
         return shades.low.mix(shades.top, down);

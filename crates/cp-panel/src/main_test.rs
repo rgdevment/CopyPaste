@@ -576,6 +576,24 @@ fn each_system_takes_its_own_text_sizes_and_the_same_corners() {
 }
 
 #[test]
+fn on_the_dark_of_a_mac_the_window_leaves_its_edge_to_the_system() {
+    let bench = bench(1);
+    let theme = theme_of(&bench.panel);
+    for (light, contrast) in [(false, false), (false, true), (true, false), (true, true)] {
+        worn_by(&theme, light, contrast);
+        let left = cfg!(target_os = "macos") && !light && !contrast;
+        let expected = if left {
+            theme.get_panel()
+        } else {
+            theme.get_panel_border()
+        };
+        assert_eq!(theme.get_window_edge(), expected, "{light} {contrast}");
+        let softer = theme.get_focused_edge() != theme.get_accent();
+        assert_eq!(softer, !light && !contrast, "{light} {contrast}");
+    }
+}
+
+#[test]
 fn a_marked_card_says_its_text_in_the_inks_of_the_marked_surface() {
     let bench = bench(1);
     let theme = theme_of(&bench.panel);

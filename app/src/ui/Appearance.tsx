@@ -388,6 +388,7 @@ export function previewStyle(kept: Kept, choices: Choices | null): CSSProperties
     const plain = surfacesOf(wornOf({ ...kept, accent: "indigo", colors: null }, choices, mode));
     style[`--${mode}`] = worn.accent;
     style[`--${mode}-selected`] = worn.highlight;
+    style[`--${mode}-focused-edge`] = worn.focusedEdge;
     for (const [name, value] of Object.entries(surfacesOf(worn))) {
       if (value !== plain[name]) style[`--${mode}-${name}`] = value;
     }

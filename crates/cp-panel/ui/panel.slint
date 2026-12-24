@@ -538,7 +538,7 @@ export component Panel inherits Window {
         height: Theme.height;
         border-radius: Theme.radius;
         border-width: 1px;
-        border-color: Theme.panel-border;
+        border-color: Theme.window-edge;
         background: Theme.panel;
         opacity: Theme.apple ? 1.0 : root.lingering ? 0.0 : root.shown;
         clip: true;
@@ -594,7 +594,7 @@ export component Panel inherits Window {
                     border-radius: Theme.radius-control;
                     background: Theme.field;
                     border-width: 1px;
-                    border-color: input.has-focus ? Theme.accent : Theme.field-rim;
+                    border-color: input.has-focus ? Theme.focused-edge : Theme.field-rim;
                     animate border-color { duration: 100ms; }
                     if input.has-focus : halo := Rectangle {
                         x: -2px;
@@ -603,7 +603,7 @@ export component Panel inherits Window {
                         height: parent.height + 4px;
                         border-radius: Theme.radius-card;
                         border-width: 2px;
-                        border-color: Theme.accent.with-alpha(0.2);
+                        border-color: Theme.focused-halo;
                     }
                     HorizontalLayout {
                         padding-left: 12px;
