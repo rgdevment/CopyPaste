@@ -13,7 +13,8 @@ import {
   type Kept,
   reachable,
 } from "../core";
-import { adopt } from "../locales";
+import { languages } from "../languages";
+import { adopt, t } from "../locales";
 import { contrast, READABLE, rgbOf } from "../tokens";
 import Appearance, { accentSaid, previewStyle } from "../ui/Appearance";
 
@@ -1043,6 +1044,28 @@ describe("the colours follow the system and the other windows", () => {
     for (const token of ["Acento", "Fondo", "Texto", "Tarjeta", "Borde", "Resaltado"]) {
       expect(screen.getByLabelText(`${token} · Claro`)).toHaveAccessibleDescription(COLORS_WHY);
     }
+  });
+});
+
+describe("the words of the preview", () => {
+  afterEach(() => adopt("es"));
+
+  it.each(languages.map((one) => one.code))("are the ones of the language, in %s", (code) => {
+    adopt(code);
+    const { container, rerender } = render(
+      <Appearance kept={{ ...KEPT, density: "compact" }} change={vi.fn()} choices={null} />,
+    );
+    const said = (where: string) => container.querySelector(where)?.textContent;
+    expect(said(".mock-card code")).toBe(t("previewCommit"));
+    expect(said(".mock-card.lit .mock-head span")).toBe(`· ${t("previewNotes")}`);
+    expect(said(".mock-card em")).toBe(t("previewAge", { minutes: 2 }));
+    rerender(<Appearance kept={KEPT} change={vi.fn()} choices={null} />);
+    expect(said(".mock-card code")).toBe(`${t("previewCommit")}\ngit push`);
+    rerender(<Appearance kept={{ ...KEPT, density: "list" }} change={vi.fn()} choices={null} />);
+    expect(said(".mock-row span")).toBe(t("previewCommit"));
+    expect([...container.querySelectorAll(".mock-row em")].map((one) => one.textContent)).toEqual(
+      [2, 4, 9, 15].map((minutes) => t("previewAge", { minutes })),
+    );
   });
 });
 

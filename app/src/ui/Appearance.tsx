@@ -455,14 +455,14 @@ function Preview({ kept, choices }: { kept: Kept; choices: Choices | null }) {
           <div className="mock-head">
             <b className="code">{t("previewCode")}</b>
             <span>· Terminal</span>
-            <em>{t("previewAge")}</em>
+            <em>{t("previewAge", { minutes: 2 })}</em>
           </div>
-          <code>{lines > 1 ? 'git commit -m "listo"\ngit push' : 'git commit -m "listo"'}</code>
+          <code>{lines > 1 ? `${t("previewCommit")}\ngit push` : t("previewCommit")}</code>
         </div>
         <div className="mock-card lit" hidden={density === "list"}>
           <div className="mock-head">
             <b className="text">{t("previewKind")}</b>
-            <span>· Notas</span>
+            <span>· {t("previewNotes")}</span>
           </div>
           <p>{t("previewText")}</p>
         </div>
@@ -474,18 +474,18 @@ function Preview({ kept, choices }: { kept: Kept; choices: Choices | null }) {
 
 function PreviewRows() {
   const rows = [
-    { kind: "code", said: 'git commit -m "listo"', age: t("previewAge") },
-    { kind: "text", said: t("previewText"), age: "4 min" },
-    { kind: "code", said: "git push", age: "9 min" },
-    { kind: "text", said: t("previewText"), age: "15 min" },
+    { kind: "code", said: t("previewCommit"), minutes: 2 },
+    { kind: "text", said: t("previewText"), minutes: 4 },
+    { kind: "code", said: "git push", minutes: 9 },
+    { kind: "text", said: t("previewText"), minutes: 15 },
   ];
   return (
     <>
       {rows.map((row, at) => (
-        <div key={row.age} className={at === rows.length - 1 ? "mock-row lit" : "mock-row"}>
+        <div key={row.minutes} className={at === rows.length - 1 ? "mock-row lit" : "mock-row"}>
           <i className={`dot ${row.kind}`} />
           <span className={row.kind === "code" ? "mono" : undefined}>{row.said}</span>
-          <em>{row.age}</em>
+          <em>{t("previewAge", { minutes: row.minutes })}</em>
         </div>
       ))}
     </>
