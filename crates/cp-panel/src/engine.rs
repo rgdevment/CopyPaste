@@ -5,7 +5,7 @@ use crate::reader::{GIVES_UP_AFTER, Landed, Reader};
 use crate::rounds::{A_MINUTE_MS, Since, looks_every};
 use cp_core::capture::{Captured, Late, Unreadable};
 use cp_core::formats::Refusal;
-use cp_core::item::Item;
+use cp_core::item::{Item, Payload};
 use cp_core::keeping::AN_HOUR_MS;
 use cp_core::kind::Kind;
 use cp_core::resting::Rest;
@@ -1138,7 +1138,7 @@ fn keep(
     private: Option<(Option<&str>, cp_config::PrivateFor)>,
 ) -> Option<Kept> {
     if !item.is_comparable() {
-        note("a copy with nothing readable in it was not stored, there was nothing to paste back");
+        note(&nothing_to_keep(item));
         return None;
     }
     if let Some((_, span)) = private
@@ -1212,6 +1212,27 @@ fn keep(
         }
     }
     Some(Kept { id, new: true })
+}
+
+fn nothing_to_keep(item: &Item) -> String {
+    let too_big = item
+        .formats
+        .iter()
+        .filter_map(|one| match one.payload {
+            Payload::TooBig { size } => Some((size, one.id.as_str())),
+            _ => None,
+        })
+        .max();
+    match too_big {
+        Some((size, id)) => format!(
+            "a copy was not stored because of its size: its {id} takes {} MB, more than is kept",
+            size.div_ceil(1024 * 1024)
+        ),
+        None => {
+            "a copy with nothing readable in it was not stored, there was nothing to paste back"
+                .to_owned()
+        }
+    }
 }
 
 fn count_files(store: &Store, id: i64, item: &Item) {

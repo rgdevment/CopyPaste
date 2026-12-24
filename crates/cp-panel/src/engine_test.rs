@@ -2956,3 +2956,34 @@ fn rules_beside_the_general_time_make_the_same_policy_on_both_sides() {
         );
     }
 }
+
+#[test]
+fn a_copy_too_big_to_keep_is_told_by_its_size_and_not_as_unreadable() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let one = |id: &str, payload| Format {
+        id: id.into(),
+        payload,
+    };
+    let said_of = |formats| {
+        let item = Item {
+            kind: Some(Kind::Image),
+            formats,
+        };
+        noted_during(|| assert_eq!(keep(&store, &item, 1_000, None, None), None))
+    };
+    let mb = 1024 * 1024;
+
+    let said = said_of(vec![
+        one("CF_DIBV5", Payload::Announced { size: None }),
+        one("CF_DIB", Payload::TooBig { size: 300 * mb }),
+        one(SYNTHETIC_IMAGE, Payload::TooBig { size: 70 * mb }),
+    ]);
+    assert!(said.contains("because of its size"), "{said}");
+    assert!(said.contains("CF_DIB takes 300 MB"), "{said}");
+    assert!(!said.contains("nothing readable"), "{said}");
+
+    let said = said_of(vec![one("CF_DIB", Payload::Absent)]);
+    assert!(said.contains("nothing readable"), "{said}");
+    assert!(!said.contains("size"), "{said}");
+}
