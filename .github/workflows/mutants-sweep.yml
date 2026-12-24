@@ -1,11 +1,9 @@
 name: Mutants sweep
 
-# pull requests are not gated on mutants: the whole sweep runs twice a week and scores itself.
+# pull requests are not gated on mutants: the whole sweep runs when someone starts it by hand, and scores itself.
 # Survivors and timed out mutants never turn it red: it reports a score. Red means the measurement
 # is broken or partial, so a shard that cannot finish has to be split, not trusted
 on:
-  schedule:
-    - cron: "0 4 * * 3,6"
   workflow_dispatch:
     inputs:
       slice:

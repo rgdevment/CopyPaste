@@ -16,7 +16,7 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
 
-# the macOS runners are few, so what needs one, and the measuring, runs once on main and never on a pull request
+# the runners are few, so macOS, the end to end tests and the measuring run once on main, never on a pull request
 jobs:
   # anything not known to stay out of Rust's way counts as Rust, so a new path runs the whole suite
   changes:
@@ -101,14 +101,13 @@ jobs:
   # whole binaries against the runner's one clipboard, so they run here and nowhere else, one at a time
   e2e:
     name: end to end / ${{ matrix.os }}
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-2025"]' || '["macos-15", "windows-2025"]') }}
+        os: [macos-15, windows-2025]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -183,13 +182,14 @@ jobs:
           RUST: ${{ needs.changes.outputs.rust }}
           RESULT: ${{ needs.check.result }}
           WALKED: ${{ needs.e2e.result }}
+          ON_MAIN: ${{ github.event_name != 'pull_request' }}
           WORDS: ${{ needs.changes.outputs.words }}
           SAID: ${{ needs.words.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           [ "$RESULT" = "success" ] || { [ "$RUST" = "false" ] && [ "$RESULT" = "skipped" ]; } \
             || { echo "::error::the tests ended as $RESULT"; exit 1; }
-          [ "$WALKED" = "success" ] || { [ "$RUST" = "false" ] && [ "$WALKED" = "skipped" ]; } \
+          [ "$WALKED" = "success" ] || { [ "$ON_MAIN" = "false" ] && [ "$WALKED" = "skipped" ]; } \
             || { echo "::error::the end to end tests ended as $WALKED"; exit 1; }
           [ "$SAID" = "success" ] || { [ "$WORDS" = "false" ] && [ "$SAID" = "skipped" ]; } \
             || { echo "::error::the translated words ended as $SAID"; exit 1; }
@@ -479,7 +479,7 @@ jobs:
           RUST: ${{ needs.changes.outputs.rust }}
           WORDS: ${{ needs.changes.outputs.words }}
           FRONT: ${{ needs.changes.outputs.front }}
-          MEASURED: ${{ github.event_name != 'pull_request' }}
+          ON_MAIN: ${{ github.event_name != 'pull_request' }}
           CHECK: ${{ needs.check.result }}
           E2E: ${{ needs.e2e.result }}
           SAID: ${{ needs.words.result }}
@@ -522,14 +522,14 @@ jobs:
           must "tests" "$TESTS"
           must "markdown" "$PROSE"
           when "test" "$RUST" "$CHECK"
-          when "end to end" "$RUST" "$E2E"
+          when "end to end" "$ON_MAIN" "$E2E"
           when "the macOS crates still build" "$RUST" "$CROSS"
           when "fmt" "$RUST" "$LINT"
           when "advisories + licences" "$RUST" "$DENY"
           when "the translated words" "$WORDS" "$SAID"
           when "frontend" "$FRONT" "$FRONTEND"
-          when "coverage" "$MEASURED" "$COVERAGE"
-          when "coverage / the Windows crates" "$MEASURED" "$COVERAGE_WINDOWS"
-          when "sonarcloud" "$MEASURED" "$SONAR"
-          when "latency" "$MEASURED" "$BUDGET"
+          when "coverage" "$ON_MAIN" "$COVERAGE"
+          when "coverage / the Windows crates" "$ON_MAIN" "$COVERAGE_WINDOWS"
+          when "sonarcloud" "$ON_MAIN" "$SONAR"
+          when "latency" "$ON_MAIN" "$BUDGET"
           exit "$failed"

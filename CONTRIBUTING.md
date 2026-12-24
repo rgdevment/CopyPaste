@@ -94,11 +94,12 @@ a `pnpm-lock.yaml` also waits for a maintainer to read those files and label it
 - **Blocks the merge:** the open issue, the conventions, the commits and the title,
   the CLA, clippy and the tests on Windows, that the macOS crates still build,
   formatting, the window, the markdown, the notices, licences and the installer.
-- **Runs on `main` after the merge:** the tests on macOS, 85% of line coverage in
-  Rust, SonarCloud and latency. On your pull request they show as skipped.
+- **Runs on `main` after the merge:** the tests on macOS, the end to end tests on
+  both systems, 85% of line coverage in Rust, SonarCloud and latency. On your pull
+  request they show as skipped.
 - **Only informs:** a new security advisory in a dependency, and Mentions, which
   comments when a tool's name or a personal file slipped in.
-- **Not on your pull request:** mutation testing, which runs twice a week on `main`.
+- **Not on your pull request:** mutation testing, which a maintainer starts by hand.
 
 ## Style and tests
 
