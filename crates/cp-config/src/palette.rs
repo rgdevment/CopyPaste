@@ -35,6 +35,7 @@ pub struct Palette {
     pub key: Sheet,
     pub under: u32,
     pub outlined: bool,
+    pub focused_edge: u32,
     pub placeholder: u32,
     pub on_panel: Inks,
     pub on_card: Inks,
@@ -98,7 +99,7 @@ impl Sheet {
             Self {
                 top: mix(card, 0xFFFFFF, 0.985),
                 low: mix(card, 0x000000, 0.97),
-                rim: rim(0xFFFFFF, [0.87, 0.95, 0.99]),
+                rim: rim(0xFFFFFF, [0.94, 0.977, 0.995]),
             }
         }
     }
@@ -117,7 +118,7 @@ impl Sheet {
             Self {
                 top: toward(ink, 0.945),
                 low: toward(ink, 0.96),
-                rim: [toward(ink, 0.81), toward(ink, 0.86), toward(ink, 0.905)],
+                rim: [toward(ink, 0.87), toward(ink, 0.9), toward(ink, 0.93)],
             }
         }
     }
@@ -135,7 +136,7 @@ impl Sheet {
             Self {
                 top: mix(accent, selected, 0.05),
                 low: selected,
-                rim: [rim(0.52), rim(0.34), rim(0.16)],
+                rim: [rim(0.27), rim(0.18), rim(0.08)],
             }
         }
     }
@@ -150,7 +151,7 @@ const LIGHT_SHEET: Sheet = Sheet {
 const DARK_SHEET: Sheet = Sheet {
     top: 0x22273B,
     low: 0x1E2335,
-    rim: [0x3A4057, 0x292E43, 0x212639],
+    rim: [0x2B3145, 0x24293D, 0x202538],
 };
 
 const LIGHT_KEY: Sheet = Sheet {
@@ -162,7 +163,7 @@ const LIGHT_KEY: Sheet = Sheet {
 const DARK_KEY: Sheet = Sheet {
     top: 0x2B3047,
     low: 0x272C42,
-    rim: [0x4A506A, 0x3F455E, 0x343A51],
+    rim: [0x3A4058, 0x343A51, 0x2E3349],
 };
 
 fn under(panel: u32) -> u32 {
@@ -314,6 +315,7 @@ fn strong(accent: Accent, light: bool) -> Palette {
         key: Sheet::flat(ground.card, field_border),
         under: ground.background,
         outlined: true,
+        focused_edge: worn.accent,
         placeholder,
         on_panel: on(title, &[ground.background, base.footer]),
         on_card: on(body, &[ground.card, base.tile, base.hover]),
@@ -438,6 +440,11 @@ pub fn palette(accent: Accent, colors: &Colors, light: bool, contrast: bool) -> 
         key: key.outlined(own.border),
         under: under(panel),
         outlined: own.border.is_some(),
+        focused_edge: if reads_light(card) {
+            accent
+        } else {
+            legible(mix(accent, card, 0.56), &[card], SEEN)
+        },
         placeholder: legible(placeholder, &[card, sheet.top, tile], READABLE),
         on_panel: inks(title, panel_muted, Ink::Lifted(accent), &[panel, footer]),
         on_card: inks(body, muted, card_accent, &on_card),

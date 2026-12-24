@@ -605,6 +605,7 @@ describe("the colours of the panel", () => {
       "#FF8800",
       {
         "": "#FF8800",
+        "-focused-edge": "#FF8800",
         "-selected": "#FFF1E0",
         "-lit-top": "#FFF6EC",
         "-lit-rim-top": "#FFE5C7",
@@ -617,6 +618,7 @@ describe("the colours of the panel", () => {
       "#102030",
       {
         "": "#4F46E5",
+        "-focused-edge": "#4F46E5",
         "-selected": "#E5EBFF",
         "-background": "#102030",
         "-title": "#8D8E93",
@@ -630,6 +632,7 @@ describe("the colours of the panel", () => {
       "#123456",
       {
         "": "#4F46E5",
+        "-focused-edge": "#4F46E5",
         "-selected": "#E5EBFF",
         "-title": "#123456",
         "-placeholder": "#5B6F83",
@@ -644,6 +647,7 @@ describe("the colours of the panel", () => {
       "#405060",
       {
         "": "#4F46E5",
+        "-focused-edge": "#9A9BD0",
         "-selected": "#424E75",
         "-card": "#405060",
         "-tile": "#495867",
@@ -658,13 +662,13 @@ describe("the colours of the panel", () => {
         "-lit-hue-text": "#B3BFFC",
         "-card-top": "#435362",
         "-card-low": "#3E4E5D",
-        "-rim-top": "#596775",
-        "-rim-mid": "#4A5968",
-        "-rim-low": "#425262",
+        "-rim-top": "#4B5B6A",
+        "-rim-mid": "#445464",
+        "-rim-low": "#415161",
         "-lit-top": "#434E7B",
-        "-lit-rim-top": "#494AAF",
-        "-lit-rim-mid": "#464B9B",
-        "-lit-rim-low": "#444D87",
+        "-lit-rim-top": "#464C93",
+        "-lit-rim-mid": "#444D89",
+        "-lit-rim-low": "#434D7E",
       },
     ],
     [
@@ -672,6 +676,7 @@ describe("the colours of the panel", () => {
       "#FF00FF",
       {
         "": "#4F46E5",
+        "-focused-edge": "#4F46E5",
         "-selected": "#E5EBFF",
         "-border": "#FF00FF",
         "-edge": "#FF00FF",
@@ -688,14 +693,15 @@ describe("the colours of the panel", () => {
       "#123456",
       {
         "": "#4F46E5",
+        "-focused-edge": "#4F46E5",
         "-selected": "#123456",
         "-lit-text": "#A4A5A9",
         "-lit-muted": "#9E9FA6",
         "-lit-hue-text": "#A5B4FC",
         "-lit-top": "#15355D",
-        "-lit-rim-top": "#323DA0",
-        "-lit-rim-mid": "#273A87",
-        "-lit-rim-low": "#1C376D",
+        "-lit-rim-top": "#22397D",
+        "-lit-rim-mid": "#1D3770",
+        "-lit-rim-low": "#173561",
       },
     ],
   ])("the preview emits what an own %s changes, in its mode only", (token, said, light) => {
@@ -705,12 +711,17 @@ describe("the colours of the panel", () => {
     expect(painted("light")).toEqual(
       Object.fromEntries(Object.entries(light).map(([name, value]) => [`--light${name}`, value])),
     );
-    expect(painted("dark")).toEqual({ "--dark": "#A5B4FC", "--dark-selected": "#2C3364" });
+    expect(painted("dark")).toEqual({
+      "--dark": "#A5B4FC",
+      "--dark-selected": "#2C3364",
+      "--dark-focused-edge": "#6A75A5",
+    });
   });
 
   it("the preview emits the accent, its highlight and the ink that highlight lifts, high contrast or not", () => {
     const paint = {
       "--light": "#0F766E",
+      "--light-focused-edge": "#0F766E",
       "--light-selected": "#D1F4EF",
       "--light-lit-top": "#E2F8F5",
       "--light-lit-rim-top": "#CAE1DF",
@@ -720,9 +731,9 @@ describe("the colours of the panel", () => {
       "--dark-selected": "#1C4740",
       "--dark-lit-muted": "#B4B6C4",
       "--dark-lit-top": "#1F4F47",
-      "--dark-lit-rim-top": "#3E9C8D",
-      "--dark-lit-rim-mid": "#327E72",
-      "--dark-lit-rim-low": "#276158",
+      "--dark-lit-rim-top": "#2E7368",
+      "--dark-lit-rim-mid": "#28645B",
+      "--dark-lit-rim-low": "#21544C",
     };
     const sheet = {
       "--zoom": 1,
@@ -730,7 +741,11 @@ describe("the colours of the panel", () => {
       "--look-font": "-apple-system",
       "--look-mono": "Menlo",
     };
-    expect(previewStyle({ ...KEPT, accent: "teal" }, CHOICES)).toEqual({ ...sheet, ...paint });
+    expect(previewStyle({ ...KEPT, accent: "teal" }, CHOICES)).toEqual({
+      ...sheet,
+      ...paint,
+      "--dark-focused-edge": "#42938F",
+    });
     const every = {
       accent: "#FF8800",
       background: "#102030",
@@ -745,7 +760,11 @@ describe("the colours of the panel", () => {
       "high-contrast": true,
       colors: { light: every, dark: every },
     };
-    expect(previewStyle(strong, CHOICES)).toEqual({ ...sheet, ...paint });
+    expect(previewStyle(strong, CHOICES)).toEqual({
+      ...sheet,
+      ...paint,
+      "--dark-focused-edge": "#5EEAD4",
+    });
   });
 
   it("the preview lifts the lit inks when the highlight of another accent needs it", () => {

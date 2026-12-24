@@ -41,6 +41,7 @@ pub fn paint(theme: &crate::Theme<'_>, worn: &Palette) {
     theme.set_key_shades(shades(worn.key));
     theme.set_under(opaque(worn.under));
     theme.set_outlined(worn.outlined);
+    theme.set_focused_edge(opaque(worn.focused_edge));
     theme.set_on_accent(opaque(worn.on_accent));
     theme.set_accent(opaque(worn.accent));
     theme.set_selected(opaque(worn.selected));

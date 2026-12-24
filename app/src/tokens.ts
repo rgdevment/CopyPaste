@@ -13,6 +13,7 @@ export type Mode = "light" | "dark";
 export const MODES: Mode[] = ["light", "dark"];
 
 export const READABLE = 4.5;
+const SEEN = 3;
 
 type Inks = { text: string; muted: string; hueText: string; hueCode: string };
 
@@ -32,6 +33,7 @@ export type Painted = Inks & {
   sheet: Sheet;
   litSheet: Sheet;
   under: string;
+  focusedEdge: string;
   lit: Inks & { accent: string };
 };
 
@@ -80,7 +82,7 @@ const PLAIN_QUIET = {
 
 const PLAIN_SHEET: Record<Mode, Sheet> = {
   light: { top: "#FFFFFF", low: "#FFFFFF", rim: ["#F0F1F6", "#E6E8F0", "#D8DBE7"] },
-  dark: { top: "#22273B", low: "#1E2335", rim: ["#3A4057", "#292E43", "#212639"] },
+  dark: { top: "#22273B", low: "#1E2335", rim: ["#2B3145", "#24293D", "#202538"] },
 };
 
 export function rgbOf(said: string | undefined | null): number | null {
@@ -131,8 +133,8 @@ function pole(grounds: string[]): string {
 
 const STEP = Math.fround(0.05);
 
-export function legible(ink: string, grounds: string[]): string {
-  const reads = (one: string) => grounds.every((ground) => contrast(one, ground) >= READABLE);
+export function legible(ink: string, grounds: string[], least = READABLE): string {
+  const reads = (one: string) => grounds.every((ground) => contrast(one, ground) >= least);
   const end = pole(grounds);
   let weight = 1;
   let said = ink;
@@ -175,7 +177,7 @@ function sheetOf(card: string): Sheet {
     : {
         top: readAs(card, mix(card, WHITE, 0.985)),
         low: mix(card, BLACK, 0.97),
-        rim: rim(WHITE, [0.87, 0.95, 0.99]),
+        rim: rim(WHITE, [0.94, 0.977, 0.995]),
       };
 }
 
@@ -193,7 +195,7 @@ function keyOf(card: string): [string, string] {
 function litSheetOf(selected: string, accent: string): Sheet {
   const [end, weights] = readsLight(selected)
     ? [WHITE, [0.22, 0.31, 0.4]]
-    : [selected, [0.52, 0.34, 0.16]];
+    : [selected, [0.27, 0.18, 0.08]];
   const [top, mid, low] = weights.map((weight) => mix(accent, end, weight));
   return {
     top: readAs(
@@ -291,6 +293,10 @@ export function wornOf(kept: Kept, choices: Choices | null, mode: Mode): Painted
     cardAccent,
     sheet,
     litSheet,
+    focusedEdge:
+      kept["high-contrast"] || readsLight(card)
+        ? accent
+        : legible(mix(accent, card, 0.56), [card], SEEN),
     under: readsLight(background) ? mix("#262C5C", background, 0.07) : mix(BLACK, background, 0.42),
     lit: {
       ...inksOn(onLit, keepsText || legible(text, onLit), muted),

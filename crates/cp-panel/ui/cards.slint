@@ -208,7 +208,7 @@ export component NameField inherits Rectangle {
     border-radius: Theme.radius-inset;
     background: Theme.tile;
     border-width: 1px;
-    border-color: Theme.accent;
+    border-color: Theme.focused-edge;
     in property <int> room;
     if root.room > 0 && field.text.character-count > root.room - 12 : Text {
         x: parent.width - self.width - 6px;
