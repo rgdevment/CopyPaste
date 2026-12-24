@@ -5,6 +5,7 @@ import { Theme, Balloon } from "theme.slint";
 import { Words } from "words.slint";
 import { Icon, Action, Pill, Tag, CardView, Hue } from "cards.slint";
 import { NewerStrip } from "newer.slint";
+import { Grant, Granting, GrantStrip } from "granting.slint";
 import { Chooser } from "chooser.slint";
 import { Big, BigView } from "big.slint";
 import { Bubble } from "bubble.slint";
@@ -13,7 +14,7 @@ import { TagSheet } from "tagsheet.slint";
 import { Rail, Standing, Aim } from "rail.slint";
 import { Spoken } from "spoken.slint";
 
-export { Standing, Aim, Card, Chip, FormRow, Spot, TagRow, Theme, Balloon, Words, Chooser, Big, Bubble }
+export { Standing, Aim, Card, Chip, FormRow, Spot, TagRow, Theme, Balloon, Words, Chooser, Big, Bubble, Grant }
 
 export component Panel inherits Window {
     width: Theme.width;
@@ -83,6 +84,7 @@ export component Panel inherits Window {
     in property <int> digit;
     in-out property <bool> telling: true;
     out property <string> told: !root.telling ? ""
+        : root.granting && root.notice-at >= 0 ? Granting.said(root.grant, root.notice-at)
         : root.notice-at >= 0 ? root.update-line + ", " + (root.notice-at == 0 ? Words.update-later : Words.update-take)
         : root.sheet-open && root.sheet-rows.length > 0
             ? (root.sheet-current == 0 ? root.sheet-title + ", " : "") + root.sheet-row-said(root.sheet-rows[root.sheet-current])
@@ -187,6 +189,11 @@ export component Panel inherits Window {
     in property <string> update-line;
     callback update-taken();
     callback update-put-away();
+    in property <Grant> grant;
+    callback grant-taken();
+    callback grant-put-away();
+    property <bool> granting: root.grant.line != "";
+    property <bool> notices: root.granting || root.update-line != "";
     callback nudge(length, length);
     callback reopened();
     callback to-the-top();
@@ -261,7 +268,7 @@ export component Panel inherits Window {
     changed spread => { root.spot-keyed = false; }
     changed sheet-open => {
         root.settled();
-        root.notice-at = -1;
+        root.notice-at = root.granting && !self.sheet-open ? root.notice-at : -1;
         if !self.sheet-open && self.sheet-making != "" {
             root.sheet-cancel();
         }
@@ -565,7 +572,13 @@ export component Panel inherits Window {
                 padding-top: 2px;
                 padding-bottom: 8px;
                 spacing: 9px;
-                if root.update-line != "" : NewerStrip {
+                if root.granting : GrantStrip {
+                    grant: root.grant;
+                    keyed: root.notice-at;
+                    taken => { root.grant-taken(); }
+                    put-away => { root.grant-put-away(); }
+                }
+                if root.update-line != "" && !root.granting : NewerStrip {
                     line: root.update-line;
                     keyed: root.notice-at;
                     taken => { root.update-taken(); }
@@ -632,7 +645,21 @@ export component Panel inherits Window {
                                     root.hovered = -1;
                                 }
                                 key-pressed(event) => {
-                                    if root.notice-at >= 0 && root.update-line != "" && !root.sheet-open {
+                                    if root.granting && root.notice-at >= 0 && !root.sheet-open {
+                                        if event.text == Key.Return || event.text == Key.Space {
+                                            if (!event.repeat && root.notice-at == 0) {
+                                                root.grant-put-away();
+                                            } else if (!event.repeat) {
+                                                root.grant-taken();
+                                            }
+                                            return accept;
+                                        }
+                                        if event.text == Key.Escape {
+                                            root.grant-put-away();
+                                            return accept;
+                                        }
+                                    }
+                                    if root.notice-at >= 0 && root.notices && !root.sheet-open {
                                         if event.text == Key.Return || event.text == Key.Space {
                                             if (!event.repeat && root.notice-at == 0) {
                                                 root.update-put-away();
@@ -907,7 +934,7 @@ export component Panel inherits Window {
                                     }
                                     if event.text == Key.UpArrow {
                                         let from = root.hovered >= 0 ? root.hovered : root.current;
-                                        let leaves = from <= 0 && !root.opened && !event.repeat && root.update-line != "";
+                                        let leaves = from <= 0 && !root.opened && !event.repeat && root.notices;
                                         root.choose-by-key(from - 1);
                                         root.notice-at = leaves ? 0 : -1;
                                         return accept;

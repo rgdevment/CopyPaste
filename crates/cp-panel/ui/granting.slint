@@ -1,0 +1,70 @@
+import { Theme } from "theme.slint";
+import { StripButton } from "newer.slint";
+
+export struct Grant {
+    line: string,
+    take: string,
+    later: string,
+    key: string,
+}
+
+export global Granting {
+    pure public function said(grant: Grant, at: int) -> string {
+        return grant.line + ", " + (at == 0 ? grant.later : grant.take) + ", " + grant.key;
+    }
+}
+
+export component GrantStrip inherits Rectangle {
+    in property <Grant> grant;
+    in property <int> keyed: -1;
+    property <string> line: root.grant.line;
+    callback taken();
+    callback put-away();
+    height: rows.preferred-height;
+    border-radius: Theme.radius-control;
+    background: Theme.lit-sheet.face;
+    border-width: 1px;
+    border-color: Theme.lit-sheet.rim;
+    rows := VerticalLayout {
+        padding: 6px;
+        padding-top: 8px;
+        padding-left: 12px;
+        spacing: 6px;
+        HorizontalLayout {
+            min-height: 20px;
+            spacing: 8px;
+            Rectangle {
+                width: 7px;
+                height: 7px;
+                y: 6.5px;
+                border-radius: 3.5px;
+                background: Theme.accent;
+            }
+            Text {
+                text: root.line;
+                color: Theme.on-lit.body;
+                font-size: Theme.fs-small;
+                font-weight: Theme.fw-title;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            height: 24px;
+            spacing: 6px;
+            Rectangle { horizontal-stretch: 1; }
+            StripButton {
+                says: root.grant.later;
+                focused: root.keyed == 0;
+                pressed => { root.put-away(); }
+            }
+            StripButton {
+                says: root.grant.take;
+                focused: root.keyed == 1;
+                strong: true;
+                pressed => { root.taken(); }
+            }
+        }
+    }
+}

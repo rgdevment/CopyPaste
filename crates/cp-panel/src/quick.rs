@@ -6,6 +6,7 @@ use crate::handing::{
 };
 use crate::here;
 use crate::note::note;
+use cp_core::paste::Failure;
 use cp_store::{Listed, Store};
 use slint::{ComponentHandle, Model, ModelRc};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -112,7 +113,7 @@ impl Quick {
                     ));
                     if let Some(quick) = later.upgrade() {
                         quick.ahead.store(ahead, Ordering::Relaxed);
-                        quick.explain(said);
+                        quick.excuse(why, said);
                     }
                 }
             },
@@ -155,6 +156,13 @@ impl Quick {
         self.choose();
         if let Some(chooser) = self.chooser.get().filter(|one| one.window().is_visible()) {
             complain(chooser, said);
+        }
+    }
+
+    fn excuse(self: &Rc<Self>, why: Failure, said: &str) {
+        self.choose();
+        if let Some(chooser) = self.chooser.get().filter(|one| one.window().is_visible()) {
+            excuse(chooser, why, said);
         }
     }
 
@@ -369,7 +377,7 @@ fn delivered(later: &Weak<Quick>, ahead: isize, sent: here::Sent) {
             ));
             quick.ahead.store(ahead, Ordering::Relaxed);
             appear(&chooser);
-            complain(&chooser, said);
+            excuse(&chooser, why, said);
         }
     }
 }
@@ -393,6 +401,18 @@ fn wire(quick: &Rc<Quick>, chooser: &Chooser) {
             quick.cancel(&chooser);
         }
     });
+    let (weak, own) = (Rc::downgrade(quick), chooser.as_weak());
+    chooser.on_grant_taken(move || {
+        if let (Some(quick), Some(chooser)) = (weak.upgrade(), own.upgrade()) {
+            crate::granting::take(&chooser, || quick.hide());
+        }
+    });
+    let own = chooser.as_weak();
+    chooser.on_grant_put_away(move || {
+        if let Some(chooser) = own.upgrade() {
+            crate::granting::dismiss(&chooser);
+        }
+    });
     let weak: Weak<Quick> = Rc::downgrade(quick);
     chooser.on_dismiss(move || {
         if let Some(quick) = weak.upgrade() {
@@ -404,6 +424,7 @@ fn wire(quick: &Rc<Quick>, chooser: &Chooser) {
 }
 
 fn appear(chooser: &Chooser) {
+    crate::granting::show_if_owed(chooser);
     let told = chooser.as_weak();
     slint::Timer::single_shot(crate::showing::TELLS_AFTER, move || {
         if let Some(chooser) = told.upgrade() {
@@ -445,6 +466,19 @@ fn still_ahead(chooser: &Chooser) {
     ));
     here::forward(handle);
     chooser.invoke_focus_keys();
+}
+
+fn excuse(chooser: &Chooser, why: Failure, said: &str) {
+    if !crate::granting::offered(why) {
+        return complain(chooser, said);
+    }
+    crate::granting::show_unmarked(chooser);
+    let grown = chooser.as_weak();
+    slint::Timer::single_shot(crate::showing::NEXT_FRAME, move || {
+        if let Some(chooser) = grown.upgrade().filter(|one| one.window().is_visible()) {
+            place(&chooser);
+        }
+    });
 }
 
 fn complain(chooser: &Chooser, said: &str) {

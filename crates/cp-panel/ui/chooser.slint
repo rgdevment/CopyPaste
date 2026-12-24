@@ -3,6 +3,7 @@ import { Theme, Inks } from "theme.slint";
 import { Hue } from "cards.slint";
 import { Words } from "words.slint";
 import { Spoken } from "spoken.slint";
+import { Grant, Granting, GrantStrip } from "granting.slint";
 
 export component Chooser inherits Window {
     width: 340px;
@@ -21,6 +22,13 @@ export component Chooser inherits Window {
     in property <string> said-when;
     in property <string> hints;
     in property <string> complaint;
+    in property <Grant> grant;
+    in-out property <int> notice-at: -1;
+    callback grant-taken();
+    callback grant-put-away();
+    property <bool> granting: root.grant.line != "";
+    property <int> offered-on: -1;
+    changed granting => { root.offered-on = root.granting ? root.current : -1; }
     in property <bool> older;
     in property <bool> newer;
     in-out property <int> current: 0;
@@ -45,8 +53,10 @@ export component Chooser inherits Window {
 
     Spoken {
         says: !root.telling || root.rows.length == 0 ? ""
+            : root.granting && root.notice-at >= 0 ? Granting.said(root.grant, root.notice-at)
             : root.complaint != "" ? root.complaint
-            : (root.current == 0 ? root.spoken + ", " : "") + root.rows[root.current].label
+            : (root.granting && root.current == root.offered-on ? root.grant.line + ", " + root.grant.take + ", " : "")
+                + (root.current == 0 ? root.spoken + ", " : "") + root.rows[root.current].label
                 + ", " + Words.placed(root.current + 1, root.rows.length);
     }
 
@@ -58,8 +68,36 @@ export component Chooser inherits Window {
                 }
                 return accept;
             }
+            if root.granting && root.notice-at >= 0 {
+                if event.text == Key.Return || event.text == Key.Space {
+                    if (!event.repeat && root.notice-at == 0) {
+                        root.grant-put-away();
+                    } else if (!event.repeat) {
+                        root.grant-taken();
+                    }
+                    return accept;
+                }
+                if event.text == Key.LeftArrow || event.text == Key.RightArrow
+                    || event.text == Key.Tab || event.text == Key.Backtab {
+                    root.notice-at = 1 - root.notice-at;
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    root.grant-put-away();
+                    return accept;
+                }
+                if event.text == Key.UpArrow || event.text == Key.DownArrow {
+                    root.notice-at = -1;
+                    return accept;
+                }
+            }
             if event.text == Key.Escape {
                 root.dismiss();
+                return accept;
+            }
+            if root.granting && ((event.text == Key.DownArrow && root.current == root.rows.length - 1)
+                || (event.text == Key.UpArrow && root.current == 0)) {
+                root.notice-at = event.repeat ? -1 : 1;
                 return accept;
             }
             if event.text == Key.DownArrow {
@@ -306,7 +344,14 @@ export component Chooser inherits Window {
                 background: Theme.panel-border;
             }
 
-            Text {
+            if root.granting : GrantStrip {
+                grant: root.grant;
+                keyed: root.notice-at;
+                taken => { root.grant-taken(); }
+                put-away => { root.grant-put-away(); }
+            }
+
+            if !root.granting : Text {
                 height: 22px;
                 text: root.complaint != "" ? root.complaint : root.hints;
                 color: root.complaint != "" ? Theme.on-panel.body : Theme.on-panel.muted;

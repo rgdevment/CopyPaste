@@ -610,3 +610,125 @@ fn the_newest_offered_to_paste_as_skips_a_private_copy_past_its_time() {
     assert!(!older);
     assert!(aim.newest(1).is_none());
 }
+
+fn denied(copied: &[&str]) -> (Bench, Chooser) {
+    let bench = bench(copied);
+    crate::granting::without_permission();
+    bench.quick.choose();
+    let chooser = card(&bench);
+    delivered(
+        &Rc::downgrade(&bench.quick),
+        42,
+        here::Sent::Degraded(Failure::SendDenied),
+    );
+    tick(300);
+    (bench, chooser)
+}
+
+fn offers(chooser: &Chooser) -> bool {
+    !chooser.get_grant().line.is_empty()
+}
+
+#[test]
+fn a_chosen_paste_without_the_permission_offers_to_grant_it_on_the_card() {
+    let (bench, chooser) = denied(&["newest"]);
+    assert!(offers(&chooser));
+    assert_eq!(chooser.get_complaint(), "");
+    tick(60_000);
+    assert!(offers(&chooser));
+    press(&chooser, Key::UpArrow);
+    press(&chooser, Key::Return);
+    assert_eq!(crate::granting::asked_and_opened(), (1, 0));
+    assert!(!chooser.window().is_visible());
+    bench.quick.choose();
+    assert!(offers(&chooser));
+    assert_eq!(chooser.get_notice_at(), -1);
+    press(&chooser, Key::UpArrow);
+    press(&chooser, Key::Return);
+    assert_eq!(crate::granting::asked_and_opened(), (1, 1));
+    assert!(!chooser.window().is_visible());
+}
+
+#[test]
+fn a_plain_paste_without_the_permission_offers_to_grant_it_on_the_card() {
+    let bench = bench(&["newest"]);
+    crate::granting::without_permission();
+    bench.quick.excuse(Failure::SendDenied, "it stays copied");
+    assert!(offers(&card(&bench)));
+}
+
+#[test]
+fn escape_puts_the_offer_away_before_it_closes_the_card() {
+    let (_bench, chooser) = denied(&["newest"]);
+    press(&chooser, Key::UpArrow);
+    press(&chooser, Key::Escape);
+    assert!(!offers(&chooser));
+    assert!(chooser.window().is_visible());
+    press(&chooser, Key::Escape);
+    assert!(!chooser.window().is_visible());
+}
+
+#[test]
+fn the_card_reaches_the_offer_past_its_last_row_and_leaves_it_with_up() {
+    let (_bench, chooser) = denied(&["newest"]);
+    assert_eq!(chooser.get_notice_at(), -1);
+    press(&chooser, Key::UpArrow);
+    assert_eq!(chooser.get_notice_at(), 1);
+    press(&chooser, Key::UpArrow);
+    assert_eq!(chooser.get_notice_at(), -1);
+    let rows = i32::try_from(chooser.get_rows().row_count()).expect("a few rows");
+    chooser.set_current(rows - 1);
+    press(&chooser, Key::DownArrow);
+    assert_eq!(chooser.get_notice_at(), 1);
+    assert_eq!(chooser.get_current(), rows - 1);
+}
+
+#[test]
+fn the_card_grows_to_hold_the_offer_and_shrinks_when_it_goes() {
+    let (_bench, chooser) = denied(&["newest"]);
+    let tall = chooser.get_tall();
+    press(&chooser, Key::UpArrow);
+    press(&chooser, Key::Escape);
+    tick(100);
+    assert!(chooser.get_tall() < tall);
+}
+
+#[test]
+fn the_card_says_the_offer_at_once_and_its_key_when_marked() {
+    let (_bench, chooser) = denied(&["newest"]);
+    let says = |said: &str| {
+        for _ in 0..10 {
+            tick(300);
+        }
+        i_slint_backend_testing::ElementHandle::find_by_element_type_name(&chooser, "Spoken")
+            .filter_map(|one| one.accessible_label())
+            .any(|label| label.starts_with(said))
+    };
+    let grant = chooser.get_grant();
+    let offer = format!("{}, {}, ", grant.line, grant.take);
+    assert!(says(&offer));
+    assert!(!says(&format!("{offer}{}", grant.key)));
+    press(&chooser, Key::UpArrow);
+    assert!(says(&format!("{offer}{}", grant.key)));
+}
+
+#[test]
+fn whoever_goes_on_typing_does_not_ask_from_the_card() {
+    let (_bench, chooser) = denied(&["newest"]);
+    press(&chooser, " ");
+    press(&chooser, Key::Return);
+    tick(300);
+    assert_eq!(crate::granting::asked_and_opened(), (0, 0));
+}
+
+#[test]
+fn the_card_is_placed_with_the_room_the_offer_takes() {
+    let bench = bench(&["newest"]);
+    crate::granting::without_permission();
+    bench.quick.choose();
+    let chooser = card(&bench);
+    let before = size_of(&chooser).1;
+    excuse(&chooser, Failure::SendDenied, "it stays copied");
+    tick(16);
+    assert!(size_of(&chooser).1 > before);
+}
