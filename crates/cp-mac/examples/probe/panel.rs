@@ -98,6 +98,9 @@ fn the_panel_and_its_windows(b: &mut Battery) {
             if !worn.leaves_the_panel {
                 return Err("the hidden bubble is still tied to the panel or on screen".into());
             }
+            if !worn.without_a_bar {
+                return Err("the bubble kept its title bar, and AppKit aborts when it goes".into());
+            }
             if !worn.back_as_it_was {
                 return Err("the bubble kept its class, and AppKit aborts when it is let go".into());
             }
