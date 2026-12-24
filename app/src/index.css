@@ -2519,8 +2519,7 @@ button[aria-disabled="true"] {
   border: 1px solid transparent;
   box-shadow: 0 1px 0 var(--m-under, var(--under));
   background:
-    linear-gradient(180deg, var(--m-card-top, var(--card-top)), var(--m-card-low, var(--card-low)))
-    padding-box,
+    linear-gradient(var(--m-card, var(--card)), var(--m-card, var(--card))) padding-box,
     linear-gradient(
       180deg,
       var(--m-rim-top, var(--rim-top)),
