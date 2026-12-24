@@ -403,6 +403,7 @@ describe("the window", () => {
       render(<App />);
       await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
       await userEvent.click(await screen.findByRole("button", { name: "Elegir archivo…" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Importar igual" }));
       expect(await screen.findByText("Este archivo está protegido con contraseña")).toBeDefined();
       return { invoke, real };
     };
@@ -461,6 +462,7 @@ describe("the window", () => {
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
     await userEvent.click(await screen.findByRole("button", { name: "Elegir archivo…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importar igual" }));
     expect(invoke).toHaveBeenCalledWith(
       "load_backup",
       expect.objectContaining({ path: "/donde/quiera/CopyPaste.cpbackup" }),
@@ -985,7 +987,7 @@ function buttonsIn(rail: HTMLElement) {
   return Array.from(rail.querySelectorAll("button"));
 }
 
-describe("importing while the history lets things go soon", () => {
+describe("importing while the history lets things go", () => {
   type Invoke = (what: string, args?: unknown) => Promise<unknown>;
   const real = vi.mocked(invoke).getMockImplementation() as Invoke;
 
@@ -1017,8 +1019,8 @@ describe("importing while the history lets things go soon", () => {
     vi.mocked(invoke).mockImplementation(real as never);
   });
 
-  it.each(["720h", "168h", "forever"])("loads without asking with %s", async (keep) => {
-    await importing(keep);
+  it("loads without asking when nothing ever goes", async () => {
+    await importing("forever");
     await waitFor(() => expect(touched()).toEqual(["backup_sealed", "load_backup"]));
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
@@ -1027,6 +1029,8 @@ describe("importing while the history lets things go soon", () => {
     ["restart", "Hasta que se reinicie el equipo"],
     ["1h", "1 hora"],
     ["72h", "3 días"],
+    ["720h", "30 días"],
+    ["87600h", "3650 días"],
   ])("asks before touching the file with %s", async (keep, span) => {
     const choose = await importing(keep);
     const question = await screen.findByRole("alertdialog");

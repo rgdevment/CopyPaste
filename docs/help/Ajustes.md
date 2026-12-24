@@ -122,7 +122,7 @@ Una regla para una aplicación, para todos sus tipos o solo uno, que gana a la d
 **Exportar e importar**
 
 - **Exportar…**: escribe un archivo `.cpbackup` con todo tu historial: textos, imágenes y lo anclado. **Proteger con contraseña** lo cifra.
-- **Elegir archivo…**: importa un `.cpbackup` y **suma** lo que trae a lo que ya tienes. Nada se pierde ni se duplica. Si **Conservar** está en menos de una semana o en *Hasta que se reinicie el equipo*, pregunta antes: lo que ya haya pasado ese tiempo y no esté anclado se borrará. El archivo no se toca.
+- **Elegir archivo…**: importa un `.cpbackup` y **suma** lo que trae a lo que ya tienes. Nada se duplica. Si **Conservar** no está en *Siempre*, pregunta antes: lo que ya haya pasado ese tiempo y no esté anclado se borrará. El archivo no se toca.
 - **Datos de CopyPaste 2**: solo aparece si quedan en este equipo. **Traer el historial** los importa y **Borrar sus datos…** los quita cuando ya no los quieras.
 
 Todo esto se explica en [[Respaldo y migración|Respaldo-y-migración]].

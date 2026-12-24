@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
-import { goesSoon, type Kept, keepOfAll } from "../core";
+import { type Kept, keepOfAll } from "../core";
 import { items, t } from "../locales";
 import { asProse, Card, Line, wentWrong, whileBusy } from "./Bits";
 import DataFolder from "./DataFolder";
@@ -337,7 +337,7 @@ export default function Backup({ kept }: { kept: Kept | null }) {
       return;
     }
     const keep = kept && keepOfAll(kept);
-    if (!keep || !goesSoon(keep)) {
+    if (!keep || keep === "forever") {
       await load(chosen);
       return;
     }

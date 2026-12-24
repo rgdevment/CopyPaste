@@ -122,7 +122,7 @@ A rule for one app, for all its kinds or just one, which wins over the one for t
 **Export and import**
 
 - **Export…**: writes a `.cpbackup` file with your whole history: text, images and what you pinned. **Protect with a password** encrypts it.
-- **Choose a file…**: imports a `.cpbackup` and **adds** what it holds to what you already have. Nothing is lost or duplicated. If **Keep** is set to less than a week or to *Until the computer restarts*, it asks first: what is already past that time and has no pin will be deleted. The file is not touched.
+- **Choose a file…**: imports a `.cpbackup` and **adds** what it holds to what you already have. Nothing is duplicated. If **Keep** is set to anything but *Forever*, it asks first: what is already past that time and has no pin will be deleted. The file is not touched.
 - **CopyPaste 2 data**: only shown while there is some on this computer. **Bring the history over** imports it and **Delete its data…** removes it when you no longer want it.
 
 All of this is explained in [[Backup and migration|Backup-and-Migration]].

@@ -414,6 +414,7 @@ describe("copies", () => {
     await open();
     const press = button("Elegir archivo…");
     await pressing(press);
+    await pressing(await screen.findByRole("button", { name: "Importar igual" }));
     expect(
       await screen.findByText(/Llegaron 2 elementos/, { selector: '[role="status"]' }),
     ).toBeInTheDocument();
@@ -428,6 +429,7 @@ describe("copies", () => {
     });
     await open();
     await pressing(button("Elegir archivo…"));
+    await pressing(await screen.findByRole("button", { name: "Importar igual" }));
     const field = await screen.findByLabelText("Contraseña del respaldo");
     await focused(() => field);
     await userEvent.keyboard("hunter2hunter2{Enter}");

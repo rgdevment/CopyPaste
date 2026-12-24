@@ -141,10 +141,6 @@ export function keepingAll(keep: string): Pick<Kept, "keeps" | "keeps-days"> {
   return { keeps: whole ? null : keep, "keeps-days": Math.ceil(hours / 24) };
 }
 
-export function goesSoon(keep: string): boolean {
-  return keep === "restart" || (hoursOf(keep) ?? 168) < 168;
-}
-
 export function keepOfKind(kept: Kept, kind: string): string {
   return (kept.rules ?? []).find((rule) => !rule.app && rule.kind === kind)?.keep ?? "history";
 }
