@@ -110,7 +110,7 @@ its own; see the next section.
 | :--- | :--- |
 | **Why** | To tell you a newer CoPanda exists |
 | **What it asks for** | `release-manifest.json` and its signature, `release-manifest.json.minisig2`, from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.copanda.app/update/`; `https://rgment.dev/update/copanda/`; `https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/`; and the addresses a signed file announced, four at most |
-| **Who sees it** | The two domains are served through Cloudflare and redirect to GitHub, so both see it. The third address is GitHub's. Your own source is whoever runs it |
+| **Who sees it** | The two domains are served through Cloudflare and redirect to GitHub, so both see it. The third address is GitHub's. Your own source is whoever runs it. Whoever maintains CoPanda sees how many version checks arrive, by version and country |
 | **What it sends** | A GET with your IP address, as any request has, and `copypaste/<version>`. When a file does not verify, it is asked for once more with the time added, so no cache answers. Nothing is uploaded |
 | **How often** | It looks 20 seconds after CoPanda starts, every hour, and when Settings opens, but asks only when the last answer is a day old or came from another version. It asks at once when you press **Check now**, switch **Get release candidates** or save your own source |
 | **Timeout** | 10 seconds for each request, and 30 seconds for the whole look |
