@@ -400,10 +400,11 @@ fn taking_a_file_out_keeps_the_group_open_with_the_rest() {
 fn taking_out_the_first_file_queues_its_picture_again() {
     let bench = bench();
     let id = opened(&bench);
+    taken_out(&bench, 1);
 
     taken_out(&bench, 0);
 
-    assert_eq!(paths_kept(&bench, id).len(), 3);
+    assert_eq!(paths_kept(&bench, id).len(), 2);
     let waiting = bench
         .app
         .state
@@ -412,6 +413,27 @@ fn taking_out_the_first_file_queues_its_picture_again() {
         .take_pending("thumb", i64::MAX, 5)
         .expect("the queue");
     assert!(waiting.contains(&id), "the new first file gets a thumbnail");
+}
+
+#[test]
+fn taking_out_the_first_file_turns_the_card_into_the_kind_of_the_next_and_counts_again() {
+    let bench = bench();
+    opened(&bench);
+    let at = usize::try_from(bench.panel.get_current()).expect("a row");
+    let kind = || bench.panel.get_cards().row_data(at).map(|card| card.kind);
+    let counts = || {
+        let state = bench.app.state.borrow();
+        state.generation.load(Ordering::SeqCst)
+    };
+    let before = counts();
+
+    taken_out(&bench, 3);
+    assert_eq!(kind().as_deref(), Some("image"));
+    assert_eq!(counts(), before, "the kinds are the same");
+
+    taken_out(&bench, 0);
+    assert_eq!(kind().as_deref(), Some("file"));
+    assert!(counts() > before);
 }
 
 #[test]

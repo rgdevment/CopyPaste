@@ -373,14 +373,18 @@ fn refine(family: Option<Family>, formats: &[Format]) -> Option<Kind> {
             let text = bytes_of(formats, "CF_UNICODETEXT").and_then(text_of);
             Some(text.as_deref().map_or(Kind::Text, kind::classify_text))
         }
-        Family::Files => Some(match first_path(formats) {
-            Some(path) => {
-                let name = path.rsplit(['\\', '/']).next().unwrap_or(&path).to_owned();
-                kind::classify_file(&name, path.ends_with('\\'))
-            }
-            None => first_described(formats)
-                .map_or(Kind::File, |one| kind::classify_file(&one.name, one.is_dir)),
-        }),
+        Family::Files => Some(kind_of_files(formats)),
+    }
+}
+
+pub fn kind_of_files(formats: &[Format]) -> Kind {
+    match first_path(formats) {
+        Some(path) => {
+            let name = path.rsplit(['\\', '/']).next().unwrap_or(&path).to_owned();
+            kind::classify_file(&name, path.ends_with('\\'))
+        }
+        None => first_described(formats)
+            .map_or(Kind::File, |one| kind::classify_file(&one.name, one.is_dir)),
     }
 }
 

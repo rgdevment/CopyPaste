@@ -1,6 +1,7 @@
 use crate::here;
 use crate::note::note;
 use crate::writer::Settled;
+use cp_core::kind::Kind;
 use cp_store::Store;
 use cp_store::regroup::Narrowed;
 
@@ -15,6 +16,7 @@ pub struct Left {
     pub files: i64,
     pub preview: String,
     pub first_gone: bool,
+    pub kind: Option<Kind>,
 }
 
 pub fn taken_out(store: &Store, unwanted: &Unwanted, at: i64) -> cp_store::Result<Settled> {
@@ -28,6 +30,7 @@ pub fn taken_out(store: &Store, unwanted: &Unwanted, at: i64) -> cp_store::Resul
             files: count_of(&left),
             preview: crate::engine::preview_of(&item),
             first_gone: false,
+            kind: item.kind,
         }));
     };
     if left.len() < 2 {
@@ -35,9 +38,12 @@ pub fn taken_out(store: &Store, unwanted: &Unwanted, at: i64) -> cp_store::Resul
         return Ok(Settled::Failed);
     }
     left.remove(place);
-    let narrowed = here::narrowed(&item, &left);
-    let preview = crate::engine::preview_of(&narrowed);
+    let mut narrowed = here::narrowed(&item, &left);
     let first_gone = place == 0;
+    if first_gone {
+        narrowed.kind = Some(here::kind_of_files(&narrowed));
+    }
+    let preview = crate::engine::preview_of(&narrowed);
     let jobs = if first_gone {
         crate::engine::jobs_for(&narrowed)
     } else {
@@ -59,6 +65,7 @@ pub fn taken_out(store: &Store, unwanted: &Unwanted, at: i64) -> cp_store::Resul
         files,
         preview,
         first_gone,
+        kind: narrowed.kind,
     }))
 }
 

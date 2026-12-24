@@ -54,9 +54,10 @@ impl Store {
         };
         if narrowed.first_gone {
             self.raw().execute(
-                "UPDATE items SET thumb_path = NULL, ocr_text = NULL, search_ocr = ''
+                "UPDATE items SET thumb_path = NULL, ocr_text = NULL, search_ocr = '',
+                     kind = ?2, group_key = ''
                  WHERE id = ?1",
-                [id],
+                params![id, narrowed.item.kind.map(|kind| kind.as_str())],
             )?;
             self.raw().execute(
                 &format!(

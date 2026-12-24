@@ -154,6 +154,55 @@ fn losing_the_first_file_lifts_a_give_up_mark_so_the_new_first_file_is_worked_on
     );
 }
 
+fn kind_and_group(store: &Store, id: i64) -> (Option<String>, String) {
+    store
+        .raw()
+        .query_row(
+            "SELECT kind, group_key FROM items WHERE id = ?1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("read")
+}
+
+#[test]
+fn losing_the_first_file_writes_the_kind_given_and_asks_for_its_group_again() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    store.set_group(id, "png").expect("grouped");
+    let left = Item {
+        kind: Some(Kind::File),
+        ..files("b.pdf\nc")
+    };
+
+    narrow(&store, id, &left, "b.pdf\nc", true);
+
+    assert_eq!(
+        kind_and_group(&store, id),
+        (Some("file".to_owned()), String::new())
+    );
+    let waiting = store.ungrouped(9).expect("asked");
+    assert!(waiting.iter().any(|(one, _, _)| *one == id));
+}
+
+#[test]
+fn losing_another_file_leaves_the_kind_and_the_group_as_they_were() {
+    let store = Store::in_memory().expect("schema");
+    let id = stored(&store);
+    store.set_group(id, "png").expect("grouped");
+    let left = Item {
+        kind: Some(Kind::File),
+        ..files("a\nc")
+    };
+
+    narrow(&store, id, &left, "a\nc", false);
+
+    assert_eq!(
+        kind_and_group(&store, id),
+        (Some("image".to_owned()), "png".to_owned())
+    );
+}
+
 #[test]
 fn keeping_the_first_file_keeps_its_thumb_and_meta() {
     let store = Store::in_memory().expect("schema");
