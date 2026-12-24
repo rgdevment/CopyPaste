@@ -412,7 +412,7 @@ fn wire(quick: &Rc<Quick>, chooser: &Chooser) {
     let own = chooser.as_weak();
     chooser.on_grant_put_away(move || {
         if let Some(chooser) = own.upgrade() {
-            crate::granting::put_away(&chooser);
+            crate::granting::dismiss(&chooser);
         }
     });
     let weak: Weak<Quick> = Rc::downgrade(quick);
@@ -426,7 +426,7 @@ fn wire(quick: &Rc<Quick>, chooser: &Chooser) {
 }
 
 fn appear(chooser: &Chooser) {
-    crate::granting::put_away(chooser);
+    crate::granting::show_if_owed(chooser);
     let told = chooser.as_weak();
     slint::Timer::single_shot(crate::showing::TELLS_AFTER, move || {
         if let Some(chooser) = told.upgrade() {

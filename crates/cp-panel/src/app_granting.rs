@@ -13,7 +13,7 @@ pub fn wire(panel: &Panel, state: &Rc<RefCell<State>>) {
     let ui = panel.as_weak();
     panel.on_grant_put_away(move || {
         if let Some(ui) = ui.upgrade() {
-            crate::granting::put_away(&ui);
+            crate::granting::dismiss(&ui);
         }
     });
 }

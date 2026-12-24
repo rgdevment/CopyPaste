@@ -164,7 +164,7 @@ pub fn appear(ui: &Panel) {
     OPENED.set(Some(Instant::now()));
     ui.set_shown(0.0);
     ui.set_notice_at(-1);
-    crate::granting::put_away(ui);
+    crate::granting::show_if_owed(ui);
     ui.set_telling(false);
     let told = ui.as_weak();
     TELLS.with(|timer| {

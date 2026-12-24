@@ -234,3 +234,45 @@ fn a_clicked_paste_offers_nothing_once_the_panel_has_gone() {
     tick(600);
     assert!(!offers(&bench));
 }
+
+fn opened_again(bench: &Bench) {
+    let _ = bench.panel.hide();
+    look();
+    let _ = bench.panel.show();
+    appear(&bench.panel);
+    tick(300);
+}
+
+#[test]
+fn what_was_asked_and_is_still_missing_is_offered_again_without_taking_return() {
+    let bench = denied();
+    strike(&bench, Key::Return);
+    opened_again(&bench);
+    assert!(offers(&bench));
+    assert_eq!(bench.panel.get_notice_at(), -1);
+    strike(&bench, Key::Escape);
+    assert_eq!(asked_and_opened(), (1, 0));
+}
+
+#[test]
+fn once_put_away_it_does_not_come_back_by_itself() {
+    let bench = denied();
+    strike(&bench, Key::Return);
+    strike(&bench, Key::Escape);
+    opened_again(&bench);
+    assert!(!offers(&bench));
+}
+
+#[test]
+fn once_granted_with_the_panel_away_it_does_not_come_back() {
+    let bench = denied();
+    let first = bench.panel.get_grant().take;
+    strike(&bench, Key::Return);
+    let _ = bench.panel.hide();
+    granted();
+    opened_again(&bench);
+    assert!(!offers(&bench));
+    revoked();
+    refuse(&bench, Failure::SendDenied);
+    assert_eq!(bench.panel.get_grant().take, first);
+}

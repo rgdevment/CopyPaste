@@ -13,6 +13,7 @@ pub use tests::{asked_and_opened, granted, revoked, without_permission};
 pub const LOOKS: Duration = Duration::from_secs(1);
 
 const TAKE: i32 = 1;
+const NOWHERE: i32 = -1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Took {
@@ -49,6 +50,7 @@ impl Bears for Chooser {
 
 thread_local! {
     static ASKED: Cell<bool> = const { Cell::new(false) };
+    static OWED: Cell<bool> = const { Cell::new(false) };
     static LOOKING: slint::Timer = slint::Timer::default();
 }
 
@@ -57,7 +59,24 @@ pub fn offered(why: Failure) -> bool {
 }
 
 pub fn show(ui: &impl Bears) {
-    ui.wear(said(), TAKE);
+    show_at(ui, TAKE);
+}
+
+// what was asked for and is still missing is offered again each time the window opens
+pub fn show_if_owed(ui: &impl Bears) {
+    put_away(ui);
+    if !OWED.get() {
+        return;
+    }
+    if there::may_paste() {
+        settled();
+    } else {
+        show_at(ui, NOWHERE);
+    }
+}
+
+fn show_at(ui: &impl Bears, at: i32) {
+    ui.wear(said(), at);
     let weak = ui.as_weak();
     LOOKING.with(|timer| {
         timer.start(slint::TimerMode::Repeated, LOOKS, move || {
@@ -65,7 +84,7 @@ pub fn show(ui: &impl Bears) {
                 return stop_looking();
             };
             if there::may_paste() {
-                ASKED.set(false);
+                settled();
                 put_away(&ui);
             } else if !ui.window().is_visible() {
                 put_away(&ui);
@@ -74,14 +93,25 @@ pub fn show(ui: &impl Bears) {
     });
 }
 
-pub fn put_away(ui: &impl Bears) {
+pub fn dismiss(ui: &impl Bears) {
+    OWED.set(false);
+    put_away(ui);
+}
+
+fn put_away(ui: &impl Bears) {
     if ui.worn() {
-        ui.wear(Grant::default(), -1);
+        ui.wear(Grant::default(), NOWHERE);
         stop_looking();
     }
 }
 
+fn settled() {
+    ASKED.set(false);
+    OWED.set(false);
+}
+
 pub fn take(ui: &impl Bears) -> Took {
+    OWED.set(true);
     if ASKED.replace(true) {
         put_away(ui);
         there::open_settings();

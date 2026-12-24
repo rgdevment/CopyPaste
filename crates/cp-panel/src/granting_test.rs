@@ -23,7 +23,7 @@ pub mod there {
 }
 
 pub fn without_permission() {
-    ASKED.set(false);
+    settled();
     there::MAY_PASTE.set(false);
     there::ASKED.set(0);
     there::OPENED.set(0);

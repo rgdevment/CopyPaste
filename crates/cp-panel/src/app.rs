@@ -461,7 +461,7 @@ impl App {
                 state.query = rest.clone();
             }
             if let Some(ui) = ui.upgrade() {
-                crate::granting::put_away(&ui);
+                crate::granting::dismiss(&ui);
                 show_kind_hint(&ui, &rest, &known);
                 if rest != query.as_str() {
                     ui.set_query(rest.into());
