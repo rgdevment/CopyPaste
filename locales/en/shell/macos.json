@@ -1,5 +1,7 @@
 {
-  "desktopFolder": "CoPanda reads the folder macOS saves screenshots to, so the ones you take join your clipboard history. Nothing leaves your Mac.",
-  "documentsFolder": "CoPanda reads the folder macOS saves screenshots to, so the ones you take join your clipboard history. Nothing leaves your Mac.",
-  "downloadsFolder": "CoPanda reads the folder macOS saves screenshots to, so the ones you take join your clipboard history. Nothing leaves your Mac."
+  "desktopFolder": "CoPanda reads the screenshots macOS saves here and the files you copy from here, to show them in your clipboard history. Nothing leaves your Mac.",
+  "documentsFolder": "CoPanda reads the screenshots macOS saves here and the files you copy from here, to show them in your clipboard history. Nothing leaves your Mac.",
+  "downloadsFolder": "CoPanda reads the screenshots macOS saves here and the files you copy from here, to show them in your clipboard history. Nothing leaves your Mac.",
+  "removableVolumes": "CoPanda reads the screenshots macOS saves here and the files you copy from here, to show them in your clipboard history. Nothing leaves your Mac.",
+  "networkVolumes": "CoPanda reads the screenshots macOS saves here and the files you copy from here, to show them in your clipboard history. Nothing leaves your Mac."
 }
