@@ -403,10 +403,8 @@ fn wire(quick: &Rc<Quick>, chooser: &Chooser) {
     });
     let (weak, own) = (Rc::downgrade(quick), chooser.as_weak());
     chooser.on_grant_taken(move || {
-        if let (Some(quick), Some(chooser)) = (weak.upgrade(), own.upgrade())
-            && crate::granting::take(&chooser) == crate::granting::Took::Opened
-        {
-            quick.hide();
+        if let (Some(quick), Some(chooser)) = (weak.upgrade(), own.upgrade()) {
+            crate::granting::take(&chooser, || quick.hide());
         }
     });
     let own = chooser.as_weak();

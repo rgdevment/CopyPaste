@@ -87,6 +87,7 @@
   "sendDenied": "the system refused the keystroke; still copied",
   "sendDeniedMac": "the accessibility permission is missing; still copied",
   "grantLine": "The accessibility permission is missing; still copied",
+  "grantAgain": "The accessibility permission is missing",
   "grantAsk": "Grant",
   "grantOpen": "Open System Settings",
   "grantKey": "Return",

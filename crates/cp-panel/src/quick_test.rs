@@ -631,7 +631,7 @@ fn offers(chooser: &Chooser) -> bool {
 
 #[test]
 fn a_chosen_paste_without_the_permission_offers_to_grant_it_on_the_card() {
-    let (_bench, chooser) = denied(&["newest"]);
+    let (bench, chooser) = denied(&["newest"]);
     assert!(offers(&chooser));
     assert_eq!(chooser.get_complaint(), "");
     tick(60_000);
@@ -639,6 +639,11 @@ fn a_chosen_paste_without_the_permission_offers_to_grant_it_on_the_card() {
     press(&chooser, Key::UpArrow);
     press(&chooser, Key::Return);
     assert_eq!(crate::granting::asked_and_opened(), (1, 0));
+    assert!(!chooser.window().is_visible());
+    bench.quick.choose();
+    assert!(offers(&chooser));
+    assert_eq!(chooser.get_notice_at(), -1);
+    press(&chooser, Key::UpArrow);
     press(&chooser, Key::Return);
     assert_eq!(crate::granting::asked_and_opened(), (1, 1));
     assert!(!chooser.window().is_visible());

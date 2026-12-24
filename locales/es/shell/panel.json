@@ -88,6 +88,7 @@
   "sendDenied": "el sistema no dejó enviar la pulsación; sigue copiado",
   "sendDeniedMac": "falta el permiso de accesibilidad; sigue copiado",
   "grantLine": "Falta el permiso de accesibilidad; sigue copiado",
+  "grantAgain": "Falta el permiso de accesibilidad",
   "grantAsk": "Conceder",
   "grantOpen": "Abrir Ajustes del Sistema",
   "grantKey": "Enter",

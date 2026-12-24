@@ -83,6 +83,7 @@
   "sendDenied": "系统拒绝发送按键，内容仍在剪贴板中",
   "sendDeniedMac": "缺少辅助功能权限，内容仍在剪贴板中",
   "grantLine": "缺少辅助功能权限，内容仍在剪贴板中",
+  "grantAgain": "缺少辅助功能权限",
   "grantAsk": "授权",
   "grantOpen": "打开系统设置",
   "grantKey": "回车键",

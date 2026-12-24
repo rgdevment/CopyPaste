@@ -63,7 +63,8 @@ fn return_asks_first_and_opens_the_settings_after() {
     let first = bench.panel.get_grant().take;
     strike(&bench, Key::Return);
     assert_eq!(asked_and_opened(), (1, 0));
-    assert!(offers(&bench));
+    assert!(!bench.panel.window().is_visible());
+    refuse(&bench, Failure::SendDenied);
     assert_ne!(bench.panel.get_grant().take, first);
     strike(&bench, Key::Return);
     assert_eq!(asked_and_opened(), (1, 1));
@@ -133,7 +134,6 @@ fn searching_puts_the_offer_away() {
 fn it_goes_by_itself_once_the_permission_is_granted_and_asks_afresh_next_time() {
     let bench = denied();
     let first = bench.panel.get_grant().take;
-    strike(&bench, Key::Return);
     granted();
     look();
     assert!(!offers(&bench));
@@ -246,10 +246,13 @@ fn opened_again(bench: &Bench) {
 #[test]
 fn what_was_asked_and_is_still_missing_is_offered_again_without_taking_return() {
     let bench = denied();
+    let first = bench.panel.get_grant().line;
     strike(&bench, Key::Return);
     opened_again(&bench);
     assert!(offers(&bench));
     assert_eq!(bench.panel.get_notice_at(), -1);
+    let line = bench.panel.get_grant().line;
+    assert!(line.len() < first.len() && first.starts_with(line.as_str()));
     strike(&bench, Key::Escape);
     assert_eq!(asked_and_opened(), (1, 0));
 }
@@ -258,7 +261,10 @@ fn what_was_asked_and_is_still_missing_is_offered_again_without_taking_return() 
 fn once_put_away_it_does_not_come_back_by_itself() {
     let bench = denied();
     strike(&bench, Key::Return);
+    opened_again(&bench);
+    strike(&bench, Key::UpArrow);
     strike(&bench, Key::Escape);
+    assert!(!offers(&bench));
     opened_again(&bench);
     assert!(!offers(&bench));
 }

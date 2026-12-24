@@ -1,4 +1,5 @@
 use crate::{Chooser, Grant, Panel};
+use cp_core::language::Text;
 use cp_core::paste::Failure;
 use cp_core::words::panel;
 use slint::ComponentHandle;
@@ -15,20 +16,14 @@ pub const LOOKS: Duration = Duration::from_secs(1);
 const TAKE: i32 = 1;
 const NOWHERE: i32 = -1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Took {
-    Asked,
-    Opened,
-}
-
 pub trait Bears: ComponentHandle + 'static {
-    fn worn(&self) -> bool;
+    fn grant(&self) -> Grant;
     fn wear(&self, grant: Grant, at: i32);
 }
 
 impl Bears for Panel {
-    fn worn(&self) -> bool {
-        !self.get_grant().line.is_empty()
+    fn grant(&self) -> Grant {
+        self.get_grant()
     }
 
     fn wear(&self, grant: Grant, at: i32) {
@@ -38,8 +33,8 @@ impl Bears for Panel {
 }
 
 impl Bears for Chooser {
-    fn worn(&self) -> bool {
-        !self.get_grant().line.is_empty()
+    fn grant(&self) -> Grant {
+        self.get_grant()
     }
 
     fn wear(&self, grant: Grant, at: i32) {
@@ -60,11 +55,11 @@ pub fn offered(why: Failure) -> bool {
 }
 
 pub fn show(ui: &impl Bears) {
-    show_at(ui, TAKE);
+    show_at(ui, panel::GRANT_LINE, TAKE);
 }
 
 pub fn show_unmarked(ui: &impl Bears) {
-    show_at(ui, NOWHERE);
+    show_at(ui, panel::GRANT_LINE, NOWHERE);
 }
 
 pub fn later(after: Duration, offer: impl FnMut() + 'static) {
@@ -80,16 +75,20 @@ pub fn show_if_owed(ui: &impl Bears) {
     if there::may_paste() {
         settled();
     } else {
-        show_at(ui, NOWHERE);
+        show_at(ui, panel::GRANT_AGAIN, NOWHERE);
     }
 }
 
-fn show_at(ui: &impl Bears, at: i32) {
-    ui.wear(said(), at);
+fn worn(ui: &impl Bears) -> bool {
+    !ui.grant().line.is_empty()
+}
+
+fn show_at(ui: &impl Bears, line: Text, at: i32) {
+    ui.wear(said(crate::say::say(line)), at);
     let weak = ui.as_weak();
     LOOKING.with(|timer| {
         timer.start(slint::TimerMode::Repeated, LOOKS, move || {
-            let Some(ui) = weak.upgrade().filter(Bears::worn) else {
+            let Some(ui) = weak.upgrade().filter(worn) else {
                 return stop_looking();
             };
             if there::may_paste() {
@@ -109,7 +108,7 @@ pub fn dismiss(ui: &impl Bears) {
 }
 
 fn put_away(ui: &impl Bears) {
-    if ui.worn() {
+    if worn(ui) {
         ui.wear(Grant::default(), NOWHERE);
         stop_looking();
     }
@@ -120,22 +119,22 @@ fn settled() {
     OWED.set(false);
 }
 
-pub fn take(ui: &impl Bears) -> Took {
+// the system draws its dialog below a window that is always on top
+pub fn take(ui: &impl Bears, step_aside: impl FnOnce()) {
     OWED.set(true);
+    put_away(ui);
+    step_aside();
     if ASKED.replace(true) {
-        put_away(ui);
         there::open_settings();
-        return Took::Opened;
+    } else {
+        there::ask();
     }
-    there::ask();
-    ui.wear(said(), TAKE);
-    Took::Asked
 }
 
-fn said() -> Grant {
+fn said(line: &str) -> Grant {
     let say = |id| crate::say::say(id).into();
     Grant {
-        line: say(panel::GRANT_LINE),
+        line: line.into(),
         take: say(if ASKED.get() {
             panel::GRANT_OPEN
         } else {

@@ -4,10 +4,8 @@ use cp_core::paste::Failure;
 pub fn wire(panel: &Panel, state: &Rc<RefCell<State>>) {
     let (ui, state) = (panel.as_weak(), state.clone());
     panel.on_grant_taken(move || {
-        if let Some(ui) = ui.upgrade()
-            && crate::granting::take(&ui) == crate::granting::Took::Opened
-        {
-            step_aside(&ui, &state, Leaving::Away);
+        if let Some(ui) = ui.upgrade() {
+            crate::granting::take(&ui, || step_aside(&ui, &state, Leaving::Away));
         }
     });
     let ui = panel.as_weak();

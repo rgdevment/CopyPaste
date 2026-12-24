@@ -69,3 +69,18 @@ fn the_notice_says_what_the_excuse_says() {
         );
     }
 }
+
+#[test]
+fn what_comes_back_by_itself_does_not_speak_of_a_copy() {
+    for tag in ["en", "es", "zh-Hans", "zh-Hant"] {
+        let language = crate::say::language_for(Some(tag));
+        let (line, again) = (
+            language.say(panel::GRANT_LINE),
+            language.say(panel::GRANT_AGAIN),
+        );
+        assert!(
+            line.starts_with(again) && again.len() < line.len(),
+            "{again}"
+        );
+    }
+}
