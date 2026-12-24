@@ -1548,7 +1548,7 @@ button[aria-disabled="true"] {
 .notices th,
 .notices td {
   padding: 2px 6px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hair);
   text-align: left;
 }
 
@@ -1917,7 +1917,7 @@ button[aria-disabled="true"] {
 .welcome-use div {
   gap: 16px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hair);
 }
 
 .welcome-use dt {
@@ -2164,7 +2164,7 @@ button[aria-disabled="true"] {
 .welcome-news li {
   position: relative;
   padding: 10px 0 10px 18px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hair);
   font-size: var(--fs-body);
   line-height: var(--lh-read);
   color: var(--title);
