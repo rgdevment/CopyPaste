@@ -1,18 +1,18 @@
 {
-  "version": "3.17.0-rc2",
-  "notes": "https://github.com/rgdevment/CopyPaste/releases/tag/v3.17.0-rc2",
+  "version": "3.17.0-rc3",
+  "notes": "https://github.com/rgment-dev/CopyPaste/releases/tag/v3.17.0-rc3",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.17.0-rc2/copanda-installer-3.17.0-rc2-windows-x86_64.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL2xhaVNjZVhNeG9JOWNuNXp3N2lkaVpJVnZiQm5iaU5WSi9uaGRsbzMwSjVvRXpBU2xYNTZKYndqSE1HUXhmV215TVg1MlBKMzludzdhWW9uTU1Ib3d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNTk4CWZpbGU6Y29wYW5kYS1pbnN0YWxsZXItMy4xNy4wLXJjMi13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjozLjE3LjAtcmMyCmE1bGZ3YUFCby9UWlY4NUwxUGoxcEpzYXNUVlhIMll6ODF0QTJCZTQ3VFNWU1pBOEs4ejE1MHZ1aXEyV3VCWVdEY2ZJWEhYc095ek1FZjRDTEdsWEJRPT0K"
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.17.0-rc3/copanda-installer-3.17.0-rc3-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL29zeTR0NW9OOVo3azF4RVVqUXZpRzhlNzdDOUg2bDFVdVhzSzZRdjJ1WkcyM1RLVjRONUMvRk5nZXhZMVdQNzVqclNGNk8yZUFjcEVtV2dZMWxveGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTM2NzE1CWZpbGU6Y29wYW5kYS1pbnN0YWxsZXItMy4xNy4wLXJjMy13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjozLjE3LjAtcmMzClhLcjhYSVQwNFNwTndiM21uRmxobGNMazlGTlJRMXpCTnptTVVQMlMvdlhOb2lmYXRtZTVSRy9qaGlRYmljZXB6am1qVGl5K0loSWpaNk5weHFadUJRPT0K"
     },
     "darwin-aarch64": {
-      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.17.0-rc2/copanda-3.17.0-rc2-macos-aarch64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL28rYktFL21PMXhVaE1NWERMQ2hNdG4weVV3L3ZUTTM0eW91MzBvdGdxSGtsZGg1SmtKdnp4QWtJSU9TL0tmOGJueVh4ZFkvTEFhZWg4RDdwNWF4clFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNTk4CWZpbGU6Y29wYW5kYS0zLjE3LjAtcmMyLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjMuMTcuMC1yYzIKODlhZHV4K0FaNGtqOTA0K0tHU0pUMUl4Ukd0bElGcFkwTmdXVEZrUUozWHEwMGNwb0J4RElxUVdiYWplREs2Q0FEaUJWL0oyWE56OEZJVkZEb2Y3Q3c9PQo="
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.17.0-rc3/copanda-3.17.0-rc3-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL3ZIMklsbnE1R0Rla2k3WDVOMEdVMEtTSDljem9OLzNZbG02MTJYOHRwNE9nTkpvSlVEL3JwdGg4dndWcFQvY3Fkbm12TjdGaHdMZFo4OHJKT2lkU0E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTM2NzE1CWZpbGU6Y29wYW5kYS0zLjE3LjAtcmMzLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjMuMTcuMC1yYzMKbkNDMThsNDdxOVluSHJweGZ2SDBMQ1gyMEhNSU9yM21qSXpsbmk1Y2NmbkoxSmVPR3RsWDJTVkZOMTEyNzhMZHdDbXhtNVVpMXZPRmFwN2M5SDdoQVE9PQo="
     },
     "darwin-x86_64": {
-      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.17.0-rc2/copanda-3.17.0-rc2-macos-x86_64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL3U2TVdXdEtUYnpkSEN3RDQzRVl1dHI1QlJwY2o3Nm5PZmR4OXhZL1RnQ1AvRTdTMStXQmtsVjFaQ3ozS1Z0MWZaUEJka0lNMWF3MGdOeHNtVkc3TGdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNTk4CWZpbGU6Y29wYW5kYS0zLjE3LjAtcmMyLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246My4xNy4wLXJjMgpyY3EvY0pIdzZOZ3YrOWsvSUdxUC9UVytUV3ZLMFE5NnNmNFkvRjEreWJuOXZrY0NBSHd2Rml5Q1lMekJrYlEzVFhYYlpVQ1U3RGhVQ1h6Qy9SN1JBQT09Cg=="
+      "url": "https://github.com/rgdevment/CopyPaste/releases/download/v3.17.0-rc3/copanda-3.17.0-rc3-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdmJ5OVR1bHRNL2hkK2psNENpSFlzWnpPVVdCMjlubzlLS1hPUXBobWhhOWcvVkJveGQwS2o1Zzh3TDlYUzNWcEh5eHhMQkNjMVZESEhCdC9YVjk1VzEvWDhHcG9xMFE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTM2NzE2CWZpbGU6Y29wYW5kYS0zLjE3LjAtcmMzLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246My4xNy4wLXJjMwpBSlN3MFB4SXA4M1N0SWpFMDhGUmp0VnJqQ2dBaWRGcENsTDNqZkl6QStld0x2cXFQUVgzdEdZSU5TSW14TzVLVm5KMXNpTWd1YWZOMTEyaVJMRGRCUT09Cg=="
     }
   }
 }

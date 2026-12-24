@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "latest": "3.16.0",
-  "latestPrerelease": "3.17.0-rc2",
-  "published": "2026-12-24T13:58:11Z",
+  "latestPrerelease": "3.17.0-rc3",
+  "published": "2026-12-24T18:29:32Z",
   "feeds": [
     "https://www.copanda.app/update/",
     "https://rgment.dev/update/copanda/",
-    "https://raw.githubusercontent.com/rgdevment/CopyPaste/manifest/"
+    "https://raw.githubusercontent.com/rgment-dev/CopyPaste/manifest/"
   ]
 }
