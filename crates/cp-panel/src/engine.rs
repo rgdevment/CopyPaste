@@ -199,6 +199,8 @@ fn errands(
     let spawned = std::thread::Builder::new()
         .name(crate::note::ERRANDS.to_owned())
         .spawn(move || {
+            // before any file goes, or the first copy made meanwhile pays for it
+            let _ = store.start_the_log();
             forget_private(&store);
             catch_up(&store);
             serve(&store, &thumbs, &rest, &asked, RECHECK, &changed);

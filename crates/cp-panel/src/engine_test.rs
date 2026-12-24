@@ -1962,6 +1962,27 @@ fn an_engine_that_is_up_to_date_does_not_say_it_was_behind() {
 }
 
 #[test]
+fn a_started_engine_makes_the_slow_first_write_before_anyone_copies() {
+    let dir = aside("first-write");
+    let db = dir.join("history.db");
+    let log = || std::fs::metadata(dir.join("history.db-wal")).map_or(0, |log| log.len());
+    let panels_own = Store::open(&db).expect("the store the panel keeps open meanwhile");
+    assert!(panels_own.checkpoint().expect("emptied"));
+    assert_eq!(log(), 0);
+
+    let engine = Engine::start(&db, |_, _, _| {}, |_| {}).expect("an engine");
+    let began = Instant::now();
+    while log() == 0 && began.elapsed() < std::time::Duration::from_secs(5) {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+
+    assert!(log() > 0, "the first copy would have to wait for the disk");
+    engine.close();
+    drop((engine, panels_own));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_started_engine_has_a_thread_for_its_errands() {
     let dir = aside("errands-thread");
     let engine = Engine::start(&dir.join("history.db"), |_, _, _| {}, |_| {}).expect("an engine");
