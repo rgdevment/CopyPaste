@@ -151,17 +151,9 @@ fn ended(ui: &Panel, state: &Rc<RefCell<State>>, what: What, settled: Settled) -
             clearing::emptied_out(ui, state, emptied, &settled);
             return Shown::Anew;
         }
-        What::Expired(_) => {
-            if took_some(&settled) {
-                crate::copies::drop_private(&crate::copies::root());
-            }
-        }
+        What::Expired(_) => {}
     }
     Shown::AsItWas
-}
-
-fn took_some(settled: &Settled) -> bool {
-    matches!(settled, Settled::Cleared(gone) if *gone > 0)
 }
 
 fn show(ui: &Panel, state: &Rc<RefCell<State>>, shown: &Shown) {

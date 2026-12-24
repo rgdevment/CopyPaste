@@ -1,8 +1,7 @@
 use super::super::tests::{Bench, bench_of, id_at, tick, written};
 use super::super::*;
-use super::took_some;
 
-use crate::writer::{Settled, What};
+use crate::writer::What;
 use cp_core::item::{Format, Item, Payload};
 use slint::Model;
 
@@ -425,46 +424,6 @@ fn listing_with_expired_private_copies_returns_at_once_and_lets_them_go_later() 
     let_go(other, &bench);
     assert!(!alive(&bench, old));
     assert!(alive(&bench, young));
-}
-
-fn opened_copy() -> std::path::PathBuf {
-    let room = crate::copies::opened(true);
-    let copy = room.join("picture.png");
-    // another test may be emptying the same folder
-    let written = (0..100).any(|_| {
-        std::fs::create_dir_all(&room)
-            .and_then(|()| std::fs::write(&copy, "a copy to look at"))
-            .is_ok()
-    });
-    assert!(written, "a copy");
-    copy
-}
-
-#[test]
-fn what_expires_on_opening_takes_its_temporary_copies_with_it() {
-    let bench = bench();
-    kept_for_twelve_hours(&bench);
-    let old = private_copy(&bench, "old secret", now_ms() - 13 * HOUR);
-    let copy = opened_copy();
-
-    reopen(&bench);
-    written(&bench);
-
-    assert!(!alive(&bench, old));
-    assert!(!copy.exists(), "nothing is left of it");
-}
-
-#[test]
-fn only_what_did_expire_takes_temporary_copies_with_it() {
-    assert!(took_some(&Settled::Cleared(1)));
-    for none in [
-        Settled::Cleared(0),
-        Settled::Failed,
-        Settled::Gone,
-        Settled::Done,
-    ] {
-        assert!(!took_some(&none), "{none:?}");
-    }
 }
 
 #[test]

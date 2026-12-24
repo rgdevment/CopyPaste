@@ -2492,69 +2492,6 @@ fn a_sweep(dir: &std::path::Path) -> (Store, std::path::PathBuf, std::path::Path
     (store, path, dir.join("thumbs"))
 }
 
-fn big(byte: u8) -> Item {
-    Item {
-        kind: Some(Kind::Image),
-        formats: vec![Format {
-            id: "public.png".into(),
-            payload: Payload::stored(vec![byte; 100_000]),
-        }],
-    }
-}
-
-fn files_in(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let Ok(read) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    read.flatten()
-        .flat_map(|one| match one.path() {
-            path if path.is_dir() => files_in(&path),
-            path => vec![path],
-        })
-        .collect()
-}
-
-#[test]
-fn the_round_of_each_minute_takes_the_files_that_were_deleted_too_young() {
-    let dir = aside("deleted-young");
-    let db = dir.join("history.db");
-    let blobs = dir.join("blobs");
-    let store = Store::open(&db).expect("a store");
-    let writer = Store::join(&db).expect("the one that deletes");
-    let gone = writer
-        .insert_item("gone", &big(1), "", 1)
-        .expect("a big copy");
-    let twin = writer
-        .insert_item("twin", &big(2), "", 2)
-        .expect("a big copy");
-    writer.mark_deleted(gone, 3).expect("deleted");
-    writer.mark_deleted(twin, 3).expect("deleted");
-    let again = writer
-        .insert_item("again", &big(2), "", 4)
-        .expect("copied again");
-
-    forget_private(&store);
-    assert_eq!(files_in(&blobs).len(), 2, "both are still young");
-
-    for file in files_in(&blobs) {
-        std::fs::File::options()
-            .write(true)
-            .open(file)
-            .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
-            .expect("aged");
-    }
-    forget_private(&store);
-
-    assert_eq!(files_in(&blobs).len(), 1);
-    assert_eq!(
-        store.payload_of(again, "public.png").expect("read"),
-        Some(vec![2; 100_000]),
-        "the one copied again keeps its file"
-    );
-    drop((store, writer));
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 #[test]
 fn a_sweep_that_finds_nothing_says_nothing() {
     let dir = aside("sweep-nothing");

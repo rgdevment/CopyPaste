@@ -400,11 +400,6 @@ fn forget_private(store: &Store) -> usize {
         crate::copies::drop_private(&crate::copies::root());
     }
     crate::copies::sweep(&crate::copies::root(), std::time::SystemTime::now());
-    if let Err(why) = store.let_go_of_the_young() {
-        note(&format!(
-            "a file already deleted could not be let go: {why}"
-        ));
-    }
     gone
 }
 
