@@ -778,7 +778,7 @@ describe("the colours of the panel", () => {
 });
 
 const COLORS_WHY =
-  "Un color tuyo para cada parte, en claro y en oscuro; lo que dejes vacío sigue el acento y el tema";
+  "Un color tuyo para cada parte, en claro y en oscuro; lo que dejes vacío sigue los colores que elegiste";
 
 function systemDark(initial: boolean) {
   const listeners: Array<(event: { matches: boolean }) => void> = [];

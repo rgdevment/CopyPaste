@@ -16,8 +16,8 @@ Si vienes de CopyPaste 2, también te ofrece traer tu historial anterior. Puedes
 
 Para pegar en la app donde estabas, macOS necesita que autorices a CoPanda en **Accesibilidad**. La bienvenida te guía:
 
-1. Se abre **Ajustes del Sistema › Privacidad y seguridad › Accesibilidad**.
-2. Activa **CoPanda** en la lista.
+1. Presiona **Dar permiso**. macOS muestra un aviso: elige **Abrir Ajustes del Sistema**.
+2. En **Privacidad y seguridad › Accesibilidad**, activa **CoPanda**.
 3. Vuelve a CoPanda: sigue solo.
 
 CoPanda **no lee lo que escribes**: ese permiso solo le sirve para enviar `⌘V` cuando eliges algo.
