@@ -169,7 +169,7 @@ fn carried(
     }
     let existed = to.exists();
     let copied = cp_store::carry::copy_over(from, to, usual).map_err(|why| why.to_string())?;
-    if let Err(why) = cp_core::elsewhere::choose(usual, also, to) {
+    if let Err(why) = chosen_with_its_settings(usual, also, from, to) {
         cp_store::carry::undo(to, &copied, existed);
         return Err(format!("the new folder could not be remembered: {why}"));
     }
@@ -180,6 +180,26 @@ fn carried(
         stayed: cp_store::carry::clear_out(from, &copied),
         adopted: false,
     })
+}
+
+fn chosen_with_its_settings(
+    usual: &Path,
+    also: &[PathBuf],
+    from: &Path,
+    to: &Path,
+) -> std::io::Result<()> {
+    let kept = || std::fs::read(cp_config::at(from)).ok();
+    loop {
+        let copied = kept();
+        if let Some(copied) = &copied {
+            std::fs::write(cp_config::at(to), copied)?;
+        }
+        // the new drive is written before this, so a slow one never holds back a save
+        let _saving = crate::settings::saving();
+        if kept() == copied {
+            return cp_core::elsewhere::choose(usual, also, to);
+        }
+    }
 }
 
 fn adopted(usual: &Path, also: &[PathBuf], to: &Path, back: bool) -> Result<Moved, String> {

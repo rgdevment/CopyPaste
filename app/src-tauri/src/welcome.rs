@@ -119,6 +119,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>, fresh: bool) {
 }
 
 fn mark<R: Runtime>(app: &AppHandle<R>) {
+    let _saving = crate::settings::saving();
     let Some(dir) = crate::settings::folder() else {
         return;
     };
