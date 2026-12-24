@@ -110,7 +110,7 @@ fn written_over(
         || abandoned(engine),
     );
     if landed != here::Landed::Nothing {
-        crate::copies::handed(here::sequence(), item, landing);
+        crate::copies::handed(here::clipboard_now(), item, landing);
     }
     landed
 }

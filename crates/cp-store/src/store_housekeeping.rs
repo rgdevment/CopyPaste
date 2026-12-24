@@ -87,7 +87,23 @@ impl Store {
             return Ok(0);
         };
         let referenced = self.referenced_blobs()?;
-        blobs.sweep(&|digest| referenced.contains(digest))
+        blobs.sweep(&|digest| self.still_held(&referenced, digest))
+    }
+
+    // what is copied again while a long sweep lasts is not in its list
+    pub(super) fn still_held(
+        &self,
+        listed: &std::collections::HashSet<String>,
+        digest: &str,
+    ) -> Result<bool> {
+        Ok(listed.contains(digest) || self.blob_is_referenced(digest)?)
+    }
+
+    pub fn let_go_of_the_young(&self) -> Result<usize> {
+        let Some(blobs) = &self.blobs else {
+            return Ok(0);
+        };
+        blobs.let_go_of_the_young(&|digest| self.blob_is_referenced(digest))
     }
 
     fn enforce(&self, policy: &Policy, now: i64) -> Result<Swept> {
@@ -195,7 +211,7 @@ impl Store {
         Ok(doomed.len())
     }
 
-    fn referenced_blobs(&self) -> Result<std::collections::HashSet<String>> {
+    pub(super) fn referenced_blobs(&self) -> Result<std::collections::HashSet<String>> {
         let mut stmt = self
             .db
             .prepare("SELECT DISTINCT digest FROM item_formats WHERE digest IS NOT NULL")?;

@@ -9,14 +9,14 @@ pub use platform::{
     BUBBLE_DRESSED_FIRST, BUBBLE_FILLS_WINDOW, BUBBLE_MADE_EARLY, BUBBLE_TAKES_KEYS, Dragged,
     FILE_LISTS, KEEPS_PRIVATE, LINGERS, Listening, THUMBNAILS_FILES, WATCHES_SCREENSHOTS, Watching,
     activated, ahead_now, booted_at, bubble_born, bubble_corner, bubble_grounded, bubble_on_screen,
-    bubble_ordered, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
-    copied_from, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
-    hand_back, holds_front, host, in_front, is_screen_capture, keep_awake, kept_at,
-    keys_with_another_of_ours, kind_of_files, marked_late_since, media_of, narrowed, ocr_available,
-    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
-    rebuilds_whole, screen_of, sequence, still_open, system_is_light, system_wants_contrast,
-    tell_the_stuck_read, text_in, thumb_of_file, tie, to_clipboard, towards, unreadable,
-    utc_offset_at, watch_start, worn_sequence,
+    bubble_ordered, capture_insisting, capture_private, clicks_activate, clipboard_now,
+    clock_hours, content_of, copied_from, double_click, drag_out, dress, files_in, forward, front,
+    front_now, ground, hand_back, holds_front, host, in_front, is_screen_capture, keep_awake,
+    kept_at, keys_with_another_of_ours, kind_of_files, marked_late_since, media_of, narrowed,
+    ocr_available, on_foreground, open_link, open_path, ours_up_front, paste_into, pointer,
+    read_stuck, rebuilds_whole, screen_of, sequence, still_open, system_is_light,
+    system_wants_contrast, tell_the_stuck_read, text_in, thumb_of_file, tie, to_clipboard, towards,
+    unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[cfg(test)]
@@ -80,6 +80,10 @@ mod platform {
 
     pub fn sequence() -> Option<i64> {
         cp_win_sys::clipboard::sequence()
+    }
+
+    pub fn clipboard_now() -> Option<i64> {
+        sequence()
     }
 
     pub fn front() -> isize {
@@ -562,6 +566,10 @@ mod platform {
 
     pub fn sequence() -> Option<i64> {
         None
+    }
+
+    pub fn clipboard_now() -> Option<i64> {
+        Some(cp_mac_sys::pasteboard::change_count_from_any_thread())
     }
 
     pub fn front() -> isize {

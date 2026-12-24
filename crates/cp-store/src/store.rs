@@ -546,13 +546,16 @@ impl Store {
         let Some(blobs) = &self.blobs else {
             return Ok(());
         };
+        let mut failed = None;
         for digest in &gone.digests {
             if self.blob_is_referenced(digest)? {
                 continue;
             }
-            blobs.remove_if_settled(digest)?;
+            if let Err(why) = blobs.remove_if_settled(digest) {
+                failed = Some(why);
+            }
         }
-        Ok(())
+        failed.map_or(Ok(()), Err)
     }
 
     fn ids_where(&self, condition: &str, bound: &[&dyn ToSql]) -> Result<Vec<i64>> {
