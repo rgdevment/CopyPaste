@@ -235,14 +235,12 @@ pub(super) fn dropped(
 }
 
 fn regrouped(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, left: Left, spread_here: bool) {
-    let still_a_group = left.files > 1;
+    let (still_a_group, first_gone) = (left.files > 1, left.first_gone);
     let (rows, engine) = {
         let held = state.borrow();
         (held.rows.clone(), held.engine.clone())
     };
-    if left.first_gone
-        && let Some(engine) = engine
-    {
+    if first_gone && let Some(engine) = engine {
         engine.wake();
     }
     if spread_here && !still_a_group {
@@ -253,7 +251,10 @@ fn regrouped(ui: &Panel, state: &Rc<RefCell<State>>, id: i64, left: Left, spread
         }
     }
     if let Some(rows) = rows {
-        rows.regrouped(id, left.files, left.preview);
+        rows.regrouped(id, left);
+    }
+    if first_gone {
+        tagging::recount(state);
     }
     if spread_here {
         spread_again(ui, state);

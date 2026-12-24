@@ -29,6 +29,10 @@ define_class!(
     }
 );
 
+const BAR: NSWindowStyleMask = NSWindowStyleMask::Titled
+    .union(NSWindowStyleMask::Closable)
+    .union(NSWindowStyleMask::Miniaturizable);
+
 thread_local! {
     static BORN_AS: Cell<Option<&'static AnyClass>> = const { Cell::new(None) };
 }
@@ -46,6 +50,7 @@ pub struct Worn {
     pub rides_the_panel: bool,
     pub leaves_the_panel: bool,
     pub refuses_the_keys: bool,
+    pub without_a_bar: bool,
     pub back_as_it_was: bool,
 }
 
@@ -68,6 +73,8 @@ fn dress(window: &NSWindow, corner: f64) -> bool {
         if !crate::floating::fits(Keyless::class(), object.class()) {
             return false;
         }
+        // the title bar watches the window by its class: once that changes, taking the bar off aborts
+        window.setStyleMask(window.styleMask().difference(BAR));
         BORN_AS.with(|born| born.set(Some(object.class())));
         unsafe { AnyObject::set_class(object, Keyless::class()) };
     }
@@ -178,12 +185,12 @@ fn order(window: &NSWindow, parent: Option<&NSWindow>, shown: bool) {
     window.orderFrontRegardless();
 }
 
-fn plain(mtm: MainThreadMarker) -> Retained<NSWindow> {
+fn plain(mtm: MainThreadMarker, style: NSWindowStyleMask) -> Retained<NSWindow> {
     let window = unsafe {
         NSWindow::initWithContentRect_styleMask_backing_defer(
             NSWindow::alloc(mtm),
             NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(40.0, 40.0)),
-            NSWindowStyleMask::Borderless,
+            style,
             NSBackingStoreType::Buffered,
             false,
         )
@@ -194,10 +201,11 @@ fn plain(mtm: MainThreadMarker) -> Retained<NSWindow> {
 
 pub fn a_bubble_would_wear(corner: f64) -> Option<Worn> {
     let mtm = MainThreadMarker::new()?;
-    let panel = plain(mtm);
-    let bubble = plain(mtm);
+    let panel = plain(mtm, NSWindowStyleMask::Borderless);
+    let bubble = plain(mtm, BAR | NSWindowStyleMask::Resizable);
     panel.makeKeyAndOrderFront(None);
     let dressed = dress(&bubble, corner);
+    let without_a_bar = !bubble.styleMask().intersects(BAR);
     let keyless = dressed && !bubble.canBecomeKeyWindow() && !bubble.canBecomeMainWindow();
     order(&bubble, Some(&panel), true);
     let rides_the_panel = bubble
@@ -220,10 +228,12 @@ pub fn a_bubble_would_wear(corner: f64) -> Option<Worn> {
         rides_the_panel,
         leaves_the_panel: false,
         refuses_the_keys,
+        without_a_bar,
         back_as_it_was: false,
     };
     order(&bubble, None, false);
     let leaves_the_panel = bubble.parentWindow().is_none() && !bubble.isVisible();
+    bubble.setStyleMask(NSWindowStyleMask::Borderless);
     let worn = Worn {
         leaves_the_panel,
         back_as_it_was: unworn(&bubble) && !bubble.isKindOfClass(Keyless::class()),

@@ -1,4 +1,5 @@
 use crate::Card;
+use crate::narrowing::Left;
 use crate::view::{body_of, card_of, was_found};
 use cp_store::{Cursor, Filter, Listed, Seen, Store};
 use slint::{Model, ModelNotify, ModelTracker};
@@ -353,13 +354,14 @@ impl Rows {
         }
     }
 
-    pub fn regrouped(&self, id: i64, files: i64, preview: String) -> bool {
+    pub fn regrouped(&self, id: i64, left: Left) -> bool {
         let Some(index) = self.index_of(id) else {
             return false;
         };
         if let Some(row) = self.rows.borrow_mut().get_mut(index) {
-            row.files = Some(files);
-            row.preview = preview;
+            row.files = Some(left.files);
+            row.preview = left.preview;
+            row.kind = left.kind;
         }
         self.renew(id)
     }

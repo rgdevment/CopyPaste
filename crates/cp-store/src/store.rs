@@ -513,7 +513,8 @@ impl Store {
                 row.get(0)
             })
             .optional()?
-            .flatten())
+            .flatten()
+            .map(|said| self.at_home(said)))
     }
 
     fn release(&self, id: i64) -> Result<Gone> {
@@ -1074,7 +1075,9 @@ impl Store {
                 app: row.get(5)?,
                 label: row.get(6)?,
                 color: row.get(7)?,
-                thumb_path: row.get(8)?,
+                thumb_path: row
+                    .get::<_, Option<String>>(8)?
+                    .map(|said| self.at_home(said)),
                 paste_count: row.get(9)?,
                 last_used_at: row.get(10)?,
                 broken_since: row.get(11)?,

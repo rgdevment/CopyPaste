@@ -213,25 +213,25 @@ fn refine(family: Option<Family>, formats: &[Format]) -> Option<Kind> {
                 });
             Some(text.map_or(Kind::Text, kind::classify_text))
         }
-        Family::Files => {
-            let first = formats
-                .iter()
-                .find(|one| one.id == "public.file-url")
-                .and_then(|one| match &one.payload {
-                    Payload::Inline(bytes) | Payload::Blob(bytes) => {
-                        std::str::from_utf8(bytes).ok()
-                    }
-                    _ => None,
-                });
-            Some(match first.and_then(|urls| urls.lines().next()) {
-                Some(url) => {
-                    let path = url.trim_end_matches('/');
-                    let name = path.rsplit('/').next().unwrap_or(path);
-                    kind::classify_file(name, url.ends_with('/'))
-                }
-                None => Kind::File,
-            })
+        Family::Files => Some(kind_of_files(formats)),
+    }
+}
+
+pub fn kind_of_files(formats: &[Format]) -> Kind {
+    let first = formats
+        .iter()
+        .find(|one| one.id == "public.file-url")
+        .and_then(|one| match &one.payload {
+            Payload::Inline(bytes) | Payload::Blob(bytes) => std::str::from_utf8(bytes).ok(),
+            _ => None,
+        });
+    match first.and_then(|urls| urls.lines().next()) {
+        Some(url) => {
+            let path = url.trim_end_matches('/');
+            let name = path.rsplit('/').next().unwrap_or(path);
+            kind::classify_file(name, url.ends_with('/'))
         }
+        None => Kind::File,
     }
 }
 

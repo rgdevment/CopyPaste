@@ -1499,17 +1499,22 @@ fn a_regrouped_row_takes_its_new_count_and_height() {
     let rows = only_images(store);
     rows.open_at(Some(0));
 
-    assert!(rows.regrouped(id, 5, "/a.png\n/b.png".into()));
+    let left = |files| Left {
+        files,
+        preview: "/a.mp3\n/b.png".into(),
+        first_gone: true,
+        kind: Some(cp_core::kind::Kind::Audio),
+    };
+    assert!(rows.regrouped(id, left(5)));
 
     assert_eq!(
         rows.span_of(0).map(|(_, span)| span),
         Some(crate::spread::plain_open_px(5))
     );
-    assert_eq!(rows.row_data(0).map(|card| card.files_count), Some(5));
-    assert!(
-        !rows.regrouped(id + 50, 2, String::new()),
-        "an id not listed"
-    );
+    let card = rows.row_data(0).expect("a card");
+    assert_eq!(card.files_count, 5);
+    assert_eq!(card.kind, "audio");
+    assert!(!rows.regrouped(id + 50, left(2)), "an id not listed");
 }
 
 fn store_of_labelled_notes() -> Rc<Store> {
