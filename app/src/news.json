@@ -1452,7 +1452,7 @@
       },
       {
         "title": "Menos tropiezos",
-        "said": "En Windows ya se guarda lo primero que copias al encender el equipo. En Mac, copiar muy seguido ya no cierra CoPanda, y las imágenes que tardaban en leerse ya se encuentran por su texto."
+        "said": "En Windows ya se guarda lo primero que copias al encender el equipo, salvo que el disco esté demasiado ocupado. En Mac, copiar muy seguido ya no cierra CoPanda, y las imágenes que tardaban en leerse ya se encuentran por su texto."
       }
     ],
     "en": [
@@ -1474,7 +1474,7 @@
       },
       {
         "title": "Fewer hiccups",
-        "said": "On Windows, the first thing you copy after turning the computer on is now kept. On a Mac, copying quickly no longer closes CoPanda, and pictures that took long to read can now be found by their text."
+        "said": "On Windows, the first thing you copy after turning the computer on is now kept, unless the disk is too busy. On a Mac, copying quickly no longer closes CoPanda, and pictures that took long to read can now be found by their text."
       }
     ],
     "zh": [
@@ -1496,7 +1496,7 @@
       },
       {
         "title": "更少的小问题",
-        "said": "在 Windows 上，开机后复制的第一项内容现在也会保存。在 Mac 上快速连续复制不再导致 CoPanda 关闭；识别较慢的图片现在也能通过其中的文字找到。"
+        "said": "在 Windows 上，开机后复制的第一项内容现在也会保存，除非磁盘过于繁忙。在 Mac 上快速连续复制不再导致 CoPanda 关闭；识别较慢的图片现在也能通过其中的文字找到。"
       }
     ],
     "zhHant": [
@@ -1518,7 +1518,7 @@
       },
       {
         "title": "更少的小問題",
-        "said": "在 Windows 上，開機後複製的第一項內容現在也會儲存。在 Mac 上快速連續複製不再導致 CoPanda 關閉；辨識較慢的圖片現在也能透過其中的文字找到。"
+        "said": "在 Windows 上，開機後複製的第一項內容現在也會儲存，除非磁碟過於忙碌。在 Mac 上快速連續複製不再導致 CoPanda 關閉；辨識較慢的圖片現在也能透過其中的文字找到。"
       }
     ]
   }
