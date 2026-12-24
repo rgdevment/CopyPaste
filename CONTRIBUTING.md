@@ -99,7 +99,8 @@ a `pnpm-lock.yaml` also waits for a maintainer to read those files and label it
   request they show as skipped.
 - **Only informs:** a new security advisory in a dependency, and Mentions, which
   comments when a tool's name or a personal file slipped in.
-- **Not on your pull request:** mutation testing, which a maintainer starts by hand.
+- **Not on your pull request:** mutation testing, which runs once a week, on
+  Saturdays, on `main`.
 
 ## Style and tests
 
