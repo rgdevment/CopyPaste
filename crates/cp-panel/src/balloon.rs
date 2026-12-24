@@ -241,8 +241,9 @@ impl Balloon {
         bubble
             .global::<crate::Balloon>()
             .set_dye(chosen.color.as_str().into());
-        bubble.set_corner(chosen.shape.radius());
-        bubble.set_points(chosen.shape.points());
+        let shape = chosen.shape.drawn(crate::here::BUBBLE_FILLS_WINDOW);
+        bubble.set_corner(shape.radius());
+        bubble.set_points(shape.points());
         bubble.set_words_size(chosen.size.font());
         bubble.set_wide(chosen.size.width());
         let first = crate::app::handle_of(bubble.window()).is_none();
@@ -250,7 +251,7 @@ impl Balloon {
             return;
         }
         if let Some(handle) = crate::app::handle_of(bubble.window()) {
-            crate::here::bubble_corner(handle, chosen.shape.radius());
+            crate::here::bubble_corner(handle, shape.radius());
         }
         self.aim(ui, bubble);
         if !self.order(ui, bubble, true) && !first {

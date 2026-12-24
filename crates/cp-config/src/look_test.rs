@@ -441,6 +441,16 @@ fn every_bubble_shape_has_its_corner_and_only_the_pointed_one_points() {
 }
 
 #[test]
+fn a_bubble_that_fills_its_window_is_drawn_rounded_in_place_of_pointed() {
+    assert_eq!(BubbleShape::Pointed.drawn(true), BubbleShape::Rounded);
+    assert_eq!(BubbleShape::Pointed.drawn(false), BubbleShape::Pointed);
+    for shape in [BubbleShape::Straight, BubbleShape::Rounded] {
+        assert_eq!(shape.drawn(true), shape);
+        assert_eq!(shape.drawn(false), shape);
+    }
+}
+
+#[test]
 fn every_bubble_size_has_its_text_and_width_growing_together() {
     assert_eq!(BubbleSize::Small.font(), 12.0);
     assert_eq!(BubbleSize::Medium.font(), 13.0);

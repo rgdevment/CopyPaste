@@ -83,7 +83,7 @@ Pasa el mouse sobre una tarjeta, o selecciónala con las flechas, y aparecen sus
 | **Etiquetas** | `Ctrl+T` · `⌘3` | Le pone o le quita [[tus etiquetas|El-panel#tus-etiquetas]] |
 | **Copiar sin pegar** | `Ctrl+C` · `⌘C` | La deja en el portapapeles para que la pegues tú, más tarde, donde quieras |
 | **Pegar como** | `Alt+Enter` · `⌥⏎` | Ofrece otras formas de pegarla. Es la acción destacada |
-| **Anclar** | `Ctrl+P` · `⌘P` | La fija arriba y la protege de todo borrado automático |
+| **Anclar** | `Ctrl+P` · `⌘P` | La protege de todo borrado automático |
 | **Borrar** | `Supr` · `⌘⌫` | La quita del historial. Si está anclada, primero te pregunta |
 
 Los enlaces se abren con [TaBear](https://www.tabear.app/) si lo tienes instalado, para que elija el navegador; si no, con tu navegador predeterminado.
@@ -96,7 +96,7 @@ Ese comando de terminal que usas todos los días, la dirección de despacho, la 
 
 ## Anclar
 
-Lo anclado se queda arriba y **nada lo borra solo**: ni el tiempo que configuraste, ni el límite de espacio, ni *Borrar el historial*. Solo se va si tú lo borras, y antes de borrar algo anclado el panel te pregunta si estás seguro.
+Lo anclado sigue en su lugar de la lista y **nada lo borra solo**: ni el tiempo que configuraste, ni el límite de espacio, ni *Borrar el historial*. Solo se va si tú lo borras, y antes de borrar algo anclado el panel te pregunta si estás seguro.
 
 ## Arrastrar a otra app
 

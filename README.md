@@ -75,7 +75,7 @@ brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copand
 - **Direct downloads:** Standalone `.exe` and `.dmg` (Apple Silicon & Intel) installers with `SHA256SUMS` live on [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest). The standalone `.exe` is self-signed — see the [installation guide](https://www.copanda.app/docs/installation/) if Windows SmartScreen prompts once.
 - **Requirements:** Windows 10 (1809+) / 11 (x64) · macOS 13.3+ (Apple Silicon & Intel).
 
-Once installed, press `Ctrl+Alt+V` (Windows) or `⌃⌥V` (macOS) to open the panel over whatever you are working on.
+Once installed, press the shortcut the welcome shows you to open the panel over whatever you are working on: `⌃⌥V` on macOS and `Ctrl+Alt+V` on Windows, or `Ctrl+Alt+Shift+V` on keyboards where `AltGr+V` types a character.
 
 ## What makes CoPanda different
 

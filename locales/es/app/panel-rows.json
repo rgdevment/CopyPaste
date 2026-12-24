@@ -20,7 +20,7 @@
   "rowCycle": "recorrer los filtros",
   "rowCycleKeys": "Tab  ·  Shift + Tab",
   "rowLayers": "el botón de capas: los clics suman tipos en vez de cambiarlos",
-  "rowLayersKeys": "Varios",
+  "rowLayersKeys": "Sumar tipos al filtro",
   "rowTags": "filtrar por tipo desde el buscador",
   "rowTagsKeys": "#imagen  ·  #carpeta",
   "rowDropTag": "quitar la última etiqueta",
@@ -60,5 +60,8 @@
   "spokenEnter": "Enter",
   "spokenBackspace": "Retroceso",
   "spokenTab": "Tabulador",
+  "spokenUpArrow": "Flecha arriba",
+  "spokenDownArrow": "Flecha abajo",
+  "spokenLeftArrow": "Flecha izquierda",
   "spokenRightArrow": "Flecha derecha"
 }

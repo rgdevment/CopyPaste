@@ -50,7 +50,8 @@ Tags:
   - productivity
   - utility
 InstallationNotes: |-
-  Press Ctrl+Alt+V to open CoPanda over any app; the shortcut can be changed in Settings.
+  Press the shortcut the welcome shows you, Ctrl+Alt+V on most keyboards, to open CoPanda over any
+  app; it can be changed in Settings.
   CoPanda updates itself from Settings > About, or run: winget upgrade rgdevment.CoPanda
 Documentations:
   - DocumentLabel: Getting started

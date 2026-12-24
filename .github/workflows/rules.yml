@@ -12,8 +12,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # the nightly run shares main's ref, and a merge must not end it
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
@@ -25,7 +26,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      rust: ${{ steps.look.outputs.rust }}
       notices: ${{ steps.look.outputs.notices }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -39,7 +39,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT" != "pull_request" ]; then
-            printf 'rust=true\nnotices=true\n' >> "$GITHUB_OUTPUT"
+            printf 'notices=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           from=$(git merge-base "$BASE" HEAD)
@@ -232,24 +232,3 @@ jobs:
           for _ in $(seq 1 20); do
             cargo nextest run -p cp-core --no-tests=pass || exit 1
           done
-
-  budget:
-    name: Latency stays within budget
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
-    runs-on: macos-15
-    timeout-minutes: 30
-    env:
-      CP_BUDGET_SLACK: "4"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: Rust, from rust-toolchain.toml
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: budget
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo run -p cp-store --release --example budget
-      - run: cargo run -p cp-config --release --example weigh

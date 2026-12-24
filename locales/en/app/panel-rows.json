@@ -20,7 +20,7 @@
   "rowCycle": "step through the filters",
   "rowCycleKeys": "Tab  ·  Shift + Tab",
   "rowLayers": "the layers button: clicks add kinds instead of swapping them",
-  "rowLayersKeys": "Many",
+  "rowLayersKeys": "Add kinds to the filter",
   "rowTags": "filter by kind from the search box",
   "rowTagsKeys": "#image  ·  #folder",
   "rowDropTag": "drop the last tag",
@@ -60,5 +60,8 @@
   "spokenEnter": "Enter",
   "spokenBackspace": "Backspace",
   "spokenTab": "Tab",
+  "spokenUpArrow": "Up arrow",
+  "spokenDownArrow": "Down arrow",
+  "spokenLeftArrow": "Left arrow",
   "spokenRightArrow": "Right arrow"
 }

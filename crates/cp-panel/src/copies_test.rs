@@ -138,6 +138,67 @@ fn a_hand_over_counts_only_while_the_clipboard_has_not_changed() {
     assert!(in_hand(None).is_empty());
 }
 
+#[test]
+fn dropping_the_private_ones_waits_for_what_the_clipboard_still_points_at() {
+    let root = tempfile::tempdir().expect("a folder");
+    let private = root.path().join(PRIVATE);
+    let picture = private.join(DRAGGED).join("0011223344556677").join("a.png");
+    let pasted = private.join("8899aabbccddeeff");
+    let report = pasted.join("report.docx");
+    let others = [
+        private.join(DRAGGED).join("7766554433221100").join("b.png"),
+        private.join(OPENED).join("c.txt"),
+        private.join("ffeeddccbbaa9988").join("d.docx"),
+    ];
+    for one in others.iter().chain([&picture, &report]) {
+        left(one);
+    }
+    let spared = [picture.clone(), pasted];
+
+    drop_private_but(root.path(), &spared);
+
+    assert!(picture.exists() && report.exists());
+    assert!(others.iter().all(|one| !one.exists()));
+    let_the_owed_go(root.path(), &spared);
+    assert!(picture.exists() && report.exists(), "still pointed at");
+    let_the_owed_go(root.path(), &spared[..1]);
+    assert!(picture.exists() && !report.exists(), "one of them is free");
+    assert_eq!(sweep(root.path(), SystemTime::now()), 0);
+    assert!(!picture.exists(), "free at last, minutes before its time");
+}
+
+#[test]
+fn what_waits_in_one_folder_is_not_taken_by_the_round_of_another() {
+    let (root, other) = (
+        tempfile::tempdir().expect("a folder"),
+        tempfile::tempdir().expect("another folder"),
+    );
+    let pasted = root.path().join(PRIVATE).join("8899aabbccddeeff");
+    left(&pasted.join("report.docx"));
+    drop_private_but(root.path(), std::slice::from_ref(&pasted));
+
+    let_the_owed_go(other.path(), &[]);
+    assert!(pasted.exists());
+
+    let_the_owed_go(root.path(), &[]);
+    assert!(!pasted.exists());
+}
+
+#[test]
+fn dropping_the_private_ones_with_nothing_pointed_at_leaves_no_folder() {
+    let root = tempfile::tempdir().expect("a folder");
+    let private = root.path().join(PRIVATE);
+    left(&private.join(DRAGGED).join("0011223344556677").join("a.png"));
+    let elsewhere = root.path().join("8899aabbccddeeff");
+    left(&elsewhere.join("report.docx"));
+
+    drop_private_but(root.path(), std::slice::from_ref(&elsewhere));
+    let_the_owed_go(root.path(), &[]);
+
+    assert!(!private.exists());
+    assert!(elsewhere.exists(), "it is not one of the private ones");
+}
+
 #[cfg(windows)]
 #[test]
 fn a_private_copy_in_use_does_not_keep_the_others() {
