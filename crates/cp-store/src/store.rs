@@ -673,7 +673,8 @@ impl Store {
         let kind = item.kind.map(|k| k.as_str());
         let rows = self.rows_of(item)?;
         let stems = stems_for(preview, None, None);
-        let transaction = self.db.unchecked_transaction()?;
+        // the first write reaches the search index, which reads: without the lock it fails at once
+        let transaction = self.writing()?;
         self.db.execute(
             "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at, updated_at,
                                 content_hash, search_text, search_stems_en, search_stems_es)
@@ -1485,3 +1486,7 @@ mod tagging;
 #[cfg(test)]
 #[path = "store_emptied_test.rs"]
 mod emptying;
+
+#[cfg(test)]
+#[path = "store_held_test.rs"]
+mod held;
