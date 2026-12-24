@@ -135,7 +135,7 @@ export component Chooser inherits Window {
     }
 
     Rectangle {
-        border-radius: Theme.radius-card;
+        border-radius: Theme.apple ? Theme.radius : Theme.radius-card;
         border-width: 1px;
         border-color: Theme.selected-edge;
         background: Theme.panel;

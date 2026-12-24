@@ -50,6 +50,7 @@ export component Panel inherits Window {
     in property <bool> sheet-empties;
     in property <bool> sheet-sure;
     in-out property <bool> tags-open: false;
+    property <bool> sheet-below: root.sheet-open && !root.sheet-narrow;
     changed tags-open => {
         if (!root.tags-open) {
             input.focus();
@@ -1219,6 +1220,8 @@ export component Panel inherits Window {
                     animate content-y { duration: root.gliding ? 110ms : 0ms; easing: ease-out; }
                     for card[index] in root.cards : Rectangle {
                         property <bool> mine: index == root.current;
+                        property <bool> day-covered: (root.sheet-below || root.tags-open)
+                            && abs(self.y - root.sheet-anchor - root.sheet-span) < 1px;
                         property <bool> marked-here: index == root.marked;
                         property <{ row: int, above: length }> seen: { row: index, above: self.y + list.content-y };
                         init => {
@@ -1291,6 +1294,7 @@ export component Panel inherits Window {
                                 Text {
                                     text: card.group-said;
                                     color: Theme.on-panel.body;
+                                    opacity: day-covered ? 0 : 1;
                                     font-size: Theme.fs-meta;
                                     font-weight: Theme.fw-title;
                                     vertical-alignment: center;
