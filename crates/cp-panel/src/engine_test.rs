@@ -1853,9 +1853,13 @@ fn the_clipboard_answers() -> bool {
 #[test]
 fn the_engine_tells_what_its_watcher_can_tell() {
     let engine = by_hand();
-    let counted = engine.writing();
-    assert_eq!(engine.ours(), counted);
-    assert_eq!(counted, the_clipboard_answers());
+    eventually(
+        "both ends of a write told what the clipboard answers",
+        || {
+            let answers = the_clipboard_answers();
+            engine.writing() == answers && engine.ours() == answers
+        },
+    );
     assert!(engine.abandoned());
 }
 

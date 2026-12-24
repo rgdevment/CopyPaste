@@ -195,7 +195,31 @@ const WHOLE_STATION: u32 = 0x037F;
 const ITS_CLIPBOARD: u32 = 0x0004;
 const WHOLE_DESKTOP: u32 = 0x01FF;
 
-fn in_a_new_window_station(access: u32, looking: impl FnOnce() + Send + 'static) {
+const ALONE: &str = "CP_WINDOW_STATION_TEST";
+
+// The window station belongs to the whole process, so each of these tests looks from one of its own.
+fn in_a_new_window_station(test: &str, access: u32, looking: impl FnOnce() + Send + 'static) {
+    if std::env::var_os(ALONE).is_some() {
+        return look_from_a_new_window_station(access, looking);
+    }
+    let said = std::process::Command::new(std::env::current_exe().expect("this very program"))
+        .args([
+            "--exact",
+            &format!("clipboard::tests::{test}"),
+            "--nocapture",
+        ])
+        .env(ALONE, "1")
+        .output()
+        .expect("ran");
+    let told = String::from_utf8_lossy(&said.stdout);
+    assert!(
+        said.status.success() && told.contains("1 passed"),
+        "{told}{}",
+        String::from_utf8_lossy(&said.stderr)
+    );
+}
+
+fn look_from_a_new_window_station(access: u32, looking: impl FnOnce() + Send + 'static) {
     let whole =
         unsafe { CreateWindowStationW(std::ptr::null(), 0, WHOLE_STATION, std::ptr::null()) };
     assert_ne!(whole, 0, "no window station to look at");
@@ -225,7 +249,8 @@ fn in_a_new_window_station(access: u32, looking: impl FnOnce() + Send + 'static)
 
 #[test]
 fn a_clipboard_nobody_wrote_yet_says_so_until_the_first_copy() {
-    in_a_new_window_station(WHOLE_STATION, || {
+    let test = "a_clipboard_nobody_wrote_yet_says_so_until_the_first_copy";
+    in_a_new_window_station(test, WHOLE_STATION, || {
         assert_eq!(sequence(), None, "the counter starts at zero");
         assert!(never_written());
         assert!(crate::permissions::Readiness::probe().can_watch());
@@ -246,7 +271,8 @@ fn a_clipboard_nobody_wrote_yet_says_so_until_the_first_copy() {
 
 #[test]
 fn a_clipboard_out_of_reach_is_not_taken_for_one_nobody_wrote() {
-    in_a_new_window_station(WHOLE_STATION & !ITS_CLIPBOARD, || {
+    let test = "a_clipboard_out_of_reach_is_not_taken_for_one_nobody_wrote";
+    in_a_new_window_station(test, WHOLE_STATION & !ITS_CLIPBOARD, || {
         assert_eq!(sequence(), None);
         assert!(!never_written());
         assert!(!crate::permissions::Readiness::probe().can_watch());
