@@ -73,7 +73,19 @@ jobs:
       - uses: ./.github/actions/sidecar
 
       - run: cargo clippy --workspace --all-targets
-      - run: cargo nextest run --workspace --no-tests=pass
+      - if: runner.os != 'Windows'
+        run: cargo nextest run --workspace --no-tests=pass
+      - if: runner.os == 'Windows'
+        run: python scripts/stacks_of_a_hang.py cargo nextest run --workspace --no-tests=pass
+      - name: A test that hung leaves the stacks of its threads
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && runner.os == 'Windows'
+        continue-on-error: true
+        with:
+          name: hung-tests
+          path: ${{ runner.temp }}/hung-tests
+          if-no-files-found: ignore
+          retention-days: 14
       - if: runner.os == 'Windows'
         run: cargo test --doc --workspace
 
