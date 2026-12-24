@@ -10288,7 +10288,7 @@ Copyright notices are retained in src/* files where relevant.
 
 ## Text 162
 
-Carried by `libsqlite3-sys` 0.40.0, `rusqlite` 0.43.0.
+Carried by `libsqlite3-sys` 0.41.0, `rusqlite` 0.44.0.
 
 ```text
 Copyright (c) 2014 The rusqlite developers

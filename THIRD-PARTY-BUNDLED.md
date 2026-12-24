@@ -250,7 +250,7 @@ with the crates that carry it.
 | `libc` | 0.2.191 | MIT OR Apache-2.0 |
 | `libloading` | 0.8.9 | ISC |
 | `libm` | 0.2.16 | MIT |
-| `libsqlite3-sys` | 0.40.0 | MIT |
+| `libsqlite3-sys` | 0.41.0 | MIT |
 | `linebender_resource_handle` | 0.1.1 | Apache-2.0 OR MIT |
 | `litemap` | 0.8.3 | Unicode-3.0 |
 | `lock_api` | 0.4.14 | MIT OR Apache-2.0 |
@@ -368,7 +368,7 @@ with the crates that carry it.
 | `rgb` | 0.8.53 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.3 | MIT OR Apache-2.0 |
-| `rusqlite` | 0.43.0 | MIT |
+| `rusqlite` | 0.44.0 | MIT |
 | `rust-embed` | 8.14.0 | MIT |
 | `rust-embed-utils` | 8.14.0 | MIT |
 | `rust-stemmers` | 1.2.0 | MIT/BSD-3-Clause |
