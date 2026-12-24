@@ -96,7 +96,7 @@ describe("the bar that asks before erasing", () => {
       "Esto borra 2 elementos ahora mismo. No se puede deshacer",
     );
     const cancel = within(question).getByRole("button", { name: "Cancelar" });
-    expect(cancel).toHaveFocus();
+    await waitFor(() => expect(cancel).toHaveFocus());
     await userEvent.click(cancel);
     expect(bar()).toBeNull();
     expect(screen.getByRole("button", { name: "Go" })).toHaveFocus();
@@ -168,6 +168,7 @@ describe("a question that is open", () => {
     asker({ items: 2, bytes: 0, extra: 2 });
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     const confirm = await screen.findByRole("button", { name: "Borrar y aplicar" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus());
     confirm.focus();
     await userEvent.tab({ shift: true });
     expect(screen.getByRole("button", { name: "Tell" })).toHaveFocus();
