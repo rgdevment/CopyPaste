@@ -15,7 +15,7 @@ pub struct Readiness {
 impl Readiness {
     pub fn probe() -> Self {
         Self {
-            reaches_window_station: clipboard::sequence().is_some(),
+            reaches_window_station: clipboard::sequence().is_some() || clipboard::never_written(),
             integrity: frontmost::integrity_of(std::process::id()),
         }
     }

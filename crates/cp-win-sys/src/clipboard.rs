@@ -354,6 +354,22 @@ pub fn sequence() -> Option<i64> {
     (raw != 0).then_some(i64::from(raw))
 }
 
+pub fn never_written() -> bool {
+    if writing_now() {
+        return false;
+    }
+    let Some(_held) = session() else {
+        return false;
+    };
+    let hand = Hand::new();
+    if !hand.open() {
+        return false;
+    }
+    let bare = unsafe { EnumClipboardFormats(0) } == 0 && sequence().is_none();
+    let _ = unsafe { CloseClipboard() };
+    bare
+}
+
 pub fn register(name: &str) -> Option<u32> {
     let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
 

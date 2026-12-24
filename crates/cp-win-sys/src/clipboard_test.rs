@@ -170,3 +170,85 @@ fn a_clipboard_written_and_closed_is_left_with_no_owner_window() {
         assert_eq!(left, None, "the passing window outlived the write");
     }
 }
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn CreateWindowStationW(
+        name: *const u16,
+        flags: u32,
+        access: u32,
+        security: *const u8,
+    ) -> isize;
+    fn SetProcessWindowStation(station: isize) -> i32;
+    fn CreateDesktopW(
+        name: *const u16,
+        device: *const u16,
+        mode: *const u8,
+        flags: u32,
+        access: u32,
+        security: *const u8,
+    ) -> isize;
+    fn SetThreadDesktop(desktop: isize) -> i32;
+}
+
+const WHOLE_STATION: u32 = 0x037F;
+const ITS_CLIPBOARD: u32 = 0x0004;
+const WHOLE_DESKTOP: u32 = 0x01FF;
+
+fn in_a_new_window_station(access: u32, looking: impl FnOnce() + Send + 'static) {
+    let whole =
+        unsafe { CreateWindowStationW(std::ptr::null(), 0, WHOLE_STATION, std::ptr::null()) };
+    assert_ne!(whole, 0, "no window station to look at");
+    let name: Vec<u16> = "looking".encode_utf16().chain([0]).collect();
+    assert_ne!(unsafe { SetProcessWindowStation(whole) }, 0);
+    let desktop = unsafe {
+        CreateDesktopW(
+            name.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            0,
+            WHOLE_DESKTOP,
+            std::ptr::null(),
+        )
+    };
+    assert_ne!(desktop, 0, "no desktop in it");
+    let station = unsafe { CreateWindowStationW(std::ptr::null(), 0, access, std::ptr::null()) };
+    assert_ne!(station, 0, "the station would not open with {access:#x}");
+    assert_ne!(unsafe { SetProcessWindowStation(station) }, 0);
+    std::thread::spawn(move || {
+        assert_ne!(unsafe { SetThreadDesktop(desktop) }, 0);
+        looking();
+    })
+    .join()
+    .expect("the look finished");
+}
+
+#[test]
+fn a_clipboard_nobody_wrote_yet_says_so_until_the_first_copy() {
+    in_a_new_window_station(WHOLE_STATION, || {
+        assert_eq!(sequence(), None, "the counter starts at zero");
+        assert!(never_written());
+        assert!(crate::permissions::Readiness::probe().can_watch());
+
+        let writing = once_free(Clipboard::to_write);
+        let text: Vec<u8> = "first"
+            .encode_utf16()
+            .chain([0])
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        let placed = writing.replace(&[(13, text.as_slice())]);
+        drop(writing);
+        assert_eq!(placed, crate::writing::Written::Placed { formats: 1 });
+        assert!(sequence().is_some());
+        assert!(!never_written());
+    });
+}
+
+#[test]
+fn a_clipboard_out_of_reach_is_not_taken_for_one_nobody_wrote() {
+    in_a_new_window_station(WHOLE_STATION & !ITS_CLIPBOARD, || {
+        assert_eq!(sequence(), None);
+        assert!(!never_written());
+        assert!(!crate::permissions::Readiness::probe().can_watch());
+    });
+}
