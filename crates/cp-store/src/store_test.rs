@@ -647,7 +647,8 @@ fn deleting_hides_the_item_from_everything_the_user_can_see() {
 #[test]
 fn deleting_an_item_takes_its_thumbnail_off_the_disk() {
     let (dir, store) = on_disk();
-    let made = dir.path().join("a.png");
+    let made = dir.path().join("thumbs").join("a.png");
+    std::fs::create_dir(dir.path().join("thumbs")).expect("a folder");
     std::fs::write(&made, b"not a real png, but it has heft").expect("written");
     let id = store
         .insert_item("uuid-with-thumbnail", &sample_item(), "something", 1)
@@ -662,7 +663,8 @@ fn deleting_an_item_takes_its_thumbnail_off_the_disk() {
 #[test]
 fn emptying_the_history_takes_every_thumbnail_with_it() {
     let (dir, store) = on_disk();
-    let made = dir.path().join("another.png");
+    let made = dir.path().join("thumbs").join("another.png");
+    std::fs::create_dir(dir.path().join("thumbs")).expect("a folder");
     std::fs::write(&made, b"this is not a png either").expect("written");
     let id = store
         .insert_item("uuid-emptied", &sample_item(), "something", 1)
@@ -1979,7 +1981,8 @@ fn the_count_since_matches_what_clearing_since_removes() {
 #[test]
 fn clearing_since_takes_blobs_thumbnails_and_the_search_index_like_clearing_all() {
     let (dir, store) = on_disk();
-    let made = dir.path().join("since.png");
+    let made = dir.path().join("thumbs").join("since.png");
+    std::fs::create_dir(dir.path().join("thumbs")).expect("a folder");
     std::fs::write(&made, b"not a png").expect("written");
     let id = store
         .insert_item("uuid-since", &big_image(33), "sincepreview", 10)

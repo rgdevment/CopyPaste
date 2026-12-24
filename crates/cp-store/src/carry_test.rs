@@ -309,3 +309,28 @@ fn a_preview_that_is_not_beside_the_history_keeps_the_path_it_was_given() {
         .expect("set");
     assert_eq!(seen_at(&usual, id), (said.clone(), said));
 }
+
+#[test]
+fn deleting_a_picture_whose_preview_is_gone_never_takes_the_one_of_another_history() {
+    let root = tempfile::tempdir().expect("root");
+    let usual = root.path().join("usual");
+    let chosen = root.path().join("chosen");
+    for private in [false, true] {
+        let id = pictured(&usual);
+        moved(&usual, &chosen, &usual);
+        std::fs::remove_file(chosen.join("thumbs").join(format!("{id}.png"))).expect("gone");
+        assert_eq!(pictured(&usual), id, "a new history numbers from the start");
+
+        let store = crate::Store::open(&chosen.join("history.db")).expect("opened");
+        if private {
+            store.set_meta(id, crate::PRIVATE, "1").expect("private");
+        }
+        store.mark_deleted(id, 3).expect("deleted");
+        drop(store);
+
+        thumb_in(&usual, id);
+        for dir in [&usual, &chosen] {
+            std::fs::remove_dir_all(dir).expect("cleared for the next one");
+        }
+    }
+}

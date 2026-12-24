@@ -401,7 +401,8 @@ fn clearing_one_kind_takes_its_blobs_thumbnail_and_search_and_nothing_else() {
     let pinned = put(&store, "sunset pinned", &blob(2, 2_000), 2);
     store.set_pinned(pinned, true, 2).expect("pinned");
     let note = put(&store, "sunset note", &inline(3, 100), 3);
-    let thumb = dir.path().join("1.png");
+    let thumb = dir.path().join("thumbs").join("1.png");
+    std::fs::create_dir(dir.path().join("thumbs")).expect("a folder");
     std::fs::write(&thumb, b"drawn").expect("a thumb");
     store
         .set_thumb(gone, Some(&thumb.to_string_lossy()), 3)

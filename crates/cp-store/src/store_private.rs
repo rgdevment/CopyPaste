@@ -71,7 +71,7 @@ impl Store {
 
     pub(super) fn purge(&self, id: i64) -> Result<super::Gone> {
         let mut gone = super::Gone::default();
-        gone.thumbs.extend(self.thumb_path(id)?);
+        gone.thumbs.extend(self.own_thumb(id)?);
         gone.and(self.release(id)?);
         self.db.execute("DELETE FROM items WHERE id = ?1", [id])?;
         Ok(gone)

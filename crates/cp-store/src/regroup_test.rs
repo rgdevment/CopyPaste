@@ -416,7 +416,8 @@ fn the_old_thumbnail_is_gone_before_the_job_for_the_new_one_can_be_seen() {
     let dir = tempfile::tempdir().expect("a scratch folder");
     let store = Store::open(&dir.path().join("history.db")).expect("a store");
     let id = stored(&store);
-    let thumb = dir.path().join("1.png");
+    let thumb = dir.path().join("thumbs").join("1.png");
+    std::fs::create_dir(dir.path().join("thumbs")).expect("a folder");
     std::fs::write(&thumb, b"the first file").expect("drawn");
     store
         .set_thumb(id, Some(&thumb.to_string_lossy()), 2)
@@ -437,11 +438,30 @@ fn the_old_thumbnail_is_gone_before_the_job_for_the_new_one_can_be_seen() {
 }
 
 #[test]
+fn losing_the_first_file_never_takes_the_thumbnail_of_another_history() {
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let id = stored(&store);
+    let theirs = dir.path().join("another").join("thumbs").join("1.png");
+    std::fs::create_dir_all(theirs.parent().expect("a folder")).expect("a folder");
+    std::fs::write(&theirs, b"of another history").expect("drawn");
+    store
+        .set_thumb(id, Some(&theirs.to_string_lossy()), 2)
+        .expect("thumb");
+
+    narrow(&store, id, &files("b\nc"), "b\nc", true);
+
+    assert!(theirs.exists());
+    assert_eq!(store.thumb_path(id).expect("read"), None);
+}
+
+#[test]
 fn losing_another_file_leaves_the_thumbnail_where_it_was() {
     let dir = tempfile::tempdir().expect("a scratch folder");
     let store = Store::open(&dir.path().join("history.db")).expect("a store");
     let id = stored(&store);
-    let thumb = dir.path().join("1.png");
+    let thumb = dir.path().join("thumbs").join("1.png");
+    std::fs::create_dir(dir.path().join("thumbs")).expect("a folder");
     std::fs::write(&thumb, b"the first file").expect("drawn");
     store
         .set_thumb(id, Some(&thumb.to_string_lossy()), 2)
