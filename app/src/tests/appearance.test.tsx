@@ -414,14 +414,52 @@ describe("the bubble drawn in the preview", () => {
     expect(drawn()).not.toBeNull();
   });
 
-  it("is not drawn on a Mac until turned on, and never with a tail there", async () => {
+  const shapes = () =>
+    within(screen.getByRole("radiogroup", { name: "Forma de la burbuja" }))
+      .getAllByRole("radio")
+      .map((one) => one.closest("label")?.textContent);
+
+  it("offers the tail on Windows, where it is the shape it comes with", async () => {
+    await opened();
+    expect(shapes()).toEqual(["Recta", "Redondeada", "Con pico"]);
+    expect(bubbleChoice("Forma de la burbuja", "Con pico")).toBeChecked();
+    expect(drawn()).toHaveClass("pointed");
+  });
+
+  it("is not drawn on a Mac until turned on, and is rounded there in place of pointed", async () => {
     onAMac();
     const who = await opened();
     expect(drawn()).toBeNull();
     await who.click(bubbleSwitch());
-    expect(bubbleChoice("Forma de la burbuja", "Con pico")).toBeChecked();
-    expect(drawn()).not.toBeNull();
+    expect(shapes()).toEqual(["Recta", "Redondeada"]);
+    expect(bubbleChoice("Forma de la burbuja", "Redondeada")).toBeChecked();
     expect(drawn()).not.toHaveClass("pointed");
+    expect(worn("--b-corner")).toBe("14px");
+    await who.click(bubbleChoice("Forma de la burbuja", "Recta"));
+    expect(worn("--b-corner")).toBe("3px");
+  });
+
+  it("leaves the pointed shape written on a Mac, for the file may go to a Windows", async () => {
+    onAMac();
+    const { invoke } = await import("@tauri-apps/api/core");
+    const real = vi.mocked(invoke).getMockImplementation();
+    vi.mocked(invoke).mockImplementation((what, args) =>
+      what === "settings"
+        ? Promise.resolve({ ...KEPT, bubble: true, "bubble-shape": "pointed" })
+        : (real?.(what, args) as Promise<unknown>),
+    );
+    try {
+      const who = await opened();
+      expect(bubbleChoice("Forma de la burbuja", "Redondeada")).toBeChecked();
+      await who.click(bubbleChoice("Forma de la burbuja", "Redondeada"));
+      expect(invoke).not.toHaveBeenCalledWith("keep", expect.anything());
+      await who.click(bubbleChoice("Tamaño de la burbuja", "L"));
+      expect(invoke).toHaveBeenCalledWith("keep", {
+        config: expect.objectContaining({ "bubble-shape": "pointed", "bubble-size": "large" }),
+      });
+    } finally {
+      vi.mocked(invoke).mockImplementation(real as never);
+    }
   });
 
   it("is marked strong under high contrast", async () => {
@@ -778,7 +816,7 @@ describe("the colours of the panel", () => {
 });
 
 const COLORS_WHY =
-  "Un color tuyo para cada parte, en claro y en oscuro; lo que dejes vacío sigue el acento y el tema";
+  "Un color tuyo para cada parte, en claro y en oscuro; lo que dejes vacío sigue los colores que elegiste";
 
 function systemDark(initial: boolean) {
   const listeners: Array<(event: { matches: boolean }) => void> = [];

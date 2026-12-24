@@ -168,7 +168,7 @@ describe("the welcome on a Mac", () => {
     expect(await screen.findByText("Un permiso para poder pegar")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "1 · Abrimos Configuración del Sistema › Privacidad y seguridad › Accesibilidad",
+        "1 · macOS muestra un aviso: elige el botón que abre los ajustes del sistema",
       ),
     ).toBeInTheDocument();
 

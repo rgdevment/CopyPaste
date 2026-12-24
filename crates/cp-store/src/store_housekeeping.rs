@@ -66,6 +66,13 @@ impl Store {
         blobs.sweep(&|digest| referenced.contains(digest))
     }
 
+    pub fn let_go_of_the_young(&self) -> Result<usize> {
+        let Some(blobs) = &self.blobs else {
+            return Ok(0);
+        };
+        blobs.let_go_of_the_young(&|digest| self.blob_is_referenced(digest))
+    }
+
     fn enforce(&self, policy: &Policy, now: i64) -> Result<Swept> {
         let mut swept = Swept::default();
         if let Some(grace) = policy.broken_for {

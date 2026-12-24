@@ -49,7 +49,8 @@ Tags:
   - codigo-abierto
   - productividad
 InstallationNotes: |-
-  Pulsa Ctrl+Alt+V para abrir CoPanda sobre cualquier app; puedes cambiar el atajo en Ajustes.
+  Pulsa el atajo que te muestra la bienvenida, Ctrl+Alt+V en la mayoría de los teclados, para abrir
+  CoPanda sobre cualquier app; puedes cambiarlo en Ajustes.
   CoPanda se actualiza desde Ajustes > Acerca de, o con: winget upgrade rgdevment.CoPanda
 Documentations:
   - DocumentLabel: Primeros pasos

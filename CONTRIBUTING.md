@@ -77,7 +77,8 @@ the same data folder as an installed CoPanda, so close that one first. After a
 change to a lockfile, run `pnpm run notices` at the root and commit what it writes.
 
 CoPanda runs on Windows and macOS. If you have only one, say so in the pull
-request and CI covers the other.
+request. Before the merge, CI runs the tests on Windows and builds the macOS
+crates; the tests on macOS run once it is on `main`.
 
 ## What the checks do
 
@@ -91,13 +92,15 @@ a `pnpm-lock.yaml` also waits for a maintainer to read those files and label it
 `ci: read`, again after every push. One that changes `AGENTS.md` is refused.
 
 - **Blocks the merge:** the open issue, the conventions, the commits and the title,
-  the CLA, clippy and the tests on macOS and Windows, formatting, the window, the
-  markdown, the notices, licences, latency, the installer, and 85% of line coverage
-  in Rust. The window has no threshold.
+  the CLA, clippy and the tests on Windows, that the macOS crates still build,
+  formatting, the window, the markdown, the notices, licences and the installer.
+- **Runs on `main` after the merge:** the tests on macOS, the end to end tests on
+  both systems, 85% of line coverage in Rust, SonarCloud and latency. On your pull
+  request they show as skipped.
 - **Only informs:** a new security advisory in a dependency, and Mentions, which
   comments when a tool's name or a personal file slipped in.
-- **Not on your pull request:** SonarCloud skips forks, and mutation testing runs
-  twice a week on `main`.
+- **Not on your pull request:** mutation testing, which runs once a week, on
+  Saturdays, on `main`.
 
 ## Style and tests
 

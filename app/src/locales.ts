@@ -71,8 +71,8 @@ const PANEL_ROWS = [
   { id: "forms", mac: "⌥⏎  ·  ⌘⏎" },
   { id: "copy", mac: "⌘C" },
   { id: "move" },
-  { id: "pages" },
-  { id: "ends" },
+  { id: "pages", mac: "fn↑  ·  fn↓" },
+  { id: "ends", mac: "fn←  ·  fn→" },
   { id: "open-card" },
   { id: "paste-card" },
   { id: "cycle", mac: "⇥  ·  ⇧⇥" },
@@ -132,6 +132,9 @@ const GLYPHS: Record<string, Said> = {
   "⏎": "spokenEnter",
   "⌫": "spokenBackspace",
   "⇥": "spokenTab",
+  "↑": "spokenUpArrow",
+  "↓": "spokenDownArrow",
+  "←": "spokenLeftArrow",
   "→": "spokenRightArrow",
 };
 

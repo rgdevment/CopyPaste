@@ -779,6 +779,13 @@ fn the_bubble_draws_its_tail_only_where_the_window_can_be_see_through() {
     balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
     let bubble = balloon.window.get().expect("a bubble");
     assert_eq!(bubble.get_whole(), crate::here::BUBBLE_FILLS_WINDOW);
+    let (points, corner) = if cfg!(target_os = "macos") {
+        (false, 14.0)
+    } else {
+        (true, 12.0)
+    };
+    assert_eq!(bubble.get_points(), points);
+    assert!((bubble.get_corner() - corner).abs() < f32::EPSILON);
 }
 
 #[test]
