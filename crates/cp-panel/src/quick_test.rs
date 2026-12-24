@@ -149,22 +149,23 @@ fn the_card_speaks_a_moment_after_it_opens() {
 }
 
 #[test]
-fn the_card_speaks_the_language_chosen_after_it_was_drawn() {
+fn the_card_takes_its_spoken_words_again_each_time_it_opens() {
     let bench = bench(&["older", "newest"]);
-    crate::say::adopt(crate::say::language_for(Some("es")));
     bench.quick.choose();
     let chooser = card(&bench);
+    let words = chooser.global::<crate::Words>();
+    words.set_previous("the one before".into());
+    words.set_next("the one after".into());
+
+    bench.quick.choose();
     let told = |label: &str| {
         i_slint_backend_testing::ElementHandle::find_by_accessible_label(&chooser, label)
             .next()
             .is_some()
     };
-    assert!(told("clip anterior (↑)") && told("clip siguiente (↓)"));
-
-    crate::say::adopt(crate::say::language_for(Some("en")));
-    bench.quick.choose();
-    assert!(told("previous clip (↑)") && told("next clip (↓)"));
-    assert!(!told("clip anterior (↑)"));
+    assert!(told(crate::say::say(cp_core::words::panel::PREVIOUS)));
+    assert!(told(crate::say::say(cp_core::words::panel::NEXT)));
+    assert!(!told("the one before") && !told("the one after"));
 }
 
 #[test]
