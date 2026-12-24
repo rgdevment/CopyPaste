@@ -41,6 +41,19 @@ impl Store {
         Ok(removed)
     }
 
+    // the whole path was written down, and the folder may have moved since
+    pub(super) fn at_home(&self, said: String) -> String {
+        let named = std::path::Path::new(&said).file_name();
+        let here = self
+            .blobs
+            .as_ref()
+            .and_then(|blobs| blobs.beside("thumbs"))
+            .zip(named)
+            .map(|(thumbs, name)| thumbs.join(name))
+            .filter(|here| here.as_path() != std::path::Path::new(&said) && here.is_file());
+        here.map_or(said, |here| here.to_string_lossy().into_owned())
+    }
+
     fn referenced_thumbs(&self) -> Result<std::collections::HashSet<String>> {
         let mut stmt = self.db.prepare(
             "SELECT thumb_path FROM items WHERE thumb_path IS NOT NULL AND deleted_at IS NULL",
