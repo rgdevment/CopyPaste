@@ -1430,5 +1430,96 @@
         "said": "如果你曾選擇不儲存某類內容，例如圖片，現在會重新開始儲存。不想保留的話，可以為它選擇較短的時間。"
       }
     ]
+  },
+  {
+    "version": "3.17.0",
+    "es": [
+      {
+        "title": "Si en tu Mac CoPanda no pega",
+        "said": "Puede que macOS nunca te pidiera el permiso. En los ajustes de CoPanda, presiona «Conceder» y te lo pedirá."
+      },
+      {
+        "title": "Borras lo que ves marcado",
+        "said": "La tecla de borrar actúa sobre la tarjeta marcada y no sobre otra, y la lista se queda donde estaba."
+      },
+      {
+        "title": "Más tiempos para tu historial",
+        "said": "Consérvalo todo desde una hora hasta siempre, o vacíalo en cada reinicio del equipo. Lo anclado se queda."
+      },
+      {
+        "title": "Más fácil de leer",
+        "said": "Letra más grande en Windows, más clara en Mac, y textos que se distinguen mejor, también con tus colores."
+      },
+      {
+        "title": "Menos tropiezos",
+        "said": "En Windows ya se guarda lo primero que copias al encender el equipo. En Mac, copiar muy seguido ya no cierra CoPanda, y las imágenes que tardaban en leerse ya se encuentran por su texto."
+      }
+    ],
+    "en": [
+      {
+        "title": "If CoPanda doesn't paste on your Mac",
+        "said": "macOS may never have asked you for the permission. In CoPanda's settings, press “Grant” and it will ask."
+      },
+      {
+        "title": "You delete the card you see marked",
+        "said": "The delete key acts on the marked card and not on another one, and the list stays where it was."
+      },
+      {
+        "title": "More choices for your history",
+        "said": "Keep everything for as little as an hour or forever, or clear it each time the computer restarts. What you pinned stays."
+      },
+      {
+        "title": "Easier to read",
+        "said": "Larger text on Windows, clearer letters on Mac, and words that stand out better, with your own colours too."
+      },
+      {
+        "title": "Fewer hiccups",
+        "said": "On Windows, the first thing you copy after turning the computer on is now kept. On a Mac, copying quickly no longer closes CoPanda, and pictures that took long to read can now be found by their text."
+      }
+    ],
+    "zh": [
+      {
+        "title": "如果 CoPanda 在你的 Mac 上无法粘贴",
+        "said": "macOS 可能从未向你请求授权。在 CoPanda 的设置中点击“授权”，系统就会询问。"
+      },
+      {
+        "title": "删除的就是你选中的卡片",
+        "said": "删除键只对选中的卡片生效，不会删到别的卡片，列表也会停在原来的位置。"
+      },
+      {
+        "title": "历史记录有更多保留时间",
+        "said": "所有内容可以只保留一小时，也可以永久保留，或在每次重启电脑时清空。已固定的内容会留下。"
+      },
+      {
+        "title": "更容易阅读",
+        "said": "Windows 上的文字更大，Mac 上的字形更清晰；使用你自己的颜色时，文字也更容易看清。"
+      },
+      {
+        "title": "更少的小问题",
+        "said": "在 Windows 上，开机后复制的第一项内容现在也会保存。在 Mac 上快速连续复制不再导致 CoPanda 关闭；识别较慢的图片现在也能通过其中的文字找到。"
+      }
+    ],
+    "zhHant": [
+      {
+        "title": "如果 CoPanda 在你的 Mac 上無法貼上",
+        "said": "macOS 可能從未向你請求授權。在 CoPanda 的設定中按一下「授權」，系統就會詢問。"
+      },
+      {
+        "title": "刪除的就是你選取的卡片",
+        "said": "刪除鍵只對選取的卡片生效，不會刪到別的卡片，列表也會停在原來的位置。"
+      },
+      {
+        "title": "歷史紀錄有更多保留時間",
+        "said": "所有內容可以只保留一小時，也可以永久保留，或在每次重新啟動電腦時清空。已固定的內容會留下。"
+      },
+      {
+        "title": "更容易閱讀",
+        "said": "Windows 上的文字更大，Mac 上的字形更清晰；使用你自己的顏色時，文字也更容易看清。"
+      },
+      {
+        "title": "更少的小問題",
+        "said": "在 Windows 上，開機後複製的第一項內容現在也會儲存。在 Mac 上快速連續複製不再導致 CoPanda 關閉；辨識較慢的圖片現在也能透過其中的文字找到。"
+      }
+    ]
   }
 ]
