@@ -20,10 +20,12 @@ impl Store {
 
     // the first write to an empty log waits for the disk, seconds if it is slow and busy
     pub fn start_the_log(&self) -> Result<()> {
-        self.db.busy_timeout(Self::INTERACTIVE_WAIT)?;
-        let started = self.db.execute_batch("PRAGMA auto_vacuum = INCREMENTAL;");
-        self.db.busy_timeout(std::time::Duration::from_secs(5))?;
-        Ok(started?)
+        self.briefly(|store| {
+            store
+                .db
+                .execute_batch("PRAGMA auto_vacuum = INCREMENTAL;")?;
+            Ok(())
+        })
     }
 
     pub fn sweep_thumbs(&self, dir: &std::path::Path) -> Result<usize> {

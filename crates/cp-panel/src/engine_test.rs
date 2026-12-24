@@ -1983,6 +1983,57 @@ fn a_started_engine_makes_the_slow_first_write_before_anyone_copies() {
 }
 
 #[test]
+fn a_private_copy_overdue_at_the_start_does_not_leave_the_slow_write_to_the_next_copy() {
+    let dir = aside("first-write-after-private");
+    let db = dir.join("history.db");
+    let log = || std::fs::metadata(dir.join("history.db-wal")).map_or(0, |log| log.len());
+    let store = Store::open(&db).expect("a store");
+    let id = store
+        .insert_private("overdue", &text("overdue"), "overdue", 1_000, Some("gone"))
+        .expect("stored");
+    assert!(store.checkpoint().expect("emptied"));
+
+    let engine = Engine::start(&db, |_, _, _| {}, |_| {}).expect("an engine");
+    eventually("the overdue private copy goes", || {
+        store.item(id).expect("read").is_none()
+    });
+    std::thread::sleep(Duration::from_millis(500));
+
+    assert!(log() > 0, "letting it go empties the log");
+    engine.close();
+    drop((engine, store));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_copy_is_kept_though_the_history_is_held_for_more_than_five_seconds() {
+    let dir = aside("held-for-long");
+    let db = dir.join("history.db");
+    let store = patient(Store::open(&db).expect("the store the watcher writes to"));
+    let (told, holds) = mpsc::channel();
+    let other = std::thread::spawn({
+        let db = db.clone();
+        move || {
+            let other = Store::open(&db).expect("another hand on the store");
+            other
+                .raw()
+                .execute_batch("BEGIN IMMEDIATE;")
+                .expect("the write lock is taken");
+            told.send(()).expect("told");
+            std::thread::sleep(Duration::from_millis(5_600));
+            other.raw().execute_batch("COMMIT;").expect("let go");
+        }
+    });
+    holds.recv().expect("it is held");
+
+    assert!(keep(&store, &text("worth the wait"), 1, None, None).is_some());
+
+    other.join().expect("it ended");
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_started_engine_has_a_thread_for_its_errands() {
     let dir = aside("errands-thread");
     let engine = Engine::start(&dir.join("history.db"), |_, _, _| {}, |_| {}).expect("an engine");

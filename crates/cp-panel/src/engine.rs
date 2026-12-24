@@ -48,7 +48,7 @@ impl Engine {
         fresh: impl Fn(i64, Option<Copied>, Instant) + Send + Sync + 'static,
         changed: impl Fn(i64) + Send + 'static,
     ) -> Result<Self, cp_store::Error> {
-        let store = Store::open(db)?;
+        let store = patient(Store::open(db)?);
         let rest = Arc::new(Rest::new());
         let waking = rest.clone();
         let fresh: Told = Arc::new(fresh);
@@ -160,11 +160,21 @@ const LATER: i64 = 60_000;
 const SWEEPS_EVERY: i64 = AN_HOUR_MS;
 const REHASH_AT_A_TIME: usize = 16;
 
+const WAITS_TO_KEEP: std::time::Duration = std::time::Duration::from_secs(15);
+
 type Changed = Box<dyn Fn(i64) + Send>;
+
+// a copy is not asked for twice, and a slow disk can hold the history for more than five seconds
+fn patient(store: Store) -> Store {
+    if let Err(why) = store.raw().busy_timeout(WAITS_TO_KEEP) {
+        note(&format!("a copy will not wait as long as it should: {why}"));
+    }
+    store
+}
 
 fn screenshots(db: &Path, waking: Arc<Rest>, fresh: Told) -> Option<crate::shots::Shots> {
     let store = match Store::join(db) {
-        Ok(store) => store,
+        Ok(store) => patient(store),
         Err(why) => {
             note(&format!("nobody watches for screenshots: {why}"));
             return None;
@@ -202,6 +212,8 @@ fn errands(
             // before any file goes, or the first copy made meanwhile pays for it
             let _ = store.start_the_log();
             forget_private(&store);
+            // what went just now left the log empty again
+            let _ = store.start_the_log();
             catch_up(&store);
             serve(&store, &thumbs, &rest, &asked, RECHECK, &changed);
         });

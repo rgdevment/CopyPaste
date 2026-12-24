@@ -1512,9 +1512,30 @@ fn starting_the_log_does_not_wait_for_a_history_that_is_held() {
     assert!(began.elapsed() < std::time::Duration::from_secs(2));
     drop(held);
     store.start_the_log().expect("nobody holds it now");
-    let waits: i64 = store
-        .raw()
-        .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
-        .expect("read");
-    assert_eq!(waits, 5_000, "every other write is as patient as before");
+}
+
+#[test]
+fn what_is_done_briefly_leaves_every_store_as_patient_as_it_was() {
+    let (dir, store) = on_disk();
+    let other = Store::join(&dir.path().join("history.db")).expect("another program");
+    let waits = || -> i64 {
+        store
+            .raw()
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .expect("read")
+    };
+    assert_eq!(waits(), 5_000);
+    for patience in [5_000, 15_000] {
+        store
+            .raw()
+            .busy_timeout(std::time::Duration::from_millis(patience))
+            .expect("set");
+        store.start_the_log().expect("started");
+        store.checkpoint_briefly().expect("emptied");
+        assert_eq!(waits(), patience as i64);
+        let held = other.writing().expect("held");
+        assert!(store.start_the_log().is_err());
+        assert_eq!(waits(), patience as i64, "also when it gives up");
+        drop(held);
+    }
 }
