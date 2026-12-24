@@ -599,6 +599,8 @@ pub struct Paint {
     pub dark: String,
     pub light_selected: String,
     pub dark_selected: String,
+    pub light_strong: String,
+    pub dark_strong: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -772,6 +774,9 @@ pub fn choices(
         .filter(|one| one.mono)
         .cloned()
         .collect();
+    let with_contrast = |accent, light| {
+        hex(crate::palette::palette(accent, &Colors::default(), light, true).selected)
+    };
     Choices {
         text,
         texts: offered(fonts.texts, None, &installed_here.families, dir, exists),
@@ -786,6 +791,8 @@ pub fn choices(
                 dark: hex(one.swatch(false).accent),
                 light_selected: hex(one.swatch(true).lit),
                 dark_selected: hex(one.swatch(false).lit),
+                light_strong: with_contrast(*one, true),
+                dark_strong: with_contrast(*one, false),
             })
             .collect(),
         surfaces: Surfaces::default(),

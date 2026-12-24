@@ -209,6 +209,24 @@ describe("the colours of the kinds", () => {
     expect(strong.hueText).toBe("#A5B4FC");
   });
 
+  it("a chosen card takes the colour the panel gives it in high contrast, and only there", () => {
+    const choices = {
+      ...CHOICES,
+      accents: CHOICES.accents.map((one) => ({
+        ...one,
+        lightStrong: "#E9E9FB",
+        darkStrong: "#282C46",
+      })),
+    } as Choices;
+    const lit = (contrast: boolean, from: Choices) =>
+      (["light", "dark"] as const).map(
+        (mode) => wornOf({ ...KEPT, "high-contrast": contrast }, from, mode).highlight,
+      );
+    expect(lit(true, choices)).toEqual(["#E9E9FB", "#282C46"]);
+    expect(lit(false, choices)).toEqual(["#E5EBFF", "#2C3364"]);
+    expect(lit(true, CHOICES as Choices)).toEqual(["#E5EBFF", "#2C3364"]);
+  });
+
   it("reads a colour as light when dark text reads better on it", () => {
     expect(readsLight("#FFFFFF")).toBe(true);
     expect(readsLight("#1E2132")).toBe(false);
