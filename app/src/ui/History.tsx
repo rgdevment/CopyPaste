@@ -346,7 +346,10 @@ function Shots({ kept, change }: { kept: Kept; change: Change }) {
   }, []);
 
   useEffect(() => {
-    if (wanted) look();
+    if (!wanted) return;
+    look();
+    window.addEventListener("focus", look);
+    return () => window.removeEventListener("focus", look);
   }, [wanted, look]);
 
   const granted = looked?.access === "granted";

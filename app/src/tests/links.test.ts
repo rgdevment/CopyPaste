@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FILES_PANE, PRIVACY_PANE } from "../core";
 import { LINKS } from "../ui/About";
 
 type Allowed = { url: string };
@@ -48,4 +49,14 @@ describe("the links in About", () => {
     const patterns = allowed();
     expect(patterns.some((one) => covers(one, "https://www.linkunbound.app/"))).toBe(true);
   });
+});
+
+describe("the links to the privacy settings of macOS", () => {
+  it.each([PRIVACY_PANE, FILES_PANE])(
+    "%s names its pane with no slashes, and is allowed",
+    (url) => {
+      expect(url).toMatch(/^x-apple\.systempreferences:com\.apple\.preference\.security\?Privacy_/);
+      expect(allowed().some((one) => covers(one, url))).toBe(true);
+    },
+  );
 });

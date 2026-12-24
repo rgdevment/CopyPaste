@@ -649,7 +649,7 @@ export type Trust = {
 };
 
 export const PRIVACY_PANE =
-  "x-apple.systempreferences://com.apple.preference.security?Privacy_Accessibility";
+  "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
 export type ScreenshotsAccess = "granted" | "denied" | "missing" | "unreadable" | "unoffered";
 
@@ -660,7 +660,7 @@ export type Screenshots = {
 };
 
 export const FILES_PANE =
-  "x-apple.systempreferences://com.apple.preference.security?Privacy_FilesAndFolders";
+  "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders";
 
 export const lookAtScreenshots = (): Promise<Screenshots> => invoke<Screenshots>("screenshots");
 
