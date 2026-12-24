@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::Emitter;
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 #[derive(Default)]
 pub struct Crossing(AtomicBool);
@@ -25,6 +25,11 @@ impl Drop for Alone<'_> {
     fn drop(&mut self) {
         self.0.store(false, Ordering::Release);
     }
+}
+
+pub fn underway<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.try_state::<Crossing>()
+        .is_some_and(|crossing| crossing.underway())
 }
 
 #[derive(serde::Serialize)]
@@ -134,13 +139,9 @@ pub fn load_backup(
     } else {
         cp_store::backup::read(&from).map_err(|why| told(&why))?;
     }
-    crate::panel::quit(&app);
+    let aside = crate::panel::aside(&app);
     let landed = bring(&from, password.as_ref(), at);
-    if let Err(why) = crate::panel::relight(&app) {
-        crate::note::note(&format!(
-            "the panel did not come back after the copy: {why}"
-        ));
-    }
+    drop(aside);
     let brought = landed?;
     crate::note::note(&format!(
         "{} items came from a copy and {} were already here",
@@ -200,11 +201,9 @@ pub fn bring_former(
     if !former.exists() {
         return Err("there is no CopyPaste 2 history here".to_owned());
     }
-    crate::panel::quit(&app);
+    let aside = crate::panel::aside(&app);
     let landed = crossed(&app, &former, at);
-    if let Err(why) = crate::panel::relight(&app) {
-        crate::note::note(&format!("the panel did not come back: {why}"));
-    }
+    drop(aside);
     let _ = app.emit("crossed", ());
     let (brought, swept) = landed?;
     crate::note::note(&format!(

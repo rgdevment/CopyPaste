@@ -1,6 +1,7 @@
 use crate::keys::Role;
 use cp_config::Config;
 use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[cfg(test)]
 pub use apart::{folder, former_folder, lives, pointer_places, usual_folder};
@@ -8,6 +9,13 @@ pub use apart::{folder, former_folder, lives, pointer_places, usual_folder};
 pub const NOTICES: &str = include_str!("../../../THIRD-PARTY-BUNDLED.md");
 
 pub const LICENCES: &str = include_str!("../../../THIRD-PARTY-LICENSES.md");
+
+static SAVING: Mutex<()> = Mutex::new(());
+
+// taken before asking where the settings live, or a move could change the folder under a save
+pub fn saving() -> MutexGuard<'static, ()> {
+    SAVING.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 #[tauri::command]
 pub fn notices() -> &'static str {
@@ -244,7 +252,11 @@ fn keeping_moved(was: Option<&Config>, now: &Config) -> bool {
 
 #[cfg(windows)]
 pub fn private_off<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
-    match turned_private_off(folder().as_deref()) {
+    let turned = {
+        let _saving = saving();
+        turned_private_off(folder().as_deref())
+    };
+    match turned {
         Ok(false) => {}
         Ok(true) => {
             if let Ok(now) = settings() {
@@ -271,6 +283,7 @@ pub fn turned_private_off(dir: Option<&std::path::Path>) -> Result<bool, String>
 }
 
 fn written(app: &tauri::AppHandle, config: Config) -> Result<Config, String> {
+    let _saving = saving();
     let dir = folder().ok_or_else(nowhere)?;
     let path = cp_config::at(&dir);
     let was = read_or_reset(&path).ok();

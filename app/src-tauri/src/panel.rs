@@ -1,6 +1,6 @@
 use crate::asked::{Asked, heard};
 use cp_core::trouble::Trouble as Reason;
-use std::sync::{Condvar, Mutex};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_shell::ShellExt;
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
@@ -30,6 +30,46 @@ pub struct Parting {
 struct Turn {
     leaving: bool,
     coming_back: bool,
+}
+
+impl Parting {
+    fn taken(&self) -> MutexGuard<'_, Turn> {
+        self.turn.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn leaves(&self) {
+        self.taken().leaving = true;
+        self.nudge.notify_all();
+    }
+
+    fn unless_leaving<T>(&self, light: impl FnOnce() -> T) -> Option<T> {
+        let turn = self.taken();
+        if turn.leaving {
+            return None;
+        }
+        let lit = light();
+        self.nudge.notify_all();
+        Some(lit)
+    }
+
+    fn returns<T>(&self, light: impl FnOnce() -> T) -> T {
+        let mut turn = self.taken();
+        turn.leaving = false;
+        let lit = light();
+        self.nudge.notify_all();
+        lit
+    }
+}
+
+#[must_use = "the panel comes back as soon as this is dropped"]
+pub struct Aside<F: FnOnce()>(Option<F>);
+
+impl<F: FnOnce()> Drop for Aside<F> {
+    fn drop(&mut self) {
+        if let Some(back) = self.0.take() {
+            back();
+        }
+    }
 }
 
 #[derive(Default)]
@@ -115,6 +155,7 @@ pub fn raise<R: Runtime>(app: &AppHandle<R>) {
 pub fn show<R: Runtime>(app: &AppHandle<R>) {
     match shown(app) {
         Showing::Done | Showing::Waiting => {}
+        Showing::Aside => crate::tray::surface(app),
         Showing::Away => crate::tray::surface_at(app, Some("backup")),
         Showing::GaveUp => {
             gave_up(app, Reason::Unsteady);
@@ -129,12 +170,16 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) {
 enum Showing {
     Done,
     Waiting,
+    Aside,
     Away,
     GaveUp,
     Refused,
 }
 
 fn shown<R: Runtime>(app: &AppHandle<R>) -> Showing {
+    if parting(app) || crate::backup::underway(app) {
+        return Showing::Aside;
+    }
     allow(app);
     if say(app, "show").is_ok() {
         return Showing::Done;
@@ -142,14 +187,18 @@ fn shown<R: Runtime>(app: &AppHandle<R>) -> Showing {
     if crate::elsewhere::away() {
         return Showing::Away;
     }
-    match asked_again(app) {
-        crate::reviving::Verdict::Wait { .. } => return Showing::Waiting,
-        crate::reviving::Verdict::Enough { .. } => return Showing::GaveUp,
-        crate::reviving::Verdict::Light { .. } => {}
-    }
-    part(app, false);
-    if light(app).is_err() {
+    let Some(state) = app.try_state::<Parting>() else {
         return Showing::Refused;
+    };
+    let lit = state.unless_leaving(|| match asked_again(app) {
+        crate::reviving::Verdict::Wait { .. } => Err(Showing::Waiting),
+        crate::reviving::Verdict::Enough { .. } => Err(Showing::GaveUp),
+        crate::reviving::Verdict::Light { .. } => light(app).map_err(|_| Showing::Refused),
+    });
+    match lit {
+        None => return Showing::Aside,
+        Some(Err(why)) => return why,
+        Some(Ok(())) => {}
     }
     allow(app);
     if say(app, "show").is_ok() {
@@ -278,17 +327,7 @@ fn gave_up<R: Runtime>(app: &AppHandle<R>, reason: Reason) {
 
 fn parting<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.try_state::<Parting>()
-        .and_then(|state| state.turn.lock().ok().map(|turn| turn.leaving))
-        .unwrap_or(false)
-}
-
-fn part<R: Runtime>(app: &AppHandle<R>, leaving: bool) {
-    if let Some(state) = app.try_state::<Parting>()
-        && let Ok(mut turn) = state.turn.lock()
-    {
-        turn.leaving = leaving;
-        state.nudge.notify_all();
-    }
+        .is_some_and(|state| state.taken().leaving)
 }
 
 fn forgive<R: Runtime>(app: &AppHandle<R>) {
@@ -407,8 +446,17 @@ const _: () = assert!(
 );
 const LOOKS_EVERY: std::time::Duration = std::time::Duration::from_millis(15);
 
+pub fn aside<R: Runtime>(app: &AppHandle<R>) -> Aside<impl FnOnce() + Send + use<R>> {
+    let kept = app.clone();
+    let aside = Aside(Some(move || relight(&kept)));
+    quit(app);
+    aside
+}
+
 pub fn quit<R: Runtime>(app: &AppHandle<R>) {
-    part(app, true);
+    if let Some(state) = app.try_state::<Parting>() {
+        state.leaves();
+    }
     let _ = say(app, "quit");
     let until = std::time::Instant::now() + GOES_IN;
     while std::time::Instant::now() < until && still_there(app) {
@@ -429,10 +477,15 @@ fn still_there<R: Runtime>(app: &AppHandle<R>) -> bool {
         .unwrap_or(false)
 }
 
-pub fn relight<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri_plugin_shell::Error> {
+fn relight<R: Runtime>(app: &AppHandle<R>) {
     forgive(app);
-    part(app, false);
-    light(app)
+    let Some(state) = app.try_state::<Parting>() else {
+        return;
+    };
+    if let Err(why) = state.returns(|| light(app)) {
+        crate::note::note(&format!("the panel did not come back: {why}"));
+        bring_back(app);
+    }
 }
 
 fn light<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri_plugin_shell::Error> {

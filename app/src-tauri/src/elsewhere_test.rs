@@ -174,3 +174,60 @@ fn going_back_over_an_older_history_in_the_usual_folder_is_refused() {
     assert!(carried(&usual, &[], Some(&chosen), &usual).is_err());
     assert_eq!(lives_in(&usual), Some(chosen));
 }
+
+#[test]
+fn a_setting_changed_while_the_rest_was_copied_goes_along() {
+    let root = scratch("changed-meanwhile");
+    let usual = root.join("usual");
+    let chosen = root.join("chosen");
+    std::fs::create_dir_all(&usual).expect("usual");
+    std::fs::write(usual.join("history.db"), b"ours").expect("db");
+    std::fs::write(cp_config::at(&usual), b"before").expect("config");
+    let copied = cp_store::carry::copy_over(&usual, &chosen, &usual).expect("copied");
+
+    std::fs::write(cp_config::at(&usual), b"changed").expect("changed");
+    chosen_with_its_settings(&usual, &[], &usual, &chosen).expect("chosen");
+    assert_eq!(cp_store::carry::clear_out(&usual, &copied), 0);
+    assert_eq!(
+        std::fs::read(cp_config::at(&chosen)).expect("kept"),
+        b"changed"
+    );
+    assert_eq!(lives_in(&usual), Some(chosen));
+}
+
+#[test]
+fn the_new_folder_waits_for_a_setting_that_is_being_saved() {
+    let root = scratch("waits-for-a-save");
+    let usual = root.join("usual");
+    let chosen = root.join("chosen");
+    std::fs::create_dir_all(&usual).expect("usual");
+    std::fs::create_dir_all(&chosen).expect("chosen");
+    std::fs::write(cp_config::at(&usual), b"before").expect("config");
+
+    std::thread::scope(|scope| {
+        let saving = crate::settings::saving();
+        let moves = scope.spawn(|| chosen_with_its_settings(&usual, &[], &usual, &chosen));
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        assert_eq!(cp_core::elsewhere::chosen(&usual), None);
+        std::fs::write(cp_config::at(&usual), b"changed").expect("changed");
+        drop(saving);
+        moves.join().expect("no panic").expect("chosen");
+    });
+    assert_eq!(
+        std::fs::read(cp_config::at(&chosen)).expect("kept"),
+        b"changed"
+    );
+    assert_eq!(lives_in(&usual), Some(chosen));
+}
+
+#[test]
+fn a_folder_with_no_settings_is_chosen_all_the_same() {
+    let root = scratch("no-settings");
+    let usual = root.join("usual");
+    let chosen = root.join("chosen");
+    std::fs::create_dir_all(&usual).expect("usual");
+    std::fs::create_dir_all(&chosen).expect("chosen");
+    chosen_with_its_settings(&usual, &[], &usual, &chosen).expect("chosen");
+    assert!(!cp_config::at(&chosen).exists());
+    assert_eq!(lives_in(&usual), Some(chosen));
+}
