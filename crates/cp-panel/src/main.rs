@@ -65,18 +65,26 @@ mod writer;
 slint::include_modules!();
 
 use cp_core::trouble::Trouble;
+use i_slint_backend_winit::winit::window::WindowAttributes;
 use std::path::PathBuf;
+
+// a bubble born with a title bar on macOS would have it taken off later, when that can end the panel
+fn born(attributes: WindowAttributes, quiet: bool) -> WindowAttributes {
+    if !quiet {
+        return attributes;
+    }
+    let attributes = attributes.with_active(false);
+    if cfg!(target_os = "macos") {
+        attributes.with_decorations(false)
+    } else {
+        attributes
+    }
+}
 
 fn stand_aside() -> Result<(), slint::PlatformError> {
     let builder = i_slint_backend_winit::Backend::builder()
         .with_renderer_name("skia-software")
-        .with_window_attributes_hook(|attributes| {
-            if balloon::quiet_now() {
-                attributes.with_active(false)
-            } else {
-                attributes
-            }
-        });
+        .with_window_attributes_hook(|attributes| born(attributes, balloon::quiet_now()));
     #[cfg(target_os = "macos")]
     let builder = {
         use i_slint_backend_winit::winit::platform::macos::{

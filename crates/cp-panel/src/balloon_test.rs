@@ -990,6 +990,68 @@ fn the_tail_is_drawn_in_the_bubbles_own_units_on_a_scaled_screen() {
     assert_eq!(bubble.get_tail_y(), TAIL_ROOM);
 }
 
+fn aimed_beside(room_at_the_right: f64) -> (bool, f64, Area) {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    let bubble = balloon.window.get().expect("a bubble");
+    let size = panel.window().size();
+    let at = panel.window().position();
+    let own = f64::from(bubble.window().scale_factor());
+    let ours = stepped(
+        (f64::from(at.x), f64::from(at.y)),
+        (f64::from(size.width), f64::from(size.height)),
+        1.0,
+    );
+    let room = Area {
+        left: ours.left - 2_000.0,
+        top: ours.top - 2_000.0,
+        right: ours.right + room_at_the_right,
+        bottom: ours.bottom + 2_000.0,
+    };
+    balloon.placed.set(None);
+    balloon.aim_within(&panel, bubble, ours, Some(room));
+    let x = balloon.placed.get().expect("placed").x;
+    let wide = f64::from(bubble.get_wide()) * own;
+    (bubble.get_tail_left(), f64::from(x) + wide, ours)
+}
+
+#[test]
+fn a_bubble_without_room_at_the_right_goes_whole_to_the_left_of_the_panel() {
+    let (tail_left, ends, panel) = aimed_beside(40.0);
+    assert!(!tail_left);
+    assert!(ends <= panel.left, "{ends} reaches over {panel:?}");
+}
+
+#[test]
+fn a_bubble_with_room_at_the_right_stays_there() {
+    let (tail_left, ends, panel) = aimed_beside(2_000.0);
+    assert!(tail_left);
+    assert!(ends > panel.right, "{ends} is not beyond {panel:?}");
+}
+
+#[test]
+fn a_bubble_held_at_the_edge_is_put_back_after_the_panel_carries_it_along() {
+    let panel = panel_with(&[7]);
+    let balloon = Balloon::default();
+    balloon.show(&panel, 7, &long_text(), kept().look.bubble, kept());
+    let bubble = balloon.window.get().expect("a bubble");
+    let room = Area {
+        left: 0.0,
+        top: 0.0,
+        right: 4_000.0,
+        bottom: 700.0,
+    };
+    let aimed = |top: f64| {
+        let at = stepped((100.0, top), (480.0, 620.0), 1.0);
+        let set = balloon.aim_within(&panel, bubble, at, Some(room));
+        (set, balloon.placed.get().map(|placed| placed.y))
+    };
+    let (_, held) = aimed(600.0);
+    assert_eq!(aimed(600.0), (false, held), "nothing moved");
+    assert_eq!(aimed(700.0), (true, held), "the panel took it along");
+}
+
 #[test]
 fn a_bubble_put_away_closes_its_window_once_the_loop_turns() {
     let panel = panel_with(&[7]);

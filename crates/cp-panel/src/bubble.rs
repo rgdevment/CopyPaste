@@ -65,6 +65,15 @@ pub struct Spot {
     pub tail_y: f64,
 }
 
+pub fn stepped(at: (f64, f64), size: (f64, f64), pixels: f64) -> Area {
+    Area {
+        left: at.0 / pixels,
+        top: at.1 / pixels,
+        right: (at.0 + size.0) / pixels,
+        bottom: (at.1 + size.1) / pixels,
+    }
+}
+
 pub fn place(panel: Area, card_middle: f64, size: (f64, f64), screen: Area, unit: f64) -> Spot {
     let (width, height) = size;
     let gap = GAP * unit;

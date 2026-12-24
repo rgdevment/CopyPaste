@@ -1295,3 +1295,20 @@ fn control_p_pins_a_private_card_too() {
     let bench = bench(6);
     assert_eq!(pins_of(&bench, "PRIVATE · 11 h"), [(2, true)]);
 }
+
+#[test]
+fn the_bubble_is_born_without_a_title_bar_on_macos_and_never_active() {
+    let quiet = born(WindowAttributes::default(), true);
+    assert!(!quiet.active);
+    assert_eq!(quiet.decorations, !cfg!(target_os = "macos"));
+}
+
+#[test]
+fn any_other_window_is_born_as_it_was_asked_for() {
+    let asked = WindowAttributes::default();
+    let made = born(asked.clone(), false);
+    assert_eq!(
+        (made.active, made.decorations),
+        (asked.active, asked.decorations)
+    );
+}

@@ -24,6 +24,8 @@ pub use apart::{data_dir, lives, room, screenshots_folder, thumbs_dir};
 #[cfg(not(test))]
 pub use platform::{data_dir, lives, screenshots_folder, thumbs_dir};
 
+pub use platform::{PLACES_IN_POINTS, room_around};
+
 #[cfg(not(test))]
 pub fn room() -> PathBuf {
     std::env::temp_dir()
@@ -101,6 +103,12 @@ mod platform {
             scale: spot.scale,
         })
     }
+
+    pub fn room_around(handle: RawWindowHandle) -> Option<crate::placing::Area> {
+        screen_of(handle).map(|screen| screen.area)
+    }
+
+    pub const PLACES_IN_POINTS: bool = false;
 
     pub fn holds_front(handle: RawWindowHandle) -> bool {
         let RawWindowHandle::Win32(win32) = handle else {
@@ -567,6 +575,21 @@ mod platform {
     pub fn screen_of(_handle: RawWindowHandle) -> Option<super::Pointer> {
         None
     }
+
+    pub fn room_around(handle: RawWindowHandle) -> Option<crate::placing::Area> {
+        let RawWindowHandle::AppKit(appkit) = handle else {
+            return None;
+        };
+        let spot = cp_mac_sys::pointer::spot_of(appkit.ns_view)?;
+        Some(crate::placing::Area {
+            left: spot.left,
+            top: spot.top,
+            right: spot.right,
+            bottom: spot.bottom,
+        })
+    }
+
+    pub const PLACES_IN_POINTS: bool = true;
 
     pub fn worn_sequence() -> Option<i64> {
         None

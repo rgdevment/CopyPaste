@@ -161,6 +161,22 @@ fn the_panel_and_its_windows(b: &mut Battery) {
     );
 
     b.case(
+        "S12",
+        "a window knows the visible part of the screen it stands on, so the bubble stays inside",
+        || {
+            let (known, wanted) = cp_mac_sys::pointer::a_window_would_know_its_screen()
+                .ok_or("this needs the main thread, a screen and a window of its own")?;
+            let area = |spot: cp_mac_sys::pointer::Spot| {
+                (spot.left, spot.top, spot.right, spot.bottom)
+            };
+            if area(known) != area(wanted) {
+                return Err(format!("it knows {known:?} and stands on {wanted:?}"));
+            }
+            Ok(())
+        },
+    );
+
+    b.case(
         "S7",
         "the panel stays put when the app loses focus and shows without an animation of its own",
         || {

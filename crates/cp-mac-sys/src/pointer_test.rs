@@ -35,6 +35,14 @@ fn off_the_main_thread_there_is_no_spot() {
 }
 
 #[test]
+fn off_the_main_thread_it_refuses_before_it_looks_at_the_view() {
+    if MainThreadMarker::new().is_none() {
+        assert_eq!(spot_of(NonNull::dangling()), None);
+        assert_eq!(a_window_would_know_its_screen(), None);
+    }
+}
+
+#[test]
 fn the_double_click_interval_is_a_positive_finite_time() {
     let seconds = double_click_interval();
     assert!(seconds.is_finite() && seconds > 0.0, "{seconds}");
