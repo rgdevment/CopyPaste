@@ -3,6 +3,8 @@ use tauri::Manager;
 mod asked;
 mod backup;
 #[cfg(any(target_os = "macos", test))]
+mod blank;
+#[cfg(any(target_os = "macos", test))]
 mod bundle;
 mod chips;
 mod elsewhere;
@@ -40,7 +42,12 @@ pub fn run() {
     if bundle::settle() {
         return;
     }
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .manage(blank::Falls::default())
+        .on_web_content_process_terminate(blank::rescue);
+    let app = builder
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             again(app, &argv, &cwd);
         }))

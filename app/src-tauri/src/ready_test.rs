@@ -1,4 +1,4 @@
-use super::{corner, tall, wide};
+use super::{at_most, corner, over, tall, wide};
 use tauri::{LogicalPosition, PhysicalPosition, PhysicalRect, PhysicalSize};
 
 fn screen(x: i32, y: i32, width: u32, height: u32) -> PhysicalRect<i32, u32> {
@@ -73,4 +73,29 @@ fn a_shortcut_of_four_keys_widens_the_card_and_it_still_ends_at_the_margin() {
 #[test]
 fn the_glyphs_of_a_mac_fit_the_usual_card() {
     assert_eq!(wide("Ctrl+Alt+Shift+V", true), 360.0);
+}
+
+#[test]
+fn the_app_closes_the_card_only_after_its_page_had_time_to_do_it() {
+    let page = include_str!("../../src/ui/Ready.tsx");
+    let lasts = |name: &str| -> u128 {
+        page.lines()
+            .find_map(|line| line.strip_prefix(&format!("export const {name} = ")))
+            .and_then(|said| said.trim_end_matches(';').parse().ok())
+            .expect("the page says how long it lasts")
+    };
+    assert!(at_most(false).as_millis() > lasts("LASTS_MS"));
+    assert!(at_most(true).as_millis() > lasts("LASTS_PRIVATE_MS"));
+}
+
+#[test]
+fn only_a_pointer_over_the_card_holds_it() {
+    let at = PhysicalPosition::new(1068, 42);
+    let size = PhysicalSize::new(360, 184);
+    let held = |x: f64, y: f64| over(PhysicalPosition::new(x, y), at, size);
+    assert!(held(1068.0, 42.0));
+    assert!(held(1427.9, 225.9));
+    assert!(!held(1067.9, 100.0));
+    assert!(!held(1428.0, 100.0));
+    assert!(!held(1200.0, 226.0));
 }

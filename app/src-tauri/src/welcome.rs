@@ -203,6 +203,11 @@ fn hold<R: Runtime>(app: &AppHandle<R>, greeting: Greeting) {
     }
 }
 
+#[cfg(target_os = "macos")]
+pub fn put_off<R: Runtime>(app: &AppHandle<R>) {
+    hold(app, Greeting::Keys);
+}
+
 pub fn reopened<R: Runtime>(app: &AppHandle<R>) {
     if app.get_webview_window(LABEL).is_none() {
         hold(app, Greeting::Keys);
