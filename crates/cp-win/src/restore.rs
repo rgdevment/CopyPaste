@@ -70,7 +70,10 @@ impl Ready {
         }
     }
 
-    fn kept_out_of_history(&mut self) {
+    pub fn kept_out_of_history(&mut self) {
+        if self.owned.is_empty() {
+            return;
+        }
         for id in UNRECORDED.iter().filter_map(|name| id_of(name)) {
             self.owned.retain(|(kept, _)| *kept != id);
             self.owned.push((id, 0u32.to_le_bytes().to_vec()));

@@ -24,8 +24,12 @@ impl By<'_> {
     }
 }
 
+fn is_gone(store: &Store, id: i64) -> bool {
+    !matches!(store.seen_of(id), Ok(Some(_)))
+}
+
 fn landing_for(store: &Store, item: &cp_core::item::Item, id: i64, towards: Towards) -> Landing {
-    let private = crate::reaching::is_private(store, id);
+    let private = crate::reaching::is_private(store, id) || is_gone(store, id);
     if towards == Towards::Elsewhere {
         return Landing {
             private,
@@ -490,12 +494,18 @@ pub fn paste_made(
         ));
         return Err(Refused::Unmade);
     };
-    let made = rendered.into_item();
-    let written = short_of(id, written_over(&made, &Landing::anywhere(), by.engine));
+    let (made, landing) = made_to_land(store, id, rendered);
+    let written = short_of(id, written_over(&made, &landing, by.engine));
     if written {
         by.used(store, id);
     }
     written_or_not(written)
+}
+
+fn made_to_land(store: &Store, id: i64, rendered: Rendered) -> (cp_core::item::Item, Landing) {
+    let made = rendered.into_item();
+    let landing = landing_for(store, &made, id, Towards::Elsewhere);
+    (made, landing)
 }
 
 fn written_or_not(written: bool) -> Result<(), Refused> {
@@ -559,6 +569,10 @@ fn mark(engine: Option<&crate::engine::Engine>) {
         note("the clipboard write could not be marked as ours");
     }
 }
+
+#[cfg(all(test, target_os = "windows"))]
+#[path = "handing_chain_test.rs"]
+mod chain_tests;
 
 #[cfg(test)]
 #[path = "handing_test.rs"]

@@ -281,6 +281,22 @@ mod platform {
         )
     }
 
+    fn ready_to_land(item: &Item, landing: &crate::landing::Landing) -> cp_win::restore::Ready {
+        let mut ready = cp_win::restore::ready_in(item, &crate::copies::pasted(landing.private));
+        match landing.offer() {
+            crate::landing::Offer::Files(paths) => ready.offer_files(&paths),
+            crate::landing::Offer::Text(text) => ready.offer_text(&text),
+            crate::landing::Offer::Nothing => {}
+        }
+        if landing.private {
+            ready.kept_out_of_history();
+        }
+        if landing.only_over.is_some() {
+            ready.unrecorded();
+        }
+        ready
+    }
+
     pub fn to_clipboard(
         item: &Item,
         landing: &crate::landing::Landing,
@@ -288,15 +304,7 @@ mod platform {
         ours: impl FnOnce(),
         abandon: impl FnOnce(),
     ) -> Landed {
-        let mut ready = cp_win::restore::ready_in(item, &crate::copies::pasted(landing.private));
-        match landing.offer() {
-            crate::landing::Offer::Files(paths) => ready.offer_files(&paths),
-            crate::landing::Offer::Text(text) => ready.offer_text(&text),
-            crate::landing::Offer::Nothing => {}
-        }
-        if landing.only_over.is_some() {
-            ready.unrecorded();
-        }
+        let ready = ready_to_land(item, landing);
         starting();
         let Some(clipboard) = Clipboard::to_write() else {
             ours();
@@ -718,7 +726,12 @@ mod platform {
         };
         let pb = Pasteboard::general_from_any_thread();
         starting();
-        let landed = match cp_mac::restore::to_pasteboard_offering(&pb, item, offered.as_deref()) {
+        let landed = match cp_mac::restore::to_pasteboard_offering(
+            &pb,
+            item,
+            offered.as_deref(),
+            landing.private,
+        ) {
             cp_mac::restore::Restored::Written { formats, wanted } if formats < wanted => {
                 Landed::Short {
                     placed: formats,
