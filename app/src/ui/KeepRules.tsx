@@ -50,6 +50,7 @@ export function SpanPicker({
   whole,
   label,
   choose,
+  "aria-describedby": described,
 }: {
   keep: string;
   kept: Kept;
@@ -57,6 +58,7 @@ export function SpanPicker({
   whole?: boolean;
   label: string;
   choose: (keep: string) => void;
+  "aria-describedby"?: string;
 }) {
   const [custom, setCustom] = useState(false);
   const [amount, setAmount] = useState("2");
@@ -82,6 +84,7 @@ export function SpanPicker({
         ref={span}
         className={keep === "history" && !custom ? "keep-span like" : "keep-span"}
         aria-label={label}
+        aria-describedby={described}
         value={custom ? "custom" : keep}
         onChange={(event) => {
           const value = event.target.value;

@@ -96,6 +96,14 @@ describe("the time of the whole history", () => {
     expect(list()).toHaveValue("36h");
   });
 
+  it.each([
+    ["720h", "Older items are deleted automatically"],
+    ["restart", WHY],
+  ])("is read out with what it means: %s", (keep, why) => {
+    shown({ ...base, ...keepingAll(keep) });
+    expect(list()).toHaveAccessibleDescription(expect.stringContaining(why));
+  });
+
   it("offers what a kind offers, except being like the history", () => {
     shown();
     const kind = document.querySelectorAll("select.keep-span")[1];
