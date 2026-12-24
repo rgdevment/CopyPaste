@@ -3364,6 +3364,10 @@ button[aria-disabled="true"] {
     background-color: ButtonFace;
   }
 
+  button.strong {
+    border: 1px solid ButtonText;
+  }
+
   .font-picked,
   .font-picked:hover {
     forced-color-adjust: none;
@@ -3378,6 +3382,7 @@ button[aria-disabled="true"] {
       right 13px center,
       right 9px center;
     background-size: 4px 4px;
+    background-repeat: no-repeat;
   }
 
   .font-picked:hover {
