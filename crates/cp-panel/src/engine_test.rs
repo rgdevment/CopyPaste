@@ -1925,6 +1925,84 @@ fn an_engine_starts_while_the_history_is_held_and_lets_the_overdue_private_copy_
 }
 
 #[test]
+fn a_copy_made_once_the_history_is_let_go_is_kept_though_the_one_before_was_not() {
+    use std::sync::atomic::{AtomicI64, AtomicUsize};
+    let dir = aside("let-go-after-start");
+    let db = dir.join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let errand = Store::open(&db).expect("the store the errands use");
+    let mine = Store::open(&db).expect("the store the watcher writes to");
+    errand
+        .raw()
+        .busy_timeout(Duration::from_millis(50))
+        .expect("a short wait");
+    let other = Store::open(&db).expect("another hand on the store");
+    other
+        .raw()
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("the write lock is taken");
+    let rest = Arc::new(Rest::new());
+    let (thumbs, resting) = (dir.join("thumbs"), rest.clone());
+    let errands = std::thread::spawn(move || {
+        serve(
+            &errand,
+            &thumbs,
+            &resting,
+            &Asked::default(),
+            Duration::from_millis(20),
+            &|_| {},
+        );
+    });
+    let copies = Arc::new(AtomicI64::new(1));
+    let looks = Arc::new(AtomicUsize::new(0));
+    let tried = Arc::new(AtomicUsize::new(0));
+    let (counted, looked) = (copies.clone(), looks.clone());
+    let (copied, done) = (copies.clone(), tried.clone());
+    let watching = cp_core::watching::Watching::every(
+        cp_core::watch::Cadence::OnePerCopy,
+        Duration::from_millis(5),
+        Duration::from_millis(5),
+        Arc::new(move || {
+            looked.fetch_add(1, Ordering::SeqCst);
+            Some(counted.load(Ordering::SeqCst))
+        }),
+        Arc::new(|| false),
+        move || {
+            let at = copied.load(Ordering::SeqCst);
+            let wait = if at == 2 { 50 } else { 5_000 };
+            mine.raw()
+                .busy_timeout(Duration::from_millis(wait))
+                .expect("a wait");
+            let _ = super::keep(&mine, &text(&format!("copy {at}")), at, None, None);
+            done.fetch_add(1, Ordering::SeqCst);
+        },
+    );
+    eventually("the watcher looks", || looks.load(Ordering::SeqCst) > 1);
+
+    copies.store(2, Ordering::SeqCst);
+    eventually("the first copy is tried", || {
+        tried.load(Ordering::SeqCst) == 1
+    });
+    assert_eq!(store.count().expect("counted"), 0, "nobody could write");
+    other.raw().execute_batch("COMMIT;").expect("let go");
+    copies.store(3, Ordering::SeqCst);
+
+    eventually("the next copy is kept", || {
+        tried.load(Ordering::SeqCst) == 2 && store.count().expect("counted") == 1
+    });
+    assert!(
+        store
+            .find_kept(&text("copy 3"))
+            .expect("looked up")
+            .is_some()
+    );
+    assert!(watching.close());
+    rest.close();
+    assert!(cp_core::closing::join_soon(errands));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_thread_that_waits_for_late_markers_starts_and_stops_with_its_rest() {
     let dir = aside("lingering-thread");
     let db = dir.join("history.db");
