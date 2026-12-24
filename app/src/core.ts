@@ -194,6 +194,8 @@ export type Paint = {
   dark: string;
   lightSelected: string;
   darkSelected: string;
+  lightStrong?: string;
+  darkStrong?: string;
 };
 
 export type Choices = {

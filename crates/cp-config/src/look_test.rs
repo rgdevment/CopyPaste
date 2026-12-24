@@ -397,6 +397,17 @@ fn the_window_reads_the_selected_colours_in_its_own_case() {
     let said = serde_json::to_value(&choices_here().accents[0]).expect("serializes");
     assert_eq!(said["lightSelected"], "#E5EBFF");
     assert_eq!(said["darkSelected"], "#2C3364");
+    assert_eq!(said["lightStrong"], "#E9E9FB");
+    assert_eq!(said["darkStrong"], "#282C46");
+}
+
+#[test]
+fn with_contrast_the_window_offers_the_chosen_card_the_panel_paints() {
+    for (one, offered) in Accent::ALL.into_iter().zip(choices_here().accents) {
+        let painted = |light| hex(palette(one, &Colors::default(), light, true).selected);
+        assert_eq!(offered.light_strong, painted(true), "{}", one.key());
+        assert_eq!(offered.dark_strong, painted(false), "{}", one.key());
+    }
 }
 
 #[test]

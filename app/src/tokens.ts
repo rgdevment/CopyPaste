@@ -1,4 +1,4 @@
-import type { Choices, Kept } from "./core";
+import type { Choices, Kept, Paint } from "./core";
 
 export const TOKENS = ["accent", "background", "text", "card", "border", "highlight"] as const;
 
@@ -224,14 +224,16 @@ export function owns(kept: Kept): boolean {
 }
 
 export function plainOf(kept: Kept, choices: Choices | null, mode: Mode): Record<Token, string> {
-  const paint =
+  const paint: Omit<Paint, "id"> =
     choices?.accents.find((one) => one.id === (kept.accent ?? "indigo")) ??
     choices?.accents[0] ??
     PLAIN_ACCENT;
+  const selected = mode === "light" ? paint.lightSelected : paint.darkSelected;
+  const strong = mode === "light" ? paint.lightStrong : paint.darkStrong;
   const ground = choices?.surfaces?.[mode] ?? PLAIN_GROUND[mode];
   return {
     accent: mode === "light" ? paint.light : paint.dark,
-    highlight: mode === "light" ? paint.lightSelected : paint.darkSelected,
+    highlight: (kept["high-contrast"] && strong) || selected,
     background: ground.background,
     text: ground.text,
     card: ground.card,

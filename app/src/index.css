@@ -3358,6 +3358,8 @@ button[aria-disabled="true"] {
 
   select,
   .mild,
+  .grave,
+  .grave.quiet,
   .give,
   .tool,
   .welcome-spare button {
