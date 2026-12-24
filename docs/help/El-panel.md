@@ -2,7 +2,7 @@
 
 El panel es CoPanda. Aparece con `Ctrl+Alt+V` (Windows) o `⌃⌥V` (Mac) sobre lo que estabas haciendo, y lo que eliges se pega en esa misma app, no en una ventana que después tienes que cerrar.
 
-![El panel de CoPanda con el historial de lo copiado](https://raw.githubusercontent.com/rgdevment/CopyPaste/main/resources/screens/3.2/es-1-hero.png)
+![El panel de CoPanda con el historial de lo copiado](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/es-1-hero.png)
 
 ## Buscar
 

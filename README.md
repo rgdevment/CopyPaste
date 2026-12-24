@@ -6,12 +6,12 @@
   <p><strong>A fast, local-first clipboard history for Windows and macOS.<br/>No accounts. No subscriptions. No ads. What you copy stays on your computer.</strong></p>
 
   <p>
-    <a href="https://github.com/rgdevment/CopyPaste/releases">
-      <img src="https://img.shields.io/github/v/release/rgdevment/CopyPaste?style=flat-square&label=Latest&color=0078D4" alt="Latest Release"/>
+    <a href="https://github.com/rgment-dev/CopyPaste/releases">
+      <img src="https://img.shields.io/github/v/release/rgment-dev/CopyPaste?style=flat-square&label=Latest&color=0078D4" alt="Latest Release"/>
     </a>
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-0078D4?style=flat-square" alt="Platform: Windows, macOS"/>
     <a href="#license">
-      <img src="https://img.shields.io/github/license/rgdevment/CopyPaste?style=flat-square&color=lightgrey" alt="License GPL-3.0"/>
+      <img src="https://img.shields.io/github/license/rgment-dev/CopyPaste?style=flat-square&color=lightgrey" alt="License GPL-3.0"/>
     </a>
     <a href="https://github.com/sponsors/rgment-dev">
       <img src="https://img.shields.io/badge/GitHub-Sponsor-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor CoPanda on GitHub"/>
@@ -46,7 +46,7 @@
   </p>
 
   <p align="center">
-    <sub>Prefer a direct download? <a href="https://github.com/rgdevment/CopyPaste/releases/latest">GitHub Releases</a> has standalone installers — Windows (.exe) · macOS (.dmg)</sub>
+    <sub>Prefer a direct download? <a href="https://github.com/rgment-dev/CopyPaste/releases/latest">GitHub Releases</a> has standalone installers — Windows (.exe) · macOS (.dmg)</sub>
   </p>
 </div>
 
@@ -69,10 +69,10 @@ winget install rgdevment.CoPanda
 **macOS**: Homebrew picks the right build for Apple Silicon or Intel:
 
 ```sh
-brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copanda
+brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/copanda
 ```
 
-**Direct download**: on [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest), take the `.exe` for Windows, the `aarch64.dmg` for Apple Silicon or the `x86_64.dmg` for an Intel Mac. The `.exe` is self-signed, so [Windows may warn you once](https://www.copanda.app/docs/installation/#windows).
+**Direct download**: on [GitHub Releases](https://github.com/rgment-dev/CopyPaste/releases/latest), take the `.exe` for Windows, the `aarch64.dmg` for Apple Silicon or the `x86_64.dmg` for an Intel Mac. The `.exe` is self-signed, so [Windows may warn you once](https://www.copanda.app/docs/installation/#windows).
 
 It needs Windows 10 (1809 or later) or 11 on x64, or macOS 13.3 or later. On keyboards where `AltGr+V` types a character, the shortcut is `Ctrl+Alt+Shift+V`; the welcome shows you yours. If you used CopyPaste 2, [you can bring your history over](https://www.copanda.app/docs/backup-and-migration/).
 
@@ -111,7 +111,7 @@ Coming from EcoPaste? [EcoPaste to CoPanda](https://github.com/Starkxim/ecopaste
 
 ## Contributing & Translating
 
-Found a bug, miss something, or want CoPanda in your language? [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose), in English or Spanish. Every pull request starts from one, and [CONTRIBUTING.md](CONTRIBUTING.md) covers the rest. Coding agents follow [AGENTS.md](AGENTS.md).
+Found a bug, miss something, or want CoPanda in your language? [Open an issue](https://github.com/rgment-dev/CopyPaste/issues/new/choose), in English or Spanish. Every pull request starts from one, and [CONTRIBUTING.md](CONTRIBUTING.md) covers the rest. Coding agents follow [AGENTS.md](AGENTS.md).
 
 CoPanda speaks English, Spanish, and Simplified and Traditional Chinese, the last two thanks to [@omiyilove](https://github.com/omiyilove). A language is a folder of text files, no code needed: see [TRANSLATING.md](TRANSLATING.md).
 
@@ -135,14 +135,14 @@ CoPanda speaks English, Spanish, and Simplified and Traditional Chinese, the las
 ## Project health
 
 <p>
-  <a href="https://github.com/rgdevment/CopyPaste/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/rgdevment/CopyPaste/ci.yml?style=flat-square&logo=github-actions&label=Build" alt="Build status"/>
+  <a href="https://github.com/rgment-dev/CopyPaste/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/rgment-dev/CopyPaste/ci.yml?style=flat-square&logo=github-actions&label=Build" alt="Build status"/>
   </a>
-  <a href="https://github.com/rgdevment/CopyPaste/actions/workflows/mutants-sweep.yml">
-    <img src="https://img.shields.io/endpoint?style=flat-square&url=https%3A%2F%2Fraw.githubusercontent.com%2Frgdevment%2FCopyPaste%2Fscore%2Fmutants.json" alt="Mutation score"/>
+  <a href="https://github.com/rgment-dev/CopyPaste/actions/workflows/mutants-sweep.yml">
+    <img src="https://img.shields.io/endpoint?style=flat-square&url=https%3A%2F%2Fraw.githubusercontent.com%2Frgment-dev%2FCopyPaste%2Fscore%2Fmutants.json" alt="Mutation score"/>
   </a>
-  <a href="https://github.com/rgdevment/CopyPaste/actions/workflows/rules.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/rgdevment/CopyPaste/rules.yml?style=flat-square&logo=github-actions&label=Conventions" alt="Project conventions"/>
+  <a href="https://github.com/rgment-dev/CopyPaste/actions/workflows/rules.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/rgment-dev/CopyPaste/rules.yml?style=flat-square&logo=github-actions&label=Conventions" alt="Project conventions"/>
   </a>
 </p>
 

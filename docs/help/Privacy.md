@@ -2,9 +2,9 @@
 
 **Everything stays on your computer.** CoPanda has no accounts, no cloud and no server that receives what you copy, and today it sends no usage statistics. That is not a marketing promise: the code is open, and you can read it or watch the network while you use it. If it ever sends usage statistics, it will ask you first.
 
-![CoPanda is private by design](https://raw.githubusercontent.com/rgdevment/CopyPaste/main/resources/screens/3.2/en-4-privacy.png)
+![CoPanda is private by design](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/en-4-privacy.png)
 
-The full policy is in [PRIVACY.md](https://github.com/rgdevment/CopyPaste/blob/main/PRIVACY.md). This page is the practical summary.
+The full policy is in [PRIVACY.md](https://github.com/rgment-dev/CopyPaste/blob/main/PRIVACY.md). This page is the practical summary.
 
 ## What is stored and where
 

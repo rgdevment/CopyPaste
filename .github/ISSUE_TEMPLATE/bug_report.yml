@@ -9,9 +9,9 @@ body:
         be reproduced gets fixed first, so the steps below matter more than anything else here.
 
         Before you start: check that you are on the latest version (**Settings → About**), and
-        search the [open issues](https://github.com/rgdevment/CopyPaste/issues) in case it is
+        search the [open issues](https://github.com/rgment-dev/CopyPaste/issues) in case it is
         already known. A security problem goes to a
-        [private advisory](https://github.com/rgdevment/CopyPaste/security/advisories/new),
+        [private advisory](https://github.com/rgment-dev/CopyPaste/security/advisories/new),
         never here.
   - type: input
     id: version

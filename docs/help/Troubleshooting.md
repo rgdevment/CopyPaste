@@ -72,7 +72,7 @@ The `.exe` installer is signed with a self-signed certificate. Chrome or Edge ma
 1. Open **Settings › About › If something goes wrong**.
 2. **Save a report…** puts CoPanda's log, its version and which Windows or macOS you use into one file, with your user name and home folder blanked out.
 3. Read it if you like: it is plain text. **It contains nothing you copied.**
-4. [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new) and attach it.
+4. [Open an issue](https://github.com/rgment-dev/CopyPaste/issues/new) and attach it.
 
 In the issue, tell us:
 

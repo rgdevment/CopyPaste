@@ -60,6 +60,7 @@ fn a_download_that_does_not_come_from_github_releases_is_refused() {
 #[test]
 fn a_download_from_any_owner_and_repo_is_ours_while_the_tag_is_the_version() {
     for (owner, repo) in [
+        ("rgment-dev", "CopyPaste"),
         ("rgdevment", "CopyPaste"),
         ("rgdevment", "CoPanda"),
         ("someone-else", "a-fork"),

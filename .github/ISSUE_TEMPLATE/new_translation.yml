@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for wanting CoPanda in your language. You do not need to know how to program:
         a translation is a folder of text files, and you can do it all from the GitHub website.
-        The steps are in [TRANSLATING.md](https://github.com/rgdevment/CopyPaste/blob/main/TRANSLATING.md).
+        The steps are in [TRANSLATING.md](https://github.com/rgment-dev/CopyPaste/blob/main/TRANSLATING.md).
 
         Open this issue first: every pull request starts from one, and it tells others that you are
         on it, so nobody repeats the work. Then write `Refs #` and its number in the description

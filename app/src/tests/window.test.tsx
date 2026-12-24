@@ -909,7 +909,7 @@ describe("the window", () => {
     await who.click(await screen.findByRole("button", { name: /Dale una estrella/ }));
     expect(invoke).toHaveBeenCalledWith(
       "open_web",
-      expect.objectContaining({ url: "https://github.com/rgdevment/CopyPaste" }),
+      expect.objectContaining({ url: "https://github.com/rgment-dev/CopyPaste" }),
     );
   });
 

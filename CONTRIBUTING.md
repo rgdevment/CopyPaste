@@ -55,7 +55,7 @@ test creates a symlink; the `python3` alias of the Microsoft Store does not coun
 Fork the repository, add this one beside it and branch from its `main`:
 
 ```sh
-git remote add upstream https://github.com/rgdevment/CopyPaste.git
+git remote add upstream https://github.com/rgment-dev/CopyPaste.git
 git fetch upstream && git checkout --no-track -b feat/my-improvement upstream/main
 ```
 
@@ -230,6 +230,6 @@ commercial licence**: that is ordinary GPL redistribution. See
 - Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Do not open a public issue for a vulnerability: see [SECURITY.md](SECURITY.md).
 - Questions, ideas and bugs all go in the
-  [issues](https://github.com/rgdevment/CopyPaste/issues/new/choose).
+  [issues](https://github.com/rgment-dev/CopyPaste/issues/new/choose).
 - For sensitive matters, write to <rgdevment@tisty.app>.
 - Maintainers: the release process is in [RELEASING.md](RELEASING.md).

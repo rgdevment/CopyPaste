@@ -2,7 +2,7 @@
 
 Open **Settings** from the tray or menu bar icon (right click › *Settings…*), or with `F1` from the panel (`⌘,` on a Mac).
 
-![The Appearance section of Settings](https://raw.githubusercontent.com/rgdevment/CopyPaste/main/resources/screens/3.2/en-5-settings.png)
+![The Appearance section of Settings](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/en-5-settings.png)
 
 There are no *Save* or *Cancel* buttons: every change applies and is saved on the spot.
 

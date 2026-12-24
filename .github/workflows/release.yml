@@ -1714,7 +1714,7 @@ jobs:
           ARM_SHA=$(sha256sum "/tmp/$DMG_ARM" | awk '{print $1}')
           INTEL_SHA=$(sha256sum "/tmp/$DMG_INTEL" | awk '{print $1}')
 
-          git clone https://github.com/rgdevment/homebrew-tap.git /tmp/tap
+          git clone https://github.com/rgment-dev/homebrew-tap.git /tmp/tap
           git -C /tmp/tap config --local http.extraheader \
             "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 -w0)"
           cd /tmp/tap

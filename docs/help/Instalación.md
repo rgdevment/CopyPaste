@@ -21,7 +21,7 @@ winget install rgdevment.CoPanda
 
 Después CoPanda se actualiza solo desde **Ajustes › Acerca de**, y `winget upgrade rgdevment.CoPanda` también funciona. `winget upgrade --all` no lo toca.
 
-**Instalador `.exe`**: descárgalo de [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest). Se llama `copanda-installer-<versión>-windows-x86_64.exe`.
+**Instalador `.exe`**: descárgalo de [GitHub Releases](https://github.com/rgment-dev/CopyPaste/releases/latest). Se llama `copanda-installer-<versión>-windows-x86_64.exe`.
 
 El instalador está firmado con un certificado propio, no con uno comprado, así que Windows y el navegador pueden advertirte. **Es normal**:
 
@@ -38,12 +38,12 @@ Si prefieres no ver esas advertencias, usa la Microsoft Store.
 **Homebrew** (recomendado): elige solo la versión para tu chip, Apple Silicon o Intel.
 
 ```sh
-brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copanda
+brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/copanda
 ```
 
 Después CoPanda se actualiza solo desde **Ajustes › Acerca de**, y `brew upgrade --cask` también sigue funcionando.
 
-**Imagen `.dmg`**: descárgala de [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest). Hay una por chip:
+**Imagen `.dmg`**: descárgala de [GitHub Releases](https://github.com/rgment-dev/CopyPaste/releases/latest). Hay una por chip:
 
 - `copanda-installer-<versión>-macos-aarch64.dmg` para Apple Silicon (M1, M2, M3…)
 - `copanda-installer-<versión>-macos-x86_64.dmg` para Intel
@@ -57,10 +57,10 @@ Abre el `.dmg` y arrastra CoPanda a **Aplicaciones**. Ábrelo desde ahí, no des
 Llegan antes que a nadie y pueden fallar. Si te animas:
 
 ```sh
-brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copanda-beta
+brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/copanda-beta
 ```
 
-En Windows, las versiones de prueba aparecen marcadas como *Pre-release* en [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases). La Microsoft Store y winget solo entregan versiones estables.
+En Windows, las versiones de prueba aparecen marcadas como *Pre-release* en [GitHub Releases](https://github.com/rgment-dev/CopyPaste/releases). La Microsoft Store y winget solo entregan versiones estables.
 
 ¿Ya tienes CoPanda desde GitHub, Homebrew o winget? Activa **Recibir versiones candidatas** en **Ajustes › Acerca de**, y **Actualizar** te ofrece también las versiones de prueba. Si lo desactivas, vuelves a las estables con la siguiente versión estable, sin bajar de versión. La copia de la Microsoft Store no tiene esta opción.
 
