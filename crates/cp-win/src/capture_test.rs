@@ -26,6 +26,31 @@ fn a_capture_that_does_not_finish_in_time_is_abandoned() {
 }
 
 #[test]
+fn an_image_is_waited_for_past_the_retries() {
+    for image in [
+        &["CF_DIB"][..],
+        &["PNG", "CF_DIBV5", "CF_DIB"],
+        &["HTML Format", "PNG", "CF_DIB"],
+    ] {
+        assert_eq!(late_for(image), LATE, "{image:?}");
+    }
+}
+
+#[test]
+fn text_and_files_are_not_waited_for_any_longer_than_the_retries() {
+    for other in [
+        &[][..],
+        &["CF_UNICODETEXT"],
+        &["CF_UNICODETEXT", "HTML Format"],
+        &["CF_UNICODETEXT", "Biff12", "CF_DIB"],
+        &["CF_HDROP"],
+        &["CF_HDROP", "CF_DIB"],
+    ] {
+        assert_eq!(late_for(other), std::time::Duration::ZERO, "{other:?}");
+    }
+}
+
+#[test]
 fn the_class_of_a_drop_comes_from_its_first_path() {
     let formats = vec![Format {
         id: "CF_HDROP".into(),

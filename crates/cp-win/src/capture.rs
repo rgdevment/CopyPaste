@@ -1,5 +1,5 @@
 pub use cp_core::capture::Captured;
-use cp_core::capture::insisting_afresh;
+use cp_core::capture::{LATE, insisting_afresh};
 use cp_core::dib;
 use cp_core::formats::{Family, Refusal, Take};
 use cp_core::item::{BLOB_UP_TO, Format, Item, Payload, SYNTHETIC_IMAGE};
@@ -37,7 +37,7 @@ pub fn capture_insisting(patience: std::time::Duration, retry: cp_core::watch::R
     insisting_afresh(
         retry,
         patience,
-        std::time::Duration::ZERO,
+        late_for_what_is_held(),
         sequence_now,
         || begin_counted(Windows::Refused),
     )
@@ -50,10 +50,33 @@ pub fn capture_private_insisting(
     insisting_afresh(
         retry,
         patience,
-        std::time::Duration::ZERO,
+        late_for_what_is_held(),
         sequence_now,
         || begin_counted(Windows::Kept),
     )
+}
+
+fn late_for_what_is_held() -> std::time::Duration {
+    let known = [
+        CATALOG.files,
+        CATALOG.text,
+        CATALOG.embeddable,
+        CATALOG.images_by_preference,
+    ];
+    let held: Vec<&str> = known
+        .into_iter()
+        .flatten()
+        .copied()
+        .filter(|name| clipboard::holds(name))
+        .collect();
+    late_for(&held)
+}
+
+fn late_for(offered: &[&str]) -> std::time::Duration {
+    match CATALOG.classify(offered) {
+        Some(Family::Image) => LATE,
+        _ => std::time::Duration::ZERO,
+    }
 }
 
 fn begin_counted(windows: Windows) -> reading::Pending<Captured> {
