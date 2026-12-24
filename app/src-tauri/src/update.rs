@@ -13,6 +13,7 @@ static TURN: AtomicU64 = AtomicU64::new(0);
 pub const CHECKING: std::time::Duration = std::time::Duration::from_secs(30);
 const FIRST_LOOK: std::time::Duration = std::time::Duration::from_secs(20);
 const LOOKS_AGAIN: std::time::Duration = std::time::Duration::from_secs(60 * 60);
+const ASKS_AGAIN: std::time::Duration = std::time::Duration::from_millis(250);
 
 pub const HERE: &str = env!("CARGO_PKG_VERSION");
 
@@ -508,6 +509,7 @@ pub async fn update_install(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     alone: tauri::State<'_, Installing>,
+    crossing: tauri::State<'_, crate::backup::Crossing>,
 ) -> Result<(), String> {
     let _busy = alone.inner().claim().ok_or_else(|| BUSY.to_owned())?;
 
@@ -546,20 +548,26 @@ pub async fn update_install(
     };
     let (update, bytes) = downloaded(&app, update, &want).await?;
 
+    let _still = loop {
+        if let Some(ours) = crossing.inner().claim() {
+            break ours;
+        }
+        let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(ASKS_AGAIN)).await;
+    };
     let waiting = app.clone();
-    let _ = tauri::async_runtime::spawn_blocking(move || crate::panel::quit(&waiting)).await;
+    let aside = tauri::async_runtime::spawn_blocking(move || crate::panel::aside(&waiting))
+        .await
+        .map_err(|why| failed(&want, &why))?;
     crate::runs::ended();
     if let Err(why) = update.install(bytes) {
         crate::runs::resumed();
-        if let Err(back) = crate::panel::relight(&app) {
-            crate::note::note(&format!("the panel did not come back: {back}"));
-        }
         return Err(failed(&want, &why));
     }
 
     forget();
     let handle = app.clone();
     app.run_on_main_thread(move || {
+        let _aside = aside;
         crate::tray::forget();
         handle.restart()
     })

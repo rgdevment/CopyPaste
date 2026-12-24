@@ -74,10 +74,7 @@ fn bar() -> Option<Image<'static>> {
 }
 
 fn leave<R: Runtime>(app: &AppHandle<R>) {
-    if app
-        .try_state::<crate::backup::Crossing>()
-        .is_some_and(|crossing| crossing.underway())
-    {
+    if crate::backup::underway(app) {
         surface(app);
         return;
     }
@@ -85,17 +82,12 @@ fn leave<R: Runtime>(app: &AppHandle<R>) {
 }
 
 fn revive<R: Runtime>(app: &AppHandle<R>) {
-    if app
-        .try_state::<crate::backup::Crossing>()
-        .is_some_and(|crossing| crossing.underway())
-    {
+    let crossing = app.state::<crate::backup::Crossing>();
+    let Some(_busy) = crossing.claim() else {
         surface(app);
         return;
-    }
-    crate::panel::quit(app);
-    if let Err(why) = crate::panel::relight(app) {
-        crate::note::note(&format!("the panel would not come back: {why}"));
-    }
+    };
+    drop(crate::panel::aside(app));
 }
 
 fn act<R: Runtime>(app: &AppHandle<R>, id: &str) {

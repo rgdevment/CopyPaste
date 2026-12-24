@@ -102,13 +102,9 @@ fn moving(app: &tauri::AppHandle, to: Option<String>) -> Result<Moved, String> {
     if from.is_some_and(|from| cp_core::elsewhere::same_folder(from, &to)) {
         return Err("the data already lives there".to_owned());
     }
-    crate::panel::quit(app);
+    let aside = crate::panel::aside(app);
     let landed = carried(&usual, &crate::settings::pointer_places(), from, &to);
-    if let Err(why) = crate::panel::relight(app) {
-        crate::note::note(&format!(
-            "the panel did not come back after the move: {why}"
-        ));
-    }
+    drop(aside);
     let moved = landed?;
     #[cfg(windows)]
     crate::home::refence();
