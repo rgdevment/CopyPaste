@@ -44,7 +44,7 @@ tempfile.workspace = true
 cp-win.workspace = true
 cp-win-sys.workspace = true
 # The same tray-icon as tauri's: its tray and menu events reach tauri through this crate's statics.
-tray-icon = { version = "0.27", default-features = false }
+tray-icon = { version = "0.28", default-features = false }
 windows.workspace = true
 windows-future.workspace = true
 winreg = "0.56"
