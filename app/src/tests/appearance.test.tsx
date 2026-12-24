@@ -59,15 +59,15 @@ const CHOICES = {
       id: "indigo",
       light: "#4F46E5",
       dark: "#A5B4FC",
-      lightSelected: "#E9E9FB",
-      darkSelected: "#30365A",
+      lightSelected: "#E5EBFF",
+      darkSelected: "#2C3364",
     },
     {
       id: "teal",
       light: "#0F766E",
       dark: "#5EEAD4",
-      lightSelected: "#E2EFEE",
-      darkSelected: "#2C4551",
+      lightSelected: "#D1F4EF",
+      darkSelected: "#1C4740",
     },
   ],
 };
@@ -215,8 +215,8 @@ describe("the appearance", () => {
     expect(style["--lines"]).toBe(1);
     expect(style["--light"]).toBe("#0F766E");
     expect(style["--dark"]).toBe("#5EEAD4");
-    expect(style["--light-selected"]).toBe("#E2EFEE");
-    expect(style["--dark-selected"]).toBe("#2C4551");
+    expect(style["--light-selected"]).toBe("#D1F4EF");
+    expect(style["--dark-selected"]).toBe("#1C4740");
     expect(style["--look-font"]).toBe('"Avenir Next"');
     expect(style["--look-mono"]).toBe("Menlo");
   });
@@ -599,17 +599,29 @@ describe("the colours of the panel", () => {
   });
 
   it.each([
-    ["accent", "#FF8800", { "": "#FF8800", "-selected": "#FFF1E0" }],
+    [
+      "accent",
+      "#FF8800",
+      {
+        "": "#FF8800",
+        "-selected": "#FFF1E0",
+        "-lit-top": "#FFF6EC",
+        "-lit-rim-top": "#FFE5C7",
+        "-lit-rim-mid": "#FFDAB0",
+        "-lit-rim-low": "#FFCF99",
+      },
+    ],
     [
       "background",
       "#102030",
       {
         "": "#4F46E5",
-        "-selected": "#E9E9FB",
+        "-selected": "#E5EBFF",
         "-background": "#102030",
-        "-title": "#8B8C93",
+        "-title": "#8D8E93",
         "-border": "#293644",
-        "-edge": "#D1D1D4",
+        "-edge": "#CDCDCF",
+        "-under": "#09131C",
       },
     ],
     [
@@ -617,11 +629,11 @@ describe("the colours of the panel", () => {
       "#123456",
       {
         "": "#4F46E5",
-        "-selected": "#E9E9FB",
+        "-selected": "#E5EBFF",
         "-title": "#123456",
+        "-placeholder": "#5B6F83",
         "-text": "#123456",
         "-muted": "#4D6780",
-        "-placeholder": "#5B6F83",
         "-lit-text": "#123456",
         "-lit-muted": "#4D6780",
       },
@@ -635,20 +647,40 @@ describe("the colours of the panel", () => {
         "-card": "#405060",
         "-tile": "#495867",
         "-edge": "#5F6C79",
-        "-placeholder": "#CED0D4",
-        "-text": "#CDCDD0",
-        "-muted": "#CCCED2",
-        "-hue-text": "#C0CBFD",
-        "-hue-code": "#8AD7FC",
-        "-lit-text": "#CDCDD0",
-        "-lit-muted": "#BFC2C7",
+        "-placeholder": "#C9CCD0",
+        "-text": "#CFCFD1",
+        "-muted": "#CDCFD3",
+        "-hue-text": "#C5CEFD",
+        "-hue-code": "#91DAFC",
+        "-lit-text": "#CFCFD1",
+        "-lit-muted": "#C0C3C8",
         "-lit-hue-text": "#B3BFFC",
+        "-card-top": "#435362",
+        "-card-low": "#3E4E5D",
+        "-rim-top": "#596775",
+        "-rim-mid": "#4A5968",
+        "-rim-low": "#425262",
+        "-lit-top": "#434E7B",
+        "-lit-rim-top": "#494AAF",
+        "-lit-rim-mid": "#464B9B",
+        "-lit-rim-low": "#444D87",
       },
     ],
     [
       "border",
       "#FF00FF",
-      { "": "#4F46E5", "-selected": "#E9E9FB", "-border": "#FF00FF", "-edge": "#FF00FF" },
+      {
+        "": "#4F46E5",
+        "-selected": "#E5EBFF",
+        "-border": "#FF00FF",
+        "-edge": "#FF00FF",
+        "-rim-top": "#FF00FF",
+        "-rim-mid": "#FF00FF",
+        "-rim-low": "#FF00FF",
+        "-lit-rim-top": "#FF00FF",
+        "-lit-rim-mid": "#FF00FF",
+        "-lit-rim-low": "#FF00FF",
+      },
     ],
     [
       "highlight",
@@ -656,9 +688,13 @@ describe("the colours of the panel", () => {
       {
         "": "#4F46E5",
         "-selected": "#123456",
-        "-lit-text": "#A0A1A6",
-        "-lit-muted": "#9C9DA5",
+        "-lit-text": "#A4A5A9",
+        "-lit-muted": "#9E9FA6",
         "-lit-hue-text": "#A5B4FC",
+        "-lit-top": "#15355D",
+        "-lit-rim-top": "#323DA0",
+        "-lit-rim-mid": "#273A87",
+        "-lit-rim-low": "#1C376D",
       },
     ],
   ])("the preview emits what an own %s changes, in its mode only", (token, said, light) => {
@@ -668,16 +704,24 @@ describe("the colours of the panel", () => {
     expect(painted("light")).toEqual(
       Object.fromEntries(Object.entries(light).map(([name, value]) => [`--light${name}`, value])),
     );
-    expect(painted("dark")).toEqual({ "--dark": "#A5B4FC", "--dark-selected": "#30365A" });
+    expect(painted("dark")).toEqual({ "--dark": "#A5B4FC", "--dark-selected": "#2C3364" });
   });
 
   it("the preview emits the accent, its highlight and the ink that highlight lifts, high contrast or not", () => {
     const paint = {
       "--light": "#0F766E",
-      "--light-selected": "#E2EFEE",
+      "--light-selected": "#D1F4EF",
+      "--light-lit-top": "#E2F8F5",
+      "--light-lit-rim-top": "#CAE1DF",
+      "--light-lit-rim-mid": "#B5D5D2",
+      "--light-lit-rim-low": "#9FC8C5",
       "--dark": "#5EEAD4",
-      "--dark-selected": "#2C4551",
-      "--dark-lit-muted": "#ADAFBD",
+      "--dark-selected": "#1C4740",
+      "--dark-lit-muted": "#B4B6C4",
+      "--dark-lit-top": "#1F4F47",
+      "--dark-lit-rim-top": "#3E9C8D",
+      "--dark-lit-rim-mid": "#327E72",
+      "--dark-lit-rim-low": "#276158",
     };
     const sheet = {
       "--zoom": 1,
@@ -707,12 +751,12 @@ describe("the colours of the panel", () => {
     const choices = {
       ...CHOICES,
       accents: CHOICES.accents.map((one) =>
-        one.id === "teal" ? { ...one, lightSelected: "#2C4551" } : one,
+        one.id === "teal" ? { ...one, lightSelected: "#1C4740" } : one,
       ),
     };
     const style = previewStyle({ ...KEPT, accent: "teal" }, choices) as Record<string, unknown>;
     for (const name of ["text", "muted", "hue-text"]) {
-      expect(contrast(String(style[`--light-lit-${name}`]), "#2C4551")).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(String(style[`--light-lit-${name}`]), "#1C4740")).toBeGreaterThanOrEqual(4.5);
     }
   });
 

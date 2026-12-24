@@ -16,6 +16,8 @@ export const READABLE = 4.5;
 
 type Inks = { text: string; muted: string; hueText: string; hueCode: string };
 
+export type Sheet = { top: string; low: string; rim: [string, string, string] };
+
 export type Painted = Inks & {
   accent: string;
   background: string;
@@ -27,6 +29,9 @@ export type Painted = Inks & {
   placeholder: string;
   highlight: string;
   cardAccent: string;
+  sheet: Sheet;
+  litSheet: Sheet;
+  under: string;
   lit: Inks & { accent: string };
 };
 
@@ -45,32 +50,37 @@ const WHITE = "#FFFFFF";
 const PLAIN_ACCENT = {
   light: "#4F46E5",
   dark: "#A5B4FC",
-  lightSelected: "#E9E9FB",
-  darkSelected: "#30365A",
+  lightSelected: "#E5EBFF",
+  darkSelected: "#2C3364",
 };
 
 const PLAIN_GROUND = {
-  light: { background: "#F1F2F8", text: "#2C2E3A", card: "#FFFFFF", border: "#D3D6E3" },
-  dark: { background: "#171925", text: "#E3E4E8", card: "#222638", border: "#353A52" },
+  light: { background: "#EEEFF4", text: "#1B1D27", card: "#FFFFFF", border: "#D0D4E2" },
+  dark: { background: "#131622", text: "#F1F2F6", card: "#1F2437", border: "#2B3047" },
 };
 
 const PLAIN_QUIET = {
   light: {
-    footer: "#E9EBF3",
-    hover: "#EEF0F6",
+    footer: "#E5E7EE",
+    hover: "#F5F6FA",
     fieldBorder: "#C9CCDB",
-    tile: "#EEF0F6",
-    muted: "#5A5C69",
-    placeholder: "#6B6D7A",
+    tile: "#F1F2F7",
+    muted: "#4F515E",
+    placeholder: "#666876",
   },
   dark: {
-    footer: "#1C1F2D",
-    hover: "#2A2F45",
+    footer: "#0D101A",
+    hover: "#272C42",
     fieldBorder: "#3A4058",
-    tile: "#2C3047",
-    muted: "#A9ABBA",
-    placeholder: "#9A9CAC",
+    tile: "#191D2C",
+    muted: "#B0B2C1",
+    placeholder: "#A0A2B2",
   },
+};
+
+const PLAIN_SHEET: Record<Mode, Sheet> = {
+  light: { top: "#FFFFFF", low: "#FFFFFF", rim: ["#F0F1F6", "#E6E8F0", "#D8DBE7"] },
+  dark: { top: "#22273B", low: "#1E2335", rim: ["#3A4057", "#292E43", "#212639"] },
 };
 
 export function rgbOf(said: string | undefined | null): number | null {
@@ -150,6 +160,55 @@ function inksOn(grounds: string[], text: string, muted: string): Inks {
   };
 }
 
+function readAs(card: string, shade: string): string {
+  return contrast(readsLight(card) ? BLACK : WHITE, shade) < READABLE ? card : shade;
+}
+
+function sheetOf(card: string): Sheet {
+  const rim = (ink: string, [top, mid, low]: [number, number, number]): Sheet["rim"] => [
+    mix(card, ink, top),
+    mix(card, ink, mid),
+    mix(card, ink, low),
+  ];
+  return readsLight(card)
+    ? { top: card, low: card, rim: rim(PLAIN_GROUND.light.text, [0.94, 0.9, 0.85]) }
+    : {
+        top: readAs(card, mix(card, WHITE, 0.985)),
+        low: mix(card, BLACK, 0.97),
+        rim: rim(WHITE, [0.87, 0.95, 0.99]),
+      };
+}
+
+const PLAIN_KEY: Record<Mode, [string, string]> = {
+  light: ["#FFFFFF", "#F3F4F9"],
+  dark: ["#2B3047", "#272C42"],
+};
+
+function keyOf(card: string): [string, string] {
+  return readsLight(card)
+    ? [card, mix(card, PLAIN_GROUND.light.text, 0.95)]
+    : [mix(card, WHITE, 0.945), mix(card, WHITE, 0.96)];
+}
+
+function litSheetOf(selected: string, accent: string): Sheet {
+  const [end, weights] = readsLight(selected)
+    ? [WHITE, [0.22, 0.31, 0.4]]
+    : [selected, [0.52, 0.34, 0.16]];
+  const [top, mid, low] = weights.map((weight) => mix(accent, end, weight));
+  return {
+    top: readAs(
+      selected,
+      readsLight(selected) ? mix(WHITE, selected, 0.38) : mix(accent, selected, 0.05),
+    ),
+    low: selected,
+    rim: [top, mid, low],
+  };
+}
+
+function outlined(sheet: Sheet, edge: string | undefined): Sheet {
+  return edge ? { ...sheet, rim: [edge, edge, edge] } : sheet;
+}
+
 export function ownOf(kept: Kept, mode: Mode): Tokens {
   const said = kept.colors?.[mode] ?? {};
   const own: Tokens = {};
@@ -193,10 +252,16 @@ export function wornOf(kept: Kept, choices: Choices | null, mode: Mode): Painted
   const near = own.card && beside(card, onCard, 0.93);
   const tile = near ?? quiet.tile;
   const hover = near ?? quiet.hover;
-  const text = own.text ?? legible(onCard, [card, tile, hover]);
+  const sheet = outlined(own.card ? sheetOf(own.card) : PLAIN_SHEET[mode], own.border);
+  const key = own.card ? keyOf(own.card).map((shade) => readAs(card, shade)) : PLAIN_KEY[mode];
+  const onSheet = [card, sheet.top, sheet.low, ...key, tile, hover];
+  const text = own.text ?? legible(onCard, onSheet);
   const tinted = own.card || own.accent;
   const highlight =
     own.highlight ?? (tinted ? mix(accent, card, readsLight(card) ? 0.12 : 0.16) : plain.highlight);
+
+  const litSheet = outlined(litSheetOf(highlight, accent), own.border);
+  const onLit = [highlight, litSheet.top];
 
   const onPanel = legible(own.text ?? plain.text, [background]);
   const footer = own.background ? beside(background, onPanel, 0.95) : quiet.footer;
@@ -207,11 +272,11 @@ export function wornOf(kept: Kept, choices: Choices | null, mode: Mode): Painted
   const muted = softer ? mix(text, card, 0.75) : quiet.muted;
   const placeholder = softer ? mix(text, card, 0.65) : quiet.placeholder;
 
-  const cardAccent = own.accent ?? legible(accent, [card, tile, hover]);
+  const cardAccent = own.accent ?? legible(accent, onSheet);
   const keepsText = own.highlight && own.text;
   const keepsAccent = own.highlight && own.accent;
   return {
-    ...inksOn([card, tile, hover], text, muted),
+    ...inksOn(onSheet, text, muted),
     accent,
     background,
     title: legible(onPanel, [background, footer]),
@@ -219,12 +284,15 @@ export function wornOf(kept: Kept, choices: Choices | null, mode: Mode): Painted
     tile,
     border: own.border ?? border,
     fieldBorder: own.border ?? fieldBorder,
-    placeholder: legible(placeholder, [card, tile]),
+    placeholder: legible(placeholder, [card, sheet.top, tile]),
     highlight,
     cardAccent,
+    sheet,
+    litSheet,
+    under: readsLight(background) ? mix("#262C5C", background, 0.07) : mix(BLACK, background, 0.42),
     lit: {
-      ...inksOn([highlight], keepsText || legible(text, [highlight]), muted),
-      accent: keepsAccent || legible(accent, [highlight]),
+      ...inksOn(onLit, keepsText || legible(text, onLit), muted),
+      accent: keepsAccent || legible(accent, onLit),
     },
   };
 }

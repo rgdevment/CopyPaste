@@ -21,7 +21,25 @@ struct Painted {
     least: f64,
 }
 
-fn walk(item: &ItemRc, opacity: f32, all: &mut Vec<Painted>) {
+#[derive(Clone, Copy)]
+enum End {
+    First,
+    Last,
+}
+
+fn color_at(brush: &Brush, end: End) -> Option<Color> {
+    match brush {
+        Brush::SolidColor(color) => Some(*color),
+        Brush::LinearGradient(shade) => match end {
+            End::First => shade.stops().next(),
+            End::Last => shade.stops().last(),
+        }
+        .map(|stop| stop.color),
+        _ => None,
+    }
+}
+
+fn walk(item: &ItemRc, opacity: f32, end: End, all: &mut Vec<Painted>) {
     if !item.is_visible() {
         return;
     }
@@ -31,7 +49,7 @@ fn walk(item: &ItemRc, opacity: f32, all: &mut Vec<Painted>) {
         .downcast::<Opacity>()
         .map_or(opacity, |one| opacity * one.as_pin_ref().opacity());
     let mut keep = |brush: Brush, said: Option<String>, least: f64| {
-        if let Brush::SolidColor(color) = brush
+        if let Some(color) = color_at(&brush, end)
             && color.alpha() > 0
             && opacity > 0.0
         {
@@ -61,7 +79,7 @@ fn walk(item: &ItemRc, opacity: f32, all: &mut Vec<Painted>) {
     }
     let mut child = item.first_child();
     while let Some(one) = child {
-        walk(&one, opacity, all);
+        walk(&one, opacity, end, all);
         child = one.next_sibling();
     }
 }
@@ -75,6 +93,12 @@ fn over(ground: u32, color: Color) -> u32 {
 }
 
 fn unread(panel: &Panel) -> Vec<String> {
+    let mut faint = unread_at(panel, End::First);
+    faint.extend(unread_at(panel, End::Last));
+    faint
+}
+
+fn unread_at(panel: &Panel, end: End) -> Vec<String> {
     let card = ElementHandle::find_by_element_type_name(panel, "CardView")
         .next()
         .expect("the card is there");
@@ -85,7 +109,7 @@ fn unread(panel: &Panel) -> Vec<String> {
     );
     let mut all = Vec::new();
     let root = ItemRc::new_root(WindowInner::from_pub(panel.window()).component());
-    walk(&root, 1.0, &mut all);
+    walk(&root, 1.0, end, &mut all);
     let mut measured = 0;
     let mut faint = Vec::new();
     for (order, ink) in all.iter().enumerate() {

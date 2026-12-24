@@ -272,6 +272,14 @@ test("a value on the next line reads the same", () => {
   assert.equal(rust.get("on_dark.Indigo.lit").value, "#30365A");
 });
 
+test("the shades of a card are read one by one, its rim too", () => {
+  const { said } = readRust(PALETTE, "const DARK_SHEET: Sheet = Sheet {\n    top: 0x22273B,\n    rim: [0x3A4057, 0x292E43, 0x212639],\n};\n");
+  assert.deepEqual(
+    [...said].map(([name, one]) => [name, one.value]),
+    [["DARK_SHEET.top", "#22273B"], ["DARK_SHEET.rim.0", "#3A4057"], ["DARK_SHEET.rim.1", "#292E43"], ["DARK_SHEET.rim.2", "#212639"]],
+  );
+});
+
 test("the steps of an animation need a name, not a role", () => {
   assert.deepEqual(saidBy({ [SHEET]: sheet({ rules: "@keyframes x { 50% { border-radius: var(--r-card); } }" }) }), []);
   only(saidBy({ [SHEET]: sheet({ rules: "@keyframes x { 50% { border-radius: 7px; } }" }) }), "@keyframes x", "7px");

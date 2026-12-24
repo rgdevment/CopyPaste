@@ -13,9 +13,9 @@ component SpotAction inherits Rectangle {
     width: 20px;
     height: 20px;
     border-radius: Theme.radius-inset;
-    background: touch.has-hover ? Theme.field-hover : Theme.field;
+    background: touch.has-hover ? Theme.field-hover : Theme.key.face;
     border-width: 1px;
-    border-color: Theme.field-border;
+    border-color: Theme.key.rim;
     Image {
         source: root.icon;
         width: 11px;
@@ -48,7 +48,7 @@ component SpotCell inherits Rectangle {
     accessible-action-default => { root.marked(); }
     border-radius: Theme.radius-inset;
     background: root.spot.marked ? Theme.selected : touch.has-hover ? Theme.row-hover : transparent;
-    border-width: root.spot.marked || root.focused ? 2px : 1px;
+    border-width: root.spot.marked || root.focused ? 2px : Theme.outline;
     border-color: root.spot.marked || root.focused ? Theme.accent : Theme.card-edge;
     animate background { duration: 100ms; }
 
@@ -105,7 +105,7 @@ component SpotCell inherits Rectangle {
         border-radius: 8px;
         background: root.spot.marked ? Theme.accent : Theme.field;
         border-width: 1px;
-        border-color: root.spot.marked ? Theme.accent : Theme.field-border;
+        border-color: root.spot.marked ? Theme.accent : Theme.muted;
         if root.spot.marked : Image {
             source: @image-url("../assets/icons/check.svg");
             width: 10px;

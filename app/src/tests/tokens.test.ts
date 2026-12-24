@@ -10,6 +10,7 @@ import {
   READABLE,
   readsLight,
   rgbOf,
+  type Sheet,
   unreadable,
   withToken,
   wornOf,
@@ -30,15 +31,15 @@ const CHOICES = {
       id: "indigo",
       light: "#4F46E5",
       dark: "#A5B4FC",
-      lightSelected: "#E9E9FB",
-      darkSelected: "#30365A",
+      lightSelected: "#E5EBFF",
+      darkSelected: "#2C3364",
     },
     {
       id: "teal",
       light: "#0F766E",
       dark: "#5EEAD4",
-      lightSelected: "#E2EFEE",
-      darkSelected: "#2C4551",
+      lightSelected: "#D1F4EF",
+      darkSelected: "#1C4740",
     },
   ],
 } as unknown as Choices;
@@ -91,9 +92,9 @@ describe("the colours kept", () => {
   it("wears the preset when nothing is own, with the accent chosen", () => {
     const worn = wornOf({ ...KEPT, accent: "teal" }, CHOICES, "dark");
     expect(worn.accent).toBe("#5EEAD4");
-    expect(worn.highlight).toBe("#2C4551");
-    expect(worn.background).toBe("#171925");
-    expect(worn.card).toBe("#222638");
+    expect(worn.highlight).toBe("#1C4740");
+    expect(worn.background).toBe("#131622");
+    expect(worn.card).toBe("#1F2437");
   });
 
   it("ignores the own colours under high contrast", () => {
@@ -104,7 +105,7 @@ describe("the colours kept", () => {
     };
     const worn = wornOf(kept, CHOICES, "dark");
     expect(worn.accent).toBe("#A5B4FC");
-    expect(worn.background).toBe("#171925");
+    expect(worn.background).toBe("#131622");
   });
 
   it("derives the highlight from an own accent unless an own highlight is chosen", () => {
@@ -121,7 +122,7 @@ describe("the colours kept", () => {
     const kept: Kept = { ...KEPT, colors: { dark: { accent: "#FF8800" } } };
     const worn = wornOf(kept, CHOICES, "dark");
     expect(worn.accent).toBe("#FF8800");
-    expect(worn.highlight).toBe("#45362F");
+    expect(worn.highlight).toBe("#43342E");
     expect(wornOf(kept, CHOICES, "light").accent).toBe("#4F46E5");
   });
 });
@@ -219,6 +220,8 @@ type Seen = {
   mode: "light" | "dark";
   own: Record<string, string>;
   worn: Record<string, string>;
+  sheet: Sheet;
+  litSheet: Sheet;
   onCard: Record<string, string>;
   onLit: Record<string, string>;
 };
@@ -285,7 +288,10 @@ describe("the same colours as the panel", () => {
       fieldBorder: said.fieldBorder,
       placeholder: said.placeholder,
       selected: said.highlight,
+      under: said.under,
     }).toEqual(one.worn);
+    expect(said.sheet).toEqual(one.sheet);
+    expect(said.litSheet).toEqual(one.litSheet);
     const { text, muted, hueText, hueCode, cardAccent, lit } = said;
     expect({ text, muted, accent: cardAccent, hueText, hueCode }).toEqual(one.onCard);
     expect(lit).toEqual(one.onLit);
@@ -325,6 +331,14 @@ describe("the same colours as the panel", () => {
         placeholder: worn.placeholder,
         highlight: worn.highlight,
       });
+      const sheetSaid = (card: string, low: string, rim: string) => ({
+        top: said(`--${card}-top`),
+        low: said(low),
+        rim: ["top", "mid", "low"].map((at) => said(`--${rim}-${at}`)),
+      });
+      expect(sheetSaid("card", "--card-low", "rim")).toEqual(worn.sheet);
+      expect(sheetSaid("lit", "--selected", "lit-rim")).toEqual(worn.litSheet);
+      expect(said("--under")).toBe(worn.under);
     }
   });
 });

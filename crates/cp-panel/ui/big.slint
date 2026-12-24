@@ -31,8 +31,8 @@ component Step inherits Rectangle {
     height: 26px;
     border-radius: Theme.radius-inset;
     border-width: 1px;
-    border-color: Theme.field-border;
-    background: touch.has-hover && root.awake ? Theme.field-hover : Theme.field;
+    border-color: Theme.key.rim;
+    background: touch.has-hover && root.awake ? Theme.field-hover : Theme.key.face;
     opacity: root.awake ? 1.0 : 0.4;
     Image {
         source: root.icon;
@@ -59,8 +59,8 @@ component Labelled inherits Rectangle {
     width: row.preferred-width;
     border-radius: Theme.radius-inset;
     border-width: 1px;
-    border-color: root.strong ? Theme.selected-edge : Theme.field-border;
-    background: root.strong ? Theme.selected : touch.has-hover ? Theme.field-hover : Theme.field;
+    border-color: root.strong ? Theme.lit-sheet.rim : Theme.key.rim;
+    background: root.strong ? Theme.lit-sheet.face : touch.has-hover ? Theme.field-hover : Theme.key.face;
     row := HorizontalLayout {
         padding-left: 7px;
         padding-right: 10px;

@@ -131,23 +131,23 @@ impl Accent {
 
     fn on_light(self) -> Swatch {
         match self {
-            Self::Indigo => swatch(0x4F46E5, 0xE9E9FB, 0xE9E9FB, 0xB4B1EC),
-            Self::Blue => swatch(0x1D4ED8, 0xE3ECFC, 0xE4EAFA, 0xA9C1F2),
-            Self::Teal => swatch(0x0F766E, 0xDFF3F0, 0xE2EFEE, 0x9DD3CC),
-            Self::Green => swatch(0x166534, 0xE2F3E7, 0xE3EDE7, 0xA4D6B3),
-            Self::Amber => swatch(0x9A4A08, 0xFBEEDD, 0xF3E9E1, 0xEDC596),
-            Self::Rose => swatch(0xBE123C, 0xFBE4EA, 0xF7E3E8, 0xEDAFC0),
+            Self::Indigo => swatch(0x4F46E5, 0xE9E9FB, 0xE5EBFF, 0xB4B1EC),
+            Self::Blue => swatch(0x1D4ED8, 0xE3ECFC, 0xE2EBFF, 0xA9C1F2),
+            Self::Teal => swatch(0x0F766E, 0xDFF3F0, 0xD1F4EF, 0x9DD3CC),
+            Self::Green => swatch(0x166534, 0xE2F3E7, 0xD9F1DD, 0xA4D6B3),
+            Self::Amber => swatch(0x9A4A08, 0xFBEEDD, 0xFFE7D8, 0xEDC596),
+            Self::Rose => swatch(0xBE123C, 0xFBE4EA, 0xFEE1E8, 0xEDAFC0),
         }
     }
 
     fn on_dark(self) -> Swatch {
         match self {
-            Self::Indigo => swatch(0xA5B4FC, 0x282C46, 0x30365A, 0x4A5085),
-            Self::Blue => swatch(0x93C5FD, 0x22304A, 0x343F58, 0x3E5A85),
-            Self::Teal => swatch(0x5EEAD4, 0x1E3639, 0x2C4551, 0x33706A),
-            Self::Green => swatch(0x86EFAC, 0x213A2E, 0x32464B, 0x3C7653),
-            Self::Amber => swatch(0xFCD34D, 0x3A3220, 0x45423B, 0x7A6630),
-            Self::Rose => swatch(0xFDA4AF, 0x3E2632, 0x453A4B, 0x7E4A57),
+            Self::Indigo => swatch(0xA5B4FC, 0x282C46, 0x2C3364, 0x4A5085),
+            Self::Blue => swatch(0x93C5FD, 0x22304A, 0x273960, 0x3E5A85),
+            Self::Teal => swatch(0x5EEAD4, 0x1E3639, 0x1C4740, 0x33706A),
+            Self::Green => swatch(0x86EFAC, 0x213A2E, 0x294734, 0x3C7653),
+            Self::Amber => swatch(0xFCD34D, 0x3A3220, 0x4E3E20, 0x7A6630),
+            Self::Rose => swatch(0xFDA4AF, 0x3E2632, 0x5C2F36, 0x7E4A57),
         }
     }
 }
@@ -251,17 +251,17 @@ pub struct Surface {
 }
 
 pub const LIGHT_SURFACE: Surface = Surface {
-    background: 0xF1F2F8,
-    text: 0x2C2E3A,
+    background: 0xEEEFF4,
+    text: 0x1B1D27,
     card: 0xFFFFFF,
-    border: 0xD3D6E3,
+    border: 0xD0D4E2,
 };
 
 pub const DARK_SURFACE: Surface = Surface {
-    background: 0x171925,
-    text: 0xE3E4E8,
-    card: 0x222638,
-    border: 0x353A52,
+    background: 0x131622,
+    text: 0xF1F2F6,
+    card: 0x1F2437,
+    border: 0x2B3047,
 };
 
 #[must_use]

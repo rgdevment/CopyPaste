@@ -553,7 +553,7 @@ fn the_lines_the_theme_draws_are_the_ones_the_heights_are_counted_with() {
 }
 
 #[test]
-fn each_system_takes_its_own_text_sizes_and_corners() {
+fn each_system_takes_its_own_text_sizes_and_the_same_corners() {
     let bench = bench(1);
     let theme = theme_of(&bench.panel);
     let sizes = (
@@ -569,11 +569,10 @@ fn each_system_takes_its_own_text_sizes_and_corners() {
     );
     if cfg!(target_os = "macos") {
         assert_eq!(sizes, (13.0, 12.0, 11.0, 10.0));
-        assert_eq!(corners, (10.0, 8.0, 6.0));
     } else {
         assert_eq!(sizes, (14.0, 13.0, 12.0, 12.0));
-        assert_eq!(corners, (4.0, 4.0, 4.0));
     }
+    assert_eq!(corners, (12.0, 9.0, 8.0));
 }
 
 #[test]
@@ -617,14 +616,19 @@ fn a_hovered_control_covers_what_lies_under_it_with_a_chosen_colour() {
 }
 
 #[test]
-fn the_lit_edge_is_the_accent_only_with_contrast() {
+fn the_whole_edge_of_the_chosen_card_is_the_accent_only_with_contrast() {
     let bench = bench(1);
     let theme = theme_of(&bench.panel);
     worn_by(&theme, true, false);
-    assert_eq!(theme.get_lit_edge(), theme.get_card_edge());
+    let rim = theme.get_lit_shades();
+    assert_ne!(rim.rim_top, rim.rim_low);
     let swatch_edge = theme.get_selected_edge();
     worn_by(&theme, true, true);
-    assert_eq!(theme.get_lit_edge(), theme.get_accent());
+    let rim = theme.get_lit_shades();
+    assert_eq!(
+        [rim.rim_top, rim.rim_mid, rim.rim_low],
+        [theme.get_accent(); 3]
+    );
     assert_eq!(
         theme.get_selected_edge(),
         swatch_edge,
@@ -793,7 +797,7 @@ fn failures_of_the_theme(
     let theme = theme_of(&bench.panel);
     let (listing, lit, edge, accent) = (
         theme.get_row_gap(),
-        theme.get_lit_edge(),
+        theme.get_lit_shades(),
         theme.get_card_edge(),
         theme.get_accent(),
     );
@@ -813,7 +817,11 @@ fn failures_of_the_theme(
             "row-gap",
         ),
         (theme.get_row_listed() == 32.0, "row-listed"),
-        (lit == if contrast { accent } else { edge }, "lit-edge"),
+        (
+            (lit.rim_low == accent) == contrast,
+            "the edge of the chosen card",
+        ),
+        (theme.get_outlined() == contrast, "outlined"),
         (edge.alpha() == 255, "card-edge"),
         (
             weights

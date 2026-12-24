@@ -19,6 +19,19 @@ export struct Inks {
     video: color,
 }
 
+export struct Shades {
+    top: color,
+    low: color,
+    rim-top: color,
+    rim-mid: color,
+    rim-low: color,
+}
+
+struct Sheet {
+    face: brush,
+    rim: brush,
+}
+
 export global Theme {
     in-out property <bool> light: false;
     in-out property <bool> light-ground: light;
@@ -38,7 +51,29 @@ export global Theme {
     in-out property <color> footer;
     in-out property <color> card;
     in-out property <color> card-edge;
-    in-out property <color> lit-edge;
+    in-out property <Shades> card-shades;
+    in-out property <Shades> lit-shades;
+    in-out property <Shades> key-shades;
+    out property <Sheet> sheet: lit-from-above(card-shades);
+    out property <Sheet> lit-sheet: lit-from-above(lit-shades);
+    out property <Sheet> key: lit-from-above(key-shades);
+    out property <brush> pill-rim: outlined ? key.rim : sheet.rim;
+    out property <brush> field-rim: outlined ? key-shades.rim-top
+        : @linear-gradient(180deg, key-shades.rim-top 0%, key-shades.rim-low 94%, grip 98%);
+    in-out property <color> under;
+    in-out property <bool> outlined;
+    out property <length> outline: outlined ? 1px : 0px;
+    public pure function shade-at(shades: Shades, down: float) -> color {
+        return shades.low.mix(shades.top, down);
+    }
+    pure function lit-from-above(shades: Shades) -> Sheet {
+        return {
+            face: shades.top == shades.low ? shades.top
+                : @linear-gradient(180deg, shades.top 0%, shades.low 100%),
+            rim: shades.rim-top == shades.rim-low ? shades.rim-top
+                : @linear-gradient(180deg, shades.rim-top 0%, shades.rim-mid 40%, shades.rim-low 100%),
+        };
+    }
     in-out property <color> row-hover;
     out property <color> field: card;
     in-out property <color> field-border;
@@ -61,11 +96,11 @@ export global Theme {
     out property <color> scrim: #000000A6;
     out property <color> on-scrim: #FFFFFF;
     out property <length> radius: apple ? 0px : 8px;
-    out property <length> radius-card: apple ? 10px : 4px;
-    out property <length> radius-control: apple ? 8px : 4px;
-    out property <length> radius-inset: apple ? 6px : 4px;
+    out property <length> radius-card: 12px;
+    out property <length> radius-control: 9px;
+    out property <length> radius-inset: 8px;
     out property <length> radius-badge: 4px;
-    out property <length> radius-mark: 2px;
+    out property <length> radius-mark: 3px;
     out property <length> fs-caption: apple ? 10px : 12px;
     out property <length> fs-meta: apple ? 11px : 12px;
     out property <length> fs-small: 12px;

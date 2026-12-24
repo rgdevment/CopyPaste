@@ -13,8 +13,8 @@ component Fold inherits Rectangle {
     height: 20px;
     border-radius: Theme.radius-inset;
     border-width: 1px;
-    border-color: root.strong ? Theme.selected-edge : Theme.field-border;
-    background: root.strong ? Theme.selected : touch.has-hover ? Theme.field-hover : Theme.field;
+    border-color: root.strong ? Theme.lit-sheet.rim : Theme.key.rim;
+    background: root.strong ? Theme.lit-sheet.face : touch.has-hover ? Theme.field-hover : Theme.key.face;
     animate background { duration: 100ms; }
     Image {
         source: root.icon;

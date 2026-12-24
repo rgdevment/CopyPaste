@@ -15,13 +15,6 @@ export component GroupHead inherits Rectangle {
             font-weight: Theme.fw-title;
             vertical-alignment: center;
         }
-        Rectangle {
-            horizontal-stretch: 1;
-            Rectangle {
-                y: (parent.height - 1px) / 2;
-                height: 1px;
-                background: Theme.panel-border;
-            }
-        }
+        Rectangle { horizontal-stretch: 1; }
     }
 }

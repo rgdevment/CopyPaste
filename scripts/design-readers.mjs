@@ -284,6 +284,9 @@ export function readRust(file, source) {
   for (const found of text.matchAll(/\bconst (\w+): \w+ =\s*\w+ \{([^}]*)\}/g)) {
     const from = found.index + found[0].indexOf("{") + 1;
     for (const one of found[2].matchAll(/(\w+): 0x([0-9A-Fa-f]{6})\b/g)) put(`${found[1]}.${one[1]}`, one[2], from + one.index);
+    for (const many of found[2].matchAll(/(\w+): \[([^\]]*)\]/g)) {
+      [...many[2].matchAll(/0x([0-9A-Fa-f]{6})\b/g)].forEach((one, at) => put(`${found[1]}.${many[1]}.${at}`, one[1], from + many.index));
+    }
   }
   for (const found of text.matchAll(/\bconst (\w+): \[[^\]]*\] =\s*\[([^\]]*)\]/g)) {
     const from = found.index + found[0].lastIndexOf("[") + 1;
