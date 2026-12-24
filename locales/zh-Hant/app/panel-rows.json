@@ -19,8 +19,8 @@
   "rowPasteCardKeys": "按兩下",
   "rowCycle": "切換篩選器",
   "rowCycleKeys": "Tab  ·  Shift + Tab",
-  "rowLayers": "多類型按鈕：點選類型時疊加篩選，而非替換",
-  "rowLayersKeys": "多類型",
+  "rowLayers": "圖層按鈕：點選類型時疊加篩選，而非替換",
+  "rowLayersKeys": "疊加類型篩選",
   "rowTags": "在搜尋框中按類型篩選",
   "rowTagsKeys": "#圖片  ·  #資料夾",
   "rowDropTag": "移除最後一個標籤",
@@ -60,5 +60,8 @@
   "spokenEnter": "Enter",
   "spokenBackspace": "退格",
   "spokenTab": "Tab",
+  "spokenUpArrow": "上方向鍵",
+  "spokenDownArrow": "下方向鍵",
+  "spokenLeftArrow": "左方向鍵",
   "spokenRightArrow": "右方向鍵"
 }

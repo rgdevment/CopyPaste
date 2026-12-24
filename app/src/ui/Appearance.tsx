@@ -3,9 +3,10 @@ import {
   BUBBLE_COLORS,
   BUBBLE_CORNERS,
   BUBBLE_INKS,
-  BUBBLE_SHAPES,
   BUBBLE_SIZES,
   BUBBLE_TEXTS,
+  bubbleShapeOf,
+  bubbleShapes,
   type Choices,
   DENSITIES,
   type Density,
@@ -304,8 +305,8 @@ export default function Appearance({
                   <Segments
                     name="bubble-shape"
                     says={t("bubbleShape")}
-                    all={BUBBLE_SHAPES}
-                    chosen={kept["bubble-shape"] ?? "pointed"}
+                    all={bubbleShapes()}
+                    chosen={bubbleShapeOf(kept)}
                     label={(one) => t(BUBBLE_SHAPE_SAYS[one])}
                     pick={(one) => change({ "bubble-shape": one })}
                   />
@@ -386,11 +387,9 @@ function bubbles(kept: Kept): boolean {
 
 function PreviewBubble({ kept }: { kept: Kept }) {
   const color = BUBBLE_COLORS.find((one) => one.id === kept["bubble-color"]) ?? BUBBLE_COLORS[0];
-  const shape = kept["bubble-shape"] ?? "pointed";
+  const shape = bubbleShapeOf(kept);
   const { font, width } = BUBBLE_TEXTS[kept["bubble-size"] ?? "medium"];
   const { body, hue, edge } = BUBBLE_INKS[color.id];
-  // on a Mac the bubble fills its window, so it has no room for the tail
-  const pointed = shape === "pointed" && !onMac();
   const style = {
     "--b-paper": color.light,
     "--b-body": body,
@@ -400,7 +399,7 @@ function PreviewBubble({ kept }: { kept: Kept }) {
     "--b-size": `${font}px`,
     "--b-share": width / BUBBLE_TEXTS.large.width,
   } as CSSProperties;
-  const worn = ["mock-bubble", pointed && "pointed", kept["high-contrast"] && "strong"];
+  const worn = ["mock-bubble", shape === "pointed" && "pointed", kept["high-contrast"] && "strong"];
   return (
     <div className={worn.filter(Boolean).join(" ")} style={style} aria-hidden>
       <div className="mock-bubble-head">

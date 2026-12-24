@@ -72,11 +72,13 @@ const LOOKED_FOR: Record<string, string> = {
   "flecha derecha": "event.text == Key.RightArrow",
   "right arrow": "event.text == Key.RightArrow",
   "→": "event.text == Key.RightArrow",
+  "fn↑": "event.text == Key.PageUp",
+  "fn↓": "event.text == Key.PageDown",
+  "fn←": "event.text == Key.Home",
+  "fn→": "event.text == Key.End",
 };
 
 const CLICKS = new Set(["clic", "click", "doble clic", "double click"]);
-
-const MODES = new Set(["uno", "varios", "one", "many"]);
 
 const MODIFIER: Record<string, string> = {
   ctrl: "modifiers.control",
@@ -94,10 +96,8 @@ const GLYPHS = new Set(["⌘", "⌥", "⇧", "⌃"]);
 const DESCRIBED = new Set([
   "flechas",
   "arrows",
-  "uno",
-  "varios",
-  "one",
-  "many",
+  "sumar tipos al filtro",
+  "add kinds to the filter",
   "clic",
   "click",
   "doble clic",
@@ -224,7 +224,18 @@ describe("the shortcut table", () => {
   });
 
   it("does not offer a Mac keys its keyboard lacks", () => {
-    const forbidden = [/\bF\d/, /\bSupr\b/, /\bDelete\b/, /\bCtrl\b/, /\bAlt\b/, /\bShift\b/];
+    const forbidden = [
+      /\bF\d/,
+      /\bSupr\b/,
+      /\bDelete\b/,
+      /\bCtrl\b/,
+      /\bAlt\b/,
+      /\bShift\b/,
+      /\b(RePág|Page Up)\b/,
+      /\b(AvPág|Page Down)\b/,
+      /\b(Inicio|Home)\b/,
+      /\b(Fin|End)\b/,
+    ];
     for (const row of rowsOn(true)) {
       for (const one of forbidden) {
         expect(one.test(row.keys), `«${row.keys}» is not how a Mac keyboard is written`).toBe(
@@ -291,13 +302,15 @@ describe("the shortcut table", () => {
     }
   });
 
-  it("the button that promises to add kinds exists in the panel", () => {
-    for (const tongue of ["es", "en"] as const) {
+  it("calls the button that adds kinds by the name it has in the panel", () => {
+    const locales = join(__dirname, "..", "..", "..", "locales");
+    for (const tongue of ["es", "en", "zh-Hans", "zh-Hant"]) {
       adopt(tongue);
-      const row = panelKeys(false).find((one) =>
-        one.keys.split("·").some((word) => MODES.has(word.trim().toLowerCase())),
+      const row = panelKeys(false).find((one) => one.id === "layers");
+      const panel: Record<string, string> = JSON.parse(
+        readFileSync(join(locales, tongue, "shell", "panel.json"), "utf8"),
       );
-      expect(row, `${tongue} never says how to filter by more than one kind`).toBeTruthy();
+      expect(row?.keys.toLowerCase(), tongue).toBe(panel.addKinds.toLowerCase());
     }
     expect(PANEL, "nothing in the panel toggles the mode").toContain("keep-toggled");
   });
