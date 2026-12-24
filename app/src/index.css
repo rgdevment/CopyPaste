@@ -3348,8 +3348,20 @@ button[aria-disabled="true"] {
     background: HighlightText;
   }
 
+  .rail {
+    border-right: 1px solid CanvasText;
+  }
+
   .segment:not(.on) {
-    border-color: ButtonFace;
+    border-color: Canvas;
+  }
+
+  select,
+  .mild,
+  .give,
+  .tool,
+  .welcome-spare button {
+    background-color: ButtonFace;
   }
 
   .font-picked,
