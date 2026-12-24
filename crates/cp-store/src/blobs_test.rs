@@ -115,7 +115,7 @@ fn a_symlink_named_like_a_digest_is_unlinked_never_followed() {
         return;
     }
     aged(&victim);
-    assert_eq!(blobs.sweep(&|_| false).expect("swept"), 1);
+    assert_eq!(blobs.sweep(&|_| Ok(false)).expect("swept"), 1);
     assert!(!link.exists() && std::fs::symlink_metadata(&link).is_err());
     assert_eq!(
         std::fs::read(&victim).expect("still there"),
@@ -130,7 +130,7 @@ fn a_directory_named_like_a_digest_is_left_alone() {
     let digest = "d".repeat(64);
     let folder = where_it_goes(&blobs, &digest);
     std::fs::create_dir_all(&folder).expect("a folder");
-    assert_eq!(blobs.sweep(&|_| false).expect("swept"), 0);
+    assert_eq!(blobs.sweep(&|_| Ok(false)).expect("swept"), 0);
     assert!(folder.is_dir());
     remove_at(&folder).expect("deleting a folder is not deleting a blob");
     assert!(folder.is_dir());
@@ -170,12 +170,12 @@ fn a_blob_nobody_references_is_removed_once_it_is_old_enough() {
     let (_dir, blobs) = temporary();
     let digest = blobs.put(b"orphaned").expect("stored");
     assert_eq!(
-        blobs.sweep(&|_| false).expect("swept"),
+        blobs.sweep(&|_| Ok(false)).expect("swept"),
         0,
         "freshly written: it might belong to an item that is only half stored"
     );
     aged(&where_it_goes(&blobs, &digest));
-    assert_eq!(blobs.sweep(&|_| false).expect("swept"), 1);
+    assert_eq!(blobs.sweep(&|_| Ok(false)).expect("swept"), 1);
     assert!(!blobs.exists(&digest));
 }
 
@@ -185,7 +185,7 @@ fn a_referenced_blob_survives_the_sweep_however_old() {
     let digest = blobs.put(b"has an owner").expect("stored");
     aged(&where_it_goes(&blobs, &digest));
     let keep = digest.clone();
-    assert_eq!(blobs.sweep(&|name| name == keep).expect("swept"), 0);
+    assert_eq!(blobs.sweep(&|name| Ok(name == keep)).expect("swept"), 0);
     assert!(blobs.exists(&digest));
 }
 
@@ -197,7 +197,7 @@ fn a_partial_file_left_by_a_crash_goes_too() {
     std::fs::create_dir_all(leftover.parent().expect("a parent")).expect("a folder");
     std::fs::write(&leftover, b"halfway done").expect("written");
     aged(&leftover);
-    assert_eq!(blobs.sweep(&|_| true).expect("swept"), 1);
+    assert_eq!(blobs.sweep(&|_| Ok(true)).expect("swept"), 1);
     assert!(!leftover.exists(), "even though its digest is referenced");
 }
 
@@ -229,7 +229,7 @@ fn a_file_taken_up_again_while_it_was_being_removed_is_not_lost() {
 #[test]
 fn a_file_taken_up_again_while_it_was_being_swept_is_not_lost() {
     taken_up_while(|blobs, _| {
-        blobs.sweep(&|_| false).expect("swept");
+        blobs.sweep(&|_| Ok(false)).expect("swept");
     });
 }
 
@@ -299,7 +299,7 @@ fn removing(blobs: &Blobs, digest: &str) -> Result<usize> {
 }
 
 fn sweeping(blobs: &Blobs, _: &str) -> Result<usize> {
-    blobs.sweep(&|_| false)
+    blobs.sweep(&|_| Ok(false))
 }
 
 fn at_once(blobs: &Blobs, digest: &str, hands: [Hand; 2]) -> Vec<Result<usize>> {
@@ -462,7 +462,7 @@ fn a_file_half_written_shares_its_turn_with_the_one_it_will_be() {
         let blobs = &blobs;
         all.spawn(move || {
             started.send(()).expect("told");
-            done.send(blobs.sweep(&|_| false)).expect("told");
+            done.send(blobs.sweep(&|_| Ok(false))).expect("told");
         });
         ready.recv().expect("it started");
         assert!(
@@ -542,9 +542,56 @@ fn two_writers_never_share_a_temporary_file() {
 }
 
 #[test]
+fn a_loose_file_that_cannot_be_removed_does_not_keep_the_others() {
+    let (_dir, blobs) = temporary();
+    let paths: Vec<_> = (0..4u8)
+        .map(|byte| {
+            let digest = blobs.put(&[byte; 9]).expect("stored");
+            let path = where_it_goes(&blobs, &digest);
+            std::fs::File::options()
+                .write(true)
+                .open(&path)
+                .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
+                .expect("aged");
+            path
+        })
+        .collect();
+    let mut only_read = std::fs::metadata(&paths[0]).expect("there").permissions();
+    only_read.set_readonly(true);
+    std::fs::set_permissions(&paths[0], only_read).expect("locked");
+
+    assert!(blobs.sweep(&|_| Ok(false)).is_err(), "what stayed is told");
+
+    assert_eq!(files_under(&blobs.root), [paths[0].clone()]);
+}
+
+#[test]
+fn a_sweep_that_cannot_ask_who_holds_a_file_asks_once_and_leaves_them_all() {
+    let (_dir, blobs) = temporary();
+    for byte in 0..3u8 {
+        let digest = blobs.put(&[byte; 9]).expect("stored");
+        std::fs::File::options()
+            .write(true)
+            .open(where_it_goes(&blobs, &digest))
+            .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
+            .expect("aged");
+    }
+    let asked = std::cell::Cell::new(0);
+
+    let swept = blobs.sweep(&|_| {
+        asked.set(asked.get() + 1);
+        Err(Error::Io(std::io::Error::other("no answer")))
+    });
+
+    assert!(swept.is_err());
+    assert_eq!(asked.get(), 1, "each question may wait for seconds");
+    assert_eq!(files_under(&blobs.root).len(), 3);
+}
+
+#[test]
 fn sweeping_an_empty_store_is_nothing() {
     let (_dir, blobs) = temporary();
-    assert_eq!(blobs.sweep(&|_| false).expect("swept"), 0);
+    assert_eq!(blobs.sweep(&|_| Ok(false)).expect("swept"), 0);
 }
 
 #[test]
@@ -562,7 +609,7 @@ fn a_file_that_is_not_a_blob_is_neither_touched_nor_counted() {
         std::fs::write(stray, b"not ours").expect("written");
         aged(stray);
     }
-    assert_eq!(blobs.sweep(&|_| false).expect("swept"), 0);
+    assert_eq!(blobs.sweep(&|_| Ok(false)).expect("swept"), 0);
     for stray in &strays {
         assert!(stray.exists(), "{} was not ours", stray.display());
     }
@@ -589,7 +636,7 @@ fn reclaiming_a_blob_that_already_exists_makes_it_fresh_again() {
     aged(&where_it_goes(&blobs, &digest));
     blobs.put(b"reclaimed").expect("again");
     assert_eq!(
-        blobs.sweep(&|_| false).expect("swept"),
+        blobs.sweep(&|_| Ok(false)).expect("swept"),
         0,
         "whoever just reclaimed it has not written its row yet"
     );

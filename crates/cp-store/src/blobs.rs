@@ -187,25 +187,38 @@ impl Blobs {
 
     pub const GRACE: std::time::Duration = std::time::Duration::from_secs(60);
 
-    pub fn sweep(&self, referenced: &dyn Fn(&str) -> bool) -> Result<usize> {
+    pub fn sweep(&self, referenced: &dyn Fn(&str) -> Result<bool>) -> Result<usize> {
         let mut removed = 0;
+        let mut failed = None;
         for path in files_under(&self.root) {
-            let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            let name = path.file_name().and_then(|name| name.to_str());
+            let Some((digest, partial)) = name.and_then(digest_of) else {
                 continue;
             };
-            let Some((digest, partial)) = digest_of(name) else {
-                continue;
-            };
-            let _alone = Alone::with(Path::new(digest));
-            let gone = std::fs::symlink_metadata(&path).is_err();
-            if gone || is_fresh(&path) || (!partial && referenced(digest)) {
+            if !partial && referenced(digest)? {
                 continue;
             }
-            remove_at(&path)?;
-            removed += 1;
+            match swept(&path, digest, partial) {
+                Ok(gone) => removed += usize::from(gone),
+                Err(why) => failed = Some(why),
+            }
         }
-        Ok(removed)
+        failed.map_or(Ok(removed), Err)
     }
+}
+
+fn swept(path: &Path, digest: &str, partial: bool) -> Result<bool> {
+    let _alone = Alone::with(Path::new(digest));
+    if std::fs::symlink_metadata(path).is_err() {
+        return Ok(false);
+    }
+    if is_fresh(path) {
+        if !partial {
+            young().insert(path.to_path_buf());
+        }
+        return Ok(false);
+    }
+    remove_at(path).map(|()| true)
 }
 
 pub(crate) fn is_fresh(path: &Path) -> bool {

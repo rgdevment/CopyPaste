@@ -51,6 +51,16 @@ impl Store {
         Ok(self.meta(id, PRIVATE)?.is_some())
     }
 
+    // with its time too: the id of one that went is given to the next
+    pub fn private_ones(&self) -> Result<Vec<(i64, i64)>> {
+        let mut stmt = self.db.prepare(
+            "SELECT id, created_at FROM items
+             WHERE deleted_at IS NULL AND id IN (SELECT item_id FROM item_meta WHERE key = ?1)",
+        )?;
+        let rows = stmt.query_map([PRIVATE], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn make_regular(&self, id: i64) -> Result<bool> {
         let changed = self.db.execute(
             "DELETE FROM item_meta WHERE item_id = ?1 AND key IN (?2, ?3)",
