@@ -12,11 +12,11 @@ pub use platform::{
     bubble_ordered, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
     copied_from, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
     hand_back, holds_front, host, in_front, is_screen_capture, keep_awake, kept_at,
-    keys_with_another_of_ours, marked_late_since, media_of, narrowed, ocr_available, on_foreground,
-    open_link, open_path, ours_up_front, paste_into, pointer, read_stuck, rebuilds_whole,
-    screen_of, sequence, still_open, system_is_light, system_wants_contrast, tell_the_stuck_read,
-    text_in, thumb_of_file, tie, to_clipboard, towards, unreadable, utc_offset_at, watch_start,
-    worn_sequence,
+    keys_with_another_of_ours, kind_of_files, marked_late_since, media_of, narrowed, ocr_available,
+    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
+    rebuilds_whole, screen_of, sequence, still_open, system_is_light, system_wants_contrast,
+    tell_the_stuck_read, text_in, thumb_of_file, tie, to_clipboard, towards, unreadable,
+    utc_offset_at, watch_start, worn_sequence,
 };
 
 #[cfg(test)]
@@ -254,6 +254,10 @@ mod platform {
 
     pub fn narrowed(item: &Item, kept: &[String]) -> Item {
         cp_win::content::narrowed(item, kept)
+    }
+
+    pub fn kind_of_files(item: &Item) -> cp_core::kind::Kind {
+        cp_win::capture::kind_of_files(&item.formats)
     }
 
     pub fn ocr_available() -> bool {
@@ -685,6 +689,10 @@ mod platform {
 
     pub fn narrowed(item: &Item, kept: &[String]) -> Item {
         cp_mac::content::narrowed(item, kept)
+    }
+
+    pub fn kind_of_files(item: &Item) -> cp_core::kind::Kind {
+        cp_mac::capture::kind_of_files(&item.formats)
     }
 
     pub fn ocr_available() -> bool {

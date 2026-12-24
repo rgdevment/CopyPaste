@@ -348,6 +348,7 @@ fn group_row(bench: &Bench, id: i64) -> i32 {
 fn a_first_file_taken_out_after_the_wait_queues_the_picture() {
     let bench = bench();
     let id = opened(&bench);
+    taken_out(&bench, 1);
     let store = bench.app.state.borrow().store.clone();
     let queued = || {
         store
