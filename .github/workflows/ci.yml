@@ -10,12 +10,13 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
 
+# the runners are few, so macOS, the end to end tests and the measuring run once on main, never on a pull request
 jobs:
   # anything not known to stay out of Rust's way counts as Rust, so a new path runs the whole suite
   changes:
@@ -24,7 +25,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.look.outputs.rust }}
-      window: ${{ steps.look.outputs.window }}
       words: ${{ steps.look.outputs.words }}
       front: ${{ steps.look.outputs.front }}
     steps:
@@ -39,7 +39,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT" != "pull_request" ]; then
-            printf 'rust=true\nwindow=true\nwords=false\nfront=true\n' >> "$GITHUB_OUTPUT"
+            printf 'rust=true\nwords=false\nfront=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           from=$(git merge-base "$BASE" HEAD)
@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-2025"]' || '["macos-15", "windows-2025"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -101,8 +101,7 @@ jobs:
   # whole binaries against the runner's one clipboard, so they run here and nowhere else, one at a time
   e2e:
     name: end to end / ${{ matrix.os }}
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -149,7 +148,7 @@ jobs:
     name: the translated words, in the crates that print them
     needs: changes
     if: needs.changes.outputs.words == 'true'
-    runs-on: macos-15
+    runs-on: windows-2025
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -183,13 +182,14 @@ jobs:
           RUST: ${{ needs.changes.outputs.rust }}
           RESULT: ${{ needs.check.result }}
           WALKED: ${{ needs.e2e.result }}
+          ON_MAIN: ${{ github.event_name != 'pull_request' }}
           WORDS: ${{ needs.changes.outputs.words }}
           SAID: ${{ needs.words.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           [ "$RESULT" = "success" ] || { [ "$RUST" = "false" ] && [ "$RESULT" = "skipped" ]; } \
             || { echo "::error::the tests ended as $RESULT"; exit 1; }
-          [ "$WALKED" = "success" ] || { [ "$RUST" = "false" ] && [ "$WALKED" = "skipped" ]; } \
+          [ "$WALKED" = "success" ] || { [ "$ON_MAIN" = "false" ] && [ "$WALKED" = "skipped" ]; } \
             || { echo "::error::the end to end tests ended as $WALKED"; exit 1; }
           [ "$SAID" = "success" ] || { [ "$WORDS" = "false" ] && [ "$SAID" = "skipped" ]; } \
             || { echo "::error::the translated words ended as $SAID"; exit 1; }
@@ -294,9 +294,7 @@ jobs:
 
   coverage:
     name: coverage
-    needs: changes
-    # a dependency bump changes no line of ours, so it pays for neither coverage nor Sonar
-    if: github.actor != 'dependabot[bot]' && needs.changes.outputs.window == 'true'
+    if: github.event_name != 'pull_request'
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -357,8 +355,7 @@ jobs:
 
   coverage-windows:
     name: coverage / the Windows crates
-    needs: changes
-    if: github.actor != 'dependabot[bot]' && needs.changes.outputs.rust == 'true'
+    if: github.event_name != 'pull_request'
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
@@ -403,14 +400,7 @@ jobs:
     needs: [coverage, coverage-windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # a branch that only touched the window measured no Windows crate, and Sonar reads what there is
-    if: >-
-      always()
-      && needs.coverage.result == 'success'
-      && contains(fromJSON('["success", "skipped"]'), needs.coverage-windows.result)
-      && github.actor != 'dependabot[bot]'
-      && (github.event_name == 'push'
-      || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name != 'pull_request'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -423,7 +413,6 @@ jobs:
           path: .
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.coverage-windows.result == 'success'
         with:
           name: coverage-windows
           path: .
@@ -454,13 +443,33 @@ jobs:
             -Dsonar.rust.clippy.enabled=false
             -Dsonar.cpd.exclusions=app/src/locales.ts
             -Dsonar.coverage.exclusions=app/src/main.tsx,app/src-tauri/src/**,crates/cp-panel/src/main.rs,crates/cp-panel/src/app.rs,crates/cp-panel/src/handing.rs,crates/cp-panel/src/orders.rs,crates/cp-panel/src/here.rs,crates/cp-panel/src/showing.rs,crates/cp-panel/src/balloon_window.rs,crates/cp-panel/src/measure.rs,crates/cp-panel/src/reaching.rs
-            -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
+            -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
+
+  budget:
+    name: Latency stays within budget
+    if: github.event_name != 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      CP_BUDGET_SLACK: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Rust, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: budget
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo run -p cp-store --release --example budget
+      - run: cargo run -p cp-config --release --example weigh
 
   gate:
     name: CI / gate
     if: always()
-    needs: [changes, check, e2e, words, tests, lint, window, prose, cross, deny, coverage, coverage-windows, sonar]
+    needs: [changes, check, e2e, words, tests, lint, window, prose, cross, deny, coverage, coverage-windows, sonar, budget]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -468,10 +477,9 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           RUST: ${{ needs.changes.outputs.rust }}
-          WINDOW: ${{ needs.changes.outputs.window }}
           WORDS: ${{ needs.changes.outputs.words }}
           FRONT: ${{ needs.changes.outputs.front }}
-          MEASURED: ${{ github.actor != 'dependabot[bot]' }}
+          ON_MAIN: ${{ github.event_name != 'pull_request' }}
           CHECK: ${{ needs.check.result }}
           E2E: ${{ needs.e2e.result }}
           SAID: ${{ needs.words.result }}
@@ -484,6 +492,7 @@ jobs:
           COVERAGE: ${{ needs.coverage.result }}
           COVERAGE_WINDOWS: ${{ needs.coverage-windows.result }}
           SONAR: ${{ needs.sonar.result }}
+          BUDGET: ${{ needs.budget.result }}
         run: |
           set -euo pipefail
           failed=0
@@ -508,19 +517,19 @@ jobs:
                 ;;
             esac
           }
-          both() { [ "$1" = "true" ] && [ "$2" = "true" ] && echo true || echo false; }
 
           must "what the branch touched" "$CHANGES"
           must "tests" "$TESTS"
           must "markdown" "$PROSE"
           when "test" "$RUST" "$CHECK"
-          when "end to end" "$RUST" "$E2E"
+          when "end to end" "$ON_MAIN" "$E2E"
           when "the macOS crates still build" "$RUST" "$CROSS"
           when "fmt" "$RUST" "$LINT"
           when "advisories + licences" "$RUST" "$DENY"
           when "the translated words" "$WORDS" "$SAID"
           when "frontend" "$FRONT" "$FRONTEND"
-          when "coverage" "$(both "$WINDOW" "$MEASURED")" "$COVERAGE"
-          when "coverage / the Windows crates" "$(both "$RUST" "$MEASURED")" "$COVERAGE_WINDOWS"
-          when "sonarcloud" false "$SONAR"
+          when "coverage" "$ON_MAIN" "$COVERAGE"
+          when "coverage / the Windows crates" "$ON_MAIN" "$COVERAGE_WINDOWS"
+          when "sonarcloud" "$ON_MAIN" "$SONAR"
+          when "latency" "$ON_MAIN" "$BUDGET"
           exit "$failed"

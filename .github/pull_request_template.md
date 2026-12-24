@@ -10,7 +10,7 @@ Refs #
 
 ## How it was tested
 
-<!-- What you ran or tried by hand, and on which system: Windows, macOS or both. CI runs the suite on both. -->
+<!-- What you ran or tried by hand, and on which system: Windows, macOS or both. CI runs the suite on Windows, and on macOS after the merge. -->
 
 ## Not covered
 
