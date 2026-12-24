@@ -6,7 +6,7 @@
 
 <p align="center"><em>An extra thumb for your clipboard. Formerly CopyPaste.</em></p>
 
-<p align="center"><strong>Your clipboard, with a memory. A history of everything you copy, on your own computer.</strong><br/>No accounts. No subscriptions. No telemetry. No cloud.</p>
+<p align="center"><strong>Your clipboard, with a memory. A history of everything you copy, on your own computer.</strong><br/>No accounts. No subscriptions. No ads. No cloud.</p>
 
 <p align="center"><strong>English</strong> · <a href="Inicio">Español</a></p>
 

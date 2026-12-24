@@ -16,7 +16,7 @@ Ajustes tiene siete secciones.
 
 - **Idioma**: por defecto, *El del sistema*. También puedes elegir español, inglés, chino simplificado o chino tradicional.
 - **Arranca con la sesión**: CoPanda se abre al iniciar sesión y espera en la bandeja. Viene activado desde el primer inicio. No necesita permisos de administrador.
-- **Permiso para pegar** (solo Mac): muestra si macOS le dio a CoPanda el permiso de Accesibilidad. Sin él, lo que eliges queda en el portapapeles y lo pegas tú. El botón **Conceder** te lleva a Ajustes del Sistema. Más en [[Primeros pasos|Primeros-pasos#en-mac-el-permiso-para-pegar]].
+- **Permiso para pegar** (solo Mac): muestra si macOS le dio a CoPanda el permiso de Accesibilidad. Sin él, lo que eliges queda en el portapapeles y lo pegas tú. El botón **Conceder** hace que macOS te pida el permiso; después puedes abrir desde ahí Ajustes del Sistema. Más en [[Primeros pasos|Primeros-pasos#en-mac-el-permiso-para-pegar]].
 
 **Panel**
 

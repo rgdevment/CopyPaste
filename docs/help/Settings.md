@@ -16,7 +16,7 @@ Settings has seven sections.
 
 - **Language**: by default, *System*. You can also pick English, Spanish, Simplified Chinese or Traditional Chinese.
 - **Start at login**: CoPanda opens when you log in and waits in the tray. It is on from the first run. It needs no administrator rights.
-- **Permission to paste** (Mac only): shows whether macOS gave CoPanda the Accessibility permission. Without it, what you pick stays on the clipboard for you to paste. The **Grant** button takes you to System Settings. More in [[First steps|First-Steps#on-a-mac-permission-to-paste]].
+- **Permission to paste** (Mac only): shows whether macOS gave CoPanda the Accessibility permission. Without it, what you pick stays on the clipboard for you to paste. The **Grant** button makes macOS ask you for the permission; after that, you can open System Settings from there. More in [[First steps|First-Steps#on-a-mac-permission-to-paste]].
 
 **Panel**
 
