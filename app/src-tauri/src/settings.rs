@@ -2,6 +2,9 @@ use crate::keys::Role;
 use cp_config::Config;
 use std::path::PathBuf;
 
+#[cfg(test)]
+pub use apart::{folder, former_folder, lives, pointer_places, usual_folder};
+
 pub const NOTICES: &str = include_str!("../../../THIRD-PARTY-BUNDLED.md");
 
 pub const LICENCES: &str = include_str!("../../../THIRD-PARTY-LICENSES.md");
@@ -16,6 +19,7 @@ pub fn licences() -> &'static str {
     LICENCES
 }
 
+#[cfg(not(test))]
 pub fn former_folder() -> Option<PathBuf> {
     #[cfg(windows)]
     {
@@ -31,6 +35,7 @@ pub fn former_folder() -> Option<PathBuf> {
     }
 }
 
+#[cfg(not(test))]
 pub fn folder() -> Option<PathBuf> {
     #[cfg(windows)]
     {
@@ -46,6 +51,7 @@ pub fn folder() -> Option<PathBuf> {
     }
 }
 
+#[cfg(not(test))]
 pub fn lives() -> Option<cp_core::elsewhere::Lives> {
     #[cfg(windows)]
     {
@@ -61,6 +67,7 @@ pub fn lives() -> Option<cp_core::elsewhere::Lives> {
     }
 }
 
+#[cfg(not(test))]
 pub fn pointer_places() -> Vec<PathBuf> {
     #[cfg(windows)]
     {
@@ -76,6 +83,7 @@ pub fn pointer_places() -> Vec<PathBuf> {
     }
 }
 
+#[cfg(not(test))]
 pub fn usual_folder() -> Option<PathBuf> {
     #[cfg(windows)]
     {
@@ -394,6 +402,10 @@ pub fn former(at: i64) -> Result<Option<Former>, String> {
     }
     Ok(Some(former))
 }
+
+#[cfg(test)]
+#[path = "settings_apart_test.rs"]
+mod apart;
 
 #[cfg(test)]
 #[path = "settings_test.rs"]

@@ -1,6 +1,10 @@
 use super::*;
 use cp_core::item::Format;
 
+fn room() -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("cp-win-pastes-{}", std::process::id()))
+}
+
 fn inline(id: &str, bytes: &[u8]) -> Format {
     Format {
         id: id.into(),
@@ -82,7 +86,7 @@ fn virtual_files_never_go_back_as_themselves_but_as_files_on_disk() {
             inline(&contents_id(0), b"hello"),
         ],
     };
-    let (owned, delivered) = pasted_files(&item, &cp_win_sys::paths::pastes_dir());
+    let (owned, delivered) = pasted_files(&item, &room());
     assert_eq!(
         delivered, 3,
         "the three virtual formats go out through the drop"
@@ -100,12 +104,13 @@ fn virtual_files_never_go_back_as_themselves_but_as_files_on_disk() {
     );
     let folder = std::path::Path::new(&paths[0]).parent().expect("a folder");
     std::fs::remove_dir_all(folder).ok();
+    std::fs::remove_dir(room()).ok();
 }
 
 #[test]
 fn an_item_without_virtual_files_pastes_no_files() {
     assert_eq!(
-        pasted_files(&Item::plain("hello"), &cp_win_sys::paths::pastes_dir()),
+        pasted_files(&Item::plain("hello"), &room()),
         (Vec::new(), 0)
     );
 }
