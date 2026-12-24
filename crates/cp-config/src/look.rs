@@ -892,6 +892,15 @@ impl BubbleShape {
     pub fn points(self) -> bool {
         self == Self::Pointed
     }
+
+    #[must_use]
+    pub fn drawn(self, fills_window: bool) -> Self {
+        if fills_window && self.points() {
+            Self::Rounded
+        } else {
+            self
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

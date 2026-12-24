@@ -15,7 +15,7 @@ No. Funciona completamente sin conexión. Fuera de la Microsoft Store, solo cons
 Windows 10 (1809 o posterior), Windows 11 y macOS Ventura 13.3 o posterior, en Mac con Apple Silicon o Intel. No hay versión para Linux.
 
 **¿En qué idiomas está?**
-Español e inglés. Toma el idioma de tu sistema y puedes cambiarlo en **Ajustes › General › Idioma**.
+Español, inglés, y chino simplificado y tradicional. Toma el idioma de tu sistema y puedes cambiarlo en **Ajustes › General › Idioma**.
 
 ## Privacidad
 

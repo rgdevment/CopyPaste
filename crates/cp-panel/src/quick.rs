@@ -131,6 +131,7 @@ impl Quick {
             return;
         }
         crate::dress::dress(chooser.global::<crate::Theme>(), (self.reach)().kept);
+        crate::app::spoken::dress(&chooser.global::<crate::Words>());
         chooser.set_complaint(Default::default());
         chooser.set_hints(crate::say::say(cp_core::words::panel::QUICK_HINTS).into());
         appear(chooser);
@@ -260,7 +261,6 @@ impl Quick {
                 return None;
             }
         };
-        crate::app::spoken::dress(&chooser.global::<crate::Words>());
         wire(self, &chooser);
         Some(self.chooser.get_or_init(|| chooser))
     }

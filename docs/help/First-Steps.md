@@ -16,8 +16,8 @@ Want to see it again? **Settings › About › Show the welcome**.
 
 To paste into the app you were in, macOS needs you to allow CoPanda under **Accessibility**. The welcome tour walks you through it:
 
-1. **System Settings › Privacy & Security › Accessibility** opens.
-2. Turn on **CoPanda** in the list.
+1. Press **Allow**. macOS shows a notice: choose **Open System Settings**.
+2. Under **Privacy & Security › Accessibility**, turn on **CoPanda**.
 3. Come back to CoPanda: it carries on by itself.
 
 CoPanda **does not read what you type**: the permission only lets it send `⌘V` when you choose something.

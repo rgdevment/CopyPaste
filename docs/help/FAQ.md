@@ -15,7 +15,7 @@ No. It works fully offline. Outside the Microsoft Store, it only checks for a ne
 Windows 10 (1809 or later), Windows 11 and macOS Ventura 13.3 or later, on Apple Silicon or Intel Macs. There is no Linux version.
 
 **Which languages is it in?**
-English and Spanish. It follows your system's language, and you can change it in **Settings › General › Language**.
+English, Spanish, and Simplified and Traditional Chinese. It follows your system's language, and you can change it in **Settings › General › Language**.
 
 ## Privacy
 

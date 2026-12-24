@@ -240,7 +240,17 @@ export const BUBBLE_TEXTS: Record<BubbleSize, { font: number; width: number }> =
   large: { font: 15, width: 400 },
 };
 
-export const BUBBLE_SHAPES: BubbleShape[] = ["straight", "rounded", "pointed"];
+const BUBBLE_SHAPES: BubbleShape[] = ["straight", "rounded", "pointed"];
+
+// on a Mac the bubble fills its window, so it has no room for the tail
+export function bubbleShapes(): BubbleShape[] {
+  return onMac() ? BUBBLE_SHAPES.filter((one) => one !== "pointed") : BUBBLE_SHAPES;
+}
+
+export function bubbleShapeOf(kept: Kept): BubbleShape {
+  const shape = kept["bubble-shape"] ?? "pointed";
+  return shape === "pointed" && onMac() ? "rounded" : shape;
+}
 
 export const BUBBLE_SIZES: BubbleSize[] = ["small", "medium", "large"];
 
