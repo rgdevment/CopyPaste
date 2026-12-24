@@ -1,7 +1,9 @@
+import { invoke } from "@tauri-apps/api/core";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App, { landing } from "../App";
+import { type Kept, keepingAll } from "../core";
 import { adopt, panelKeys } from "../locales";
 import { scene as asked, forPanel } from "./setup";
 
@@ -157,7 +159,7 @@ describe("the window", () => {
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Historial" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Historial");
-    expect(await screen.findByLabelText("Conservar")).toHaveValue("30");
+    expect(await screen.findByLabelText("Conservar")).toHaveValue("720h");
   });
 
   it("the chosen theme is written on the root, which is what paints it", async () => {
@@ -198,7 +200,7 @@ describe("the window", () => {
     const { invoke } = await import("@tauri-apps/api/core");
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Historial" }));
-    await who.selectOptions(await screen.findByLabelText("Conservar"), "0");
+    await who.selectOptions(await screen.findByLabelText("Conservar"), "forever");
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith("keep", {
         config: expect.objectContaining({ "keeps-days": 0 }),
@@ -401,6 +403,7 @@ describe("the window", () => {
       render(<App />);
       await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
       await userEvent.click(await screen.findByRole("button", { name: "Elegir archivo…" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Importar igual" }));
       expect(await screen.findByText("Este archivo está protegido con contraseña")).toBeDefined();
       return { invoke, real };
     };
@@ -459,6 +462,7 @@ describe("the window", () => {
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
     await userEvent.click(await screen.findByRole("button", { name: "Elegir archivo…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importar igual" }));
     expect(invoke).toHaveBeenCalledWith(
       "load_backup",
       expect.objectContaining({ path: "/donde/quiera/CopyPaste.cpbackup" }),
@@ -982,3 +986,76 @@ describe("the window", () => {
 function buttonsIn(rail: HTMLElement) {
   return Array.from(rail.querySelectorAll("button"));
 }
+
+describe("importing while the history lets things go", () => {
+  type Invoke = (what: string, args?: unknown) => Promise<unknown>;
+  const real = vi.mocked(invoke).getMockImplementation() as Invoke;
+
+  const importing = async (keep: string, sealed = false) => {
+    vi.mocked(invoke).mockClear();
+    vi.mocked(invoke).mockImplementation((async (what: string, args?: unknown) => {
+      if (what === "settings") {
+        const kept = (await real(what, args)) as Kept;
+        return { ...kept, ...keepingAll(keep) };
+      }
+      if (what === "backup_sealed") return sealed;
+      return real(what, args);
+    }) as never);
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Copia de seguridad" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("settings"));
+    const choose = await screen.findByRole("button", { name: "Elegir archivo…" });
+    await userEvent.click(choose);
+    return choose;
+  };
+
+  const touched = () =>
+    vi
+      .mocked(invoke)
+      .mock.calls.map(([what]) => what)
+      .filter((what) => what === "backup_sealed" || what === "load_backup");
+
+  afterEach(() => {
+    vi.mocked(invoke).mockImplementation(real as never);
+  });
+
+  it("loads without asking when nothing ever goes", async () => {
+    await importing("forever");
+    await waitFor(() => expect(touched()).toEqual(["backup_sealed", "load_backup"]));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it.each([
+    ["restart", "Hasta que se reinicie el equipo"],
+    ["1h", "1 hora"],
+    ["72h", "3 días"],
+    ["720h", "30 días"],
+    ["87600h", "3650 días"],
+  ])("asks before touching the file with %s", async (keep, span) => {
+    const choose = await importing(keep);
+    const question = await screen.findByRole("alertdialog");
+    expect(question).toHaveTextContent(`Conservar está en «${span}»`);
+    expect(touched()).toEqual([]);
+    expect(choose).not.toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(within(question).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(touched()).toEqual([]);
+    expect(choose).not.toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(choose);
+    await userEvent.click(await screen.findByRole("button", { name: "Importar igual" }));
+    await waitFor(() => expect(touched()).toEqual(["backup_sealed", "load_backup"]));
+    expect(await screen.findByText(/Llegaron 2 elementos/)).toBeDefined();
+  });
+
+  it("asks for the password of a sealed file only after the warning is accepted", async () => {
+    await importing("1h", true);
+    const question = await screen.findByRole("alertdialog");
+    expect(screen.queryByLabelText("Contraseña del respaldo")).toBeNull();
+    expect(touched()).toEqual([]);
+    await userEvent.click(within(question).getByRole("button", { name: "Importar igual" }));
+    expect(await screen.findByLabelText("Contraseña del respaldo")).toBeDefined();
+    expect(touched()).toEqual(["backup_sealed"]);
+  });
+});

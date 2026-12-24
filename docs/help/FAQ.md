@@ -49,7 +49,7 @@ Open the panel and press **Shift+Enter** (`⇧⏎` on a Mac). **Alt+Enter** (`�
 Yes, on Windows and on Mac. Drag the card into a web page, a chat or a folder.
 
 **How long does it keep things?**
-30 days by default. You can choose 7, 30 or 90 days, or Forever, in **Settings › History**. Pinned items are never deleted automatically.
+30 days by default. In **Settings › History** you can choose from one hour to Forever, or have it deleted every time the computer restarts. Pinned items are never deleted automatically.
 
 **How much space does it take?**
 5 GB by default. You can choose 512 MB, 1, 2, 5 or 10 GB, or no limit, in **Settings › History › History size**; once reached, the oldest unpinned items go first.

@@ -109,16 +109,14 @@ pub fn policy() -> cp_store::Policy {
     let Ok(kept) = cp_config::read(&path) else {
         return cp_store::Policy::default();
     };
-    policy_of(&kept, kept.keep_rules())
+    policy_of(&kept)
 }
 
-pub fn policy_of(kept: &Config, rules: Vec<cp_core::keeping::Rule>) -> cp_store::Policy {
-    let booted_at = rules
-        .iter()
-        .any(|rule| rule.lasts == cp_core::keeping::Lasts::Restart)
-        .then(booted_at)
-        .flatten();
-    cp_store::Policy::keeping(kept.keeps_days, kept.images_quota_mb).ruled_by(rules, booted_at)
+pub fn policy_of(kept: &Config) -> cp_store::Policy {
+    let booted_at = kept.goes_at_a_restart().then(booted_at).flatten();
+    cp_store::Policy::keeping(None, kept.images_quota_mb)
+        .lasting(kept.lasts())
+        .ruled_by(kept.keep_rules(), booted_at)
 }
 
 fn booted_at() -> Option<i64> {
@@ -238,7 +236,7 @@ fn track_moved(was: Option<&Config>, now: &Config) -> bool {
 fn keeping_moved(was: Option<&Config>, now: &Config) -> bool {
     was.is_none_or(|was| {
         was.rules != now.rules
-            || was.keeps_days != now.keeps_days
+            || was.lasts() != now.lasts()
             || was.images_quota_mb != now.images_quota_mb
             || was.private_span() != now.private_span()
     })

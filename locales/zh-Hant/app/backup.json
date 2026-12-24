@@ -51,6 +51,8 @@
   "inDone": "已匯入：{{items}}",
   "inAlready": "{{items}} 已存在，未重複匯入",
   "inNothing": "檔案中的內容已全部存在",
+  "inGoesSoon": "「歷史紀錄」中的保留時間設為「{{span}}」：匯入的內容如果未固定且已超過該時間，將被刪除。備份檔案不受影響",
+  "inAnyway": "仍要匯入",
   "inLocked": "此檔案受密碼保護",
   "inPassword": "備份的密碼",
   "inOpen": "開啟",

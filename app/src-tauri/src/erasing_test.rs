@@ -108,14 +108,14 @@ fn saved(store: &Store, kept: &Config) {
         store,
         &store.past_private(NOW, span.lasts_ms()).expect("expired"),
     );
-    let policy = crate::settings::policy_of(kept, kept.keep_rules());
+    let policy = crate::settings::policy_of(kept);
     store.sweep(&policy, NOW).expect("swept");
 }
 
 #[test]
 fn a_proposed_history_span_announces_what_saving_it_erases() {
     let (_dir, store) = filled();
-    let would = announced(&store, &unlimited(), Proposal::KeepsDays(20));
+    let would = announced(&store, &unlimited(), Proposal::Keeps("480h".into()));
     assert!(would.items > 2);
     assert!(would.extra > 0);
     let kept = Config {
@@ -275,7 +275,7 @@ fn a_proposal_equal_to_what_is_saved_adds_nothing() {
         ..Config::default()
     };
     for proposal in [
-        Proposal::KeepsDays(20),
+        Proposal::Keeps("480h".into()),
         Proposal::ImagesQuotaMb(1),
         Proposal::PrivateFor(PrivateFor::UntilClosed),
         Proposal::Rules(rules),
@@ -302,7 +302,10 @@ fn zero_days_and_zero_megabytes_mean_no_limit() {
         keeps_days: Some(7),
         ..unlimited()
     };
-    assert_eq!(announced(&store, &kept, Proposal::KeepsDays(0)), nothing);
+    assert_eq!(
+        announced(&store, &kept, Proposal::Keeps("forever".into())),
+        nothing
+    );
     let kept = Config {
         images_quota_mb: Some(1),
         ..unlimited()
@@ -364,7 +367,7 @@ fn an_unknown_span_or_kind_is_an_error() {
 #[test]
 fn every_proposal_is_read_from_the_shape_the_window_sends() {
     for (said, meant) in [
-        (r#"{"keeps-days":7}"#, Proposal::KeepsDays(7)),
+        (r#"{"keeps":"168h"}"#, Proposal::Keeps("168h".into())),
         (r#"{"images-quota-mb":500}"#, Proposal::ImagesQuotaMb(500)),
         (
             r#"{"private-for":"until-closed"}"#,
@@ -379,5 +382,47 @@ fn every_proposal_is_read_from_the_shape_the_window_sends() {
     ] {
         let read: Proposal = serde_json::from_str(said).expect(said);
         assert_eq!(read, meant);
+    }
+}
+
+#[test]
+fn a_proposed_time_of_hours_restart_or_forever_announces_what_saving_it_erases() {
+    for (said, lasts) in [
+        ("36h", Lasts::Hours(36)),
+        ("restart", Lasts::Restart),
+        ("forever", Lasts::Forever),
+    ] {
+        let (_dir, store) = filled();
+        let would = announced(&store, &unlimited(), Proposal::Keeps(said.into()));
+        let anyway = announced(&store, &unlimited(), Proposal::Keeps("forever".into()));
+        assert_eq!(
+            anyway.items, 2,
+            "the two private ones already past their time"
+        );
+        assert_eq!(would.items, anyway.items + would.extra, "{said}");
+        let kept = unlimited().lasting(lasts);
+        agrees(&store, would, || saved(&store, &kept));
+    }
+}
+
+#[test]
+fn a_time_the_history_cannot_have_is_refused() {
+    let (_dir, store) = filled();
+    for said in ["skip", "history", "", "x", "0h"] {
+        let proposal = Proposal::Keeps(said.into());
+        let would = weighed(&store, &unlimited(), proposal, NOW, only_open);
+        assert!(would.is_err(), "{said}");
+    }
+    assert_eq!(store.count().expect("counted"), 35);
+}
+
+#[test]
+fn going_from_restart_to_a_month_announces_nothing_beyond_what_was_going() {
+    let (_dir, store) = filled();
+    let kept = unlimited().lasting(Lasts::Restart);
+    let would = announced(&store, &kept, Proposal::Keeps("720h".into()));
+    assert!(would.items > 0);
+    if crate::settings::policy_of(&kept).booted_at.is_some() {
+        assert_eq!(would.extra, 0);
     }
 }

@@ -1657,3 +1657,28 @@ fn a_link_the_2x_left_is_counted_as_removed_and_what_it_points_at_is_left_alone(
     );
     assert!(!theirs.path().join("crash.log").exists());
 }
+
+#[test]
+fn what_the_look_counts_beyond_a_general_restart_or_hours_is_what_the_sweep_takes() {
+    use cp_core::keeping::Lasts;
+    let then = 1_758_000_000;
+    let now = in_millis(then) + 5 * 3_600_000;
+    for (lasts, booted_at, gone) in [
+        (Lasts::Restart, Some(now - 3_600_000), 4),
+        (Lasts::Restart, Some(in_millis(then) - 1), 0),
+        (Lasts::Restart, None, 0),
+        (Lasts::Hours(2), None, 4),
+        (Lasts::Hours(36), None, 0),
+        (Lasts::Forever, Some(now), 0),
+    ] {
+        let policy = crate::Policy::default()
+            .lasting(lasts)
+            .ruled_by(Vec::new(), booted_at);
+        let (said, _, swept) = looked_and_swept(&policy, now, then);
+        assert_eq!(
+            (said, swept),
+            (gone, gone as usize),
+            "{lasts:?} {booted_at:?}"
+        );
+    }
+}

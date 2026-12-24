@@ -40,6 +40,7 @@ export type Kept = {
   "paste-with"?: PasteWith;
   "opens-at"?: OpensAt;
   "keeps-days": number;
+  keeps?: string | null;
   "images-quota-mb": number;
   "thumb-quality"?: ThumbQuality;
   "text-size"?: TextSize;
@@ -95,7 +96,7 @@ export type Holds = { items: number; bytes: number };
 export type Taking = Holds & { extra: number };
 
 export type Proposal =
-  | { "keeps-days": number }
+  | { keeps: string }
   | { "images-quota-mb": number }
   | { "private-for": PrivateFor }
   | { rules: KeepRule[] }
@@ -126,6 +127,18 @@ export const AT_MOST_HOURS = 24 * 365 * 10;
 export function hoursOf(keep: string): number | null {
   const found = /^(\d+)h$/.exec(keep);
   return found ? Number(found[1]) : null;
+}
+
+export function keepOfAll(kept: Kept): string {
+  const days = kept["keeps-days"];
+  return kept.keeps ?? (days > 0 ? `${days * 24}h` : "forever");
+}
+
+// an older version reads only the days, so they never let go of anything sooner than the real time does
+export function keepingAll(keep: string): Pick<Kept, "keeps" | "keeps-days"> {
+  const hours = hoursOf(keep) ?? 0;
+  const whole = keep !== "restart" && hours % 24 === 0;
+  return { keeps: whole ? null : keep, "keeps-days": Math.ceil(hours / 24) };
 }
 
 export function keepOfKind(kept: Kept, kind: string): string {

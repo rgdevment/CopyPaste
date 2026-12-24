@@ -54,6 +54,8 @@
   "inDone": "Brought in: {{items}}",
   "inAlready": "{{items}} were already here and were not duplicated",
   "inNothing": "Everything in the file was already here",
+  "inGoesSoon": "In History, Keep is set to \"{{span}}\": what you import unpinned and is already past that time will be deleted. The file is not touched",
+  "inAnyway": "Import anyway",
   "inLocked": "This file is protected with a password",
   "inPassword": "The backup's password",
   "inOpen": "Open",

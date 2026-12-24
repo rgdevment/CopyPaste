@@ -87,7 +87,7 @@ Junto al título ves cuántos elementos hay y cuánto ocupan.
 
 **Límites**
 
-- **Conservar**: 7 días, 30 días (por defecto), 90 días o Siempre. Lo más antiguo se borra solo. Lo anclado nunca caduca.
+- **Conservar**: *Hasta que se reinicie el equipo*, 1 hora, 1 día, 3 días, 1 semana, 30 días (por defecto), 90 días, *Siempre* u *Otro…* para un número de horas, días o semanas. Lo más antiguo se borra solo. Lo anclado nunca caduca. Con *Hasta que se reinicie el equipo*, cada reinicio borra todo lo copiado, menos lo anclado y los tipos o aplicaciones con su propio tiempo.
 - **Espacio del historial**: 512 MB, 1, 2, 5 (por defecto) o 10 GB, o sin límite. Al llegar al tope se borra lo más antiguo, sea lo que sea; lo anclado se queda. Debajo ves cuánto ocupa hoy.
 
 **Por tipo**
@@ -122,7 +122,7 @@ Una regla para una aplicación, para todos sus tipos o solo uno, que gana a la d
 **Exportar e importar**
 
 - **Exportar…**: escribe un archivo `.cpbackup` con todo tu historial: textos, imágenes y lo anclado. **Proteger con contraseña** lo cifra.
-- **Elegir archivo…**: importa un `.cpbackup` y **suma** lo que trae a lo que ya tienes. Nada se pierde ni se duplica.
+- **Elegir archivo…**: importa un `.cpbackup` y **suma** lo que trae a lo que ya tienes. Nada se duplica. Si **Conservar** no está en *Siempre*, pregunta antes: lo que ya haya pasado ese tiempo y no esté anclado se borrará. El archivo no se toca.
 - **Datos de CopyPaste 2**: solo aparece si quedan en este equipo. **Traer el historial** los importa y **Borrar sus datos…** los quita cuando ya no los quieras.
 
 Todo esto se explica en [[Respaldo y migración|Respaldo-y-migración]].

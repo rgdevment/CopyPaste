@@ -2364,6 +2364,116 @@ fn a_sound_is_drawn_as_its_own_wave_and_other_files_are_not() {
     }
 }
 
+fn sweep_as_kept(store: &Store, path: &std::path::Path, thumbs: &std::path::Path) -> usize {
+    super::sweep_as_kept(store, path, thumbs, crate::app::now_ms()).expect("swept")
+}
+
+fn minutes_a_copy_lasts(kept: &cp_config::Config, first_sweep: i64) -> i64 {
+    const A_MINUTE: i64 = 60_000;
+    let dir = tempfile::tempdir().expect("a folder of its own");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let path = dir.path().join("config.toml");
+    cp_config::write(&path, kept).expect("written");
+    let copied = crate::app::now_ms();
+    keep(&store, &text("a code"), copied, None, None).expect("stored");
+    let mut tidying = Tidying::default();
+    (first_sweep..30 * 24 * 60)
+        .find(|minute| {
+            let now = copied + minute * A_MINUTE;
+            tidying.turn(&store, &path, &dir.path().join("thumbs"), now, false) > 0
+        })
+        .expect("it goes")
+}
+
+#[test]
+fn a_copy_kept_for_an_hour_goes_a_minute_past_it_at_most() {
+    let all = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(1));
+    let one_kind = ruled(vec![keep_rule(None, Some("text"), "1h")]);
+    for kept in [all, one_kind] {
+        for first_sweep in [0, 1, 30, 59] {
+            let lasted = minutes_a_copy_lasts(&kept, first_sweep);
+            assert!((60..=61).contains(&lasted), "{lasted} minutes");
+        }
+    }
+}
+
+#[test]
+fn a_longer_time_is_late_by_a_sixtieth_of_it_and_by_an_hour_at_most() {
+    use cp_core::keeping::Lasts;
+    for (hours, late) in [(2, 2), (24, 24), (72, 60)] {
+        let kept = cp_config::Config::default().lasting(Lasts::Hours(hours));
+        let due = i64::from(hours) * 60;
+        let lasted = minutes_a_copy_lasts(&kept, 1);
+        assert!((due..=due + late).contains(&lasted), "{hours} h: {lasted}");
+    }
+}
+
+#[test]
+fn after_a_night_asleep_or_a_clock_set_back_the_first_look_takes_what_is_past() {
+    let dir = aside("asleep");
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let path = dir.join("config.toml");
+    let kept = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(1));
+    cp_config::write(&path, &kept).expect("written");
+    let thumbs = dir.join("thumbs");
+    let hour = cp_core::keeping::AN_HOUR_MS;
+    let now = crate::app::now_ms();
+    let mut tidying = Tidying::default();
+    let mut turn = |store: &Store, now| tidying.turn(store, &path, &thumbs, now, false);
+    let pinned = keep(&store, &text("pinned"), now - 9 * hour, None, None).expect("stored");
+    store.set_pinned(pinned, true, now).expect("pinned");
+    assert_eq!(turn(&store, now), 0);
+
+    keep(&store, &text("last night"), now, None, None).expect("stored");
+    assert_eq!(turn(&store, now + 8 * hour), 1);
+
+    let earlier = now + 2 * hour;
+    keep(&store, &text("before"), earlier - 2 * hour, None, None).expect("stored");
+    assert_eq!(turn(&store, earlier), 1, "the clock went back six hours");
+    assert_eq!(store.count().expect("counted"), 1, "the pinned one stays");
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_sweep_that_could_not_be_made_is_tried_again_at_the_next_look() {
+    let dir = aside("sweep-again");
+    let db = dir.join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let path = dir.join("config.toml");
+    let kept = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(720));
+    cp_config::write(&path, &kept).expect("written");
+    let now = crate::app::now_ms();
+    keep(&store, &text("old"), now - 40 * A_DAY, None, None).expect("stored");
+    let holding = rusqlite::Connection::open(&db).expect("another program");
+    holding.execute_batch("BEGIN IMMEDIATE").expect("held");
+    let mut tidying = Tidying::default();
+    let mut turn = |now| tidying.turn(&store, &path, &dir.join("thumbs"), now, false);
+    assert_eq!(turn(now), 0);
+    holding.execute_batch("ROLLBACK").expect("let go");
+    assert_eq!(turn(now + 60_000), 1);
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_sweep_whose_settings_cannot_be_reached_is_tried_again_at_the_next_look() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let path = dir.path().join("config.toml");
+    let thumbs = dir.path().join("thumbs");
+    let now = crate::app::now_ms();
+    keep(&store, &text("old"), now - 40 * A_DAY, None, None).expect("stored");
+    std::fs::create_dir(&path).expect("something that cannot be read as a file");
+    let mut tidying = Tidying::default();
+    let mut turn = |now| tidying.turn(&store, &path, &thumbs, now, false);
+    assert_eq!(turn(now), 0);
+    std::fs::remove_dir(&path).expect("let go");
+    let kept = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(720));
+    cp_config::write(&path, &kept).expect("written");
+    assert_eq!(turn(now + 60_000), 1);
+}
+
 fn a_sweep(dir: &std::path::Path) -> (Store, std::path::PathBuf, std::path::PathBuf) {
     let store = Store::open(&dir.join("history.db")).expect("a store");
     let path = dir.join("config.toml");
@@ -2818,4 +2928,83 @@ fn a_sweep_counts_what_went_for_room_with_what_went_for_age() {
     assert_eq!(store.count().expect("counted"), 1);
     drop(store);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_general_time_becomes_the_policy_the_settings_window_also_builds() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts};
+    for (lasts, hours, restart) in [
+        (Lasts::Hours(1), Some(1), false),
+        (Lasts::Hours(36), Some(36), false),
+        (Lasts::Hours(48), Some(48), false),
+        (Lasts::Hours(720), Some(720), false),
+        (Lasts::Restart, None, true),
+        (Lasts::Forever, None, false),
+    ] {
+        let kept = cp_config::Config {
+            images_quota_mb: Some(1),
+            ..cp_config::Config::default()
+        }
+        .lasting(lasts);
+        let policy = policy_of(&kept);
+        assert_eq!(
+            policy.keep_for,
+            hours.map(|hours| hours * AN_HOUR_MS),
+            "{lasts:?}"
+        );
+        assert_eq!(policy.until_restart, restart, "{lasts:?}");
+        assert_eq!(policy.bytes_at_most, Some(1024 * 1024), "{lasts:?}");
+        assert!(policy.rules.is_empty(), "{lasts:?}");
+        assert_eq!(
+            policy.booted_at.is_some(),
+            restart && here::booted_at().is_some(),
+            "{lasts:?}"
+        );
+    }
+}
+
+#[test]
+fn rules_beside_the_general_time_make_the_same_policy_on_both_sides() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts};
+    for (lasts, app, kind, keep, keep_for, restart) in [
+        (Lasts::Restart, None, Some("image"), "forever", None, true),
+        (
+            Lasts::Hours(36),
+            None,
+            Some("text"),
+            "restart",
+            Some(36),
+            false,
+        ),
+        (Lasts::Forever, Some("Mail"), None, "1h", None, false),
+    ] {
+        let kept = cp_config::Config {
+            images_quota_mb: Some(1),
+            rules: vec![cp_config::rules::KeepRule {
+                app: app.map(str::to_owned),
+                kind: kind.map(str::to_owned),
+                keep: keep.to_owned(),
+            }],
+            ..cp_config::Config::default()
+        }
+        .lasting(lasts);
+        let asks = restart || keep == "restart";
+        let policy = policy_of(&kept);
+        assert_eq!(
+            policy.booted_at.is_some(),
+            asks && here::booted_at().is_some()
+        );
+        assert_eq!(
+            policy,
+            cp_store::Policy {
+                keep_for: keep_for.map(|hours| hours * AN_HOUR_MS),
+                until_restart: restart,
+                bytes_at_most: Some(1024 * 1024),
+                rules: kept.keep_rules(),
+                booted_at: policy.booted_at,
+                ..cp_store::Policy::default()
+            },
+            "{lasts:?} with {keep}"
+        );
+    }
 }

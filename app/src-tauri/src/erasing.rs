@@ -1,12 +1,13 @@
 use cp_config::rules::KeepRule;
 use cp_config::{Config, PrivateFor};
 use cp_core::emptying::{Span, ordered, span_of};
+use cp_core::keeping::Lasts;
 use cp_store::Store;
 
 #[derive(serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum Proposal {
-    KeepsDays(u16),
+    Keeps(String),
     ImagesQuotaMb(u32),
     PrivateFor(PrivateFor),
     Rules(Vec<KeepRule>),
@@ -43,7 +44,12 @@ fn weighed(
 ) -> Result<Erasing, String> {
     let mut proposed = kept.clone();
     match proposal {
-        Proposal::KeepsDays(days) => proposed.keeps_days = Some(days),
+        Proposal::Keeps(said) => {
+            let lasts = Lasts::read(&said)
+                .filter(|lasts| !matches!(lasts, Lasts::Skip | Lasts::History))
+                .ok_or("that time to keep the history is unknown")?;
+            proposed = proposed.lasting(lasts);
+        }
         Proposal::ImagesQuotaMb(mb) => proposed.images_quota_mb = Some(mb),
         Proposal::PrivateFor(span) => proposed.private_for = Some(span),
         Proposal::Rules(rules) => proposed.rules = rules,
@@ -78,7 +84,7 @@ fn swept(
     now: i64,
     still_open: impl Fn(&str) -> bool,
 ) -> cp_store::Result<Erasing> {
-    let policy = |config: &Config| crate::settings::policy_of(config, config.keep_rules());
+    let policy = crate::settings::policy_of;
     let private = |config: &Config| private_going(store, config.private_span(), now, &still_open);
     let (would, extra) = store.would_sweep_beyond(
         (&policy(proposed), private(proposed)?),

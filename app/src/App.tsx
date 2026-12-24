@@ -158,7 +158,7 @@ export default function App() {
                 {kept && where === "keys" && <Keys kept={kept} change={change} />}
                 {kept && where === "filters" && <Filters kept={kept} change={change} />}
                 {kept && where === "history" && <History kept={kept} change={change} />}
-                {where === "backup" && <Backup />}
+                {where === "backup" && <Backup kept={kept} />}
                 {where === "about" && <About kept={kept} change={change} />}
               </div>
             </main>

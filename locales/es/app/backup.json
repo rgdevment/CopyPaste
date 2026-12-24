@@ -54,6 +54,8 @@
   "inDone": "Llegaron {{items}}",
   "inAlready": "{{items}} ya estaban y no se duplicaron",
   "inNothing": "Todo lo del archivo ya estaba aquí",
+  "inGoesSoon": "En Historial, Conservar está en «{{span}}»: lo que importes sin anclar y ya haya pasado ese tiempo se borrará. El archivo no se toca",
+  "inAnyway": "Importar igual",
   "inLocked": "Este archivo está protegido con contraseña",
   "inPassword": "Contraseña del respaldo",
   "inOpen": "Abrir",

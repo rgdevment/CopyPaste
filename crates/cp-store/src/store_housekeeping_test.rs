@@ -223,6 +223,36 @@ fn purging_on_its_own_leaves_nothing_in_the_log_either() {
 }
 
 #[test]
+fn what_goes_by_age_alone_is_not_left_legible_in_the_file_nor_in_the_log() {
+    use cp_core::keeping::{Lasts, Rule};
+    let everything = Rule {
+        app: None,
+        kind: None,
+        lasts: Lasts::Hours(1),
+    };
+    for policy in [
+        general(Lasts::Hours(1), None),
+        general(Lasts::Forever, None).ruled_by(vec![everything], None),
+    ] {
+        let dir = tempfile::tempdir().expect("a folder");
+        let store = Store::open(&dir.path().join("history.db")).expect("opened");
+        let secret = "a one time code";
+        store.insert_text("uuid-r", secret, 1).expect("insert");
+        assert!(store.checkpoint().expect("into the file"));
+        assert_eq!(store.expire_past(&policy, KEEPING_NOW).expect("gone"), 1);
+        for name in ["history.db", "history.db-wal"] {
+            let file = std::fs::read(dir.path().join(name)).expect("can be read");
+            assert!(
+                !file
+                    .windows(secret.len())
+                    .any(|window| window == secret.as_bytes()),
+                "{name}: {policy:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn broken_items_go_after_their_grace_and_take_their_bytes_along() {
     let (dir, store) = on_disk();
     let id = store
@@ -1336,4 +1366,219 @@ fn a_restart_cuts_at_the_boot_and_forever_or_no_time_never_lets_go() {
     assert!(!shielded.lets_go(Some("mail"), None, 0, now));
     assert!(shielded.lets_go(Some("Vivaldi"), None, 0, now));
     assert!(shielded.lets_go(None, None, 0, now));
+}
+
+const KEEPING_NOW: i64 = 100 * A_DAY;
+const BOOT: i64 = KEEPING_NOW - 2 * cp_core::keeping::AN_HOUR_MS;
+
+fn aged_history() -> (tempfile::TempDir, Store, Vec<i64>) {
+    let (dir, store) = on_disk();
+    let hour = cp_core::keeping::AN_HOUR_MS;
+    let ids: Vec<i64> = [
+        ("old", "from long ago", 40 * A_DAY),
+        ("before-boot", "before the boot", 3 * hour),
+        ("after-boot", "after the boot", hour / 2),
+        ("pinned", "pinned and ancient", 90 * A_DAY),
+        ("used", "old but pasted since", 40 * A_DAY),
+        ("address", "10.0.0.1", 3 * A_DAY),
+        ("mail-app", "from the mail app", 3 * A_DAY),
+    ]
+    .iter()
+    .map(|(uuid, what, age)| {
+        store
+            .insert_text(uuid, what, KEEPING_NOW - age)
+            .expect("insert")
+    })
+    .collect();
+    store.set_pinned(ids[3], true, 1).expect("pinned");
+    store
+        .record_paste(ids[4], KEEPING_NOW - hour / 2)
+        .expect("pasted");
+    store.set_source(ids[6], "Mail", 1).expect("source");
+    (dir, store, ids)
+}
+
+fn general(lasts: cp_core::keeping::Lasts, booted_at: Option<i64>) -> Policy {
+    Policy::default()
+        .lasting(lasts)
+        .ruled_by(Vec::new(), booted_at)
+}
+
+fn left_after(policy: &Policy) -> Vec<usize> {
+    let (_dir, store, ids) = aged_history();
+    store.sweep(policy, KEEPING_NOW).expect("swept");
+    let alive = alive(&store);
+    (0..ids.len())
+        .filter(|at| alive.contains(&ids[*at]))
+        .collect()
+}
+
+#[test]
+fn letting_go_of_what_is_past_its_time_takes_what_a_whole_sweep_would_by_age() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts, Rule};
+    let one_kind = Rule {
+        app: None,
+        kind: Some(cp_core::kind::Kind::Text),
+        lasts: Lasts::Hours(1),
+    };
+    for policy in [
+        general(Lasts::Hours(1), None),
+        general(Lasts::Restart, Some(BOOT)),
+        general(Lasts::Forever, None),
+        general(Lasts::Forever, None).ruled_by(vec![one_kind], None),
+    ] {
+        let (_dir, store, _) = aged_history();
+        let gone = store.expire_past(&policy, KEEPING_NOW).expect("let go");
+        let (_other, whole, _) = aged_history();
+        let swept = whole.sweep(&policy, KEEPING_NOW).expect("swept");
+        assert_eq!(gone, swept.expired, "{policy:?}");
+        assert_eq!(alive(&store), alive(&whole), "{policy:?}");
+    }
+    assert_eq!(general(Lasts::Hours(1), None).shortest(), Some(AN_HOUR_MS));
+}
+
+#[test]
+fn the_shortest_time_in_use_is_the_general_one_or_a_rule_s() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts, Rule};
+    let rule = |lasts| Rule {
+        app: None,
+        kind: None,
+        lasts,
+    };
+    for (all, rules, shortest) in [
+        (Lasts::Forever, vec![], None),
+        (Lasts::Restart, vec![rule(Lasts::Restart)], None),
+        (Lasts::Hours(720), vec![], Some(720)),
+        (Lasts::Hours(720), vec![rule(Lasts::Forever)], Some(720)),
+        (
+            Lasts::Hours(720),
+            vec![rule(Lasts::Hours(24)), rule(Lasts::Hours(2))],
+            Some(2),
+        ),
+        (Lasts::Hours(1), vec![rule(Lasts::Hours(24))], Some(1)),
+        (Lasts::Forever, vec![rule(Lasts::Hours(3))], Some(3)),
+    ] {
+        let policy = general(all, None).ruled_by(rules.clone(), None);
+        assert_eq!(
+            policy.shortest(),
+            shortest.map(|hours: i64| hours * AN_HOUR_MS),
+            "{all:?} {rules:?}"
+        );
+    }
+}
+
+#[test]
+fn a_general_time_of_hours_forever_or_restart_takes_only_what_is_past_it() {
+    use cp_core::keeping::Lasts;
+    let boot = Some(BOOT);
+    assert_eq!(left_after(&general(Lasts::Hours(1), None)), [2, 3, 4]);
+    assert_eq!(
+        left_after(&general(Lasts::Hours(96), None)),
+        [1, 2, 3, 4, 5, 6]
+    );
+    assert_eq!(
+        left_after(&general(Lasts::Forever, boot)),
+        [0, 1, 2, 3, 4, 5, 6]
+    );
+    assert_eq!(left_after(&general(Lasts::Restart, boot)), [2, 3, 4]);
+    assert_eq!(
+        left_after(&general(Lasts::Restart, None)),
+        [0, 1, 2, 3, 4, 5, 6]
+    );
+}
+
+#[test]
+fn a_restart_with_no_known_boot_takes_nothing_even_beside_rules() {
+    use cp_core::keeping::Lasts;
+    let policy = Policy::default().lasting(Lasts::Restart).ruled_by(
+        vec![
+            rule(None, Some(Kind::Image), Lasts::Hours(1)),
+            rule(Some("Mail"), None, Lasts::Restart),
+        ],
+        None,
+    );
+    assert_eq!(left_after(&policy), [0, 1, 2, 3, 4, 5, 6]);
+}
+
+#[test]
+fn a_rule_wins_over_the_general_time_in_both_directions() {
+    use cp_core::keeping::Lasts;
+    for (kind, app) in [
+        (Some(Kind::Ip), None),
+        (None, Some("mail")),
+        (Some(Kind::Text), Some("mail")),
+    ] {
+        let at = if kind == Some(Kind::Ip) { 5 } else { 6 };
+        let shield = Policy::default()
+            .lasting(Lasts::Restart)
+            .ruled_by(vec![rule(app, kind, Lasts::Forever)], Some(BOOT));
+        assert_eq!(left_after(&shield), [2, 3, 4, at], "{app:?} {kind:?}");
+        let cut = Policy::default()
+            .lasting(Lasts::Forever)
+            .ruled_by(vec![rule(app, kind, Lasts::Hours(1))], None);
+        let left: Vec<usize> = (0..7).filter(|one| *one != at).collect();
+        assert_eq!(left_after(&cut), left, "{app:?} {kind:?}");
+    }
+}
+
+#[test]
+fn what_is_counted_is_exactly_what_the_sweep_then_takes_for_every_general_time_and_rule() {
+    use cp_core::keeping::Lasts;
+    let times = [
+        Lasts::Hours(1),
+        Lasts::Hours(36),
+        Lasts::Hours(96),
+        Lasts::Hours(720),
+        Lasts::Restart,
+        Lasts::Forever,
+    ];
+    let ruled = [
+        Vec::new(),
+        vec![rule(None, Some(Kind::Ip), Lasts::Forever)],
+        vec![rule(None, Some(Kind::Ip), Lasts::Hours(1))],
+        vec![rule(Some("mail"), None, Lasts::Restart)],
+        vec![rule(Some("mail"), Some(Kind::Text), Lasts::Hours(100))],
+        vec![rule(None, Some(Kind::Text), Lasts::History)],
+    ];
+    for lasts in times {
+        for rules in &ruled {
+            for boot in [None, Some(BOOT)] {
+                let policy = Policy::default()
+                    .lasting(lasts)
+                    .ruled_by(rules.clone(), boot);
+                let case = format!("{lasts:?} {rules:?} {boot:?}");
+                let (_dir, store, ids) = aged_history();
+                let (would, extra) = store
+                    .would_sweep_beyond(
+                        (&policy, Vec::new()),
+                        (&Policy::default(), Vec::new()),
+                        KEEPING_NOW,
+                    )
+                    .expect("counted");
+                assert_eq!(alive(&store).len(), 7, "counting takes nothing: {case}");
+                let swept = store.sweep(&policy, KEEPING_NOW).expect("swept");
+                assert_eq!(would.items, swept.expired as i64, "{case}");
+                assert_eq!(extra, would.items, "{case}");
+                assert_eq!(alive(&store).len(), 7 - swept.expired, "{case}");
+                assert!(alive(&store).contains(&ids[3]), "pinned: {case}");
+                assert!(alive(&store).contains(&ids[4]), "pasted since: {case}");
+            }
+        }
+    }
+}
+
+#[test]
+fn going_from_a_restart_to_a_month_adds_nothing_and_the_way_back_does() {
+    use cp_core::keeping::Lasts;
+    let (_dir, store, _) = aged_history();
+    let month = general(Lasts::Hours(720), None);
+    let restart = general(Lasts::Restart, Some(BOOT));
+    let beyond = |proposed: &Policy, kept: &Policy| {
+        store
+            .would_sweep_beyond((proposed, Vec::new()), (kept, Vec::new()), KEEPING_NOW)
+            .expect("counted")
+            .1
+    };
+    assert_eq!(beyond(&month, &restart), 0);
+    assert_eq!(beyond(&restart, &month), 3);
 }

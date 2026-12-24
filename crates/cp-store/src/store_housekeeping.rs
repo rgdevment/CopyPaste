@@ -1,5 +1,6 @@
 use super::Store;
 use crate::Result;
+use cp_core::keeping::Lasts;
 
 impl Store {
     pub fn open_beside(path: &std::path::Path, blobs: &std::path::Path) -> Result<Self> {
@@ -78,11 +79,7 @@ impl Store {
         if let Some(grace) = policy.broken_for {
             swept.broken = self.purge_broken_before(now - grace)?;
         }
-        if !policy.rules.is_empty() {
-            swept.expired = self.expire_by_rules(policy, now)?;
-        } else if let Some(age) = policy.keep_for {
-            swept.expired = self.expire(now - age, now)?;
-        }
+        swept.expired = self.expire_as(policy, now)?;
         if let Some(keep) = policy.keep_at_most {
             swept.over_count = self.erase_where(
                 &format!(
@@ -98,6 +95,23 @@ impl Store {
             swept.over_bytes = self.evict_until_under(limit, now)?;
         }
         Ok(swept)
+    }
+
+    pub fn expire_past(&self, policy: &Policy, now: i64) -> Result<usize> {
+        let gone = self.expire_as(policy, now)?;
+        if gone > 0 {
+            let _ = self.checkpoint_briefly();
+        }
+        Ok(gone)
+    }
+
+    fn expire_as(&self, policy: &Policy, now: i64) -> Result<usize> {
+        if !policy.rules.is_empty() {
+            return self.expire_by_rules(policy, now);
+        }
+        policy
+            .cut(Lasts::History, now)
+            .map_or(Ok(0), |cut| self.expire(cut, now))
     }
 
     fn expire_by_rules(&self, policy: &Policy, now: i64) -> Result<usize> {
@@ -177,6 +191,7 @@ impl Store {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Policy {
     pub keep_for: Option<i64>,
+    pub until_restart: bool,
     pub keep_at_most: Option<i64>,
     pub bytes_at_most: Option<i64>,
     pub broken_for: Option<i64>,
@@ -209,6 +224,7 @@ impl Policy {
             keep_for: days
                 .filter(|days| *days > 0)
                 .map(|days| i64::from(days) * A_DAY),
+            until_restart: false,
             keep_at_most: None,
             bytes_at_most: quota_mb
                 .filter(|mb| *mb > 0)
@@ -228,8 +244,40 @@ impl Policy {
         now: i64,
     ) -> bool {
         let lasts = cp_core::keeping::keeping(&self.rules, app, kind);
+        self.cut(lasts, now).is_some_and(|cut| touched < cut)
+    }
+
+    fn cut(&self, lasts: Lasts, now: i64) -> Option<i64> {
+        let lasts = if lasts == Lasts::History && self.until_restart {
+            Lasts::Restart
+        } else {
+            lasts
+        };
         cp_core::keeping::cutoff(lasts, now, self.keep_for, self.booted_at)
-            .is_some_and(|cut| touched < cut)
+    }
+
+    #[must_use]
+    pub fn shortest(&self) -> Option<i64> {
+        self.rules
+            .iter()
+            .filter_map(|rule| match rule.lasts {
+                Lasts::Hours(hours) => Some(i64::from(hours) * cp_core::keeping::AN_HOUR_MS),
+                _ => None,
+            })
+            .chain(self.keep_for)
+            .min()
+    }
+
+    #[must_use]
+    pub fn lasting(self, lasts: Lasts) -> Self {
+        Self {
+            keep_for: match lasts {
+                Lasts::Hours(hours) => Some(i64::from(hours) * cp_core::keeping::AN_HOUR_MS),
+                _ => None,
+            },
+            until_restart: lasts == Lasts::Restart,
+            ..self
+        }
     }
 
     #[must_use]

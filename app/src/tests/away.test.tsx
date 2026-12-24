@@ -89,7 +89,7 @@ describe("the folder is away while the settings are opened", () => {
     await waitFor(async () => expect((await callsTo("settings")).length).toBe(before + 1));
     expect(screen.queryByText(new RegExp(REFUSED))).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Historial" }));
-    expect(await screen.findByLabelText("Conservar")).toHaveValue("30");
+    expect(await screen.findByLabelText("Conservar")).toHaveValue("720h");
   });
 
   it("opens on Backup, where the data folder lives, with no second notice to retry", async () => {

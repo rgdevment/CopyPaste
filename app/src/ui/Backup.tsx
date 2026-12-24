@@ -2,10 +2,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
+import { type Kept, keepOfAll } from "../core";
 import { items, t } from "../locales";
 import { asProse, Card, Line, wentWrong, whileBusy } from "./Bits";
 import DataFolder from "./DataFolder";
 import { hot, useErasing } from "./Erasing";
+import { spanSaid } from "./KeepRules";
 
 type Former = {
   path: string;
@@ -198,7 +200,7 @@ function Unlock({
   );
 }
 
-export default function Backup() {
+export default function Backup({ kept }: { kept: Kept | null }) {
   const room = useErasing();
   const [former, setFormer] = useState<Former | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -334,6 +336,25 @@ export default function Backup() {
       setBusy(null);
       return;
     }
+    const keep = kept && keepOfAll(kept);
+    if (!keep || keep === "forever") {
+      await load(chosen);
+      return;
+    }
+    setBusy(null);
+    room.erase({
+      origin: "import",
+      from: "button",
+      always: true,
+      says: () => t("inGoesSoon", { span: spanSaid(keep, kept) }),
+      does: t("inAnyway"),
+      count: () => Promise.resolve({ items: 0, bytes: 0, extra: 0 }),
+      apply: () => void load(chosen),
+    });
+  };
+
+  const load = async (chosen: string) => {
+    setBusy("in");
     try {
       if (await invoke<boolean>("backup_sealed", { path: chosen })) {
         setLocked(chosen);

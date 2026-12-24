@@ -1,3 +1,4 @@
+use cp_core::keeping::Lasts;
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -49,6 +50,7 @@ pub const THE_SYSTEMS: &[&str] = &[
     "Shift+Delete",
 ];
 
+const HOURS_A_DAY: u32 = 24;
 pub const KEEPS_DAYS: u16 = 30;
 
 pub const IMAGES_QUOTA_MB: u32 = 5120;
@@ -164,6 +166,11 @@ pub struct Config {
     pub opens_at: OpensAt,
     #[serde(with = "count")]
     pub keeps_days: Option<u16>,
+    #[serde(
+        deserialize_with = "maybe_said",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub keeps: Option<String>,
     #[serde(with = "count", default)]
     pub images_quota_mb: Option<u32>,
     #[serde(with = "look::lenient")]
@@ -211,6 +218,19 @@ pub struct Config {
         skip_serializing_if = "look::Colors::is_plain"
     )]
     pub colors: look::Colors,
+}
+
+fn maybe_said<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Option<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Said {
+        Word(String),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Said::deserialize(reader)? {
+        Said::Word(said) => Some(said),
+        Said::Other(_) => None,
+    })
 }
 
 mod maybe {
@@ -279,6 +299,7 @@ impl Default for Config {
             paste_with: PasteWith::default(),
             opens_at: OpensAt::default(),
             keeps_days: Some(KEEPS_DAYS),
+            keeps: None,
             images_quota_mb: Some(IMAGES_QUOTA_MB),
             thumb_quality: ThumbQuality::default(),
             welcomed: None,
@@ -366,9 +387,8 @@ impl Config {
         {
             self.forms_shortcut.clear();
         }
-        if self.keeps_days == Some(0) {
-            self.keeps_days = None;
-        }
+        let lasts = self.lasts();
+        self = self.lasting(lasts);
         if self.images_quota_mb == Some(0) {
             self.images_quota_mb = None;
         }
@@ -384,11 +404,56 @@ impl Config {
     }
 
     #[must_use]
+    pub fn lasts(&self) -> Lasts {
+        let days = self.keeps_days.filter(|days| *days > 0);
+        self.keeps
+            .as_deref()
+            .and_then(Lasts::read)
+            .filter(|lasts| in_days(*lasts) == Some(days))
+            .unwrap_or_else(|| {
+                days.map_or(Lasts::Forever, |days| {
+                    Lasts::Hours(u32::from(days) * HOURS_A_DAY)
+                })
+            })
+    }
+
+    #[must_use]
+    pub fn lasting(mut self, lasts: Lasts) -> Self {
+        if let Some(days) = in_days(lasts) {
+            let whole = match lasts {
+                Lasts::Hours(hours) => hours % HOURS_A_DAY == 0,
+                _ => lasts == Lasts::Forever,
+            };
+            self.keeps_days = days;
+            self.keeps = (!whole).then(|| lasts.said());
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn goes_at_a_restart(&self) -> bool {
+        self.lasts() == Lasts::Restart
+            || self
+                .keep_rules()
+                .iter()
+                .any(|rule| rule.lasts == Lasts::Restart)
+    }
+
+    #[must_use]
     pub fn keep_rules(&self) -> Vec<cp_core::keeping::Rule> {
         self.rules
             .iter()
             .filter_map(rules::KeepRule::understood)
             .collect()
+    }
+}
+
+// an older version reads only the days, so they never let go of anything sooner than the real time does
+fn in_days(lasts: Lasts) -> Option<Option<u16>> {
+    match lasts {
+        Lasts::Restart | Lasts::Forever => Some(None),
+        Lasts::Hours(hours) => u16::try_from(hours.div_ceil(HOURS_A_DAY)).ok().map(Some),
+        Lasts::Skip | Lasts::History => None,
     }
 }
 

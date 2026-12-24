@@ -77,9 +77,9 @@ MB at most, stays on your computer and leaves it only in a report you share.
   computer: Windows OCR on Windows, Apple Vision on macOS.
 - **The files and folders you copy**, where they are: the text in a picture, the
   waveform of a sound, details such as a size or a duration, and how many items
-  a folder holds. Windows itself makes the previews of files; on macOS, CoPanda
-  makes them only of pictures, when you open a card with several files. The
-  history keeps what it finds, not the file.
+  a folder holds. Windows makes the previews of files. CoPanda makes only those
+  of pictures in a card with several files: on macOS always, and on Windows when
+  the system has none. The history keeps what it finds, not the file.
 - **The application in front**, to know where a copy came from and how to paste.
 - **Your screenshots, on macOS**, if you turn on **Keep screenshots**, which is
   off until you do. CoPanda then watches the folder where macOS saves them.
@@ -272,8 +272,10 @@ the fonts you chose. **Read it before you share it.**
 ## Deleting your data
 
 - **On its own.** What you did not pin goes 30 days after you last copied or
-  used it, or after the 7 or 90 you choose, or never. Past the size you set, 5
-  GB unless you change it, the oldest goes first. It looks every hour.
+  used it, or after the time you choose: from one hour to never, or at every
+  restart of the computer. Past the size you set, 5 GB unless you change it, the
+  oldest goes first. A kind or an application with a time of its own keeps to it.
+  It looks every hour, and more often when you keep things for a short time.
 - **One card.** Select it and press `Delete`, or `⌘⌫` on a Mac, or use the bin
   on the card.
 - **Many at once.** **Clear the history**, in Settings › History, deletes what

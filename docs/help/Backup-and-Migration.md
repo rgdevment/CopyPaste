@@ -22,7 +22,7 @@ On a Mac, the file is readable by your user only.
 
 **Settings › Backup › Choose a file…** and pick a `.cpbackup`.
 
-Importing **adds**: it puts what the file holds alongside what you already have. It never replaces or deletes anything, and importing the same file twice duplicates nothing.
+Importing **adds**: it puts what the file holds alongside what you already have. It never replaces or deletes anything, and importing the same file twice duplicates nothing. What comes in follows your own times: if **Settings › History › Keep** is set to anything but *Forever*, CoPanda asks first, because what is already past that time and has no pin will be deleted. The file is not touched.
 
 When it finishes, it tells you how many items came in and how many were already there.
 
