@@ -85,6 +85,18 @@ describe("the notices each bundled licence asks for", () => {
     expect(container.querySelector(".notices img")).toBeNull();
   });
 
+  it.each([
+    ["whole", "before <!-- hidden --> after"],
+    ["one after another", "before <!-- a --><!-- b -->after"],
+    ["split by another", "before <!<!-- a -->-- b --> after"],
+    ["left open", "before <!-- after"],
+  ])("no comment is left in them: %s", (_, text) => {
+    const holder = document.createElement("div");
+    holder.innerHTML = composed(text);
+    expect(holder.textContent).not.toContain("<!--");
+    expect(holder.textContent).toMatch(/before\s+.*after/);
+  });
+
   it("a link inside opens outside, without taking the window with it", async () => {
     const who = userEvent.setup();
     const { invoke } = await import("@tauri-apps/api/core");
