@@ -19,8 +19,8 @@
   "rowPasteCardKeys": "双击",
   "rowCycle": "切换筛选器",
   "rowCycleKeys": "Tab  ·  Shift + Tab",
-  "rowLayers": "多类型按钮：点击类型时叠加筛选，而非替换",
-  "rowLayersKeys": "多类型",
+  "rowLayers": "图层按钮：点击类型时叠加筛选，而非替换",
+  "rowLayersKeys": "叠加类型筛选",
   "rowTags": "在搜索框中按类型筛选",
   "rowTagsKeys": "#图片  ·  #文件夹",
   "rowDropTag": "移除最后一个标签",
@@ -60,5 +60,8 @@
   "spokenEnter": "回车",
   "spokenBackspace": "退格",
   "spokenTab": "Tab",
+  "spokenUpArrow": "上方向键",
+  "spokenDownArrow": "下方向键",
+  "spokenLeftArrow": "左方向键",
   "spokenRightArrow": "右方向键"
 }

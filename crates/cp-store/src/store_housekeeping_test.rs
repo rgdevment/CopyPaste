@@ -268,6 +268,104 @@ fn deleting_an_item_whose_blob_was_just_written_leaves_the_file_to_the_sweep() {
     assert!(crate::blobs::files_under(&dir.path().join("blobs")).is_empty());
 }
 
+fn blobs_in(dir: &std::path::Path) -> usize {
+    crate::blobs::files_under(&dir.join("blobs")).len()
+}
+
+#[test]
+fn a_file_too_young_to_go_with_its_item_goes_once_it_has_settled() {
+    let (dir, store) = on_disk();
+    let id = store
+        .insert_item("uuid-young", &image(6, 100_000), "", 1)
+        .expect("insert");
+    store.mark_deleted(id, 2).expect("removed");
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 0);
+    assert_eq!(blobs_in(dir.path()), 1, "still young, and still waiting");
+
+    settle_blobs(dir.path());
+
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 1);
+    assert_eq!(blobs_in(dir.path()), 0);
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 0);
+}
+
+#[test]
+fn another_hand_on_the_same_history_lets_go_of_the_young_file() {
+    let (dir, store) = on_disk();
+    let id = store
+        .insert_item("uuid-young", &image(6, 100_000), "", 1)
+        .expect("insert");
+    let other = Store::join(&dir.path().join("history.db")).expect("another hand");
+    other.mark_deleted(id, 2).expect("removed");
+    drop(other);
+    settle_blobs(dir.path());
+
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 1);
+    assert_eq!(blobs_in(dir.path()), 0);
+}
+
+#[test]
+fn a_young_file_an_identical_copy_took_up_again_is_never_let_go() {
+    let (dir, store) = on_disk();
+    let first = store
+        .insert_item("uuid-first", &image(6, 100_000), "", 1)
+        .expect("insert");
+    store.mark_deleted(first, 2).expect("removed");
+    let again = store
+        .insert_item("uuid-again", &image(6, 100_000), "", 3)
+        .expect("insert");
+    settle_blobs(dir.path());
+
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 0);
+    assert_eq!(
+        store.payload_of(again, "public.png").expect("read"),
+        Some(vec![6; 100_000])
+    );
+
+    store.mark_deleted(again, 4).expect("removed too");
+    assert_eq!(blobs_in(dir.path()), 0, "and it goes with its last owner");
+}
+
+#[test]
+fn a_young_file_shared_by_two_items_stays_while_one_is_left() {
+    let (dir, store) = on_disk();
+    let one = store
+        .insert_item("uuid-one", &image(6, 100_000), "", 1)
+        .expect("insert");
+    let two = store
+        .insert_item("uuid-two", &image(6, 100_000), "", 2)
+        .expect("insert");
+    store.mark_deleted(one, 3).expect("removed");
+    settle_blobs(dir.path());
+
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 0);
+    assert_eq!(
+        store.payload_of(two, "public.png").expect("read"),
+        Some(vec![6; 100_000])
+    );
+}
+
+#[test]
+fn an_identical_copy_being_written_makes_the_young_file_wait_again() {
+    let (dir, store) = on_disk();
+    let id = store
+        .insert_item("uuid-young", &image(6, 100_000), "", 1)
+        .expect("insert");
+    store.mark_deleted(id, 2).expect("removed");
+    settle_blobs(dir.path());
+    let blobs = crate::Blobs::at(&dir.path().join("blobs")).expect("blobs");
+    let digest = blobs
+        .put(&vec![6; 100_000])
+        .expect("written, not yet owned");
+
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 0);
+    assert!(blobs.exists(&digest));
+
+    settle_blobs(dir.path());
+    assert_eq!(store.let_go_of_the_young().expect("asked"), 1);
+    assert!(!blobs.exists(&digest));
+}
+
 #[test]
 fn a_blob_nobody_points_at_is_swept_once_it_has_settled() {
     let (dir, store) = on_disk();

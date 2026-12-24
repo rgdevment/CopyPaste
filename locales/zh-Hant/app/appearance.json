@@ -6,7 +6,7 @@
   "contrast": "高對比度",
   "contrastWhy": "加深文字並突出卡片邊框",
   "colors": "面板顏色",
-  "colorsWhy": "為每個部分設定你自己的淺色和深色；留空的部分跟隨強調色和主題",
+  "colorsWhy": "為每個部分設定你自己的淺色和深色；留空的部分跟隨你選擇的顏色",
   "colorsOpen": "自訂",
   "colorsFor": "設定顏色",
   "colorsReset": "重置顏色",
