@@ -588,6 +588,8 @@ function paletteOf(norm, rust, theme, slint) {
     for (const key of table.keys()) {
       const [head, last] = key.split(".");
       if (head === upper || head === `${upper}_SURFACE`) take(last.replaceAll("_", "-"), key);
+      const sheet = head.startsWith(`${upper}_`) && /_(SHEET|KEY)$/.exec(head)?.[1].toLowerCase();
+      if (sheet) take(`${sheet}${key.slice(head.length)}`, key);
       if (key.startsWith(`on_${mode}.Indigo.`)) take(key.split(".")[2], key);
     }
     take("danger", `${upper}_DANGER`);

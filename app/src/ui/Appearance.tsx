@@ -23,7 +23,7 @@ import {
   ZOOM,
 } from "../core";
 import { t } from "../locales";
-import { MODES, owns, type Painted, withoutAccent, wornOf } from "../tokens";
+import { MODES, owns, type Painted, type Sheet, withoutAccent, wornOf } from "../tokens";
 import { Band, Card, Knob, Line, Segments } from "./Bits";
 import FontPicker from "./FontPicker";
 import Tokens from "./Tokens";
@@ -339,6 +339,16 @@ export default function Appearance({
   );
 }
 
+function sheetIn(name: string, rim: string, sheet: Sheet): Record<string, string> {
+  const [top, mid, low] = sheet.rim;
+  return {
+    [`${name}-top`]: sheet.top,
+    [`${rim}-top`]: top,
+    [`${rim}-mid`]: mid,
+    [`${rim}-low`]: low,
+  };
+}
+
 function surfacesOf(worn: Painted): Record<string, string> {
   return {
     background: worn.background,
@@ -355,6 +365,10 @@ function surfacesOf(worn: Painted): Record<string, string> {
     "lit-text": worn.lit.text,
     "lit-muted": worn.lit.muted,
     "lit-hue-text": worn.lit.hueText,
+    under: worn.under,
+    "card-low": worn.sheet.low,
+    ...sheetIn("card", "rim", worn.sheet),
+    ...sheetIn("lit", "lit-rim", worn.litSheet),
   };
 }
 

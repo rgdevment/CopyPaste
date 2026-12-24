@@ -2,9 +2,9 @@ use super::*;
 use crate::palette::palette;
 
 const LIGHT_CARD: u32 = 0xFFFFFF;
-const LIGHT_PANEL: u32 = 0xF1F2F8;
-const DARK_CARD: u32 = 0x222638;
-const DARK_PANEL: u32 = 0x171925;
+const LIGHT_PANEL: u32 = 0xEEEFF4;
+const DARK_CARD: u32 = 0x1F2437;
+const DARK_PANEL: u32 = 0x131622;
 
 #[test]
 fn every_accent_reads_as_text_on_the_cards_of_its_own_theme() {
@@ -30,11 +30,11 @@ fn the_default_accent_is_the_one_the_panel_always_had() {
     assert_eq!(Accent::default(), Accent::Indigo);
     assert_eq!(
         Accent::Indigo.swatch(true),
-        swatch(0x4F46E5, 0xE9E9FB, 0xE9E9FB, 0xB4B1EC)
+        swatch(0x4F46E5, 0xE9E9FB, 0xE5EBFF, 0xB4B1EC)
     );
     assert_eq!(
         Accent::Indigo.swatch(false),
-        swatch(0xA5B4FC, 0x282C46, 0x30365A, 0x4A5085)
+        swatch(0xA5B4FC, 0x282C46, 0x2C3364, 0x4A5085)
     );
 }
 
@@ -130,8 +130,8 @@ fn a_legacy_font_is_offered_when_its_file_is_on_disk() {
     assert_eq!(offered.accents.len(), Accent::ALL.len());
     assert_eq!(offered.accents[0].light, "#4F46E5");
     assert_eq!(offered.accents[0].dark, "#A5B4FC");
-    assert_eq!(offered.accents[0].light_selected, "#E9E9FB");
-    assert_eq!(offered.accents[0].dark_selected, "#30365A");
+    assert_eq!(offered.accents[0].light_selected, "#E5EBFF");
+    assert_eq!(offered.accents[0].dark_selected, "#2C3364");
 }
 
 #[test]
@@ -395,8 +395,8 @@ fn the_fonts_offered_are_those_of_the_system_it_runs_on() {
 #[test]
 fn the_window_reads_the_selected_colours_in_its_own_case() {
     let said = serde_json::to_value(&choices_here().accents[0]).expect("serializes");
-    assert_eq!(said["lightSelected"], "#E9E9FB");
-    assert_eq!(said["darkSelected"], "#30365A");
+    assert_eq!(said["lightSelected"], "#E5EBFF");
+    assert_eq!(said["darkSelected"], "#2C3364");
 }
 
 #[test]

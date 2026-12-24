@@ -7,7 +7,7 @@ const sheet = readFileSync("src/index.css", "utf8");
 describe("the three themes", () => {
   it("light is the base, so with no choice it does not fall to dark", () => {
     const root = sheet.slice(sheet.indexOf(":root {"), sheet.indexOf("}"));
-    expect(root).toContain("--panel: #f1f2f8");
+    expect(root).toContain("--panel: #eeeff4");
     expect(root).toContain("color-scheme: light");
   });
 
@@ -58,12 +58,12 @@ describe("the measures of each system", () => {
     expect(root.dataset.system).toBe(system);
   });
 
-  it("a Mac has its own sizes and corners in the sheet", () => {
+  it("a Mac has its own sizes in the sheet and the same corners", () => {
     const from = sheet.indexOf(':root[data-system="mac"] {');
     expect(from).toBeGreaterThan(-1);
     const block = sheet.slice(from, sheet.indexOf("}", from));
     expect(block).toContain("--fs-body: 13px");
-    expect(block).toContain("--r-card: 10px");
+    expect(block).not.toContain("--r-");
   });
 });
 

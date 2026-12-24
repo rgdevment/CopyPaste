@@ -47,9 +47,9 @@ export component Action inherits Rectangle {
     height: 22px;
     border-radius: Theme.radius-inset;
     property <bool> hot-now: touch.has-hover && root.awake;
-    background: hot-now ? Theme.hover : root.marked ? Theme.tile : transparent;
+    background: root.marked ? (hot-now ? Theme.accent.with-alpha(0.88) : Theme.accent) : hot-now ? Theme.hover : transparent;
     animate background { duration: 100ms; }
-    Icon { source: root.icon; width: 14px; height: 14px; tint: hot-now ? root.hot : root.marked ? Theme.on-card.accent : root.ink.muted; }
+    Icon { source: root.icon; width: 14px; height: 14px; tint: root.marked ? Theme.on-accent : hot-now ? root.hot : root.ink.muted; }
     touch := TouchArea {
         enabled: root.awake;
         clicked => { root.pressed(); }
@@ -89,9 +89,9 @@ export component Pill inherits Rectangle {
     height: 24px;
     width: content.preferred-width + (shows-arrow ? 16px : 0px);
     border-radius: 12px;
-    background: chip.selected ? Theme.selected : touch.has-hover ? Theme.field-hover : Theme.field;
+    background: chip.selected ? Theme.lit-sheet.face : touch.has-hover ? Theme.field-hover : Theme.sheet.face;
     border-width: 1px;
-    border-color: chip.selected ? Theme.selected-edge : Theme.field-border;
+    border-color: chip.selected ? Theme.lit-sheet.rim : Theme.pill-rim;
     animate background { duration: 120ms; easing: ease-out; }
     animate border-color { duration: 120ms; easing: ease-out; }
     content := HorizontalLayout {
@@ -154,9 +154,9 @@ export component Tag inherits Rectangle {
     height: 20px;
     width: row.preferred-width;
     border-radius: Theme.radius-inset;
-    background: Theme.selected;
+    background: Theme.lit-sheet.face;
     border-width: 1px;
-    border-color: Theme.selected-edge;
+    border-color: Theme.lit-sheet.rim;
     row := HorizontalLayout {
         padding-left: 7px;
         padding-right: 4px;
@@ -266,10 +266,10 @@ component KeyChip inherits Rectangle {
     height: 22px;
     width: chip-row.preferred-width;
     border-radius: Theme.radius-inset;
-    background: on ? Theme.selected : touch.has-hover ? Theme.field-hover : Theme.field;
+    background: on ? Theme.lit-sheet.face : touch.has-hover ? Theme.field-hover : Theme.key.face;
     animate background { duration: 100ms; }
     border-width: 1px;
-    border-color: on || touch.has-hover ? Theme.selected-edge : Theme.field-border;
+    border-color: on || touch.has-hover ? Theme.selected-edge : Theme.key.rim;
     touch := TouchArea {
         mouse-cursor: MouseCursor.pointer;
         clicked => { root.pressed(); }
@@ -577,7 +577,11 @@ export component CardView inherits Rectangle {
     property <Inks> ink: lit ? Theme.on-lit : Theme.on-card;
     property <bool> listed: Theme.listing && !open;
     property <bool> hovering: touch.has-hover && !quiet;
-    property <color> ground: lit ? Theme.selected : hovering ? Theme.row-hover : Theme.card;
+    property <bool> framed: !listed || Theme.outlined;
+    property <float> head-at: listed ? 1 : min(1, 20px / max(1px, root.height));
+    property <color> ground: lit ? Theme.shade-at(Theme.lit-shades, head-at)
+        : hovering ? Theme.row-hover
+        : Theme.card;
     accessible-role: AccessibleRole.list-item;
     accessible-label: card.spoken;
     accessible-item-selectable: true;
@@ -586,9 +590,9 @@ export component CardView inherits Rectangle {
     accessible-item-count: root.total;
     accessible-action-default => { root.marked(); }
     border-radius: listed ? Theme.radius-inset : Theme.radius-card;
-    border-width: 1px;
-    border-color: lit ? Theme.lit-edge : Theme.card-edge;
-    background: ground;
+    border-width: framed ? 1px : 0px;
+    border-color: lit ? Theme.lit-sheet.rim : Theme.sheet.rim;
+    background: lit && !listed ? Theme.lit-sheet.face : ground;
     animate background, border-color { duration: lit || hovering ? 0ms : Theme.let-go; easing: ease-out; }
     touch := TouchArea {
         changed has-hover => {
@@ -623,9 +627,17 @@ export component CardView inherits Rectangle {
         }
     }
 
+    if !listed && !Theme.outlined : Rectangle {
+        x: 8px;
+        y: parent.height;
+        width: parent.width - 16px;
+        height: 1px;
+        background: Theme.under;
+    }
+
     if lit : Rectangle {
-        x: 0px;
-        y: listed ? 6px : 8px;
+        x: listed ? 2px : 4px;
+        y: listed ? 6px : 10px;
         width: Theme.lit-bar;
         height: parent.height - 2 * self.y;
         border-radius: self.width / 2;
