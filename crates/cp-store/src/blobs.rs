@@ -1,7 +1,5 @@
 use crate::{Error, Result};
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
 
 pub const IN_A_DIGEST: usize = blake3::OUT_LEN * 2;
 
@@ -17,39 +15,6 @@ pub struct Blobs {
 }
 
 static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-static YOUNG: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
-
-static HANDS: Mutex<()> = Mutex::new(());
-
-fn one_at_a_time() -> MutexGuard<'static, ()> {
-    HANDS.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-fn taken_up(path: &Path, bytes: &[u8]) -> Result<bool> {
-    let _alone = one_at_a_time();
-    let opened = std::fs::File::options().read(true).write(true).open(path);
-    let Ok(mut file) = opened else {
-        return Ok(false);
-    };
-    // an erase that was cut short leaves zeros under a good name
-    if !holds(&mut file, bytes) {
-        return Ok(false);
-    }
-    file.set_modified(std::time::SystemTime::now())
-        .map_err(Error::Io)?;
-    Ok(true)
-}
-
-fn holds(file: &mut std::fs::File, bytes: &[u8]) -> bool {
-    use std::io::Read;
-    let mut held = Vec::with_capacity(bytes.len());
-    file.read_to_end(&mut held).is_ok() && held == bytes
-}
-
-fn young() -> MutexGuard<'static, BTreeSet<PathBuf>> {
-    YOUNG.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 impl Blobs {
     pub fn at(root: &Path) -> Result<Self> {
@@ -73,13 +38,11 @@ impl Blobs {
 
     pub fn put(&self, bytes: &[u8]) -> Result<String> {
         let digest = blake3::hash(bytes).to_hex().to_string();
-        Self::placed(&self.path_of(&digest), bytes)?;
-        Ok(digest)
-    }
-
-    fn placed(path: &Path, bytes: &[u8]) -> Result<()> {
-        if taken_up(path, bytes)? {
-            return Ok(());
+        let path = self.path_of(&digest);
+        if let Ok(file) = std::fs::File::options().write(true).open(&path) {
+            file.set_modified(std::time::SystemTime::now())
+                .map_err(Error::Io)?;
+            return Ok(digest);
         }
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(Error::Io)?;
@@ -92,8 +55,8 @@ impl Blobs {
         ));
         std::fs::write(&temporary, bytes).map_err(Error::Io)?;
         crate::store::restrict(&temporary, 0o600)?;
-        let _alone = one_at_a_time();
-        std::fs::rename(&temporary, path).map_err(Error::Io)
+        std::fs::rename(&temporary, &path).map_err(Error::Io)?;
+        Ok(digest)
     }
 
     pub fn get(&self, digest: &str) -> Result<Option<Vec<u8>>> {
@@ -118,46 +81,10 @@ impl Blobs {
         let Some(path) = self.path_for(digest) else {
             return Ok(false);
         };
-        let _alone = one_at_a_time();
-        if !path.exists() {
-            return Ok(false);
-        }
-        if is_fresh(&path) {
-            young().insert(path);
+        if !path.exists() || is_fresh(&path) {
             return Ok(false);
         }
         remove_at(&path).map(|()| true)
-    }
-
-    pub fn let_go_of_the_young(&self, referenced: &dyn Fn(&str) -> Result<bool>) -> Result<usize> {
-        let mut gone = 0;
-        let mut failed = None;
-        for digest in self.no_longer_young() {
-            let removed = referenced(&digest).and_then(|held| {
-                if held {
-                    Ok(false)
-                } else {
-                    self.remove_if_settled(&digest)
-                }
-            });
-            match removed {
-                Ok(removed) => gone += usize::from(removed),
-                Err(why) => failed = Some(why),
-            }
-        }
-        failed.map_or(Ok(gone), Err)
-    }
-
-    fn no_longer_young(&self) -> Vec<String> {
-        let mut grown = Vec::new();
-        young().retain(|path| {
-            let stays = !path.starts_with(&self.root) || is_fresh(path);
-            if !stays && let Some(digest) = path.file_name().and_then(|name| name.to_str()) {
-                grown.push(digest.to_owned());
-            }
-            stays
-        });
-        grown
     }
 
     pub fn where_it_is(&self, digest: &str) -> Option<PathBuf> {
@@ -179,9 +106,7 @@ impl Blobs {
             let Some((digest, partial)) = digest_of(name) else {
                 continue;
             };
-            let _alone = one_at_a_time();
-            let gone = std::fs::symlink_metadata(&path).is_err();
-            if gone || is_fresh(&path) || (!partial && referenced(digest)) {
+            if is_fresh(&path) || (!partial && referenced(digest)) {
                 continue;
             }
             remove_at(&path)?;

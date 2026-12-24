@@ -43,8 +43,6 @@ struct Handed {
 
 static HANDED: Mutex<Option<Handed>> = Mutex::new(None);
 
-static OWED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
-
 pub fn handed(write: Option<i64>, item: &Item, landing: &Landing) {
     let mut copies = landing.files.clone();
     copies.push(pasted(landing.private).join(format!("{:016x}", item.fingerprint())));
@@ -63,18 +61,7 @@ fn in_hand(write: Option<i64>) -> Vec<PathBuf> {
 }
 
 pub fn sweep(root: &Path, now: SystemTime) -> usize {
-    let spared = in_hand(crate::here::sequence());
-    let_the_owed_go(root, &spared);
-    sweep_but(root, now, &spared)
-}
-
-fn let_the_owed_go(root: &Path, spared: &[PathBuf]) {
-    OWED.lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .retain(|one| {
-            let stays = !one.starts_with(root) || spared.contains(one);
-            stays || (!removed(one) && one.exists())
-        });
+    sweep_but(root, now, &in_hand(crate::here::sequence()))
 }
 
 fn sweep_but(root: &Path, now: SystemTime, spared: &[PathBuf]) -> usize {
@@ -82,30 +69,15 @@ fn sweep_but(root: &Path, now: SystemTime, spared: &[PathBuf]) -> usize {
 }
 
 pub fn drop_private(root: &Path) {
-    drop_private_but(root, &in_hand(crate::here::sequence()));
-}
-
-fn drop_private_but(root: &Path, spared: &[PathBuf]) {
     let private = root.join(PRIVATE);
-    let held = |at: &Path| spared.iter().any(|one| one.starts_with(at));
-    OWED.lock().unwrap_or_else(PoisonError::into_inner).extend(
-        spared
-            .iter()
-            .filter(|one| one.starts_with(&private))
-            .cloned(),
-    );
     for one in held_in(&private)
         .into_iter()
         .chain(held_in(&private.join(OPENED)))
         .chain(held_in(&private.join(DRAGGED)))
     {
-        if !held(&one) {
-            let _ = removed(&one);
-        }
+        let _ = removed(&one);
     }
-    if !held(&private) {
-        let _ = std::fs::remove_dir_all(private);
-    }
+    let _ = std::fs::remove_dir_all(private);
 }
 
 fn swept(room: &Path, kept_for: Duration, now: SystemTime, spared: &[PathBuf]) -> usize {
