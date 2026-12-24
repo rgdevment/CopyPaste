@@ -181,6 +181,29 @@ fn a_hovered_mark_is_left_behind_while_the_pointer_is_not_on_it() {
     assert!(!left_behind(None, 0, -1), "keyboard selection");
 }
 
+#[test]
+fn a_panel_on_a_doubled_screen_is_measured_in_the_steps_of_the_screen() {
+    let panel = stepped((1_840.0, 200.0), (960.0, 1_240.0), 2.0);
+    assert_eq!((panel.left, panel.top), (920.0, 100.0));
+    assert_eq!((panel.right, panel.bottom), (1_400.0, 720.0));
+    let room = Area {
+        left: 0.0,
+        top: 25.0,
+        right: 1_440.0,
+        bottom: 820.0,
+    };
+    let spot = place(panel, 300.0, (340.0, 200.0), room, 1.0);
+    assert!(!spot.tail_left, "the right has forty steps left: {spot:?}");
+    assert_eq!(spot.x, 920.0 - GAP - 340.0);
+}
+
+#[test]
+fn a_panel_on_a_plain_screen_keeps_its_pixels() {
+    let panel = stepped((-1_000.0, 30.0), (480.0, 620.0), 1.0);
+    assert_eq!((panel.left, panel.right), (-1_000.0, -520.0));
+    assert_eq!((panel.top, panel.bottom), (30.0, 650.0));
+}
+
 const WIDE_SCREEN: Area = Area {
     left: 0.0,
     top: 0.0,

@@ -7,16 +7,16 @@ use std::path::{Path, PathBuf};
 
 pub use platform::{
     BUBBLE_DRESSED_FIRST, BUBBLE_FILLS_WINDOW, BUBBLE_MADE_EARLY, BUBBLE_TAKES_KEYS, Dragged,
-    FILE_LISTS, KEEPS_PRIVATE, LINGERS, Listening, THUMBNAILS_FILES, WATCHES_SCREENSHOTS, Watching,
-    activated, ahead_now, booted_at, bubble_born, bubble_corner, bubble_grounded, bubble_on_screen,
-    bubble_ordered, capture_insisting, capture_private, clicks_activate, clock_hours, content_of,
-    copied_from, double_click, drag_out, dress, files_in, forward, front, front_now, ground,
-    hand_back, holds_front, host, in_front, is_screen_capture, keep_awake, kept_at,
-    keys_with_another_of_ours, kind_of_files, marked_late_since, media_of, narrowed, ocr_available,
-    on_foreground, open_link, open_path, ours_up_front, paste_into, pointer, read_stuck,
-    rebuilds_whole, screen_of, sequence, still_open, system_is_light, system_wants_contrast,
-    tell_the_stuck_read, text_in, thumb_of_file, tie, to_clipboard, towards, unreadable,
-    utc_offset_at, watch_start, worn_sequence,
+    FILE_LISTS, KEEPS_PRIVATE, LINGERS, Listening, PLACES_IN_POINTS, THUMBNAILS_FILES,
+    WATCHES_SCREENSHOTS, Watching, activated, ahead_now, booted_at, bubble_born, bubble_corner,
+    bubble_grounded, bubble_on_screen, bubble_ordered, capture_insisting, capture_private,
+    clicks_activate, clock_hours, content_of, copied_from, double_click, drag_out, dress, files_in,
+    forward, front, front_now, ground, hand_back, holds_front, host, in_front, is_screen_capture,
+    keep_awake, kept_at, keys_with_another_of_ours, kind_of_files, marked_late_since, media_of,
+    narrowed, ocr_available, on_foreground, open_link, open_path, ours_up_front, paste_into,
+    pointer, read_stuck, rebuilds_whole, room_around, screen_of, sequence, still_open,
+    system_is_light, system_wants_contrast, tell_the_stuck_read, text_in, thumb_of_file, tie,
+    to_clipboard, towards, unreadable, utc_offset_at, watch_start, worn_sequence,
 };
 
 #[cfg(test)]
@@ -101,6 +101,12 @@ mod platform {
             scale: spot.scale,
         })
     }
+
+    pub fn room_around(handle: RawWindowHandle) -> Option<crate::placing::Area> {
+        screen_of(handle).map(|screen| screen.area)
+    }
+
+    pub const PLACES_IN_POINTS: bool = false;
 
     pub fn holds_front(handle: RawWindowHandle) -> bool {
         let RawWindowHandle::Win32(win32) = handle else {
@@ -567,6 +573,21 @@ mod platform {
     pub fn screen_of(_handle: RawWindowHandle) -> Option<super::Pointer> {
         None
     }
+
+    pub fn room_around(handle: RawWindowHandle) -> Option<crate::placing::Area> {
+        let RawWindowHandle::AppKit(appkit) = handle else {
+            return None;
+        };
+        let spot = cp_mac_sys::pointer::spot_of(appkit.ns_view)?;
+        Some(crate::placing::Area {
+            left: spot.left,
+            top: spot.top,
+            right: spot.right,
+            bottom: spot.bottom,
+        })
+    }
+
+    pub const PLACES_IN_POINTS: bool = true;
 
     pub fn worn_sequence() -> Option<i64> {
         None

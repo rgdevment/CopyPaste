@@ -1,4 +1,4 @@
-use crate::bubble::{Pointed, head_of, left_behind, place, pointed, trimmed, worth};
+use crate::bubble::{Pointed, head_of, left_behind, place, pointed, stepped, trimmed, worth};
 use crate::kept::Bubble as Chosen;
 use crate::placing::Area;
 use crate::{Bubble, Panel};
@@ -38,6 +38,16 @@ pub struct Balloon {
     inner: Rc<Inner>,
 }
 
+// the panel counts too: on macOS its bubble rides along, so the same spot may have to be set again
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Placed {
+    beside: Area,
+    x: i32,
+    y: i32,
+    tail_left: bool,
+    tail_y: i32,
+}
+
 pub struct Inner {
     window: OnceCell<Bubble>,
     shown: Cell<Option<i32>>,
@@ -45,7 +55,7 @@ pub struct Inner {
     aims: Cell<bool>,
     under: Cell<Option<i32>>,
     away: Cell<bool>,
-    placed: Cell<Option<(i32, i32, bool, i32)>>,
+    placed: Cell<Option<Placed>>,
     born: Cell<bool>,
     waiting: Cell<bool>,
     resting: slint::Timer,
@@ -325,54 +335,71 @@ impl Inner {
 
     fn aim(&self, ui: &Panel, bubble: &Bubble) {
         let window = ui.window();
-        let scale = f64::from(window.scale_factor());
-        let at = window.position();
-        let size = window.size();
-        let panel = Area {
-            left: f64::from(at.x),
-            top: f64::from(at.y),
-            right: f64::from(at.x) + f64::from(size.width),
-            bottom: f64::from(at.y) + f64::from(size.height),
-        };
+        let (at, size) = (window.position(), window.size());
+        let panel = stepped(
+            (f64::from(at.x), f64::from(at.y)),
+            (f64::from(size.width), f64::from(size.height)),
+            pixels_a_step(window),
+        );
+        let room = crate::app::handle_of(window).and_then(crate::here::room_around);
+        self.aim_within(ui, bubble, panel, room);
+    }
+
+    fn aim_within(&self, ui: &Panel, bubble: &Bubble, panel: Area, room: Option<Area>) -> bool {
+        let scale = f64::from(ui.window().scale_factor()) / pixels_a_step(ui.window());
         let card = f64::from(ui.get_list_top())
             + f64::from(ui.get_mark_anchor())
             + f64::from(ui.get_scroll_y())
             + f64::from(ui.get_mark_span()) / 2.0;
-        let middle = panel.top + card.clamp(0.0, f64::from(size.height) / scale) * scale;
-        let screen = crate::app::handle_of(window)
-            .and_then(crate::here::screen_of)
-            .map_or(
-                Area {
-                    left: f64::from(i32::MIN / 2),
-                    top: f64::from(i32::MIN / 2),
-                    right: f64::from(i32::MAX / 2),
-                    bottom: f64::from(i32::MAX / 2),
-                },
-                |screen| screen.area,
-            );
-        let own = f64::from(bubble.window().scale_factor());
+        let middle = panel.top + card.clamp(0.0, (panel.bottom - panel.top) / scale) * scale;
+        let screen = room.unwrap_or(Area {
+            left: f64::from(i32::MIN / 2),
+            top: f64::from(i32::MIN / 2),
+            right: f64::from(i32::MAX / 2),
+            bottom: f64::from(i32::MAX / 2),
+        });
+        let own = f64::from(bubble.window().scale_factor()) / pixels_a_step(bubble.window());
         let wanted = (
             f64::from(bubble.get_wide()) * own,
             f64::from(bubble.get_wanted_height()) * own,
         );
         let spot = place(panel, middle, wanted, screen, own);
         #[allow(clippy::cast_possible_truncation)]
-        let now = (
-            spot.x.round() as i32,
-            spot.y.round() as i32,
-            spot.tail_left,
-            spot.tail_y.round() as i32,
-        );
+        let now = Placed {
+            beside: panel,
+            x: spot.x.round() as i32,
+            y: spot.y.round() as i32,
+            tail_left: spot.tail_left,
+            tail_y: spot.tail_y.round() as i32,
+        };
         if self.placed.replace(Some(now)) == Some(now) {
-            return;
+            return false;
         }
         bubble.set_tail_left(spot.tail_left);
         #[allow(clippy::cast_possible_truncation)]
         bubble.set_tail_y((spot.tail_y / own) as f32);
-        bubble
-            .window()
-            .set_position(slint::PhysicalPosition::new(now.0, now.1));
+        if crate::here::PLACES_IN_POINTS {
+            #[allow(clippy::cast_precision_loss)]
+            let at = slint::LogicalPosition::new(now.x as f32, now.y as f32);
+            bubble.window().set_position(at);
+        } else {
+            bubble
+                .window()
+                .set_position(slint::PhysicalPosition::new(now.x, now.y));
+        }
+        true
     }
+}
+
+// macOS lays its screens out in points, and winit gives a window's place in the pixels of its own screen
+fn pixels_a_step(window: &slint::Window) -> f64 {
+    use i_slint_backend_winit::WinitWindowAccessor;
+    if !crate::here::PLACES_IN_POINTS {
+        return 1.0;
+    }
+    window
+        .with_winit_window(|winit| winit.scale_factor())
+        .unwrap_or(1.0)
 }
 
 pub fn still_worth(ui: &Panel, id: i32) -> bool {
