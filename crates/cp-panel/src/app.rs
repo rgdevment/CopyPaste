@@ -615,23 +615,9 @@ impl App {
         let ui = self.ui.clone();
         let state = self.state.clone();
         panel.on_moved(move |index| {
-            if index < 0 {
-                return;
+            if let (Some(ui), Ok(index)) = (ui.upgrade(), usize::try_from(index)) {
+                staying::bring_into_view(&ui, &state, index);
             }
-            let Some(ui) = ui.upgrade() else {
-                return;
-            };
-            let state = state.borrow();
-            let Some(rows) = state.rows.as_ref() else {
-                return;
-            };
-            rows.open_at(ui.get_opened().then_some(index as usize));
-            let Some(scroll) =
-                rows.reveal_of(index as usize, ui.get_scroll_y(), ui.get_viewport_height())
-            else {
-                return;
-            };
-            ui.set_scroll_y(scroll);
         });
         let ui = self.ui.clone();
         panel.on_heading_at(move |scroll| {
@@ -1457,6 +1443,9 @@ mod forms;
 #[path = "app_settling.rs"]
 mod settling;
 use settling::{ahead_of, aimed, ask_about, hide_expired};
+
+#[path = "app_staying.rs"]
+mod staying;
 
 #[path = "app_removing.rs"]
 mod removing;

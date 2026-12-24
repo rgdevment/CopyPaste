@@ -2,7 +2,7 @@ use super::*;
 
 const LISTED_ROW: f32 = 32.0;
 
-const SIZES: Metrics = Metrics {
+pub const SIZES: Metrics = Metrics {
     body_json: 59.0,
     body_link: 36.0,
     body_folder: 36.0,
@@ -36,7 +36,7 @@ fn open(store: Rc<Store>, now: i64) -> Rc<Rows> {
     Rows::open(store, Filter::default(), now, SIZES, false, None)
 }
 
-fn store_of_videos(count: usize) -> Rc<Store> {
+pub fn store_of_videos(count: usize) -> Rc<Store> {
     let store = Store::in_memory().expect("esquema");
     for at in 0..count {
         let item = cp_core::item::Item {
@@ -506,7 +506,7 @@ fn a_filter_on_one_kind_still_comes_back_grouped() {
     assert!(!second.heads_group, "same domain, no second heading");
 }
 
-fn grouped_store(groups: &[(&str, usize)]) -> Rc<Store> {
+pub fn grouped_store(groups: &[(&str, usize)]) -> Rc<Store> {
     let store = Store::in_memory().expect("esquema");
     let mut at = 0i64;
     for (key, how_many) in groups {
@@ -521,7 +521,7 @@ fn grouped_store(groups: &[(&str, usize)]) -> Rc<Store> {
     Rc::new(store)
 }
 
-fn by_group() -> Filter {
+pub fn by_group() -> Filter {
     Filter {
         order: cp_store::Order::ByGroup,
         ..Default::default()

@@ -1,6 +1,6 @@
 use crate::Card;
 use crate::view::{body_of, card_of, was_found};
-use cp_store::{Cursor, Filter, Listed, Store};
+use cp_store::{Cursor, Filter, Listed, Seen, Store};
 use slint::{Model, ModelNotify, ModelTracker};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -364,6 +364,69 @@ impl Rows {
         self.renew(id)
     }
 
+    pub fn only_pinned(&self) -> bool {
+        self.filter.pinned_only
+    }
+
+    pub fn pinned(&self, seen: Seen, on: bool) -> bool {
+        let Some(index) = self.index_seen(seen) else {
+            return false;
+        };
+        if let Some(row) = self.rows.borrow_mut().get_mut(index) {
+            row.pinned = on;
+        }
+        self.renew(seen.id)
+    }
+
+    fn index_seen(&self, seen: Seen) -> Option<usize> {
+        let rows = self.rows.borrow();
+        rows.iter()
+            .position(|row| row.id == seen.id && row.created_at == seen.created_at)
+    }
+
+    pub fn forget(&self, seen: Seen) -> Option<usize> {
+        let index = self.index_seen(seen)?;
+        self.open_at(self.open.get().filter(|open| *open != index));
+        let (_, span) = self.span_of(index)?;
+        self.rows.borrow_mut().remove(index);
+        self.cards.borrow_mut().remove(index);
+        self.meta.borrow_mut().remove(&seen.id);
+        self.forget_picture(seen.id);
+        {
+            let mut tops = self.tops.borrow_mut();
+            tops.remove(index + 1);
+            for top in tops.iter_mut().skip(index + 1) {
+                *top -= span;
+            }
+        }
+        let moved_up = |at: usize| if at > index { at - 1 } else { at };
+        self.open.set(self.open.get().map(moved_up));
+        let thumbless = self.thumbless.take();
+        self.thumbless.replace(
+            thumbless
+                .into_iter()
+                .filter(|at| *at != index)
+                .map(moved_up)
+                .collect(),
+        );
+        self.let_go_of(index);
+        self.settle_height(index);
+        self.notify.row_removed(index, 1);
+        for at in index..self.loaded() {
+            self.notify.row_changed(at);
+        }
+        Some(index)
+    }
+
+    fn settle_height(&self, index: usize) {
+        let height = if self.open.get() == Some(index) {
+            self.open_of(index)
+        } else {
+            self.base_of(index)
+        };
+        self.resize(index, height);
+    }
+
     pub fn renew(&self, id: i64) -> bool {
         let Some(index) = self.index_of(id) else {
             return false;
@@ -392,12 +455,7 @@ impl Rows {
         if let Some(slot) = self.cards.borrow_mut().get_mut(index) {
             *slot = None;
         }
-        let height = if self.open.get() == Some(index) {
-            self.open_of(index)
-        } else {
-            self.base_of(index)
-        };
-        self.resize(index, height);
+        self.settle_height(index);
         self.notify.row_changed(index);
         true
     }
@@ -959,3 +1017,7 @@ mod images_tests;
 #[cfg(test)]
 #[path = "model_thumbs_test.rs"]
 mod thumbs_tests;
+
+#[cfg(test)]
+#[path = "model_forget_test.rs"]
+mod forget_tests;
