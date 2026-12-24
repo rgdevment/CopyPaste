@@ -13,6 +13,8 @@ fn what_is_not_an_image_is_unread_and_not_an_image_without_text() {
 
 #[test]
 fn an_image_whose_time_ran_out_is_unread_and_not_an_image_without_text() {
+    // a process that ends while Windows still sets itself up for a reading can hang for ever
+    assert!(matches!(text_in(SMALL_TEXT), Ok(Some(_))));
     assert_eq!(text_until(SMALL_TEXT, Instant::now()), Err(Unread));
 }
 
