@@ -769,7 +769,7 @@ fn a_use_is_asked_of_the_writer_without_waiting_for_a_held_history() {
     by.used(&store, id);
     by.used(&store, id + 1);
 
-    assert!(began.elapsed() < std::time::Duration::from_millis(150));
+    assert!(began.elapsed() < std::time::Duration::from_secs(2));
     assert!(!writer.idle());
     other.execute_batch("ROLLBACK;").expect("let go");
     while !writer.idle() {

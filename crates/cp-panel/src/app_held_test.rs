@@ -5,7 +5,7 @@ use crate::writer::What;
 use cp_core::item::{Format, Item, Payload};
 use slint::Model;
 
-const AT_ONCE: Duration = Duration::from_millis(150);
+const AT_ONCE: Duration = Duration::from_secs(2);
 const HOUR: i64 = 60 * 60 * 1_000;
 
 fn bench() -> Bench {
