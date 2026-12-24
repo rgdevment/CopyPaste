@@ -52,7 +52,7 @@
 
 ---
 
-I copy and paste hundreds of times a day, and I got tired of clipboard tools that felt heavy, ran on one system only, or wanted to send my clipboard to someone else's cloud. So I built CoPanda. Copy as you always do, press `Ctrl+Alt+V` (`⌃⌥V` on a Mac), type a few letters and press Enter: what you copied last week is back where you were writing.
+I copy and paste hundreds of times a day, and I got tired of clipboard tools that felt heavy, ran on one system only, or wanted to send my clipboard to someone else's cloud. So I built CoPanda. Copy as you always do, press `Ctrl+Alt+V` on most keyboards (`⌃⌥V` on a Mac), type a few letters and press Enter: what you copied last week is back where you were writing.
 
 <p align="center">
   <img src="resources/screens/3.12/en-paste-as.gif" width="70%" alt="Paste as in CoPanda: a copied color pasted as rgb(), a one-line JSON pasted formatted, and a token pasted as its decoded contents, without altering what was copied"/>
@@ -74,7 +74,7 @@ brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copand
 
 **Direct download**: on [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest), take the `.exe` for Windows, the `aarch64.dmg` for Apple Silicon or the `x86_64.dmg` for an Intel Mac. The `.exe` is self-signed, so [Windows may warn you once](https://www.copanda.app/docs/installation/#windows).
 
-It needs Windows 10 (1809 or later) or 11 on x64, or macOS 13.3 or later. If you used CopyPaste 2, [you can bring your history over](https://www.copanda.app/docs/backup-and-migration/).
+It needs Windows 10 (1809 or later) or 11 on x64, or macOS 13.3 or later. On keyboards where `AltGr+V` types a character, the shortcut is `Ctrl+Alt+Shift+V`; the welcome shows you yours. If you used CopyPaste 2, [you can bring your history over](https://www.copanda.app/docs/backup-and-migration/).
 
 ## What makes CoPanda different
 
