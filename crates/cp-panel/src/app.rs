@@ -414,6 +414,7 @@ impl App {
             }
             ui.set_update_line(Default::default());
         });
+        granting::wire(panel, &self.state);
     }
 
     fn wire_quick(&self, panel: &Panel) {
@@ -460,6 +461,7 @@ impl App {
                 state.query = rest.clone();
             }
             if let Some(ui) = ui.upgrade() {
+                crate::granting::put_away(&ui);
                 show_kind_hint(&ui, &rest, &known);
                 if rest != query.as_str() {
                     ui.set_query(rest.into());
@@ -1364,26 +1366,7 @@ fn deliver(ui: &Panel, state: &Rc<RefCell<State>>, going: Going) {
                     vanish(&ui, crate::showing::Gone::NobodyToPaste);
                 }
                 here::Sent::Done => {}
-                here::Sent::Degraded(why) => {
-                    let _ = state.borrow().ahead.compare_exchange(
-                        0,
-                        ahead,
-                        Ordering::Relaxed,
-                        Ordering::Relaxed,
-                    );
-                    let said = crate::excuse::why_not(why, crate::say::current());
-                    note(&format!(
-                        "it stays on the clipboard, unpasted: {why:?}: {said}"
-                    ));
-                    stop_lingering(&ui, &state.borrow().lingering);
-                    state.borrow_mut().behind = true;
-                    if ui.show().is_ok() {
-                        forward(&ui);
-                        appear(&ui);
-                        watch_leaving(&ui, &state);
-                        complain(&ui, said);
-                    }
-                }
+                here::Sent::Degraded(why) => unpasted(&ui, &state, ahead, why, going),
             }
         })
     };
@@ -1451,6 +1434,10 @@ mod staying;
 mod removing;
 use removing::{pin_now, remove_asked, remove_now};
 
+#[path = "app_granting.rs"]
+mod granting;
+use granting::unpasted;
+
 #[path = "app_tagging.rs"]
 mod tagging;
 use tagging::{keys_of, known_now, recount, tagless_filter_of, tags_of};
@@ -1470,3 +1457,7 @@ mod marked_tests;
 #[cfg(test)]
 #[path = "app_bubble_test.rs"]
 mod bubble_tests;
+
+#[cfg(test)]
+#[path = "app_granting_test.rs"]
+mod granting_tests;
