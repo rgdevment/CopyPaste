@@ -44,7 +44,7 @@ mod there {
 
     pub fn ask() {
         if !cp_mac_sys::permissions::can_post_events() {
-            cp_mac_sys::permissions::ask_for_accessibility();
+            cp_mac_sys::permissions::accessibility(true);
         }
     }
 }

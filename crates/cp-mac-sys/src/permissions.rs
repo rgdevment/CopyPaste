@@ -12,14 +12,14 @@ pub fn can_post_events() -> bool {
 }
 
 // CGRequestPostEventAccess stays silent once AXIsProcessTrusted was called, and we call it at launch.
-pub fn ask_for_accessibility() -> bool {
-    let options = with_the_prompt();
+pub fn accessibility(prompts: bool) -> bool {
+    let options = options(prompts);
     unsafe { AXIsProcessTrustedWithOptions(Some(options.as_opaque())) }
 }
 
-fn with_the_prompt() -> CFRetained<CFDictionary<CFString, CFBoolean>> {
+fn options(prompts: bool) -> CFRetained<CFDictionary<CFString, CFBoolean>> {
     let prompt = unsafe { kAXTrustedCheckOptionPrompt };
-    CFDictionary::from_slices(&[prompt], &[CFBoolean::new(true)])
+    CFDictionary::from_slices(&[prompt], &[CFBoolean::new(prompts)])
 }
 
 pub fn is_accessibility_trusted() -> bool {
