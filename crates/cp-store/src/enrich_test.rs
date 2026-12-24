@@ -336,3 +336,33 @@ fn a_rethumb_still_mid_attempts_is_left_as_it_is_for_the_same_size() {
 
     assert_eq!(attempts_of(&store, id, RETHUMB), Some(1));
 }
+
+#[test]
+fn a_thumbnail_lands_with_its_size_and_its_job_or_not_at_all() {
+    let store = Store::in_memory().expect("schema");
+    let id = with_thumb(&store, Kind::Image, 1);
+    store.set_thumb(id, None, 1).expect("none yet");
+    store.enqueue(id, "thumb").expect("queued");
+    let (content, _) = store.content_stamp(id).expect("read").expect("there");
+    let land = |content| {
+        store
+            .land_thumb(id, content, ("1.png", 768), "thumb", 2)
+            .expect("asked")
+    };
+
+    assert!(!land(content + 1), "the copy holds something else");
+    assert_eq!(store.thumb_path(id).expect("read"), None);
+    assert_eq!(store.meta(id, THUMB_SIDE).expect("read"), None);
+    assert_eq!(store.take_pending("thumb", 3, 9).expect("queue"), [id]);
+
+    assert!(land(content));
+    assert_eq!(
+        store.thumb_path(id).expect("read").as_deref(),
+        Some("1.png")
+    );
+    assert_eq!(
+        store.meta(id, THUMB_SIDE).expect("read").as_deref(),
+        Some("768")
+    );
+    assert!(store.take_pending("thumb", 3, 9).expect("queue").is_empty());
+}

@@ -146,6 +146,29 @@ impl Store {
         Ok(())
     }
 
+    pub fn land_thumb(
+        &self,
+        id: i64,
+        content: i64,
+        (path, side): (&str, u32),
+        job: &str,
+        at: i64,
+    ) -> Result<bool> {
+        let transaction = self.writing()?;
+        let changed = self.raw().execute(
+            "UPDATE items SET thumb_path = ?3, updated_at = ?4
+             WHERE id = ?1 AND content_hash = ?2 AND deleted_at IS NULL",
+            params![id, content, path, at],
+        )?;
+        if changed == 0 {
+            return Ok(false);
+        }
+        self.set_meta(id, THUMB_SIDE, &side.to_string())?;
+        self.work_done(id, job)?;
+        transaction.commit()?;
+        Ok(true)
+    }
+
     pub fn queue_rethumbs(&self, side: u32, made_before: u32) -> Result<usize> {
         let queued = self.raw().execute(
             "INSERT OR IGNORE INTO pending_work (item_id, job)

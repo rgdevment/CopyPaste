@@ -725,6 +725,70 @@ fn a_thumbnail_that_lands_is_told_so_its_card_can_be_drawn_again() {
     assert_eq!(told(&store, &thumbs), [id]);
 }
 
+fn changes_while_it_is_drawn(store: &Store) {
+    store
+        .raw()
+        .execute_batch(&format!(
+            "CREATE TEMP TRIGGER meanwhile BEFORE INSERT ON item_meta WHEN NEW.key = '{}'
+             BEGIN UPDATE items SET content_hash = content_hash + 1 WHERE id = NEW.item_id; END;",
+            crate::media::WIDTH
+        ))
+        .expect("a trigger");
+}
+
+fn stays_as_it_is(store: &Store) {
+    store
+        .raw()
+        .execute_batch("DROP TRIGGER meanwhile;")
+        .expect("dropped");
+}
+
+#[test]
+fn a_thumbnail_of_what_the_copy_no_longer_holds_is_let_go_and_drawn_again() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let id = keep(&store, &drawn(600), 1_000, None, None).expect("stored");
+    let seen = std::cell::Cell::new(0);
+    let told = |_| seen.set(seen.get() + 1);
+
+    changes_while_it_is_drawn(&store);
+    assert!(errand(&store, &thumbs, &told));
+    assert_eq!(store.thumb_path(id).expect("read"), None);
+    assert!(!thumbs.join(format!("{id}.png")).exists());
+    assert_eq!(stamp_of(&store, id), None);
+    assert_eq!(seen.get(), 0, "nobody is told");
+    assert_eq!(waiting(&store, "thumb"), [id]);
+
+    stays_as_it_is(&store);
+    assert!(errand(&store, &thumbs, &told));
+    assert!(thumbs.join(format!("{id}.png")).exists());
+    assert!(store.thumb_path(id).expect("read").is_some());
+    assert_eq!(seen.get(), 1);
+    assert!(waiting(&store, "thumb").is_empty());
+}
+
+#[test]
+fn a_redraw_overtaken_by_a_change_never_leaves_the_card_without_its_file() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let id = keep(&store, &drawn(1_500), 1_000, None, None).expect("stored");
+    run_sized(&store, &thumbs, 160);
+    store.enqueue(id, cp_store::RETHUMB).expect("queued");
+
+    changes_while_it_is_drawn(&store);
+    assert!(errand_sized(
+        &store,
+        &thumbs,
+        &unseen,
+        768,
+        &mut without_text()
+    ));
+    let kept = store.thumb_path(id).expect("read").expect("a thumbnail");
+    assert!(std::path::Path::new(&kept).exists());
+    assert_eq!(stamp_of(&store, id), Some("160".into()));
+    assert_eq!(waiting(&store, cp_store::RETHUMB), [id]);
+}
+
 #[test]
 fn a_thumbnail_that_cannot_be_drawn_tells_nobody() {
     let (dir, store) = somewhere();

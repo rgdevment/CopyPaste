@@ -363,6 +363,47 @@ fn a_job_that_cannot_be_queued_leaves_the_group_as_it_was() {
 }
 
 #[test]
+fn the_old_thumbnail_is_gone_before_the_job_for_the_new_one_can_be_seen() {
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let id = stored(&store);
+    let thumb = dir.path().join("1.png");
+    std::fs::write(&thumb, b"the first file").expect("drawn");
+    store
+        .set_thumb(id, Some(&thumb.to_string_lossy()), 2)
+        .expect("thumb");
+    store
+        .raw()
+        .execute_batch(
+            "CREATE TABLE owed (item INTEGER REFERENCES items(id) DEFERRABLE INITIALLY DEFERRED);
+             CREATE TRIGGER refused_at_the_commit AFTER INSERT ON pending_work
+             BEGIN INSERT INTO owed VALUES (-1); END;",
+        )
+        .expect("a trigger");
+
+    let said = narrow_with(&store, id, &files("b\nc"), &["thumb"]);
+
+    assert!(said.is_err(), "nothing was committed");
+    assert!(!thumb.exists());
+}
+
+#[test]
+fn losing_another_file_leaves_the_thumbnail_where_it_was() {
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let id = stored(&store);
+    let thumb = dir.path().join("1.png");
+    std::fs::write(&thumb, b"the first file").expect("drawn");
+    store
+        .set_thumb(id, Some(&thumb.to_string_lossy()), 2)
+        .expect("thumb");
+
+    narrow(&store, id, &files("a\nc"), "a\nc", false);
+
+    assert!(thumb.exists());
+}
+
+#[test]
 fn a_blob_that_cannot_be_removed_does_not_undo_a_narrowing() {
     let dir = tempfile::tempdir().expect("a scratch folder");
     let store = Store::open(&dir.path().join("history.db")).expect("a store");

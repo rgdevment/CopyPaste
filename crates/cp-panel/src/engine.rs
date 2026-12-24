@@ -591,6 +591,7 @@ fn thumbed(store: &Store, id: i64, at: i64, job: &str, drawing: &Drawing<'_>) ->
     if job == cp_store::RETHUMB && drawn_at(store, id) == side {
         return done(store, id, job);
     }
+    let was = store.content_stamp(id).ok().flatten();
     let item = store.item(id).ok().flatten();
     if let Some(sides) = item.as_ref().and_then(|one| {
         here::content_of(one, None)
@@ -599,7 +600,8 @@ fn thumbed(store: &Store, id: i64, at: i64, job: &str, drawing: &Drawing<'_>) ->
     }) {
         measured_sides(store, id, sides.width, sides.height);
     }
-    let Some(png) = item.as_ref().and_then(|one| thumb_of(one, side)) else {
+    let png = item.as_ref().and_then(|one| thumb_of(one, side));
+    let Some((png, (was, _))) = png.zip(was) else {
         return given_up(store, id, job, side, "the thumbnail could not be drawn", at);
     };
     let Some(landed) = written(thumbs, id, &png) else {
@@ -612,12 +614,24 @@ fn thumbed(store: &Store, id: i64, at: i64, job: &str, drawing: &Drawing<'_>) ->
             at,
         );
     };
-    stamped(store, id, side);
-    match store.set_thumb(id, Some(&landed), at) {
-        Ok(()) => changed(id),
-        Err(why) => note(&format!("{id} has a thumbnail nobody wrote down: {why}")),
+    match store.land_thumb(id, was, (&landed, side), job, at) {
+        Ok(true) => {
+            changed(id);
+            true
+        }
+        Ok(false) => left_behind(store, id, &landed),
+        Err(why) => {
+            note(&format!("{id} has a thumbnail nobody wrote down: {why}"));
+            false
+        }
     }
-    done(store, id, job)
+}
+
+fn left_behind(store: &Store, id: i64, landed: &str) -> bool {
+    if matches!(store.thumb_path(id), Ok(None)) {
+        let _ = cp_store::blobs::remove_at(Path::new(landed));
+    }
+    true
 }
 
 fn given_up(store: &Store, id: i64, job: &str, side: u32, why: &str, at: i64) -> bool {
