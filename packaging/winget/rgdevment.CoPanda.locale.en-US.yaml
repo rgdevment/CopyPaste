@@ -13,7 +13,7 @@ License: GPL-3.0-only
 LicenseUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
 CopyrightUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
-ShortDescription: Local-first clipboard manager. Searchable history of text, images and files that stays on your PC. No ads, no telemetry, no account.
+ShortDescription: Local-first clipboard manager. Searchable history of text, images and files that stays on your PC. No ads, no account.
 Description: |-
   CoPanda (formerly CopyPaste) keeps everything you copy one shortcut away, Ctrl+Alt+V by
   default: text, images, files, links and colours, searchable as you type and stored only on
@@ -28,7 +28,7 @@ Description: |-
   - Drags images and files straight into chats, browsers and folders, and pins what you want
     to keep for good.
   - Skips what password managers mark as secret, and works fully offline: no account, no
-    subscription, no telemetry and no server.
+    subscription and no server.
 
   Free and open source under the GPL-3.0. Runs on Windows 10 (1809) or later.
 Moniker: copanda

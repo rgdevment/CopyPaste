@@ -94,7 +94,7 @@ you copied from it.
 
 - Does not send what you copy, or anything about it, anywhere.
 - Does not create accounts or profiles.
-- Does not use cookies, analytics, advertising, or tracking of any kind.
+- Does not use cookies, analytics, advertising, or tracking of any kind in the app.
 - Does not share your data with third parties on its own.
 - Does not upload crash reports.
 - Does not make background network calls beyond those named here.
@@ -247,8 +247,9 @@ where you choose. Restoring one works the same way. The working folder is delete
 when the backup or the restore ends, and if CoPanda closes halfway, the next time
 it starts.
 
-Importing one adds to the history you have. It never overwrites or deletes
-anything.
+Importing one adds to the history you have. It never overwrites anything, and the
+file is not touched. What is already past the time you keep things for, and has
+no pin, is deleted.
 
 ## A report for a bug
 
