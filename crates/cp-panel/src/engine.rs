@@ -2,9 +2,11 @@ use crate::dressing::Copied;
 use crate::here;
 use crate::note::note;
 use crate::reader::{GIVES_UP_AFTER, Landed, Reader};
+use crate::rounds::{A_MINUTE_MS, Since, looks_every};
 use cp_core::capture::{Captured, Late, Unreadable};
 use cp_core::formats::Refusal;
 use cp_core::item::Item;
+use cp_core::keeping::AN_HOUR_MS;
 use cp_core::kind::Kind;
 use cp_core::resting::Rest;
 use cp_core::trouble::Trouble;
@@ -155,8 +157,7 @@ const WAVE_WIDE: u32 = 384;
 const WAVE_HIGH: u32 = 64;
 const RECHECK: std::time::Duration = std::time::Duration::from_secs(5);
 const LATER: i64 = 60_000;
-const SWEEPS_EVERY: std::time::Duration = std::time::Duration::from_secs(3_600);
-const PRIVATE_SWEEPS_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+const SWEEPS_EVERY: i64 = AN_HOUR_MS;
 const REHASH_AT_A_TIME: usize = 16;
 
 type Changed = Box<dyn Fn(i64) + Send>;
@@ -223,8 +224,8 @@ fn serve(
     recheck: std::time::Duration,
     changed: &dyn Fn(i64),
 ) -> usize {
-    let mut swept = Instant::now() - SWEEPS_EVERY;
-    let mut forgot = Instant::now() - PRIVATE_SWEEPS_EVERY;
+    let mut looked_past = Since::default();
+    let mut tidying = Tidying::default();
     let mut rounds = 0;
     let mut side = SIDE;
     let mut queued_for = None;
@@ -241,14 +242,13 @@ fn serve(
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
-        let mut private = 0;
-        if done.is_some() || forgot.elapsed() >= PRIVATE_SWEEPS_EVERY {
-            private = forget_private(store);
-            forgot = Instant::now();
-        }
-        if done.is_some() || swept.elapsed() >= SWEEPS_EVERY {
-            let gone = sweep(store, thumbs);
-            swept = Instant::now();
+        let now = crate::app::now_ms();
+        if done.is_some() || looked_past.past(A_MINUTE_MS, now) {
+            looked_past.mark(now);
+            let private = forget_private(store);
+            let gone = here::data_dir().map_or(0, |dir| {
+                tidying.turn(store, &cp_config::at(&dir), thumbs, now, done.is_some())
+            });
             if let Some(done) = done {
                 done(private + gone);
             }
@@ -425,31 +425,75 @@ fn rehashed_some(store: &Store) -> bool {
     !waiting.is_empty()
 }
 
-fn sweep(store: &Store, thumbs: &Path) -> usize {
-    let Some(dir) = here::data_dir() else {
-        return 0;
-    };
-    let path = cp_config::at(&dir);
-    if !path.exists() {
-        return 0;
-    }
-    sweep_as_kept(store, &path, thumbs)
+#[derive(Default)]
+struct Tidying {
+    swept: Since,
+    expired: Since,
 }
 
-fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) -> usize {
+impl Tidying {
+    fn turn(
+        &mut self,
+        store: &Store,
+        kept_at: &Path,
+        thumbs: &Path,
+        now: i64,
+        asked: bool,
+    ) -> usize {
+        if !asked && !self.swept.past(SWEEPS_EVERY, now) {
+            return self.expire(store, kept_at, now);
+        }
+        let Some(gone) = sweep_as_kept(store, kept_at, thumbs, now) else {
+            self.swept = Since::default();
+            return 0;
+        };
+        self.swept.mark(now);
+        self.expired.mark(now);
+        gone
+    }
+
+    fn expire(&mut self, store: &Store, kept_at: &Path, now: i64) -> usize {
+        let Ok(kept) = cp_config::read(kept_at) else {
+            return 0;
+        };
+        let policy = policy_of(&kept);
+        let every = looks_every(policy.shortest());
+        if every >= SWEEPS_EVERY || !self.expired.past(every, now) {
+            return 0;
+        }
+        match store.expire_past(&policy, now) {
+            Ok(gone) => {
+                self.expired.mark(now);
+                if gone > 0 {
+                    note(&format!("{gone} went by age"));
+                }
+                gone
+            }
+            Err(why) => {
+                note(&format!("what is past its time could not be let go: {why}"));
+                0
+            }
+        }
+    }
+}
+
+fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path, now: i64) -> Option<usize> {
+    if !path.exists() {
+        return Some(0);
+    }
     let kept = match cp_config::read(path) {
         Ok(kept) => kept,
         Err(why) => {
             note(&format!("what to keep could not be read: {why}"));
-            return 0;
+            return Some(0);
         }
     };
     let policy = policy_of(&kept);
-    let swept = match store.sweep(&policy, crate::app::now_ms()) {
+    let swept = match store.sweep(&policy, now) {
         Ok(swept) => swept,
         Err(why) => {
             note(&format!("room could not be made: {why}"));
-            return 0;
+            return None;
         }
     };
     let drawings = match store.sweep_thumbs(thumbs) {
@@ -467,7 +511,7 @@ fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path) -> usize {
             swept.expired, swept.over_bytes, swept.orphans, drawings
         ));
     }
-    swept.expired + swept.over_bytes
+    Some(swept.expired + swept.over_bytes)
 }
 
 fn policy_of(kept: &cp_config::Config) -> cp_store::Policy {

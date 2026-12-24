@@ -2300,6 +2300,101 @@ fn a_sound_is_drawn_as_its_own_wave_and_other_files_are_not() {
     }
 }
 
+fn sweep_as_kept(store: &Store, path: &std::path::Path, thumbs: &std::path::Path) -> usize {
+    super::sweep_as_kept(store, path, thumbs, crate::app::now_ms()).expect("swept")
+}
+
+fn minutes_a_copy_lasts(kept: &cp_config::Config, first_sweep: i64) -> i64 {
+    const A_MINUTE: i64 = 60_000;
+    let dir = aside("lasts");
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let path = dir.join("config.toml");
+    cp_config::write(&path, kept).expect("written");
+    let copied = crate::app::now_ms();
+    keep(&store, &text("a code"), copied, None, None).expect("stored");
+    let mut tidying = Tidying::default();
+    let lasted = (first_sweep..30 * 24 * 60)
+        .find(|minute| {
+            let now = copied + minute * A_MINUTE;
+            tidying.turn(&store, &path, &dir.join("thumbs"), now, false) > 0
+        })
+        .expect("it goes");
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
+    lasted
+}
+
+#[test]
+fn a_copy_kept_for_an_hour_goes_a_minute_past_it_at_most() {
+    let all = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(1));
+    let one_kind = ruled(vec![keep_rule(None, Some("text"), "1h")]);
+    for kept in [all, one_kind] {
+        for first_sweep in [0, 1, 30, 59] {
+            let lasted = minutes_a_copy_lasts(&kept, first_sweep);
+            assert!((60..=61).contains(&lasted), "{lasted} minutes");
+        }
+    }
+}
+
+#[test]
+fn a_longer_time_is_late_by_a_sixtieth_of_it_and_by_an_hour_at_most() {
+    use cp_core::keeping::Lasts;
+    for (hours, late) in [(2, 2), (24, 24), (72, 60)] {
+        let kept = cp_config::Config::default().lasting(Lasts::Hours(hours));
+        let due = i64::from(hours) * 60;
+        let lasted = minutes_a_copy_lasts(&kept, 1);
+        assert!((due..=due + late).contains(&lasted), "{hours} h: {lasted}");
+    }
+}
+
+#[test]
+fn after_a_night_asleep_or_a_clock_set_back_the_first_look_takes_what_is_past() {
+    let dir = aside("asleep");
+    let store = Store::open(&dir.join("history.db")).expect("a store");
+    let path = dir.join("config.toml");
+    let kept = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(1));
+    cp_config::write(&path, &kept).expect("written");
+    let thumbs = dir.join("thumbs");
+    let hour = cp_core::keeping::AN_HOUR_MS;
+    let now = crate::app::now_ms();
+    let mut tidying = Tidying::default();
+    let mut turn = |store: &Store, now| tidying.turn(store, &path, &thumbs, now, false);
+    let pinned = keep(&store, &text("pinned"), now - 9 * hour, None, None).expect("stored");
+    store.set_pinned(pinned, true, now).expect("pinned");
+    assert_eq!(turn(&store, now), 0);
+
+    keep(&store, &text("last night"), now, None, None).expect("stored");
+    assert_eq!(turn(&store, now + 8 * hour), 1);
+
+    let earlier = now + 2 * hour;
+    keep(&store, &text("before"), earlier - 2 * hour, None, None).expect("stored");
+    assert_eq!(turn(&store, earlier), 1, "the clock went back six hours");
+    assert_eq!(store.count().expect("counted"), 1, "the pinned one stays");
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_sweep_that_could_not_be_made_is_tried_again_at_the_next_look() {
+    let dir = aside("sweep-again");
+    let db = dir.join("history.db");
+    let store = Store::open(&db).expect("a store");
+    let path = dir.join("config.toml");
+    let kept = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(720));
+    cp_config::write(&path, &kept).expect("written");
+    let now = crate::app::now_ms();
+    keep(&store, &text("old"), now - 40 * A_DAY, None, None).expect("stored");
+    let holding = rusqlite::Connection::open(&db).expect("another program");
+    holding.execute_batch("BEGIN IMMEDIATE").expect("held");
+    let mut tidying = Tidying::default();
+    let mut turn = |now| tidying.turn(&store, &path, &dir.join("thumbs"), now, false);
+    assert_eq!(turn(now), 0);
+    holding.execute_batch("ROLLBACK").expect("let go");
+    assert_eq!(turn(now + 60_000), 1);
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn a_sweep(dir: &std::path::Path) -> (Store, std::path::PathBuf, std::path::PathBuf) {
     let store = Store::open(&dir.join("history.db")).expect("a store");
     let path = dir.join("config.toml");

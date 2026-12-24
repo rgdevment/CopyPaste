@@ -223,6 +223,36 @@ fn purging_on_its_own_leaves_nothing_in_the_log_either() {
 }
 
 #[test]
+fn what_goes_by_age_alone_is_not_left_legible_in_the_file_nor_in_the_log() {
+    use cp_core::keeping::{Lasts, Rule};
+    let everything = Rule {
+        app: None,
+        kind: None,
+        lasts: Lasts::Hours(1),
+    };
+    for policy in [
+        general(Lasts::Hours(1), None),
+        general(Lasts::Forever, None).ruled_by(vec![everything], None),
+    ] {
+        let dir = tempfile::tempdir().expect("a folder");
+        let store = Store::open(&dir.path().join("history.db")).expect("opened");
+        let secret = "a one time code";
+        store.insert_text("uuid-r", secret, 1).expect("insert");
+        assert!(store.checkpoint().expect("into the file"));
+        assert_eq!(store.expire_past(&policy, KEEPING_NOW).expect("gone"), 1);
+        for name in ["history.db", "history.db-wal"] {
+            let file = std::fs::read(dir.path().join(name)).expect("can be read");
+            assert!(
+                !file
+                    .windows(secret.len())
+                    .any(|window| window == secret.as_bytes()),
+                "{name}: {policy:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn broken_items_go_after_their_grace_and_take_their_bytes_along() {
     let (dir, store) = on_disk();
     let id = store
@@ -1283,6 +1313,60 @@ fn left_after(policy: &Policy) -> Vec<usize> {
     (0..ids.len())
         .filter(|at| alive.contains(&ids[*at]))
         .collect()
+}
+
+#[test]
+fn letting_go_of_what_is_past_its_time_takes_what_a_whole_sweep_would_by_age() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts, Rule};
+    let one_kind = Rule {
+        app: None,
+        kind: Some(cp_core::kind::Kind::Text),
+        lasts: Lasts::Hours(1),
+    };
+    for policy in [
+        general(Lasts::Hours(1), None),
+        general(Lasts::Restart, Some(BOOT)),
+        general(Lasts::Forever, None),
+        general(Lasts::Forever, None).ruled_by(vec![one_kind], None),
+    ] {
+        let (_dir, store, _) = aged_history();
+        let gone = store.expire_past(&policy, KEEPING_NOW).expect("let go");
+        let (_other, whole, _) = aged_history();
+        let swept = whole.sweep(&policy, KEEPING_NOW).expect("swept");
+        assert_eq!(gone, swept.expired, "{policy:?}");
+        assert_eq!(alive(&store), alive(&whole), "{policy:?}");
+    }
+    assert_eq!(general(Lasts::Hours(1), None).shortest(), Some(AN_HOUR_MS));
+}
+
+#[test]
+fn the_shortest_time_in_use_is_the_general_one_or_a_rule_s() {
+    use cp_core::keeping::{AN_HOUR_MS, Lasts, Rule};
+    let rule = |lasts| Rule {
+        app: None,
+        kind: None,
+        lasts,
+    };
+    for (all, rules, shortest) in [
+        (Lasts::Forever, vec![], None),
+        (Lasts::Restart, vec![rule(Lasts::Restart)], None),
+        (Lasts::Hours(720), vec![], Some(720)),
+        (Lasts::Hours(720), vec![rule(Lasts::Forever)], Some(720)),
+        (
+            Lasts::Hours(720),
+            vec![rule(Lasts::Hours(24)), rule(Lasts::Hours(2))],
+            Some(2),
+        ),
+        (Lasts::Hours(1), vec![rule(Lasts::Hours(24))], Some(1)),
+        (Lasts::Forever, vec![rule(Lasts::Hours(3))], Some(3)),
+    ] {
+        let policy = general(all, None).ruled_by(rules.clone(), None);
+        assert_eq!(
+            policy.shortest(),
+            shortest.map(|hours: i64| hours * AN_HOUR_MS),
+            "{all:?} {rules:?}"
+        );
+    }
 }
 
 #[test]

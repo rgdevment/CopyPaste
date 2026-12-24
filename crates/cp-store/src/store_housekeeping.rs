@@ -72,11 +72,7 @@ impl Store {
         if let Some(grace) = policy.broken_for {
             swept.broken = self.purge_broken_before(now - grace)?;
         }
-        if !policy.rules.is_empty() {
-            swept.expired = self.expire_by_rules(policy, now)?;
-        } else if let Some(cut) = policy.cut(Lasts::History, now) {
-            swept.expired = self.expire(cut, now)?;
-        }
+        swept.expired = self.expire_as(policy, now)?;
         if let Some(keep) = policy.keep_at_most {
             swept.over_count = self.erase_where(
                 &format!(
@@ -92,6 +88,23 @@ impl Store {
             swept.over_bytes = self.evict_until_under(limit, now)?;
         }
         Ok(swept)
+    }
+
+    pub fn expire_past(&self, policy: &Policy, now: i64) -> Result<usize> {
+        let gone = self.expire_as(policy, now)?;
+        if gone > 0 {
+            let _ = self.checkpoint_briefly();
+        }
+        Ok(gone)
+    }
+
+    fn expire_as(&self, policy: &Policy, now: i64) -> Result<usize> {
+        if !policy.rules.is_empty() {
+            return self.expire_by_rules(policy, now);
+        }
+        policy
+            .cut(Lasts::History, now)
+            .map_or(Ok(0), |cut| self.expire(cut, now))
     }
 
     fn expire_by_rules(&self, policy: &Policy, now: i64) -> Result<usize> {
@@ -234,6 +247,18 @@ impl Policy {
             lasts
         };
         cp_core::keeping::cutoff(lasts, now, self.keep_for, self.booted_at)
+    }
+
+    #[must_use]
+    pub fn shortest(&self) -> Option<i64> {
+        self.rules
+            .iter()
+            .filter_map(|rule| match rule.lasts {
+                Lasts::Hours(hours) => Some(i64::from(hours) * cp_core::keeping::AN_HOUR_MS),
+                _ => None,
+            })
+            .chain(self.keep_for)
+            .min()
     }
 
     #[must_use]
