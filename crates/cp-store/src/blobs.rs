@@ -1,7 +1,8 @@
 use crate::{Error, Result};
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
 pub const IN_A_DIGEST: usize = blake3::OUT_LEN * 2;
 
@@ -20,25 +21,44 @@ static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 
 static YOUNG: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
-static HANDS: Mutex<()> = Mutex::new(());
+static BUSY: Mutex<BTreeSet<OsString>> = Mutex::new(BTreeSet::new());
+static FREED: Condvar = Condvar::new();
 
-fn one_at_a_time() -> MutexGuard<'static, ()> {
-    HANDS.lock().unwrap_or_else(PoisonError::into_inner)
+// one hand at a time on each file, by its name, and nobody waits for a file that is not theirs
+struct Alone(OsString);
+
+impl Alone {
+    fn with(path: &Path) -> Self {
+        let name = path.file_name().unwrap_or_default().to_owned();
+        let mut busy = BUSY.lock().unwrap_or_else(PoisonError::into_inner);
+        while !busy.insert(name.clone()) {
+            busy = FREED.wait(busy).unwrap_or_else(PoisonError::into_inner);
+        }
+        Self(name)
+    }
+}
+
+impl Drop for Alone {
+    fn drop(&mut self) {
+        BUSY.lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&self.0);
+        FREED.notify_all();
+    }
 }
 
 fn taken_up(path: &Path, bytes: &[u8]) -> Result<bool> {
-    let _alone = one_at_a_time();
+    let _alone = Alone::with(path);
     let opened = std::fs::File::options().read(true).write(true).open(path);
     let Ok(mut file) = opened else {
         return Ok(false);
     };
+    let renewed = file.set_modified(std::time::SystemTime::now());
     // an erase that was cut short leaves zeros under a good name
     if !holds(&mut file, bytes) {
         return Ok(false);
     }
-    file.set_modified(std::time::SystemTime::now())
-        .map_err(Error::Io)?;
-    Ok(true)
+    renewed.map(|()| true).map_err(Error::Io)
 }
 
 fn holds(file: &mut std::fs::File, bytes: &[u8]) -> bool {
@@ -92,7 +112,7 @@ impl Blobs {
         ));
         std::fs::write(&temporary, bytes).map_err(Error::Io)?;
         crate::store::restrict(&temporary, 0o600)?;
-        let _alone = one_at_a_time();
+        let _alone = Alone::with(path);
         std::fs::rename(&temporary, path).map_err(Error::Io)
     }
 
@@ -107,18 +127,11 @@ impl Blobs {
         }
     }
 
-    pub fn remove(&self, digest: &str) -> Result<()> {
-        match self.path_for(digest) {
-            Some(path) => remove_at(&path),
-            None => Ok(()),
-        }
-    }
-
     pub fn remove_if_settled(&self, digest: &str) -> Result<bool> {
         let Some(path) = self.path_for(digest) else {
             return Ok(false);
         };
-        let _alone = one_at_a_time();
+        let _alone = Alone::with(&path);
         if !path.exists() {
             return Ok(false);
         }
@@ -179,7 +192,7 @@ impl Blobs {
             let Some((digest, partial)) = digest_of(name) else {
                 continue;
             };
-            let _alone = one_at_a_time();
+            let _alone = Alone::with(&path);
             let gone = std::fs::symlink_metadata(&path).is_err();
             if gone || is_fresh(&path) || (!partial && referenced(digest)) {
                 continue;
