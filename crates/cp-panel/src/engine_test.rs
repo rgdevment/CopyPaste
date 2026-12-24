@@ -2556,6 +2556,54 @@ fn the_round_of_each_minute_takes_the_files_that_were_deleted_too_young() {
 }
 
 #[test]
+fn a_private_copy_that_goes_by_age_or_room_takes_its_temporary_copies_with_it() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let root = dir.path().join("temporary");
+    let opened = root.join("private").join("seen").join("a.txt");
+    let again = || {
+        std::fs::create_dir_all(opened.parent().expect("a folder")).expect("made");
+        std::fs::write(&opened, "a secret").expect("written");
+    };
+    let old = keep(&store, &text("old"), 1, None, None).expect("stored");
+    let secret = store
+        .insert_private("secret", &text("secret"), "secret", 2, None)
+        .expect("stored");
+
+    again();
+    let gone = with_their_private_copies(&store, &root, || {
+        store.mark_deleted(old, 3).expect("gone by age");
+        1
+    });
+    assert_eq!(gone, 1);
+    assert!(opened.exists(), "nothing private went");
+
+    let gone = with_their_private_copies(&store, &root, || {
+        store.mark_deleted(secret, 3).expect("gone by age");
+        1
+    });
+    assert_eq!(gone, 1);
+    assert!(!opened.exists());
+
+    again();
+    with_their_private_copies(&store, &root, || 0);
+    assert!(opened.exists(), "there was nothing private to go");
+
+    let private = |said: &str, at| {
+        store
+            .insert_private(said, &text(said), said, at, None)
+            .expect("stored")
+    };
+    let first = private("first", 4);
+    with_their_private_copies(&store, &root, || {
+        store.mark_deleted(first, 5).expect("gone by age");
+        assert_eq!(private("next", 6), first, "it takes the free id");
+        1
+    });
+    assert!(!opened.exists(), "another one under the same id is not it");
+}
+
+#[test]
 fn a_sweep_that_finds_nothing_says_nothing() {
     let dir = aside("sweep-nothing");
     let (store, path, thumbs) = a_sweep(&dir);

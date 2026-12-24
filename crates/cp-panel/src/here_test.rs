@@ -73,6 +73,12 @@ fn what_the_paste_ends_in_is_what_the_panel_is_told() {
 
 #[cfg(target_os = "macos")]
 #[test]
+fn a_copy_handed_over_on_a_mac_knows_which_clipboard_it_went_to() {
+    assert!(clipboard_now().is_some());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
 fn a_target_that_already_quit_reaches_nobody() {
     let said = std::rc::Rc::new(std::cell::Cell::new(None));
     let heard = said.clone();

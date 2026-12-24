@@ -168,6 +168,31 @@ fn dropping_the_private_ones_waits_for_what_the_clipboard_still_points_at() {
 }
 
 #[test]
+fn a_private_copy_just_pasted_stays_until_the_clipboard_moves_on() {
+    let root = tempfile::tempdir().expect("a folder");
+    let picture = root
+        .path()
+        .join(PRIVATE)
+        .join(DRAGGED)
+        .join("0011223344556677")
+        .join("a.png");
+    left(&picture);
+    let landing = Landing {
+        files: vec![picture.clone()],
+        private: true,
+        ..Landing::anywhere()
+    };
+    handed(Some(7), &Item::plain("a picture"), &landing);
+
+    drop_private_but(root.path(), &in_hand(Some(7)));
+    let_the_owed_go(root.path(), &in_hand(Some(7)));
+    assert!(picture.exists(), "it can still be pasted again");
+
+    let_the_owed_go(root.path(), &in_hand(Some(8)));
+    assert!(!picture.exists());
+}
+
+#[test]
 fn what_waits_in_one_folder_is_not_taken_by_the_round_of_another() {
     let (root, other) = (
         tempfile::tempdir().expect("a folder"),

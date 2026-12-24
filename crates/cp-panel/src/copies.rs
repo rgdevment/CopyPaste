@@ -63,7 +63,7 @@ fn in_hand(write: Option<i64>) -> Vec<PathBuf> {
 }
 
 pub fn sweep(root: &Path, now: SystemTime) -> usize {
-    let spared = in_hand(crate::here::sequence());
+    let spared = in_hand(crate::here::clipboard_now());
     let_the_owed_go(root, &spared);
     sweep_but(root, now, &spared)
 }
@@ -82,7 +82,7 @@ fn sweep_but(root: &Path, now: SystemTime, spared: &[PathBuf]) -> usize {
 }
 
 pub fn drop_private(root: &Path) {
-    drop_private_but(root, &in_hand(crate::here::sequence()));
+    drop_private_but(root, &in_hand(crate::here::clipboard_now()));
 }
 
 fn drop_private_but(root: &Path, spared: &[PathBuf]) {
@@ -119,7 +119,7 @@ fn swept(room: &Path, kept_for: Duration, now: SystemTime, spared: &[PathBuf]) -
 }
 
 pub fn let_go(dir: &Path, kept_for: Duration, now: SystemTime) -> usize {
-    let spared = in_hand(crate::here::sequence());
+    let spared = in_hand(crate::here::clipboard_now());
     held_in(dir)
         .iter()
         .filter(|one| let_one_go(one, kept_for, now, &spared))

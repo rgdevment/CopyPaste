@@ -247,7 +247,9 @@ fn serve(
             looked_past.mark(now);
             let private = forget_private(store);
             let gone = here::data_dir().map_or(0, |dir| {
-                tidying.turn(store, &cp_config::at(&dir), thumbs, now, done.is_some())
+                with_their_private_copies(store, &crate::copies::root(), || {
+                    tidying.turn(store, &cp_config::at(&dir), thumbs, now, done.is_some())
+                })
             });
             if let Some(done) = done {
                 done(private + gone);
@@ -404,6 +406,25 @@ fn forget_private(store: &Store) -> usize {
         note(&format!(
             "a file already deleted could not be let go: {why}"
         ));
+    }
+    gone
+}
+
+fn with_their_private_copies(store: &Store, root: &Path, tidied: impl FnOnce() -> usize) -> usize {
+    let private = || {
+        store.private_ones().unwrap_or_else(|why| {
+            note(&format!("what is private could not be looked at: {why}"));
+            Vec::new()
+        })
+    };
+    let before = private();
+    let gone = tidied();
+    if before.is_empty() {
+        return gone;
+    }
+    let after = private();
+    if before.iter().any(|one| !after.contains(one)) {
+        crate::copies::drop_private(root);
     }
     gone
 }
