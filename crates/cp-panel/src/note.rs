@@ -96,17 +96,24 @@ fn guard(at: &Path, mode: u32) {
     let _ = cp_store::restrict(at, mode);
 }
 
-pub fn note(what: &str) {
-    #[cfg(test)]
+#[cfg(test)]
+fn hear(what: &str) {
     HEARD.with(|heard| {
         if let Some(lines) = heard.borrow_mut().as_mut() {
             lines.push(what.to_owned());
         }
     });
+}
+
+pub fn note(what: &str) {
+    #[cfg(test)]
+    hear(what);
     cp_core::note::note_to(&where_to(), what, &guard);
 }
 
 pub fn tell(what: &str) {
+    #[cfg(test)]
+    hear(what);
     cp_core::note::said_to(&mut std::io::stdout().lock(), what);
 }
 

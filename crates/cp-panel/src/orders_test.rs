@@ -61,3 +61,16 @@ fn what_is_not_a_paste_is_obeyed_however_late_the_history_opened() {
         assert!(!stale(order, true, Duration::ZERO), "{order}");
     }
 }
+
+#[test]
+fn the_key_of_an_order_keeps_its_number() {
+    assert_eq!(key_of("empty hour #4").as_deref(), Some("hour #4"));
+    assert_eq!(key_of("empty").as_deref(), Some("empty"));
+    assert_eq!(key_of("empty kind ip #9").as_deref(), Some("kind ip #9"));
+}
+
+#[test]
+fn a_number_does_not_make_an_order_of_what_is_none() {
+    assert_eq!(key_of("empty year #4"), None);
+    assert_eq!(key_of("show #4"), None);
+}

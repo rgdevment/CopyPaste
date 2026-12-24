@@ -19,7 +19,7 @@ const _: () = assert!(LAST_CHANCE.as_millis() + EACH_TRY.as_millis() < PATIENCE.
 pub enum Emptied {
     Everything,
     APart,
-    FromSettings,
+    FromSettings(Option<u64>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

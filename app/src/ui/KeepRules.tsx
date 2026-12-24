@@ -237,7 +237,9 @@ export function KindRules({ kept, rows }: { kept: Kept; rows: Held[] }) {
       does: t("emptyNow"),
       nothing: t("emptyNothing"),
       count: () => wouldErase({ kind }),
-      apply: () => emptyKind(kind).catch((why) => room.tell(wentWrong("failedEmpty", why))),
+      apply: () => {
+        void emptyKind(kind).catch((why) => room.tell(wentWrong("failedEmpty", why)));
+      },
     });
 
   return (

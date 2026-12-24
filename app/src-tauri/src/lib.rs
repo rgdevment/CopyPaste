@@ -1,5 +1,6 @@
 use tauri::Manager;
 
+mod asked;
 mod backup;
 #[cfg(any(target_os = "macos", test))]
 mod bundle;
@@ -171,13 +172,13 @@ fn again(app: &tauri::AppHandle, argv: &[String], _cwd: &str) {
 }
 
 #[tauri::command]
-fn empty(app: tauri::AppHandle, span: Option<String>) -> Result<(), String> {
-    panel::empty(&app, span.as_deref())
+async fn empty(app: tauri::AppHandle, span: Option<String>) -> Result<(), String> {
+    panel::empty(&app, span.as_deref()).await
 }
 
 #[tauri::command]
-fn empty_kind(app: tauri::AppHandle, kind: String) -> Result<(), String> {
-    panel::empty_kind(&app, &kind)
+async fn empty_kind(app: tauri::AppHandle, kind: String) -> Result<(), String> {
+    panel::empty_kind(&app, &kind).await
 }
 
 #[tauri::command]

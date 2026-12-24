@@ -6,6 +6,9 @@ pub const WEEK: &str = "week";
 pub const MONTH: &str = "month";
 
 const OF_KIND: &str = "kind ";
+const NUMBER: &str = " #";
+const DONE: &str = "emptying-done";
+const FAILED: &str = "emptying-failed";
 
 const AN_HOUR: i64 = crate::keeping::AN_HOUR_MS;
 const A_DAY: i64 = 24 * AN_HOUR;
@@ -39,6 +42,28 @@ pub fn ordered(said: &str) -> Option<&str> {
 
 pub fn order_for(kind: Kind) -> String {
     format!("{EMPTY} {OF_KIND}{}", kind.as_str())
+}
+
+pub fn numbered(order: &str, number: u64) -> String {
+    format!("{order}{NUMBER}{number}")
+}
+
+pub fn without_number(said: &str) -> (&str, Option<u64>) {
+    said.rsplit_once(NUMBER)
+        .and_then(|(order, number)| Some((order, Some(number.parse().ok()?))))
+        .unwrap_or((said, None))
+}
+
+pub fn answer(number: u64, done: bool) -> String {
+    numbered(if done { DONE } else { FAILED }, number)
+}
+
+pub fn answered(said: &str) -> Option<(u64, bool)> {
+    match without_number(said) {
+        (DONE, Some(number)) => Some((number, true)),
+        (FAILED, Some(number)) => Some((number, false)),
+        _ => None,
+    }
 }
 
 fn kind_in(key: &str) -> Option<Kind> {

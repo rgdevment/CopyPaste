@@ -170,16 +170,13 @@ export default function EraseRoom({
         });
       },
       erase: propose,
-      tell: (what) => {
-        close();
-        setSaid(what);
-      },
+      tell: setSaid,
       cancel: () => {
         visit.current += 1;
         drop();
       },
     };
-  }, [question, dropped, weigh, drop, close]);
+  }, [question, dropped, weigh, drop]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: leaving a section answers its question with a no
   useEffect(
@@ -223,7 +220,12 @@ export default function EraseRoom({
         <div className="foot" role="alert">
           <Warn />
           <span>{said}</span>
-          <button type="button" className="chip-tool" aria-label={t("chromeClose")} onClick={drop}>
+          <button
+            type="button"
+            className="chip-tool"
+            aria-label={t("chromeClose")}
+            onClick={() => setSaid(null)}
+          >
             <Cross />
           </button>
         </div>
