@@ -58,7 +58,7 @@
   "welcomeTrustOver": "Antes de comenzar",
   "welcomeTrustTitle": "Un permiso para poder pegar",
   "welcomeTrustWhy": "Para pegar en la app donde estabas, macOS necesita que autorices a CoPanda. No lee lo que escribes: solo envía ⌘V cuando eliges algo.",
-  "welcomeTrustStepOne": "1 · macOS muestra un aviso: elige «Abrir Ajustes del Sistema»",
+  "welcomeTrustStepOne": "1 · macOS muestra un aviso: elige el botón que abre los ajustes del sistema",
   "welcomeTrustStepTwo": "2 · En Privacidad y seguridad › Accesibilidad, activa CoPanda",
   "welcomeTrustStepThree": "3 · Vuelve aquí: seguimos automáticamente",
   "welcomeTrustWaiting": "Esperando el permiso…",
