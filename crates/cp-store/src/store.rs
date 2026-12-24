@@ -828,7 +828,7 @@ impl Store {
         let rows = self.rows_of(&edited)?;
         let label = self.originals(id)?.and_then(|had| had.label);
         let stems = stems_for(text, label.as_deref(), None);
-        let transaction = self.db.unchecked_transaction()?;
+        let transaction = self.writing()?;
         let changed = self.db.execute(
             "UPDATE items
              SET kind = ?2, preview_text = ?3, search_text = ?4, search_ocr = '',
@@ -939,12 +939,13 @@ impl Store {
     }
 
     pub fn purge_broken_before(&self, cutoff: i64) -> Result<usize> {
-        let doomed = self.ids_where(
-            "broken_since IS NOT NULL AND broken_since < ?1 AND pinned = 0",
-            &[&cutoff],
-        )?;
+        let broken = "broken_since IS NOT NULL AND broken_since < ?1 AND pinned = 0";
+        if self.ids_where(broken, &[&cutoff])?.is_empty() {
+            return Ok(0);
+        }
+        let transaction = self.writing()?;
+        let doomed = self.ids_where(broken, &[&cutoff])?;
         let mut gone = Gone::default();
-        let transaction = self.db.unchecked_transaction()?;
         for id in &doomed {
             gone.and(self.release(*id)?);
             self.db.execute("DELETE FROM items WHERE id = ?1", [id])?;
