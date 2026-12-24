@@ -288,9 +288,17 @@ impl Store {
     pub const INTERACTIVE_WAIT: std::time::Duration = std::time::Duration::from_millis(50);
 
     pub(crate) fn checkpoint_briefly(&self) -> Result<bool> {
+        self.briefly(Self::checkpoint)
+    }
+
+    pub(crate) fn briefly<T>(&self, work: impl FnOnce(&Self) -> Result<T>) -> Result<T> {
+        let usual: u32 = self
+            .db
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))?;
         self.db.busy_timeout(Self::INTERACTIVE_WAIT)?;
-        let done = self.checkpoint();
-        self.db.busy_timeout(std::time::Duration::from_secs(5))?;
+        let done = work(self);
+        self.db
+            .busy_timeout(std::time::Duration::from_millis(usual.into()))?;
         done
     }
 

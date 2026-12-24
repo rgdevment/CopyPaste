@@ -1484,3 +1484,58 @@ fn going_from_a_restart_to_a_month_adds_nothing_and_the_way_back_does() {
     assert_eq!(beyond(&month, &restart), 0);
     assert_eq!(beyond(&restart, &month), 3);
 }
+
+fn log_of(dir: &std::path::Path) -> u64 {
+    std::fs::metadata(dir.join("history.db-wal")).map_or(0, |log| log.len())
+}
+
+#[test]
+fn starting_the_log_leaves_no_slow_write_for_whoever_comes_next() {
+    let (dir, store) = on_disk();
+    assert!(store.checkpoint().expect("emptied"));
+    assert_eq!(log_of(dir.path()), 0, "the next write is the slow one");
+
+    store.start_the_log().expect("started");
+
+    assert!(log_of(dir.path()) > 0);
+}
+
+#[test]
+fn starting_the_log_does_not_wait_for_a_history_that_is_held() {
+    let (dir, store) = on_disk();
+    let other = Store::join(&dir.path().join("history.db")).expect("another program");
+    let held = other.writing().expect("held");
+    let began = std::time::Instant::now();
+
+    assert!(store.start_the_log().is_err());
+
+    assert!(began.elapsed() < std::time::Duration::from_secs(2));
+    drop(held);
+    store.start_the_log().expect("nobody holds it now");
+}
+
+#[test]
+fn what_is_done_briefly_leaves_every_store_as_patient_as_it_was() {
+    let (dir, store) = on_disk();
+    let other = Store::join(&dir.path().join("history.db")).expect("another program");
+    let waits = || -> i64 {
+        store
+            .raw()
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .expect("read")
+    };
+    assert_eq!(waits(), 5_000);
+    for patience in [5_000, 15_000] {
+        store
+            .raw()
+            .busy_timeout(std::time::Duration::from_millis(patience))
+            .expect("set");
+        store.start_the_log().expect("started");
+        store.checkpoint_briefly().expect("emptied");
+        assert_eq!(waits(), patience as i64);
+        let held = other.writing().expect("held");
+        assert!(store.start_the_log().is_err());
+        assert_eq!(waits(), patience as i64, "also when it gives up");
+        drop(held);
+    }
+}

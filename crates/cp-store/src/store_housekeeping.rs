@@ -18,6 +18,16 @@ impl Store {
         Ok(swept)
     }
 
+    // the first write to an empty log waits for the disk, seconds if it is slow and busy
+    pub fn start_the_log(&self) -> Result<()> {
+        self.briefly(|store| {
+            store
+                .db
+                .execute_batch("PRAGMA auto_vacuum = INCREMENTAL;")?;
+            Ok(())
+        })
+    }
+
     pub fn sweep_thumbs(&self, dir: &std::path::Path) -> Result<usize> {
         let kept = self.referenced_thumbs()?;
         let mut removed = 0;
