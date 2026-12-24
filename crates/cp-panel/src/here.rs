@@ -24,6 +24,11 @@ pub use apart::{data_dir, lives, room, screenshots_folder, thumbs_dir};
 #[cfg(not(test))]
 pub use platform::{data_dir, lives, screenshots_folder, thumbs_dir};
 
+#[cfg(not(test))]
+pub fn room() -> PathBuf {
+    std::env::temp_dir()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pointer {
     pub at: (f64, f64),

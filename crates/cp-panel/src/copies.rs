@@ -12,12 +12,6 @@ const PRIVATE: &str = "private";
 const OPENED: &str = "seen";
 const DRAGGED: &str = "dragged";
 
-#[cfg(not(test))]
-pub fn root() -> PathBuf {
-    std::env::temp_dir().join(OURS)
-}
-
-#[cfg(test)]
 pub fn root() -> PathBuf {
     crate::here::room().join(OURS)
 }
