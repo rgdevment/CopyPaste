@@ -13,7 +13,7 @@ License: GPL-3.0-only
 LicenseUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
 CopyrightUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
-ShortDescription: Gestor de portapapeles local. Historial con búsqueda de textos, imágenes y archivos que se queda en tu PC. Sin anuncios, sin telemetría, sin cuenta.
+ShortDescription: Gestor de portapapeles local. Historial con búsqueda de textos, imágenes y archivos que se queda en tu PC. Sin anuncios, sin cuenta.
 Description: |-
   CoPanda (antes CopyPaste) deja todo lo que copias a un atajo de distancia, Ctrl+Alt+V de
   forma predeterminada: textos, imágenes, archivos, enlaces y colores, con búsqueda mientras
@@ -28,7 +28,7 @@ Description: |-
   - Arrastra imágenes y archivos directo a chats, navegadores y carpetas, y fija lo que
     quieres conservar para siempre.
   - Ignora lo que los gestores de contraseñas marcan como secreto y funciona sin conexión:
-    sin cuenta, sin suscripción, sin telemetría y sin servidor.
+    sin cuenta, sin suscripción y sin servidor.
 
   Libre y de código abierto bajo la GPL-3.0. Funciona en Windows 10 (1809) o posterior.
 Tags:

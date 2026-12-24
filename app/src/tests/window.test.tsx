@@ -977,7 +977,7 @@ describe("the window", () => {
     const who = userEvent.setup();
     render(<App />);
     await who.click(screen.getByRole("button", { name: "Acerca de" }));
-    expect(screen.getByText(/sin telemetría/i)).toBeDefined();
+    expect(screen.getByText(/sin anuncios/i)).toBeDefined();
     expect(screen.getByText("Todo local")).toBeDefined();
     expect(screen.getByText("Sin nube")).toBeDefined();
   });
