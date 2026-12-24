@@ -261,6 +261,12 @@ describe("the chosen font on its button", () => {
     }
     expect(rules.join("")).toMatch(/overflow-wrap:\s*anywhere/);
   });
+
+  it("draws its arrow once under a contrast theme, never over the name", () => {
+    const drawn = rules.filter((body) => body.includes("background-image:"));
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]).toMatch(/background-repeat:\s*no-repeat;/);
+  });
 });
 
 describe("where the font list fits", () => {
