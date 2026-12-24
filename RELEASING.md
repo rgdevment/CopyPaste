@@ -78,7 +78,9 @@ a tag cannot be built that way (`COPANDA_FEED_REQUIRED` in `build.rs`).
 
 Before renaming the repository, the owner or a domain, publish a release whose
 `feeds` already names the new address and wait for copies to read it; never
-bring the old name back. The
+bring the old name back. The downloads both channels name stay on `DOWNLOAD_REPO`
+(`release.yml`), the old name: copies up to 3.14.3 refuse any other, and GitHub
+redirects it. The
 `candidates` setting («Get release candidates» in About) decides whether it
 tracks candidates, and while it is unset the copy follows its own build: on
 for a candidate, off for a stable (`tracking`). A copy that tracks them is
