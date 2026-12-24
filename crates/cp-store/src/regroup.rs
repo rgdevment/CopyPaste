@@ -49,7 +49,7 @@ impl Store {
             return Err(Error::NoSuchItem { id });
         }
         let previous = Gone {
-            thumbs: thumb.into_iter().collect(),
+            thumbs: Vec::new(),
             digests: self.blobs_of(id)?,
         };
         if narrowed.first_gone {
@@ -73,6 +73,10 @@ impl Store {
         self.write_rows(id, &rows)?;
         for job in narrowed.jobs {
             self.enqueue(id, job)?;
+        }
+        // the new thumbnail takes this same path, and may be drawn as soon as its job is committed
+        if let Some(old) = thumb {
+            let _ = crate::blobs::remove_at(std::path::Path::new(&old));
         }
         transaction.commit()?;
         let _ = self.forget(&previous);
