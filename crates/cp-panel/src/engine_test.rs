@@ -2306,22 +2306,19 @@ fn sweep_as_kept(store: &Store, path: &std::path::Path, thumbs: &std::path::Path
 
 fn minutes_a_copy_lasts(kept: &cp_config::Config, first_sweep: i64) -> i64 {
     const A_MINUTE: i64 = 60_000;
-    let dir = aside("lasts");
-    let store = Store::open(&dir.join("history.db")).expect("a store");
-    let path = dir.join("config.toml");
+    let dir = tempfile::tempdir().expect("a folder of its own");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let path = dir.path().join("config.toml");
     cp_config::write(&path, kept).expect("written");
     let copied = crate::app::now_ms();
     keep(&store, &text("a code"), copied, None, None).expect("stored");
     let mut tidying = Tidying::default();
-    let lasted = (first_sweep..30 * 24 * 60)
+    (first_sweep..30 * 24 * 60)
         .find(|minute| {
             let now = copied + minute * A_MINUTE;
-            tidying.turn(&store, &path, &dir.join("thumbs"), now, false) > 0
+            tidying.turn(&store, &path, &dir.path().join("thumbs"), now, false) > 0
         })
-        .expect("it goes");
-    drop(store);
-    let _ = std::fs::remove_dir_all(&dir);
-    lasted
+        .expect("it goes")
 }
 
 #[test]
