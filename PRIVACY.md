@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 23, 2026
+**Last updated:** December 24, 2026
 
 ## The short version
 
@@ -76,9 +76,9 @@ MB at most, stays on your computer and leaves it only in a report you share.
   computer: Windows OCR on Windows, Apple Vision on macOS.
 - **The files and folders you copy**, where they are: the text in a picture, the
   waveform of a sound, details such as a size or a duration, and how many items
-  a folder holds. Windows itself makes the previews of files; on macOS, CoPanda
-  makes them only of pictures, when you open a card with several files. The
-  history keeps what it finds, not the file.
+  a folder holds. Windows makes the previews of files. CoPanda makes only those
+  of pictures in a card with several files: on macOS always, and on Windows when
+  the system has none. The history keeps what it finds, not the file.
 - **The application in front**, to know where a copy came from and how to paste.
 - **Your screenshots, on macOS**, if you turn on **Keep screenshots**, which is
   off until you do. CoPanda then watches the folder where macOS saves them.
