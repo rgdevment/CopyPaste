@@ -28,7 +28,7 @@ import tisty from "../tisty.svg";
 import { Band, Card, Knob, Line, whileBusy } from "./Bits";
 
 const STARS = "https://github.com/rgdevment/CopyPaste";
-const SPONSOR = "https://github.com/sponsors/rgdevment";
+const SPONSOR = "https://github.com/sponsors/rgment-dev";
 const COFFEE = "https://buymeacoffee.com/rgdevment";
 const ALTERNATIVE = "https://alternativeto.net/software/copypaste/about/";
 const RATING = "ms-windows-store://review/?ProductId=9NBJRZF3K856";

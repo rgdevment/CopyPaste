@@ -8,7 +8,7 @@ CoPanda improves through real use. Every contribution counts, even if you do not
 | **Suggest an idea** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) with what you would like to see |
 | **Ask something** | [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) with your question |
 | **Spread the word** | Give the repository a ⭐: that is how more people find it. On Windows, you can also rate it on the Store |
-| **Support the project** | [GitHub Sponsors](https://github.com/sponsors/rgdevment) or [Buy Me a Coffee](https://buymeacoffee.com/rgdevment) |
+| **Support the project** | [GitHub Sponsors](https://github.com/sponsors/rgment-dev) or [Buy Me a Coffee](https://buymeacoffee.com/rgdevment) |
 | **Write code** | Read [CONTRIBUTING.md](https://github.com/rgdevment/CopyPaste/blob/main/CONTRIBUTING.md). Every pull request starts from an open issue |
 
 ## Translating

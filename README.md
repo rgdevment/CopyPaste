@@ -13,7 +13,7 @@
     <a href="#license">
       <img src="https://img.shields.io/github/license/rgdevment/CopyPaste?style=flat-square&color=lightgrey" alt="License GPL-3.0"/>
     </a>
-    <a href="https://github.com/sponsors/rgdevment">
+    <a href="https://github.com/sponsors/rgment-dev">
       <img src="https://img.shields.io/badge/GitHub-Sponsor-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor CoPanda on GitHub"/>
     </a>
     <a href="https://buymeacoffee.com/rgdevment">
