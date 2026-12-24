@@ -427,6 +427,29 @@ fn no_edge_of_the_dark_is_as_bright_as_the_same_one_in_high_contrast() {
 }
 
 #[test]
+fn high_contrast_and_the_light_keep_the_edges_they_had() {
+    for (light, edges) in [
+        (true, [0xB7BACB, 0xC6C9D8, 0xA7ABBE]),
+        (false, [0x3B405A, 0x3C4161, 0x484D6D]),
+    ] {
+        for accent in Accent::ALL {
+            let strong = palette(accent, &Colors::default(), light, true);
+            let [panel, card, button] = edges;
+            assert_eq!(strong.panel_border, panel);
+            assert_eq!(strong.sheet.rim, [card; 3]);
+            assert_eq!(strong.key.rim, [button; 3]);
+            assert_eq!(strong.lit.rim, [strong.accent; 3]);
+            assert_eq!(strong.focused_edge, strong.accent);
+        }
+    }
+    let light = palette(Accent::Indigo, &Colors::default(), true, false);
+    assert_eq!(light.panel_border, 0xD0D4E2);
+    assert_eq!(light.sheet.rim, [0xF0F1F6, 0xE6E8F0, 0xD8DBE7]);
+    assert_eq!(light.key.rim, [0xDFE2EC, 0xD1D5E1, 0xC3C7D6]);
+    assert_eq!(light.lit.rim, [0xD8D6F9, 0xC8C6F7, 0xB9B5F5]);
+}
+
+#[test]
 fn the_edge_of_the_search_in_use_is_softer_on_the_dark_and_always_seen() {
     for accent in Accent::ALL {
         for card in [None, Some(0x405060), Some(0x757575), Some(0x101010)] {
