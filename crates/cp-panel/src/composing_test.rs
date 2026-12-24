@@ -29,7 +29,7 @@ fn composes(panel: &Panel, kind: KeyEventType, preedit: &str, text: &str) {
     panel.window().dispatch_event(WindowEvent::internal(event));
 }
 
-fn reads_the_hint(item: &ItemRc) -> bool {
+pub fn shows(item: &ItemRc, wanted: &str) -> bool {
     if !item.is_visible() {
         return false;
     }
@@ -40,12 +40,12 @@ fn reads_the_hint(item: &ItemRc) -> bool {
             item.downcast::<ComplexText>()
                 .map(|one| one.as_pin_ref().text())
         });
-    if said.is_some_and(|said| said == HINT) {
+    if said.is_some_and(|said| said == wanted) {
         return true;
     }
     let mut child = item.first_child();
     while let Some(one) = child {
-        if reads_the_hint(&one) {
+        if shows(&one, wanted) {
             return true;
         }
         child = one.next_sibling();
@@ -55,7 +55,7 @@ fn reads_the_hint(item: &ItemRc) -> bool {
 
 fn hinted(panel: &Panel) -> bool {
     let root = ItemRc::new_root(WindowInner::from_pub(panel.window()).component());
-    reads_the_hint(&root)
+    shows(&root, HINT)
 }
 
 fn hides_while_composing(panel: &Panel) {

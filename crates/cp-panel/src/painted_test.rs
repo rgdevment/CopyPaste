@@ -330,3 +330,102 @@ fn assert_reads(looks: &[(&str, bool, Tokens)], cards: &[Card]) {
         faint.into_iter().collect::<Vec<_>>().join("\n")
     );
 }
+
+fn first_corner(item: &ItemRc) -> Option<f32> {
+    if let Some(one) = item.downcast::<BasicBorderRectangle>() {
+        return Some(one.as_pin_ref().border_radius().get());
+    }
+    let mut child = item.first_child();
+    while let Some(one) = child {
+        if let Some(corner) = first_corner(&one) {
+            return Some(corner);
+        }
+        child = one.next_sibling();
+    }
+    None
+}
+
+#[test]
+fn the_paste_as_card_has_the_corners_of_its_window() {
+    i_slint_backend_testing::init_no_event_loop();
+    let chooser = crate::Chooser::new().expect("the card builds");
+    chooser.show().expect("the card shows");
+    let root = ItemRc::new_root(WindowInner::from_pub(chooser.window()).component());
+    let square = cfg!(target_os = "macos");
+    assert_eq!(first_corner(&root), Some(if square { 0.0 } else { 12.0 }));
+}
+
+const DAY: &str = "Ayer";
+
+fn three_days() -> Panel {
+    i_slint_backend_testing::init_no_event_loop();
+    let panel = Panel::new().expect("the panel builds");
+    panel
+        .window()
+        .set_size(slint::LogicalSize::new(480.0, 620.0));
+    let day = |id, said: &str| Card {
+        id,
+        kind: "text".into(),
+        face: "words".into(),
+        heads_group: true,
+        group_said: said.into(),
+        shut_lines: 1,
+        open_lines: 1,
+        shut_px: 80.0,
+        open_px: 200.0,
+        ..Default::default()
+    };
+    crate::dress::paint(
+        &panel.global::<crate::Theme>(),
+        &chosen(false, Tokens::default()),
+    );
+    let all = vec![day(1, "Hoy"), day(2, DAY), day(3, "Antes")];
+    panel.set_cards(Rc::new(VecModel::from(all)).into());
+    panel.set_current(0);
+    panel.show().expect("the panel shows");
+    panel
+}
+
+fn painted_days(panel: &Panel) -> Vec<String> {
+    settle();
+    let root = ItemRc::new_root(WindowInner::from_pub(panel.window()).component());
+    assert!(
+        crate::composing::shows(&root, DAY),
+        "a reader finds the day even under a sheet"
+    );
+    let mut all = Vec::new();
+    walk(&root, 1.0, End::First, &mut all);
+    let days = ["Hoy", DAY, "Antes"];
+    all.into_iter()
+        .filter_map(|one| one.said)
+        .filter(|said| days.contains(&said.as_str()))
+        .collect()
+}
+
+#[test]
+fn only_the_day_right_under_a_sheet_goes_and_it_is_back_when_the_sheet_closes() {
+    let panel = three_days();
+    let every = ["Hoy", DAY, "Antes"];
+    for day in every {
+        assert!(painted_days(&panel).iter().any(|one| one == day), "{day}");
+    }
+    let hides = |day: &str, what: &str| {
+        let left = painted_days(&panel);
+        for one in every {
+            assert_eq!(left.iter().any(|said| said == one), one != day, "{what}");
+        }
+    };
+    panel.set_tags_open(true);
+    hides(DAY, "the tags of the first card");
+    panel.set_tags_open(false);
+    hides("", "the tags closed");
+    panel.set_sheet_open(true);
+    hides(DAY, "the ways to paste the first card");
+    panel.set_sheet_open(false);
+    hides("", "the ways closed");
+    panel.set_current(1);
+    panel.set_sheet_open(true);
+    hides("Antes", "the ways to paste the second card");
+    panel.set_sheet_narrow(true);
+    hides("", "a narrow sheet hangs from the chips");
+}

@@ -530,7 +530,7 @@
     "drawing of the panel": { "settings": { "size": "--fs-body", "weight": ["--fw-body", "--fw-mid"], "family": "--ui", "inks": ["--ink"], "selectors": [".mock"] } }
   },
   "corners": {
-    "window": { "panel": { "radius": "radius", "shapes": ["Panel.panel"] } },
+    "window": { "panel": { "radius": "radius", "shapes": ["Panel.panel", "Chooser/panel"] } },
     "card": {
       "panel": { "radius": "radius-card", "shapes": ["CardView", "GridCell", "BigView/card", "Panel.halo", "Chooser/panel", "Panel/card", "TagSheet"] },
       "settings": {
