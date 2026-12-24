@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PRIVACY_PANE } from "../core";
 import news from "../news.json";
 import Welcome, { newestStable } from "../ui/Welcome";
 import { scene as asked, theWindow } from "./setup";
@@ -194,6 +195,28 @@ describe("the welcome on a Mac", () => {
     await press("Comenzar");
     expect(await screen.findByText("Un permiso para poder pegar")).toBeInTheDocument();
     expect(screen.getByText(/Pegar desde otras apps/)).toBeInTheDocument();
+  });
+
+  it("offers the Accessibility pane while it waits, since macOS may not ask again", async () => {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    render(<Welcome />);
+    await press("Comenzar");
+    await press("Dar permiso");
+    expect(await screen.findByText("Esperando el permiso…")).toBeInTheDocument();
+    expect(vi.mocked(openUrl)).not.toHaveBeenCalled();
+
+    await press("Abrir Ajustes del Sistema");
+
+    expect(vi.mocked(openUrl)).toHaveBeenCalledWith(PRIVACY_PANE);
+    expect(screen.getByText("Esperando el permiso…")).toBeInTheDocument();
+  });
+
+  it("neither asks macOS nor opens anything until the button is pressed", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    render(<Welcome />);
+    await press("Comenzar");
+    expect(await screen.findByText("Un permiso para poder pegar")).toBeInTheDocument();
+    expect(vi.mocked(invoke)).not.toHaveBeenCalledWith("ask_trust");
   });
 
   it("still stops at the permission step when pasting is allowed but reading is refused", async () => {

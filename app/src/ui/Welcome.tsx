@@ -10,6 +10,7 @@ import {
   holdsWindowsKey,
   type Kept,
   onMac,
+  PRIVACY_PANE,
   type Trust,
   useKept,
   useKeys,
@@ -470,6 +471,15 @@ function Permission({
           invoke<Trust>("ask_trust")
             .then((one) => setGranted(one.pastes))
             .catch(() => {});
+        }}
+      />
+    );
+  } else {
+    onward = (
+      <Strong
+        says={t("trustOpen")}
+        onPress={() => {
+          void openUrl(PRIVACY_PANE).catch(() => {});
         }}
       />
     );

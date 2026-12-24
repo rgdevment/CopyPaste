@@ -1,6 +1,8 @@
+use objc2_application_services::{AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt};
+use objc2_core_foundation::{CFBoolean, CFDictionary, CFRetained, CFString};
+
 unsafe extern "C" {
     fn CGPreflightPostEventAccess() -> bool;
-    fn CGRequestPostEventAccess() -> bool;
     fn AXIsProcessTrusted() -> bool;
     fn IsSecureEventInputEnabled() -> bool;
 }
@@ -9,8 +11,15 @@ pub fn can_post_events() -> bool {
     unsafe { CGPreflightPostEventAccess() }
 }
 
-pub fn request_post_events() -> bool {
-    unsafe { CGRequestPostEventAccess() }
+// CGRequestPostEventAccess stays silent once AXIsProcessTrusted was called, and we call it at launch.
+pub fn accessibility(prompts: bool) -> bool {
+    let options = options(prompts);
+    unsafe { AXIsProcessTrustedWithOptions(Some(options.as_opaque())) }
+}
+
+fn options(prompts: bool) -> CFRetained<CFDictionary<CFString, CFBoolean>> {
+    let prompt = unsafe { kAXTrustedCheckOptionPrompt };
+    CFDictionary::from_slices(&[prompt], &[CFBoolean::new(prompts)])
 }
 
 pub fn is_accessibility_trusted() -> bool {
