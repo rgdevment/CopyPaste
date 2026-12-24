@@ -20,6 +20,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   BUILD_MACOS: "true"
+  # Copies up to 3.14.3 refuse a download under any other name, and GitHub redirects this one after a rename.
+  DOWNLOAD_REPO: rgdevment/CopyPaste
 
 jobs:
   gate:
@@ -1294,7 +1296,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           v="${{ needs.version.outputs.version }}"
-          base="https://github.com/$REPO/releases/download/${GITHUB_REF_NAME}"
+          base="https://github.com/$DOWNLOAD_REPO/releases/download/${GITHUB_REF_NAME}"
           feeds=$(jq -cn --arg raw "https://raw.githubusercontent.com/$REPO/manifest/" \
             '["https://www.copanda.app/update/", "https://rgment.dev/update/copanda/", $raw]')
           win="copanda-installer-$v-windows-x86_64.exe"
@@ -1534,7 +1536,7 @@ jobs:
             jq -r --arg os "$os" '.platforms[$os].signature' channel.json | base64 -d > one.sig
 
             case "$url" in
-              "https://github.com/$REPO/releases/download/v$v/"*) ;;
+              "https://github.com/$DOWNLOAD_REPO/releases/download/v$v/"*) ;;
               *) echo "::error::$os points at $url, which is not the v$v release"; exit 1 ;;
             esac
 
