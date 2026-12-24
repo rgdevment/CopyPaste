@@ -1,5 +1,5 @@
 use cp_core::settling::SETTLING;
-use cp_core::watch::Cadence;
+use cp_core::watch::{Cadence, Counter};
 use cp_core::watching::{NAP, Settle, Watching, steady};
 use cp_win_sys::clipboard;
 use std::sync::Arc;
@@ -8,11 +8,12 @@ use std::time::Duration;
 const SERVED_BY_ITS_OWNER: &str = "DataObject";
 
 pub fn every(period: Duration, on_fresh: impl FnMut() + Send + 'static) -> Watching {
+    let counter = Counter::default();
     Watching::settling(
         Cadence::Opaque,
         period,
         NAP,
-        Arc::new(clipboard::sequence),
+        Arc::new(move || counter.read(clipboard::sequence(), clipboard::never_written)),
         Arc::new(clipboard::writing_now),
         Settle {
             late: Arc::new(served_late),

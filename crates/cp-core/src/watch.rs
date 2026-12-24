@@ -1,3 +1,5 @@
+use std::sync::{Mutex, PoisonError};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Seen {
     Nothing,
@@ -144,6 +146,34 @@ impl Watcher {
 
     pub fn cadence(&self) -> Cadence {
         self.cadence
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum Known {
+    #[default]
+    Nothing,
+    NeverWritten,
+    Written,
+}
+
+#[derive(Debug, Default)]
+pub struct Counter {
+    known: Mutex<Known>,
+}
+
+impl Counter {
+    // Windows counts 0 before the first copy of a session, and also while the clipboard is out of reach.
+    pub fn read(&self, count: Option<i64>, never_written: impl FnOnce() -> bool) -> Option<i64> {
+        let mut known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        if count.is_some() {
+            *known = Known::Written;
+            return count;
+        }
+        if *known == Known::Nothing && never_written() {
+            *known = Known::NeverWritten;
+        }
+        (*known == Known::NeverWritten).then_some(0)
     }
 }
 

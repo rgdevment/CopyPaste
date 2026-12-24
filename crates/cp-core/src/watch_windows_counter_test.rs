@@ -133,3 +133,66 @@ fn an_open_stretch_nobody_closes_lets_go_on_its_own() {
     );
     assert_eq!(watcher.tick(200), Seen::Fresh { skipped: None });
 }
+
+fn copies_seen(looks: &[(i64, bool)]) -> usize {
+    let counter = Counter::default();
+    let mut watcher = windows();
+    looks
+        .iter()
+        .filter_map(|(raw, in_reach)| {
+            counter.read((*raw != 0).then_some(*raw), || *raw == 0 && *in_reach)
+        })
+        .filter(|count| matches!(watcher.tick(*count), Seen::Fresh { .. }))
+        .count()
+}
+
+#[test]
+fn the_first_copy_of_a_session_is_seen() {
+    assert_eq!(copies_seen(&[(0, true), (0, true), (5, true)]), 1);
+}
+
+#[test]
+fn what_was_copied_before_we_could_look_is_not_taken_for_new() {
+    assert_eq!(copies_seen(&[(0, false), (0, false), (915, true)]), 0);
+    assert_eq!(copies_seen(&[(915, true), (915, true)]), 0);
+}
+
+#[test]
+fn starting_out_of_reach_does_not_lose_the_first_copy_after_it() {
+    assert_eq!(copies_seen(&[(0, false), (0, true), (5, true)]), 1);
+    assert_eq!(copies_seen(&[(0, false), (915, true), (920, true)]), 1);
+}
+
+#[test]
+fn a_lock_half_way_neither_invents_a_copy_nor_loses_one() {
+    let before_any_copy = [(0, true), (0, false), (0, true), (5, true)];
+    assert_eq!(copies_seen(&before_any_copy), 1);
+    let after_a_copy = [(0, true), (5, true), (0, false), (5, true), (9, true)];
+    assert_eq!(copies_seen(&after_a_copy), 2);
+}
+
+#[test]
+fn once_written_a_zero_is_never_a_count_again() {
+    let counter = Counter::default();
+    assert_eq!(counter.read(Some(5), || unreachable!()), Some(5));
+    assert_eq!(counter.read(None, || true), None);
+}
+
+#[test]
+fn whether_it_was_ever_written_is_asked_until_it_is_known_and_no_more() {
+    let counter = Counter::default();
+    assert_eq!(counter.read(None, || false), None);
+    assert_eq!(counter.read(None, || true), Some(0));
+    assert_eq!(counter.read(None, || unreachable!()), Some(0));
+}
+
+#[test]
+fn a_paste_of_ours_before_any_copy_is_ours_and_the_next_copy_is_not() {
+    let mut watcher = windows();
+    watcher.tick(0);
+    watcher.writing(0);
+    assert_eq!(watcher.tick(2), Seen::Ours, "the write is still in flight");
+    watcher.wrote(9);
+    assert_eq!(watcher.tick(9), Seen::Ours);
+    assert_eq!(watcher.tick(14), Seen::Fresh { skipped: None });
+}
