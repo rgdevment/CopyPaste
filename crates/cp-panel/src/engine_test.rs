@@ -2392,6 +2392,24 @@ fn a_sweep_that_could_not_be_made_is_tried_again_at_the_next_look() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn a_sweep_whose_settings_cannot_be_reached_is_tried_again_at_the_next_look() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let store = Store::open(&dir.path().join("history.db")).expect("a store");
+    let path = dir.path().join("config.toml");
+    let thumbs = dir.path().join("thumbs");
+    let now = crate::app::now_ms();
+    keep(&store, &text("old"), now - 40 * A_DAY, None, None).expect("stored");
+    std::fs::create_dir(&path).expect("something that cannot be read as a file");
+    let mut tidying = Tidying::default();
+    let mut turn = |now| tidying.turn(&store, &path, &thumbs, now, false);
+    assert_eq!(turn(now), 0);
+    std::fs::remove_dir(&path).expect("let go");
+    let kept = cp_config::Config::default().lasting(cp_core::keeping::Lasts::Hours(720));
+    cp_config::write(&path, &kept).expect("written");
+    assert_eq!(turn(now + 60_000), 1);
+}
+
 fn a_sweep(dir: &std::path::Path) -> (Store, std::path::PathBuf, std::path::PathBuf) {
     let store = Store::open(&dir.join("history.db")).expect("a store");
     let path = dir.join("config.toml");

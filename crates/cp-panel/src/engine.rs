@@ -478,14 +478,14 @@ impl Tidying {
 }
 
 fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path, now: i64) -> Option<usize> {
-    if !path.exists() {
+    if path.try_exists().is_ok_and(|there| !there) {
         return Some(0);
     }
     let kept = match cp_config::read(path) {
         Ok(kept) => kept,
         Err(why) => {
             note(&format!("what to keep could not be read: {why}"));
-            return Some(0);
+            return matches!(why, cp_config::Error::Malformed(_)).then_some(0);
         }
     };
     let policy = policy_of(&kept);
