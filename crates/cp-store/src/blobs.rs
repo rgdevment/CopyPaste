@@ -192,7 +192,7 @@ impl Blobs {
             let Some((digest, partial)) = digest_of(name) else {
                 continue;
             };
-            let _alone = Alone::with(&path);
+            let _alone = Alone::with(Path::new(digest));
             let gone = std::fs::symlink_metadata(&path).is_err();
             if gone || is_fresh(&path) || (!partial && referenced(digest)) {
                 continue;

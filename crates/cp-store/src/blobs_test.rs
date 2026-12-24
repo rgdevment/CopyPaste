@@ -446,6 +446,38 @@ fn a_copy_waits_for_its_own_file_while_it_is_being_erased() {
 }
 
 #[test]
+fn a_file_half_written_shares_its_turn_with_the_one_it_will_be() {
+    let (_dir, blobs) = temporary();
+    let digest = "b".repeat(64);
+    let path = where_it_goes(&blobs, &digest);
+    let half = path.with_extension("partial");
+    std::fs::create_dir_all(half.parent().expect("a parent")).expect("a folder");
+    std::fs::write(&half, b"halfway done").expect("written");
+    aged(&half);
+    let (done, heard) = std::sync::mpsc::channel();
+
+    std::thread::scope(|all| {
+        let writing = Alone::with(&path);
+        let (started, ready) = std::sync::mpsc::channel();
+        let blobs = &blobs;
+        all.spawn(move || {
+            started.send(()).expect("told");
+            done.send(blobs.sweep(&|_| false)).expect("told");
+        });
+        ready.recv().expect("it started");
+        assert!(
+            heard.recv_timeout(Duration::from_millis(300)).is_err(),
+            "someone has that file in hand"
+        );
+        assert!(half.exists());
+        drop(writing);
+    });
+
+    assert_eq!(heard.recv().expect("told").expect("swept"), 1);
+    assert!(!half.exists());
+}
+
+#[test]
 fn a_hand_that_fails_leaves_the_file_free_for_the_next() {
     let (_dir, blobs) = temporary();
     let digest = blobs.put(b"free again").expect("stored");
