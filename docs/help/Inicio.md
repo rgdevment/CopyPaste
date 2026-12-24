@@ -6,7 +6,7 @@
 
 <p align="center"><em>Un pulgar extra para tu portapapeles. Antes CopyPaste.</em></p>
 
-<p align="center"><strong>Tu portapapeles, con memoria. Un historial de todo lo que copias, en tu propio equipo.</strong><br/>Sin cuentas. Sin suscripciones. Sin telemetría. Sin nube.</p>
+<p align="center"><strong>Tu portapapeles, con memoria. Un historial de todo lo que copias, en tu propio equipo.</strong><br/>Sin cuentas. Sin suscripciones. Sin anuncios. Sin nube.</p>
 
 <p align="center"><a href="Home">English</a> · <strong>Español</strong></p>
 

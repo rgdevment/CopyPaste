@@ -88,8 +88,8 @@ earlier release does not receive them. Always use the
 
 ## What the design protects
 
-- **Your history stays on your computer.** No account, no sync, no telemetry and
-  no server that receives what you copy. What reaches the network is written out
+- **Your history stays on your computer.** No account, no sync and no
+  server that receives what you copy. What reaches the network is written out
   in [PRIVACY.md](PRIVACY.md).
 - **What an application marks as secret is left out.** Most password managers
   mark what they copy, and CoPanda looks for that mark before it reads anything.
