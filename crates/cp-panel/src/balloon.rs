@@ -358,7 +358,8 @@ impl Inner {
             right: f64::from(i32::MAX / 2),
             bottom: f64::from(i32::MAX / 2),
         });
-        let own = f64::from(bubble.window().scale_factor()) / pixels_a_step(bubble.window());
+        // a first bubble has no window until the loop turns, and its own scale says 1 until then
+        let own = scale / f64::from(ui.global::<crate::Theme>().get_zoom());
         let wanted = (
             f64::from(bubble.get_wide()) * own,
             f64::from(bubble.get_wanted_height()) * own,
