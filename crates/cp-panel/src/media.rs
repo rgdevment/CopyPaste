@@ -4,6 +4,8 @@ pub const DURATION: &str = "duration-ms";
 pub const WIDTH: &str = "pixels-wide";
 pub const HEIGHT: &str = "pixels-high";
 
+pub const UNMEASURABLE: &str = "0";
+
 pub const KEYS: [&str; 3] = [DURATION, WIDTH, HEIGHT];
 
 pub fn first_path_of(item: &Item) -> Option<String> {

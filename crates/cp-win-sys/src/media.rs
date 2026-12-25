@@ -45,6 +45,14 @@ const PKEY_VIDEO_HEIGHT: PROPERTYKEY = PROPERTYKEY {
     fmtid: GUID::from_u128(0x64440491_4c8b_11d1_8b70_080036b11a03),
     pid: 4,
 };
+const PKEY_IMAGE_WIDTH: PROPERTYKEY = PROPERTYKEY {
+    fmtid: GUID::from_u128(0x6444048f_4c8b_11d1_8b70_080036b11a03),
+    pid: 3,
+};
+const PKEY_IMAGE_HEIGHT: PROPERTYKEY = PROPERTYKEY {
+    fmtid: GUID::from_u128(0x6444048f_4c8b_11d1_8b70_080036b11a03),
+    pid: 4,
+};
 const PKEY_TITLE: PROPERTYKEY = PROPERTYKEY {
     fmtid: GUID::from_u128(0xf29f85e0_4ff9_1068_ab91_08002b27b3d9),
     pid: 2,
@@ -75,10 +83,22 @@ pub fn info_for(path: &std::path::Path) -> Option<MediaInfo> {
     let _apartment = crate::com::Apartment::enter();
     let store = store_for(path, GPS_DEFAULT)?;
 
+    let video = (
+        number(&store, PKEY_VIDEO_WIDTH),
+        number(&store, PKEY_VIDEO_HEIGHT),
+    );
+    let (width, height) = match video {
+        // Windows already gives them turned the way the photo is seen
+        (None, None) => (
+            number(&store, PKEY_IMAGE_WIDTH),
+            number(&store, PKEY_IMAGE_HEIGHT),
+        ),
+        sides => sides,
+    };
     let info = MediaInfo {
         duration: hundred_nanos(&store, PKEY_MEDIA_DURATION),
-        width: number(&store, PKEY_VIDEO_WIDTH),
-        height: number(&store, PKEY_VIDEO_HEIGHT),
+        width,
+        height,
         title: text(&store, PKEY_TITLE),
         artist: text(&store, PKEY_MUSIC_ARTIST),
         album: text(&store, PKEY_MUSIC_ALBUM),
