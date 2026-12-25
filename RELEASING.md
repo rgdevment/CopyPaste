@@ -179,9 +179,9 @@ and winget.
 ## Environments and variables
 
 `bundle-windows` and `bundle-macos` use the `signing` environment,
-`sign-updater` uses `updater`, behind a required reviewer, `publish` uses
-`feed`, which holds `FEED_PQ_SIGNING_KEY` and `FEED_PQ_SIGNING_PASSWORD`, and
-`msstore`, `homebrew` and `winget` use `channels`. All of them take only `v*`
+`sign-updater` uses `updater`, `publish` uses `feed`, which holds
+`FEED_PQ_SIGNING_KEY` and `FEED_PQ_SIGNING_PASSWORD`, and `msstore`, `homebrew`
+and `winget` use `channels`. All of them take only `v*`
 tags. The feed's spare private key lives outside GitHub; if the primary is lost,
 sign with the spare and rotate the primary in the next version.
 
