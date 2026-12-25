@@ -205,3 +205,39 @@ fn the_name_is_written_in_a_field_as_tall_in_every_view() {
         assert_eq!(field.size().height, 22.0, "{by_kind}");
     }
 }
+
+fn pictured(name: &str, size: &str, named: bool) -> Panel {
+    let card = Card {
+        kind: "image".into(),
+        face: "thumb".into(),
+        headline: name.into(),
+        media_measures: size.into(),
+        named_picture: named,
+        ..card("", "", "")
+    };
+    panel_with(card, State::Opened)
+}
+
+#[test]
+fn a_long_file_name_is_cut_short_before_the_size_beside_it() {
+    let long = format!("{}.jpg", "holidays-by-the-sea-".repeat(12));
+    for name in ["photo.jpg", &long] {
+        let panel = pictured(name, "4032×3024", true);
+        let (_, name_end) = span_of(&panel, name);
+        let (size_from, size_end) = span_of(&panel, " · 4032×3024");
+        assert!((size_from - name_end).abs() < 1.0, "the size follows it");
+        assert!(size_end <= CARD_END, "the size ends at {size_end}");
+        assert!(size_end - size_from > 30.0, "the size is whole");
+    }
+}
+
+#[test]
+fn a_picture_with_no_name_says_its_size_and_one_nobody_measured_its_name() {
+    let says = |panel: &Panel, said: &str| {
+        ElementHandle::find_by_accessible_label(panel, said).count() > 0
+    };
+    let pixels = pictured("words beside it", "4032×3024", false);
+    assert!(says(&pixels, "4032×3024"));
+    assert!(!says(&pixels, "words beside it"));
+    assert!(says(&pictured("photo.heic", "", true), "photo.heic"));
+}

@@ -10,6 +10,25 @@ fn what_the_platform_promises_about_file_thumbnails_is_what_it_does() {
     }
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn only_a_file_whose_bytes_are_not_here_is_left_in_the_cloud() {
+    const COMPRESSED: u32 = 0x20;
+    assert!(platform::dataless(0x4000_0000));
+    assert!(platform::dataless(0x4000_0000 | COMPRESSED));
+    assert!(!platform::dataless(0));
+    assert!(!platform::dataless(COMPRESSED));
+}
+
+#[test]
+fn a_file_that_is_here_or_nowhere_is_not_in_the_cloud() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let path = dir.path().join("here.png");
+    std::fs::write(&path, [1u8, 2, 3]).expect("written");
+    assert!(!left_in_the_cloud(&path));
+    assert!(!left_in_the_cloud(&dir.path().join("gone.png")));
+}
+
 #[test]
 fn the_folders_the_panel_writes_into_hang_from_the_same_root() {
     let Some(root) = platform::data_dir() else {

@@ -252,6 +252,7 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         .into(),
         media_clock: clock.into(),
         media_measures: measures.into(),
+        named_picture: row.kind == Some(Kind::Image) && row.files.is_some(),
         papers_format: papers
             .as_ref()
             .map(|one| one.format.clone())

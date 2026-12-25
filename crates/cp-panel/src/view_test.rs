@@ -1563,6 +1563,17 @@ fn a_card_of_many_files_shows_the_count_instead_of_the_measures_of_one() {
 }
 
 #[test]
+fn only_an_image_copied_as_a_file_is_named_under_its_picture() {
+    let named = |kind, files| card_of(&files_row(kind, files), 1_000_000, None, 2).named_picture;
+    assert!(named(Kind::Image, Some(1)));
+    assert!(
+        !named(Kind::Image, None),
+        "pixels have no name of their own"
+    );
+    assert!(!named(Kind::Video, Some(1)));
+}
+
+#[test]
 fn a_card_of_eight_images_offers_to_show_them_all() {
     let card = card_of(&files_row(Kind::Image, Some(8)), 1_000_000, None, 2);
     assert_eq!(

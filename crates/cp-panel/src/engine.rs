@@ -11,7 +11,7 @@ use cp_core::kind::Kind;
 use cp_core::resting::Rest;
 use cp_core::trouble::Trouble;
 use cp_store::Store;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
@@ -675,16 +675,29 @@ fn thumbed(store: &Store, id: i64, at: i64, job: &str, drawing: &Drawing<'_>) ->
         return done(store, id, job);
     }
     let was = store.content_stamp(id).ok().flatten();
+    let copied = copied_again(store, id);
     let item = store.item(id).ok().flatten();
-    if let Some(sides) = item.as_ref().and_then(|one| {
-        here::content_of(one, None)
-            .image
-            .and_then(cp_core::thumbnail::size_of)
-    }) {
+    let version = item
+        .as_ref()
+        .and_then(image_file_of)
+        .and_then(|path| asked_of(path, version_of));
+    if job != cp_store::RETHUMB
+        && let Some(version) = &version
+        && already_drawn(store, id, version)
+    {
+        return done(store, id, job);
+    }
+    let picture = item.as_ref().and_then(picture_in);
+    if let Some(sides) = picture.as_deref().and_then(cp_core::thumbnail::size_of) {
         measured_sides(store, id, sides.width, sides.height);
     }
-    let png = item.as_ref().and_then(|one| thumb_of(one, side));
+    let png = item
+        .as_ref()
+        .and_then(|one| thumb_of(one, picture.as_deref(), side));
     let Some((png, (was, _))) = png.zip(was) else {
+        if job != cp_store::RETHUMB && version.is_some() {
+            undressed(store, id, at, changed);
+        }
         return given_up(store, id, job, side, "the thumbnail could not be drawn", at);
     };
     let Some(landed) = written(thumbs, id, &png) else {
@@ -700,6 +713,17 @@ fn thumbed(store: &Store, id: i64, at: i64, job: &str, drawing: &Drawing<'_>) ->
     match store.land_thumb(id, was, (&landed, side), job, at) {
         Ok(true) => {
             changed(id);
+            if let Some(version) = version {
+                if let Err(why) = store.set_meta(id, DRAWN_FROM, &version) {
+                    note(&format!("{id} may be drawn again when copied: {why}"));
+                }
+                // landing also took off the queue the job of a copy made meanwhile
+                if copied_again(store, id) != copied
+                    && let Err(why) = store.enqueue(id, "thumb")
+                {
+                    note(&format!("{id} may show what its file was before: {why}"));
+                }
+            }
             true
         }
         Ok(false) => left_behind(store, id, &landed),
@@ -941,17 +965,82 @@ fn too_many_pixels(bytes: &[u8]) -> bool {
         .is_some_and(|sides| u64::from(sides.width) * u64::from(sides.height) > READS_UP_TO_PIXELS)
 }
 
-fn thumb_of(item: &Item, side: u32) -> Option<Vec<u8>> {
-    let content = here::content_of(item, None);
-    if let Some(image) = content.image {
+fn thumb_of(item: &Item, picture: Option<&[u8]>, side: u32) -> Option<Vec<u8>> {
+    if let Some(image) = picture {
         return cp_core::thumbnail::of_image(image, side);
     }
+    let content = here::content_of(item, None);
     let first = content.paths.first()?;
     if item.kind == Some(Kind::Audio) {
         let bars = crate::wave::bars_of(Path::new(first))?;
         return cp_core::thumbnail::of_wave(&bars, crate::wave::TALLEST, WAVE_WIDE, WAVE_HIGH);
     }
     here::thumb_of_file(Path::new(first), i32::try_from(side).ok()?)
+}
+
+fn image_file_of(item: &Item) -> Option<PathBuf> {
+    if here::THUMBNAILS_FILES || item.kind != Some(Kind::Image) {
+        return None;
+    }
+    let content = here::content_of(item, None);
+    let first = content.paths.first().filter(|_| content.image.is_none())?;
+    Some(PathBuf::from(first))
+}
+
+fn asked_of<T: Send + 'static>(path: PathBuf, ask: fn(&Path) -> Option<T>) -> Option<T> {
+    cp_core::reading::anything_within(READS_A_FILE_FOR, move || ask(&path)).flatten()
+}
+
+fn picture_in(item: &Item) -> Option<std::borrow::Cow<'_, [u8]>> {
+    if let Some(image) = here::content_of(item, None).image {
+        return Some(image.into());
+    }
+    let read = |path: &Path| {
+        (!here::left_in_the_cloud(path))
+            .then(|| image_file(path))
+            .flatten()
+    };
+    asked_of(image_file_of(item)?, read).map(std::borrow::Cow::Owned)
+}
+
+const DRAWN_FROM: &str = "thumb-from";
+
+fn version_of(path: &Path) -> Option<String> {
+    let meta = std::fs::metadata(path).ok()?;
+    let since = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH);
+    Some(format!("{}-{}", meta.len(), since.ok()?.as_nanos()))
+}
+
+fn already_drawn(store: &Store, id: i64, version: &str) -> bool {
+    matches!(store.thumb_path(id), Ok(Some(_)))
+        && matches!(store.meta(id, DRAWN_FROM), Ok(Some(was)) if was == version)
+}
+
+fn undressed(store: &Store, id: i64, at: i64, changed: &dyn Fn(i64)) {
+    if !matches!(store.thumb_path(id), Ok(Some(_))) {
+        return;
+    }
+    match store.set_thumb(id, None, at) {
+        Ok(()) => changed(id),
+        Err(why) => note(&format!("{id} shows what its file was before: {why}")),
+    }
+}
+
+const COPIED_AGAIN: &str = "thumb-asked";
+
+fn copied_again(store: &Store, id: i64) -> Option<String> {
+    store.meta(id, COPIED_AGAIN).ok().flatten()
+}
+
+fn look_at_the_file_again(store: &Store, id: i64, at: i64) {
+    let asked = store.all_or_nothing(|| {
+        store.set_meta(id, COPIED_AGAIN, &at.to_string())?;
+        store.work_done(id, "thumb")?;
+        store.enqueue(id, "thumb")
+    });
+    if let Err(why) = asked {
+        note(&format!("{id} keeps the thumbnail it had: {why}"));
+    }
 }
 
 fn measured_sides(store: &Store, id: i64, width: u32, height: u32) {
@@ -1214,11 +1303,15 @@ fn keep(
             }
             let restyle = Restyle::for_copy(found.private, private.is_some());
             restyled(store, id, item, at, restyle);
-            if let Err(why) = store.reactivate(id, at) {
+            let rose = store.reactivate(id, at);
+            if let Err(why) = &rose {
                 note(&format!("the repeat of {id} did not rise: {why}"));
                 leave_if_away();
             }
             count_files(store, id, item);
+            if rose.is_ok() && image_file_of(item).is_some() {
+                look_at_the_file_again(store, id, at);
+            }
             return Some(Kept { id, new: false });
         }
         Ok(None) => {}
