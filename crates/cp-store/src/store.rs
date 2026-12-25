@@ -721,54 +721,60 @@ impl Store {
         let modified = more.modified_at.unwrap_or(created_at).max(created_at);
         let touched = more.touched_at.unwrap_or(modified);
         let stems = stems_for(preview, more.label, None);
-        let point = Point::open(&self.db, "carry")?;
-        self.db.execute(
-            "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at, updated_at,
+        self.all_or_nothing(|| {
+            self.db.execute(
+                "INSERT INTO items (uuid, kind, preview_text, created_at, modified_at, updated_at,
                                 content_hash, search_text, app_source, search_app,
                                 label, search_label, card_color, pinned, paste_count,
                                 broken_since, last_used_at, came_at, search_stems_en,
                                 search_stems_es)
              VALUES (?1, ?2, ?3, ?4, ?5, ?16, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?17,
                      ?18, ?19, ?20)",
-            params![
-                uuid,
-                kind,
-                head_of(preview),
-                created_at,
-                modified,
-                hash,
-                searchable(preview),
-                more.app,
-                more.app.map(fold).unwrap_or_default(),
-                more.label,
-                more.label.map(searchable).unwrap_or_default(),
-                more.color,
-                i64::from(more.pinned),
-                more.pastes.max(0),
-                more.broken,
-                touched,
-                more.used_at,
-                more.came_at,
-                stems.english,
-                stems.spanish
-            ],
-        )?;
-        let id = self.db.last_insert_rowid();
-        self.write_rows(id, &rows)?;
-        for (key, value) in more.meta {
-            self.set_meta(id, key, value)?;
-        }
-        for job in more.jobs {
-            self.enqueue(id, job)?;
-        }
-        point.keep()?;
-        Ok(id)
+                params![
+                    uuid,
+                    kind,
+                    head_of(preview),
+                    created_at,
+                    modified,
+                    hash,
+                    searchable(preview),
+                    more.app,
+                    more.app.map(fold).unwrap_or_default(),
+                    more.label,
+                    more.label.map(searchable).unwrap_or_default(),
+                    more.color,
+                    i64::from(more.pinned),
+                    more.pastes.max(0),
+                    more.broken,
+                    touched,
+                    more.used_at,
+                    more.came_at,
+                    stems.english,
+                    stems.spanish
+                ],
+            )?;
+            let id = self.db.last_insert_rowid();
+            self.write_rows(id, &rows)?;
+            for (key, value) in more.meta {
+                self.set_meta(id, key, value)?;
+            }
+            for job in more.jobs {
+                self.enqueue(id, job)?;
+            }
+            Ok(id)
+        })
     }
 
     pub fn all_or_nothing<T>(&self, work: impl FnOnce() -> Result<T>) -> Result<T> {
+        // whoever opened a transaction around this one already waited
+        let alone = self.db.is_autocommit();
+        let transaction = alone.then(|| self.writing()).transpose()?;
         let point = Point::open(&self.db, "batch")?;
         let out = work()?;
         point.keep()?;
+        if let Some(transaction) = transaction {
+            transaction.commit()?;
+        }
         Ok(out)
     }
 

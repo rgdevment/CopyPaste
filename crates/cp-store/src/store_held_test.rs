@@ -126,3 +126,52 @@ fn a_rule_that_tags_first_of_all_waits_too() {
     );
     assert_eq!(tagged.expect("waited"), 1);
 }
+
+fn brought(store: &Store, text: &str) -> Result<i64> {
+    let more = More {
+        came_at: Some(AT),
+        ..More::default()
+    };
+    store.insert_full(text, &noted(text), text, AT, &more)
+}
+
+#[test]
+fn what_is_brought_from_a_backup_first_of_all_waits_too() {
+    let id = first_done_while_held(|_| {}, |store| brought(store, "first"));
+    assert!(id.is_ok(), "{id:?}");
+}
+
+#[test]
+fn a_batch_brought_first_of_all_waits_too() {
+    let ids = first_done_while_held(
+        |_| {},
+        |store| store.all_or_nothing(|| Ok([brought(store, "one")?, brought(store, "two")?])),
+    );
+    assert!(ids.is_ok(), "{ids:?}");
+}
+
+#[test]
+fn a_batch_that_fails_halfway_leaves_nothing_and_lets_go() {
+    let store = Store::in_memory().expect("schema");
+    let done = store.all_or_nothing(|| {
+        brought(&store, "one")?;
+        brought(&store, "one")
+    });
+    assert!(done.is_err(), "two of the same name do not fit");
+    assert!(store.raw().is_autocommit());
+    assert_eq!(store.usage().expect("counted").items, 0);
+    assert!(brought(&store, "one").is_ok());
+}
+
+#[test]
+fn one_that_does_not_fit_in_a_batch_leaves_the_rest() {
+    let store = Store::in_memory().expect("schema");
+    store
+        .all_or_nothing(|| {
+            brought(&store, "one")?;
+            assert!(brought(&store, "one").is_err());
+            brought(&store, "two")
+        })
+        .expect("kept");
+    assert_eq!(store.usage().expect("counted").items, 2);
+}
