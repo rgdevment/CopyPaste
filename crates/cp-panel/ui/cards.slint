@@ -1011,7 +1011,7 @@ export component CardView inherits Rectangle {
             }
             if open && !spreading && (card.face == "thumb" || card.face == "found-thumb") : Text {
                 height: Theme.line-note;
-                text: card.files-said == "" && card.media-measures != "" ? card.media-measures : card.headline;
+                text: card.under-picture;
                 color: ink.muted;
                 font-size: Theme.fs-meta;
                 overflow: elide;

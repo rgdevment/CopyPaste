@@ -1563,6 +1563,32 @@ fn a_card_of_many_files_shows_the_count_instead_of_the_measures_of_one() {
 }
 
 #[test]
+fn an_image_file_keeps_its_name_beside_its_size_under_the_open_picture() {
+    let meta = [
+        (crate::media::WIDTH.to_owned(), "360".to_owned()),
+        (crate::media::HEIGHT.to_owned(), "480".to_owned()),
+    ]
+    .into_iter()
+    .collect::<super::MetaOfOne>();
+    let under = |row: &Listed, meta: Option<&MetaOfOne>| {
+        card_of(row, 1_000_000, meta, 2).under_picture.to_string()
+    };
+    let named = |row: Listed| Listed {
+        preview: "photo.jpg".into(),
+        ..row
+    };
+    let file = named(files_row(Kind::Image, Some(1)));
+    assert_eq!(under(&file, Some(&meta)), "photo.jpg · 360×480");
+    assert_eq!(under(&file, None), "photo.jpg", "nobody measured it");
+    let pixels = named(files_row(Kind::Image, None));
+    assert_eq!(under(&pixels, Some(&meta)), "360×480");
+    let video = named(files_row(Kind::Video, Some(1)));
+    assert_eq!(under(&video, Some(&meta)), "360×480");
+    let group = named(files_row(Kind::Image, Some(3)));
+    assert_eq!(under(&group, Some(&meta)), "photo.jpg");
+}
+
+#[test]
 fn a_card_of_eight_images_offers_to_show_them_all() {
     let card = card_of(&files_row(Kind::Image, Some(8)), 1_000_000, None, 2);
     assert_eq!(
