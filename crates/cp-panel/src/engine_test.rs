@@ -2432,19 +2432,240 @@ fn a_tone(path: &std::path::Path) {
 }
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
+fn drawn_of(item: &Item) -> Option<Vec<u8>> {
+    thumb_of(item, picture_in(item).as_deref(), SIDE)
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[test]
 fn a_sound_is_drawn_as_its_own_wave_and_other_files_are_not() {
     let dir = tempfile::tempdir().expect("a folder");
     let path = dir.path().join("tone.wav");
     a_tone(&path);
     let sound = a_picture_file(Kind::Audio, &path);
-    let drawn = thumb_of(&sound, 256).expect("a wave");
+    let drawn = drawn_of(&sound).expect("a wave");
     let size = cp_core::thumbnail::size_of(&drawn).expect("a size");
     assert_eq!((size.width, size.height), (WAVE_WIDE, WAVE_HIGH));
-    if let Some(other) = thumb_of(&a_picture_file(Kind::File, &path), 256) {
+    if let Some(other) = drawn_of(&a_picture_file(Kind::File, &path)) {
         let size = cp_core::thumbnail::size_of(&other).expect("a size");
         assert_ne!((size.width, size.height), (WAVE_WIDE, WAVE_HIGH));
     }
+}
+
+#[cfg(target_os = "macos")]
+fn a_square_file(path: &std::path::Path, side: u32) {
+    image::RgbaImage::from_pixel(side, side, image::Rgba([12, 200, 140, 255]))
+        .save(path)
+        .expect("written");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_copied_on_its_own_ends_up_with_a_thumbnail() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let path = dir.path().join("square.png");
+    a_square_file(&path, 600);
+    let copied = a_picture_file(Kind::Image, &path);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    assert!(errand(&store, &thumbs, &unseen), "there was work to do");
+    let made = store.thumb_path(id).expect("read").expect("a thumbnail");
+    let size = cp_core::thumbnail::size_of(&std::fs::read(made).expect("read")).expect("a size");
+    assert_eq!((size.width, size.height), (SIDE, SIDE));
+    assert!(
+        store
+            .take_pending("thumb", i64::MAX, 10)
+            .expect("the queue")
+            .is_empty()
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_already_drawn_is_not_drawn_again_at_the_next_start() {
+    let (dir, store) = somewhere();
+    let path = dir.path().join("square.png");
+    a_square_file(&path, 64);
+    let copied = a_picture_file(Kind::Image, &path);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    run_out(&store, &dir.path().join("thumbs"));
+    assert!(store.thumb_path(id).expect("read").is_some());
+    let width = store.meta(id, crate::media::WIDTH).expect("read");
+    assert_eq!(width.as_deref(), Some("64"));
+    catch_up(&store);
+    assert!(waiting(&store, "thumb").is_empty());
+}
+
+#[cfg(target_os = "macos")]
+fn width_drawn(store: &Store, id: i64) -> u32 {
+    let made = store.thumb_path(id).expect("read").expect("a thumbnail");
+    let size = cp_core::thumbnail::size_of(&std::fs::read(made).expect("read"));
+    size.expect("a size").width
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_that_changed_shows_the_new_picture_when_it_is_copied_again() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let path = dir.path().join("logo.png");
+    let copied = a_picture_file(Kind::Image, &path);
+    a_square_file(&path, 64);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    assert_eq!(told(&store, &thumbs), [id]);
+    assert_eq!(width_drawn(&store, id), 64);
+
+    a_square_file(&path, 96);
+    let again = keep(&store, &copied, 2_000, None, None);
+    assert_eq!(again, Some(id), "it is the same card");
+
+    assert_eq!(told(&store, &thumbs), [id]);
+    assert_eq!(width_drawn(&store, id), 96);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_replaced_and_copied_while_it_was_being_drawn_is_drawn_once_more() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let path = dir.path().join("logo.png");
+    a_square_file(&path, 64);
+    let copied = a_picture_file(Kind::Image, &path);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    let landed = std::cell::Cell::new(0);
+    let replaced = |id: i64| {
+        if landed.replace(landed.get() + 1) == 0 {
+            a_square_file(&path, 96);
+            keep(&store, &copied, 2_000, None, None).expect("copied again");
+            store.work_done(id, "thumb").expect("landing took its job");
+        }
+    };
+    while errand(&store, &thumbs, &replaced) {}
+    assert_eq!(width_drawn(&store, id), 96);
+    assert_eq!(landed.get(), 2, "once for each picture");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_that_changes_on_its_own_is_not_drawn_over_and_over() {
+    let (dir, store) = somewhere();
+    let path = dir.path().join("camera.png");
+    a_square_file(&path, 64);
+    let copied = a_picture_file(Kind::Image, &path);
+    keep(&store, &copied, 1_000, None, None).expect("stored");
+    let landed = std::cell::Cell::new(0);
+    let moving = |_: i64| {
+        landed.set(landed.get() + 1);
+        a_square_file(&path, 64 + landed.get());
+    };
+    for _ in 0..8 {
+        errand(&store, &dir.path().join("thumbs"), &moving);
+    }
+    assert_eq!(landed.get(), 1);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_that_changed_into_one_nobody_can_draw_loses_its_old_picture() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let path = dir.path().join("logo.png");
+    let copied = a_picture_file(Kind::Image, &path);
+    a_square_file(&path, 64);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    assert_eq!(told(&store, &thumbs), [id]);
+
+    std::fs::write(&path, "not a picture").expect("written");
+    keep(&store, &copied, 2_000, None, None).expect("kept");
+    assert_eq!(told(&store, &thumbs), [id]);
+    assert_eq!(store.thumb_path(id).expect("read"), None);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_that_is_gone_keeps_the_picture_it_had() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let path = dir.path().join("logo.png");
+    let copied = a_picture_file(Kind::Image, &path);
+    a_square_file(&path, 64);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    assert_eq!(told(&store, &thumbs), [id]);
+
+    std::fs::remove_file(&path).expect("removed");
+    keep(&store, &copied, 2_000, None, None).expect("kept");
+    assert!(told(&store, &thumbs).is_empty());
+    assert_eq!(width_drawn(&store, id), 64);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_copied_again_as_it_was_is_not_drawn_again() {
+    let (dir, store) = somewhere();
+    let thumbs = dir.path().join("thumbs");
+    let path = dir.path().join("logo.png");
+    let copied = a_picture_file(Kind::Image, &path);
+    a_square_file(&path, 64);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    assert_eq!(told(&store, &thumbs), [id]);
+    for at in 2..12 {
+        keep(&store, &copied, at * 1_000, None, None).expect("kept");
+        assert!(told(&store, &thumbs).is_empty(), "it was drawn again");
+    }
+    assert!(waiting(&store, "thumb").is_empty());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_copied_again_asks_for_nothing_while_the_history_refuses_writes() {
+    let (dir, store) = somewhere();
+    let copied = a_picture_file(Kind::Image, &dir.path().join("logo.png"));
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    store
+        .raw()
+        .execute_batch(
+            "CREATE TRIGGER held BEFORE UPDATE ON items
+             BEGIN SELECT RAISE(ABORT, 'held'); END",
+        )
+        .expect("held");
+    assert_eq!(keep(&store, &copied, 2_000, None, None), Some(id));
+    assert_eq!(copied_again(&store, id), None, "one more wait for nothing");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_given_up_on_is_drawn_when_it_is_copied_again() {
+    let (dir, store) = somewhere();
+    let path = dir.path().join("logo.png");
+    let copied = a_picture_file(Kind::Image, &path);
+    a_square_file(&path, 64);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    while store.work_failed(id, "thumb", "broken", 0).expect("failed") {}
+    assert!(waiting(&store, "thumb").is_empty());
+    keep(&store, &copied, 2_000, None, None).expect("kept");
+    run_out(&store, &dir.path().join("thumbs"));
+    assert_eq!(width_drawn(&store, id), 64);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_image_file_that_is_gone_or_too_large_or_is_no_image_has_no_thumbnail() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let gone = dir.path().join("gone.png");
+    assert_eq!(drawn_of(&a_picture_file(Kind::Image, &gone)), None);
+    let huge = dir.path().join("huge.bmp");
+    std::fs::write(&huge, a_bitmap_header(40_000, 40_000)).expect("written");
+    assert_eq!(drawn_of(&a_picture_file(Kind::Image, &huge)), None);
+    let words = dir.path().join("words.png");
+    std::fs::write(&words, "not a picture").expect("written");
+    assert_eq!(drawn_of(&a_picture_file(Kind::Image, &words)), None);
+    let square = dir.path().join("square.png");
+    a_square_file(&square, 64);
+    assert_eq!(
+        drawn_of(&a_picture_file(Kind::File, &square)),
+        None,
+        "only what was kept as an image is opened"
+    );
 }
 
 fn sweep_as_kept(store: &Store, path: &std::path::Path, thumbs: &std::path::Path) -> usize {
