@@ -416,10 +416,12 @@ fn forget_private(store: &Store) -> usize {
         crate::copies::drop_private(&crate::copies::root());
     }
     crate::copies::sweep(&crate::copies::root(), std::time::SystemTime::now());
-    if let Err(why) = store.let_go_of_the_young() {
-        note(&format!(
+    match store.let_go_of_the_young() {
+        // one that is held is tried every minute, and the sweep of each hour tells it
+        Ok(_) | Err(cp_store::Error::Io(_)) => {}
+        Err(why) => note(&format!(
             "a file already deleted could not be let go: {why}"
-        ));
+        )),
     }
     gone
 }
@@ -536,6 +538,11 @@ fn sweep_as_kept(store: &Store, path: &Path, thumbs: &Path, now: i64) -> Option<
             return None;
         }
     };
+    if let Some(why) = swept.stuck {
+        note(&format!(
+            "a file already deleted could not be let go: {why}"
+        ));
+    }
     let drawings = match store.sweep_thumbs(thumbs) {
         Ok(gone) => gone,
         Err(why) => {

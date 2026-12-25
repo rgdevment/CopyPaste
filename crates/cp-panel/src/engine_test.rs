@@ -2540,6 +2540,42 @@ fn a_sweep_that_could_not_be_made_is_tried_again_at_the_next_look() {
 }
 
 #[test]
+fn a_locked_file_does_not_have_the_whole_sweep_made_again_every_minute() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let (store, path, thumbs) = a_sweep(dir.path());
+    let blobs = dir.path().join("blobs");
+    let loose = |byte: u8| {
+        let digest = store
+            .blobs()
+            .and_then(|blobs| blobs.put(&vec![byte; 100_000]).ok())
+            .expect("left loose");
+        let file = blobs.join(&digest[0..2]).join(&digest[2..4]).join(&digest);
+        std::fs::File::options()
+            .write(true)
+            .open(&file)
+            .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
+            .expect("aged");
+        file
+    };
+    let held = loose(1);
+    let mut only_read = std::fs::metadata(&held).expect("there").permissions();
+    only_read.set_readonly(true);
+    std::fs::set_permissions(&held, only_read).expect("locked");
+    let now = crate::app::now_ms();
+    let mut tidying = Tidying::default();
+    let mut turn = |now| tidying.turn(&store, &path, &thumbs, now, false);
+    turn(now);
+
+    let later = loose(2);
+    turn(now + 60_000);
+    assert!(later.exists(), "the next sweep is an hour away");
+
+    turn(now + SWEEPS_EVERY);
+    assert!(!later.exists());
+    assert!(held.exists());
+}
+
+#[test]
 fn a_sweep_whose_settings_cannot_be_reached_is_tried_again_at_the_next_look() {
     let dir = tempfile::tempdir().expect("a folder");
     let store = Store::open(&dir.path().join("history.db")).expect("a store");

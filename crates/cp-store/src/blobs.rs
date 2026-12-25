@@ -143,7 +143,7 @@ impl Blobs {
             young().insert(path);
             return Ok(false);
         }
-        remove_at(&path).map(|()| true)
+        gone_or_later(&path)
     }
 
     pub fn let_go_of_the_young(&self, referenced: &dyn Fn(&str) -> Result<bool>) -> Result<usize> {
@@ -218,7 +218,17 @@ fn swept(path: &Path, digest: &str, partial: bool) -> Result<bool> {
         }
         return Ok(false);
     }
-    remove_at(path).map(|()| true)
+    if partial {
+        return remove_at(path).map(|()| true);
+    }
+    gone_or_later(path)
+}
+
+// what another program holds now is tried again with the young ones, in a minute
+fn gone_or_later(path: &Path) -> Result<bool> {
+    remove_at(path).map(|()| true).inspect_err(|_| {
+        young().insert(path.to_path_buf());
+    })
 }
 
 pub(crate) fn is_fresh(path: &Path) -> bool {
@@ -263,8 +273,15 @@ pub fn remove_at(path: &Path) -> Result<()> {
     }
     file.sync_all().map_err(Error::Io)?;
     drop(file);
-    std::fs::remove_file(path).map_err(Error::Io)?;
-    Ok(())
+    let removed = std::fs::remove_file(path);
+    if removed.is_err() && metadata.len() > 0 {
+        // what stays is not written whole again at every try
+        let _ = std::fs::File::options()
+            .write(true)
+            .truncate(true)
+            .open(path);
+    }
+    removed.map_err(Error::Io)
 }
 
 pub(crate) fn files_under(root: &Path) -> Vec<PathBuf> {

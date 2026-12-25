@@ -1,5 +1,5 @@
 use super::Store;
-use crate::Result;
+use crate::{Error, Result};
 use cp_core::keeping::Lasts;
 
 impl Store {
@@ -12,7 +12,11 @@ impl Store {
     pub fn sweep(&self, policy: &Policy, now: i64) -> Result<Swept> {
         self.empty_the_half_full()?;
         let mut swept = self.enforce(policy, now)?;
-        swept.orphans = self.collect_orphans()?;
+        match self.collect_orphans() {
+            Ok(orphans) => swept.orphans = orphans,
+            Err(Error::Io(why)) => swept.stuck = Some(why.kind()),
+            Err(why) => return Err(why),
+        }
         swept.truncated = self.checkpoint()?;
         self.vacuum_step(VACUUM_PAGES)?;
         Ok(swept)
@@ -31,6 +35,7 @@ impl Store {
     pub fn sweep_thumbs(&self, dir: &std::path::Path) -> Result<usize> {
         let kept = self.referenced_thumbs()?;
         let mut removed = 0;
+        let mut failed = None;
         let Ok(entries) = std::fs::read_dir(dir) else {
             return Ok(0);
         };
@@ -45,10 +50,12 @@ impl Store {
             if kept.contains(name) || crate::blobs::is_fresh(&path) {
                 continue;
             }
-            crate::blobs::remove_at(&path)?;
-            removed += 1;
+            match crate::blobs::remove_at(&path) {
+                Ok(()) => removed += 1,
+                Err(why) => failed = Some(why),
+            }
         }
-        Ok(removed)
+        failed.map_or(Ok(removed), Err)
     }
 
     // the whole path was written down, and the folder may have moved since
@@ -329,5 +336,6 @@ pub struct Swept {
     pub over_count: usize,
     pub over_bytes: usize,
     pub orphans: usize,
+    pub stuck: Option<std::io::ErrorKind>,
     pub truncated: bool,
 }
