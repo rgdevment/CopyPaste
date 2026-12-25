@@ -367,3 +367,32 @@ fn zooming_sizes_the_window_again() {
     assert_eq!(window.size(), drawn_size(&opening.panel));
     assert_ne!(window.size(), slint::PhysicalSize::new(3, 3));
 }
+
+#[test]
+fn drawing_early_sizes_the_panel_on_windows_alone_and_leaves_it_hidden() {
+    let opening = opening(&old_look());
+    let window = opening.panel.window();
+    let small = slint::PhysicalSize::new(3, 3);
+    window.set_size(small);
+    draw_early(&opening.panel);
+    assert!(!window.is_visible());
+    assert!(!was_open_before(Instant::now() + CAUGHT_UP_WITHIN * 2));
+    let wanted = if cfg!(target_os = "windows") {
+        drawn_size(&opening.panel)
+    } else {
+        small
+    };
+    assert_eq!(window.size(), wanted);
+}
+
+#[test]
+fn drawing_early_leaves_a_panel_already_open_as_it_is() {
+    let opening = opening(&old_look());
+    let window = opening.panel.window();
+    opening.panel.show().expect("shown");
+    let small = slint::PhysicalSize::new(3, 3);
+    window.set_size(small);
+    draw_early(&opening.panel);
+    assert!(window.is_visible());
+    assert_eq!(window.size(), small);
+}

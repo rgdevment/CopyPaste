@@ -11,6 +11,7 @@ const OUT: Duration = if cfg!(target_os = "macos") {
 } else {
     Duration::from_millis(130)
 };
+const DRAWN_EARLY: bool = cfg!(target_os = "windows");
 pub const SLOW: Duration = Duration::from_millis(100);
 const LINGERS_AT_MOST: Duration = Duration::from_millis(500);
 pub const TELLS_AFTER: Duration = Duration::from_millis(700);
@@ -121,6 +122,15 @@ fn own_screen(panel: &Panel) -> Option<crate::here::Pointer> {
 
 pub fn zoom(panel: &Panel) {
     resize(panel, own_screen(panel).or_else(crate::here::pointer));
+}
+
+// what the first drawing prepares is kept, so the first opening does not wait for it
+pub fn draw_early(panel: &Panel) {
+    if !DRAWN_EARLY || panel.window().is_visible() {
+        return;
+    }
+    zoom(panel);
+    let _ = panel.window().take_snapshot();
 }
 
 fn resize(panel: &Panel, screen: Option<crate::here::Pointer>) {

@@ -221,6 +221,7 @@ impl App {
             slint::Timer::single_shot(Duration::ZERO, move || {
                 if let (Some(balloon), Some(ui)) = (early.0.upgrade(), early.1.upgrade()) {
                     balloon.make_early(&ui);
+                    crate::showing::draw_early(&ui);
                 }
             });
             let balloon = Rc::downgrade(&state.balloon);
