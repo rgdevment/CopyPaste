@@ -17,7 +17,7 @@ impl Store {
         let rows = self.rows_of(narrowed.item)?;
         let transaction = self.writing()?;
         let thumb = if narrowed.first_gone {
-            self.thumb_path(id)?
+            self.own_thumb(id)?
         } else {
             None
         };

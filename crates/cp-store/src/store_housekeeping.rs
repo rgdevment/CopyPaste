@@ -60,15 +60,23 @@ impl Store {
 
     // the whole path was written down, and the folder may have moved since
     pub(super) fn at_home(&self, said: String) -> String {
-        let named = std::path::Path::new(&said).file_name();
         let here = self
-            .blobs
-            .as_ref()
-            .and_then(|blobs| blobs.beside("thumbs"))
-            .zip(named)
-            .map(|(thumbs, name)| thumbs.join(name))
+            .in_our_thumbs(&said)
             .filter(|here| here.as_path() != std::path::Path::new(&said) && here.is_file());
         here.map_or(said, |here| here.to_string_lossy().into_owned())
+    }
+
+    // a preview may be read where it was left, but that folder may be of another history by now
+    pub(crate) fn own_thumb(&self, id: i64) -> Result<Option<String>> {
+        Ok(self
+            .thumb_path(id)?
+            .and_then(|said| self.in_our_thumbs(&said))
+            .map(|here| here.to_string_lossy().into_owned()))
+    }
+
+    fn in_our_thumbs(&self, said: &str) -> Option<std::path::PathBuf> {
+        let name = std::path::Path::new(said).file_name()?;
+        Some(self.blobs.as_ref()?.beside("thumbs")?.join(name))
     }
 
     fn referenced_thumbs(&self) -> Result<std::collections::HashSet<String>> {

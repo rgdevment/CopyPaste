@@ -508,7 +508,7 @@ impl Store {
             return self.purge(id);
         }
         let mut gone = Gone::default();
-        gone.thumbs.extend(self.thumb_path(id)?);
+        gone.thumbs.extend(self.own_thumb(id)?);
         self.empty(id, at)?;
         gone.and(self.release(id)?);
         Ok(gone)
