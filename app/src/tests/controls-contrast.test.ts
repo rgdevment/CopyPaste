@@ -14,6 +14,16 @@ const themeAt = (opening: string) => {
   };
 };
 
+const rules = [...sheet.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+  ([, chosen, body]) => ({ chosen: chosen.trim().split(/\s*,\s*/), body }),
+);
+
+const wearing = (said: string) =>
+  rules
+    .filter(({ body }) => body.includes(said))
+    .flatMap(({ chosen }) => chosen)
+    .sort();
+
 const light = (hex: string) => {
   expect(hex).toMatch(/^#[0-9a-f]{6}$/i);
   const [red, green, blue] = [1, 3, 5].map((at) => {
@@ -44,8 +54,13 @@ describe.each(THEMES)("the controls in %s", (_, opening) => {
     }
   };
 
-  it("draws their edge clearly on every surface", () => {
+  it("draws clearly the line under a field and the edge of switches, color squares and scrollbars", () => {
     against("--control-edge", ["--panel", "--rail", "--card", "--field"], 3);
+  });
+
+  it("fills the main button clearly on every surface, and writes legibly on it", () => {
+    against("--accent", ["--panel", "--rail", "--card"], 3);
+    against("--on-accent", ["--accent"], 4.5);
   });
 
   it("writes legibly on a card", () => {
@@ -56,6 +71,40 @@ describe.each(THEMES)("the controls in %s", (_, opening) => {
   it("shows a switch that is on", () => {
     against("--accent", ["--card"], 3);
     against("--on-accent", ["--accent"], 3);
+  });
+});
+
+describe("the clear edge", () => {
+  it("is worn by these alone, so nothing here holds dropdowns, segments or plain buttons to it", () => {
+    expect(wearing("var(--control-edge)")).toEqual([
+      ".field",
+      ".font-drop input",
+      ".font-options",
+      ".knob",
+      ".notices",
+      ".pane",
+      ".rail",
+      ".secret input",
+      ".token input",
+      ".welcome-news-scroll",
+    ]);
+  });
+});
+
+describe("the main button", () => {
+  it("is told apart by its fill, for it has no edge", () => {
+    const drawn = rules.filter(({ chosen }) => chosen.includes(".strong"));
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0].body).toMatch(/\sborder: 0;/);
+    expect(drawn[0].body).toMatch(/\sbackground: var\(--accent\);/);
+  });
+
+  it("gets an edge when the system takes the fill away", () => {
+    const forced = sheet.indexOf("@media (forced-colors: active) {");
+    const edge = sheet.indexOf("button.strong {\n    border: 1px solid ButtonText;", forced);
+    expect(forced).toBeGreaterThan(-1);
+    expect(edge).toBeGreaterThan(forced);
+    expect(sheet.slice(forced, edge)).not.toMatch(/^\}/m);
   });
 });
 
