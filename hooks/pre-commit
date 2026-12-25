@@ -5,7 +5,10 @@ cd "$(git rev-parse --show-toplevel)" || exit 0
 status=0
 
 # what is about to be committed, not what the working tree happens to hold beside it
-staged=$(mktemp -d)
+if ! staged=$(mktemp -d) || [ ! -d "$staged" ]; then
+  echo "x  no folder could be made for the staged tree, so nothing was looked at"
+  exit 1
+fi
 trap 'rm -rf "$staged"' EXIT
 git checkout-index --all --prefix="$staged/" || {
   echo "x  the staged tree could not be written out, so nothing was looked at"
