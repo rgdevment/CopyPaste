@@ -137,6 +137,15 @@ const history = () => {
 
 const keep = () => screen.getByRole("combobox", { name: "Conservar" });
 
+// React may draw the question before the effects that make it hear the keyboard have run
+const askedAndListening = async () => {
+  const heard = vi.spyOn(window, "addEventListener");
+  await userEvent.selectOptions(keep(), "168h");
+  await screen.findByRole("alert");
+  await waitFor(() => expect(heard).toHaveBeenCalledWith("keydown", expect.any(Function)));
+  heard.mockRestore();
+};
+
 describe("a question that is open", () => {
   it("keeps the focus on the list it was born from and announces itself", async () => {
     asked.taking = { items: 4, bytes: 0 };
@@ -151,8 +160,7 @@ describe("a question that is open", () => {
   it("is one Tab away from the list it was born from, and Shift+Tab goes back", async () => {
     asked.taking = { items: 4, bytes: 0 };
     history();
-    await userEvent.selectOptions(keep(), "168h");
-    await screen.findByRole("alert");
+    await askedAndListening();
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Borrar y aplicar" })).toHaveFocus();
     await userEvent.tab();
@@ -177,8 +185,7 @@ describe("a question that is open", () => {
   it("goes back to the list that asked, even after another control saves", async () => {
     asked.taking = { items: 4, bytes: 0 };
     const { change } = history();
-    await userEvent.selectOptions(keep(), "168h");
-    await screen.findByRole("alert");
+    await askedAndListening();
     asked.taking = { items: 0, bytes: 0 };
     const quota = screen.getByRole("combobox", { name: "Espacio del historial" });
     await userEvent.selectOptions(quota, "512");
@@ -201,8 +208,7 @@ describe("a question that is open", () => {
   it("is cancelled by Escape, and the control goes back", async () => {
     asked.taking = { items: 4, bytes: 0 };
     const { change } = history();
-    await userEvent.selectOptions(keep(), "168h");
-    await screen.findByRole("alert");
+    await askedAndListening();
     expect(keep()).toHaveValue("168h");
     await userEvent.keyboard("{Escape}");
     await settled();
