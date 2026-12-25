@@ -65,6 +65,62 @@ fn a_thumbnail_weighs_much_less_than_the_original() {
     );
 }
 
+fn red_then_blue(orientation: Option<u8>) -> Vec<u8> {
+    let photo = image::RgbImage::from_fn(64, 32, |x, _| {
+        image::Rgb(if x < 32 { [255, 0, 0] } else { [0, 0, 255] })
+    });
+    let mut out = std::io::Cursor::new(Vec::new());
+    photo
+        .write_to(&mut out, image::ImageFormat::Jpeg)
+        .expect("jpeg");
+    let mut bytes = out.into_inner();
+    if let Some(orientation) = orientation {
+        let mut exif = vec![0xFF, 0xE1, 0, 34];
+        exif.extend_from_slice(b"Exif\0\0II*\0\x08\0\0\0\x01\0");
+        exif.extend_from_slice(&[0x12, 0x01, 3, 0, 1, 0, 0, 0, orientation, 0, 0, 0]);
+        exif.extend_from_slice(&[0; 4]);
+        bytes.splice(2..2, exif);
+    }
+    bytes
+}
+
+fn ends_of(thumb: &Pixels) -> [bool; 2] {
+    let red = |at: usize| thumb.rgba[at] > 200 && thumb.rgba[at + 2] < 60;
+    [red(0), red(thumb.rgba.len() - 4)]
+}
+
+#[test]
+fn a_photo_taken_with_the_phone_upright_is_drawn_upright() {
+    let sideways = red_then_blue(Some(6));
+    let tall = Some(Size {
+        width: 32,
+        height: 64,
+    });
+    assert_eq!(size_of(&sideways), tall);
+    let thumb = of_image(&sideways, MAX_SIDE).expect("thumbnail");
+    assert_eq!(size_of(&thumb), tall, "it is turned once and not twice");
+    let drawn = pixels_of(&thumb, 0).expect("pixels");
+    assert_eq!(ends_of(&drawn), [true, false], "red on top");
+    let turned = red_then_blue(Some(8));
+    let drawn = pixels_of(&turned, 0).expect("pixels");
+    assert_eq!(ends_of(&drawn), [false, true], "red at the bottom");
+}
+
+#[test]
+fn a_photo_that_says_nothing_or_nonsense_about_its_side_stays_as_it_is() {
+    for orientation in [None, Some(1), Some(0), Some(9)] {
+        let photo = red_then_blue(orientation);
+        let wide = Size {
+            width: 64,
+            height: 32,
+        };
+        assert_eq!(size_of(&photo), Some(wide), "{orientation:?}");
+        let drawn = pixels_of(&photo, 0).expect("pixels");
+        assert_eq!((drawn.width, drawn.height), (64, 32), "{orientation:?}");
+        assert_eq!(ends_of(&drawn), [true, false], "{orientation:?}");
+    }
+}
+
 #[test]
 fn something_that_is_not_an_image_is_refused_not_guessed() {
     assert!(size_of(b"this is not an image").is_none());

@@ -1,3 +1,6 @@
+use image::ImageDecoder;
+use image::metadata::Orientation;
+
 pub const MAX_SIDE: u32 = 256;
 
 #[cfg(target_os = "windows")]
@@ -12,11 +15,36 @@ pub struct Size {
 }
 
 pub fn size_of(bytes: &[u8]) -> Option<Size> {
-    let reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+    let mut decoder = decoder_of(bytes)?;
+    let (width, height) = decoder.dimensions();
+    Some(match decoder.orientation() {
+        Ok(
+            Orientation::Rotate90
+            | Orientation::Rotate270
+            | Orientation::Rotate90FlipH
+            | Orientation::Rotate270FlipH,
+        ) => Size {
+            width: height,
+            height: width,
+        },
+        _ => Size { width, height },
+    })
+}
+
+fn decoder_of(bytes: &[u8]) -> Option<impl ImageDecoder> {
+    image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
-        .ok()?;
-    let (width, height) = reader.into_dimensions().ok()?;
-    Some(Size { width, height })
+        .ok()?
+        .into_decoder()
+        .ok()
+}
+
+fn upright(bytes: &[u8]) -> Option<image::DynamicImage> {
+    let mut decoded = image::load_from_memory(bytes).ok()?;
+    if let Some(Ok(orientation)) = decoder_of(bytes).map(|mut decoder| decoder.orientation()) {
+        decoded.apply_orientation(orientation);
+    }
+    Some(decoded)
 }
 
 pub fn of_wave(bars: &[u8], tallest: u8, width: u32, height: u32) -> Option<Vec<u8>> {
@@ -53,7 +81,7 @@ pub struct Pixels {
 }
 
 pub fn pixels_of(bytes: &[u8], max_side: u32) -> Option<Pixels> {
-    let decoded = image::load_from_memory(bytes).ok()?;
+    let decoded = upright(bytes)?;
     let longest_side = decoded.width().max(decoded.height());
     let scaled = if longest_side > max_side && max_side > 0 {
         decoded.resize(max_side, max_side, image::imageops::FilterType::Triangle)
@@ -69,7 +97,7 @@ pub fn pixels_of(bytes: &[u8], max_side: u32) -> Option<Pixels> {
 }
 
 pub fn of_image(bytes: &[u8], max_side: u32) -> Option<Vec<u8>> {
-    let decoded = image::load_from_memory(bytes).ok()?;
+    let decoded = upright(bytes)?;
     let longest_side = decoded.width().max(decoded.height());
     let scaled = if longest_side > max_side {
         decoded.thumbnail(max_side, max_side)
