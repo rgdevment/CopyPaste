@@ -543,6 +543,7 @@ export component CardView inherits Rectangle {
     in property <bool> spot-keyed;
     in property <string> spread-paste;
     property <bool> spreading: open && card.files-show != "";
+    property <bool> measured: card.files-said == "" && card.media-measures != "";
     property <bool> spots-shown: spreading && spread-here && spots.length > 0;
     property <int> spot-lines: min(Theme.spot-rows, max(1, ceil(card.files-count / Theme.spot-columns)));
     property <length> spread-height: spot-lines * Theme.spot-cell + (spot-lines - 1) * Theme.spot-gap;
@@ -1012,8 +1013,8 @@ export component CardView inherits Rectangle {
             if open && !spreading && (card.face == "thumb" || card.face == "found-thumb") : HorizontalLayout {
                 height: Theme.line-note;
                 alignment: start;
-                Text { text: card.under-picture; color: ink.muted; font-size: Theme.fs-meta; overflow: elide; wrap: no-wrap; }
-                if card.under-size != "" : Text { text: " · " + card.under-size; color: ink.muted; font-size: Theme.fs-meta; wrap: no-wrap; }
+                if card.named-picture || !measured : Text { text: card.headline; color: ink.muted; font-size: Theme.fs-meta; overflow: elide; wrap: no-wrap; }
+                if measured : Text { text: (card.named-picture ? " · " : "") + card.media-measures; color: ink.muted; font-size: Theme.fs-meta; wrap: no-wrap; }
             }
 
             if open && !spreading && (card.face == "words" || card.face == "found") : Text {
