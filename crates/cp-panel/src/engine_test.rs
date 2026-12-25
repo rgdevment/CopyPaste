@@ -2452,6 +2452,77 @@ fn a_sound_is_drawn_as_its_own_wave_and_other_files_are_not() {
     }
 }
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[test]
+fn a_picture_nobody_can_measure_is_not_drawn_again_at_every_start() {
+    let (dir, store) = somewhere();
+    let copied = a_picture_file(Kind::Image, &dir.path().join("odd.png"));
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    store.work_done(id, "thumb").expect("drawn");
+    catch_up(&store);
+    assert_eq!(waiting(&store, "thumb"), [id], "nobody measured it yet");
+
+    sized_as_said(&store, id, &[]);
+    store.work_done(id, "thumb").expect("drawn");
+    catch_up(&store);
+    assert!(waiting(&store, "thumb").is_empty());
+    let meta = store.meta_for(&[id], &crate::media::KEYS).expect("meta");
+    assert_eq!(
+        crate::media::said_in(meta.get(&id)).1,
+        "",
+        "and no size is shown"
+    );
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[test]
+fn a_size_already_known_is_not_lost_when_the_file_cannot_be_measured() {
+    let (dir, store) = somewhere();
+    let copied = a_picture_file(Kind::Image, &dir.path().join("photo.jpg"));
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    let said = [
+        (crate::media::WIDTH, "360".to_owned()),
+        (crate::media::HEIGHT, "480".to_owned()),
+    ];
+    sized_as_said(&store, id, &said);
+    sized_as_said(&store, id, &[]);
+    let width = store.meta(id, crate::media::WIDTH).expect("read");
+    assert_eq!(width.as_deref(), Some("360"));
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn an_image_file_kept_without_its_size_is_measured_once_and_not_queued_by_the_next_start() {
+    let (dir, store) = somewhere();
+    let path = dir.path().join("wide.png");
+    image::RgbaImage::from_pixel(640, 400, image::Rgba([12, 200, 140, 255]))
+        .save(&path)
+        .expect("written");
+    let copied = a_picture_file(Kind::Image, &path);
+    let id = keep(&store, &copied, 1_000, None, None).expect("stored");
+    for job in ["thumb", "ocr", "media"] {
+        store
+            .work_done(id, job)
+            .expect("as an earlier version left it");
+    }
+
+    catch_up(&store);
+    assert_eq!(
+        waiting(&store, "thumb"),
+        [id],
+        "the first start measures it"
+    );
+    run_out(&store, &dir.path().join("thumbs"));
+    let meta = store.meta_for(&[id], &crate::media::KEYS).expect("meta");
+    assert_eq!(crate::media::said_in(meta.get(&id)).1, "640×400");
+
+    catch_up(&store);
+    assert!(
+        waiting(&store, "thumb").is_empty(),
+        "the second one does not"
+    );
+}
+
 #[cfg(target_os = "macos")]
 fn a_square_file(path: &std::path::Path, side: u32) {
     image::RgbaImage::from_pixel(side, side, image::Rgba([12, 200, 140, 255]))

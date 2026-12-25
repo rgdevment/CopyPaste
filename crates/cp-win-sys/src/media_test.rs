@@ -48,3 +48,42 @@ fn a_duration_alone_is_metadata_too() {
         "a duration is not searched for by text"
     );
 }
+
+fn a_photo(name: &str, orientation: Option<u8>) -> std::path::PathBuf {
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(64, 32, image::Rgb([12, 200, 140]))
+        .write_to(&mut out, image::ImageFormat::Jpeg)
+        .expect("jpeg");
+    let mut bytes = out.into_inner();
+    if let Some(orientation) = orientation {
+        let mut exif = vec![0xFF, 0xE1, 0, 34];
+        exif.extend_from_slice(b"Exif\0\0II*\0\x08\0\0\0\x01\0");
+        exif.extend_from_slice(&[0x12, 0x01, 3, 0, 1, 0, 0, 0, orientation, 0, 0, 0]);
+        exif.extend_from_slice(&[0; 4]);
+        bytes.splice(2..2, exif);
+    }
+    let dir = std::env::temp_dir().join("cp-media");
+    std::fs::create_dir_all(&dir).expect("a folder");
+    let path = dir.join(name);
+    std::fs::write(&path, bytes).expect("written");
+    path
+}
+
+fn sides(path: &std::path::Path) -> (Option<u32>, Option<u32>) {
+    let info = info_for(path).expect("the shell knows it");
+    (info.width, info.height)
+}
+
+#[test]
+fn a_picture_says_its_size() {
+    let photo = a_photo("plain.jpg", None);
+    assert_eq!(sides(&photo), (Some(64), Some(32)));
+}
+
+#[test]
+fn a_photo_taken_on_its_side_says_the_size_it_is_seen_with() {
+    let turned = a_photo("turned.jpg", Some(6));
+    assert_eq!(sides(&turned), (Some(32), Some(64)));
+    let upside_down = a_photo("upside-down.jpg", Some(3));
+    assert_eq!(sides(&upside_down), (Some(64), Some(32)));
+}

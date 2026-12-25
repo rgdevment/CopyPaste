@@ -700,6 +700,11 @@ fn thumbed(store: &Store, id: i64, at: i64, job: &str, drawing: &Drawing<'_>) ->
         }
         return given_up(store, id, job, side, "the thumbnail could not be drawn", at);
     };
+    if picture.is_none()
+        && let Some(item) = item.as_ref().filter(|one| one.kind == Some(Kind::Image))
+    {
+        measured_file(store, id, item);
+    }
     let Some(landed) = written(thumbs, id, &png) else {
         return given_up(
             store,
@@ -1040,6 +1045,31 @@ fn look_at_the_file_again(store: &Store, id: i64, at: i64) {
     });
     if let Err(why) = asked {
         note(&format!("{id} keeps the thumbnail it had: {why}"));
+    }
+}
+
+fn measured_file(store: &Store, id: i64, item: &Item) {
+    let said = crate::media::first_path_of(item)
+        .map(|path| here::media_of(Path::new(&path)))
+        .unwrap_or_default();
+    sized_as_said(store, id, &said);
+}
+
+fn sized_as_said(store: &Store, id: i64, said: &[(&'static str, String)]) {
+    let side = |wanted: &str| {
+        said.iter()
+            .find(|(key, _)| *key == wanted)
+            .and_then(|(_, value)| value.parse().ok())
+            .unwrap_or(0)
+    };
+    let (width, height) = (side(crate::media::WIDTH), side(crate::media::HEIGHT));
+    measured_sides(store, id, width, height);
+    // with nothing written, every start would draw it again to measure it
+    if width == 0
+        && matches!(store.meta(id, crate::media::WIDTH), Ok(None))
+        && let Err(why) = store.set_meta(id, crate::media::WIDTH, crate::media::UNMEASURABLE)
+    {
+        note(&format!("{id} will be measured again: {why}"));
     }
 }
 
