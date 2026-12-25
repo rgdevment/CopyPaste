@@ -1009,13 +1009,11 @@ export component CardView inherits Rectangle {
                 Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: contain; }
                 if !card.has-thumb : Unpictured { width: 26px; height: 26px; }
             }
-            if open && !spreading && (card.face == "thumb" || card.face == "found-thumb") : Text {
+            if open && !spreading && (card.face == "thumb" || card.face == "found-thumb") : HorizontalLayout {
                 height: Theme.line-note;
-                text: card.under-picture;
-                color: ink.muted;
-                font-size: Theme.fs-meta;
-                overflow: elide;
-                wrap: no-wrap;
+                alignment: start;
+                Text { text: card.under-picture; color: ink.muted; font-size: Theme.fs-meta; overflow: elide; wrap: no-wrap; }
+                if card.under-size != "" : Text { text: " · " + card.under-size; color: ink.muted; font-size: Theme.fs-meta; wrap: no-wrap; }
             }
 
             if open && !spreading && (card.face == "words" || card.face == "found") : Text {

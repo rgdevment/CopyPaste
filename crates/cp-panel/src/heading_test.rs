@@ -205,3 +205,23 @@ fn the_name_is_written_in_a_field_as_tall_in_every_view() {
         assert_eq!(field.size().height, 22.0, "{by_kind}");
     }
 }
+
+#[test]
+fn a_long_file_name_is_cut_short_before_the_size_beside_it() {
+    let long = format!("{}.jpg", "holidays-by-the-sea-".repeat(12));
+    for name in ["photo.jpg", &long] {
+        let pictured = Card {
+            kind: "image".into(),
+            face: "thumb".into(),
+            under_picture: name.into(),
+            under_size: "4032×3024".into(),
+            ..card("", "", "")
+        };
+        let panel = panel_with(pictured, State::Opened);
+        let (_, name_end) = span_of(&panel, name);
+        let (size_from, size_end) = span_of(&panel, " · 4032×3024");
+        assert!((size_from - name_end).abs() < 1.0, "the size follows it");
+        assert!(size_end <= CARD_END, "the size ends at {size_end}");
+        assert!(size_end - size_from > 30.0, "the size is whole");
+    }
+}

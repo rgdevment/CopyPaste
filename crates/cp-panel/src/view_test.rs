@@ -1571,21 +1571,22 @@ fn an_image_file_keeps_its_name_beside_its_size_under_the_open_picture() {
     .into_iter()
     .collect::<super::MetaOfOne>();
     let under = |row: &Listed, meta: Option<&MetaOfOne>| {
-        card_of(row, 1_000_000, meta, 2).under_picture.to_string()
+        let card = card_of(row, 1_000_000, meta, 2);
+        [card.under_picture.to_string(), card.under_size.to_string()]
     };
     let named = |row: Listed| Listed {
         preview: "photo.jpg".into(),
         ..row
     };
     let file = named(files_row(Kind::Image, Some(1)));
-    assert_eq!(under(&file, Some(&meta)), "photo.jpg · 360×480");
-    assert_eq!(under(&file, None), "photo.jpg", "nobody measured it");
+    assert_eq!(under(&file, Some(&meta)), ["photo.jpg", "360×480"]);
+    assert_eq!(under(&file, None), ["photo.jpg", ""], "nobody measured it");
     let pixels = named(files_row(Kind::Image, None));
-    assert_eq!(under(&pixels, Some(&meta)), "360×480");
+    assert_eq!(under(&pixels, Some(&meta)), ["360×480", ""]);
     let video = named(files_row(Kind::Video, Some(1)));
-    assert_eq!(under(&video, Some(&meta)), "360×480");
+    assert_eq!(under(&video, Some(&meta)), ["360×480", ""]);
     let group = named(files_row(Kind::Image, Some(3)));
-    assert_eq!(under(&group, Some(&meta)), "photo.jpg");
+    assert_eq!(under(&group, Some(&meta)), ["photo.jpg", ""]);
 }
 
 #[test]

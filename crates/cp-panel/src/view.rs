@@ -183,12 +183,12 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
     };
     let aside = aside_of(row, &knows, meta);
     let (headline, aside) = top_line(headline, aside, label_of(row.kind));
-    let under_picture = if !files_said.is_empty() || measures.is_empty() {
-        headline.clone()
+    let (under_picture, under_size) = if !files_said.is_empty() || measures.is_empty() {
+        (headline.clone(), String::new())
     } else if row.kind == Some(Kind::Image) && row.files.is_some() {
-        format!("{headline} · {measures}")
+        (headline.clone(), measures.clone())
     } else {
-        measures.clone()
+        (measures.clone(), String::new())
     };
     let source = row.app.clone().unwrap_or_default();
     let times = if row.paste_count > 1 {
@@ -260,6 +260,7 @@ pub fn card_of(row: &Listed, now: i64, meta: Option<&MetaOfOne>, most: i32) -> C
         media_clock: clock.into(),
         media_measures: measures.into(),
         under_picture: under_picture.into(),
+        under_size: under_size.into(),
         papers_format: papers
             .as_ref()
             .map(|one| one.format.clone())
