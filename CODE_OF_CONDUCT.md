@@ -204,7 +204,7 @@ For answers to common questions about this code of conduct, see the FAQ at
 
 If you have questions about this Code of Conduct:
 
-- [Open an issue](https://github.com/rgdevment/CopyPaste/issues/new/choose) — Ask
+- [Open an issue](https://github.com/rgment-dev/CopyPaste/issues/new/choose) — Ask
   publicly, I'm happy to clarify.
 - [Email me](mailto:rgdevment@tisty.app) — If it's sensitive, reach out
   privately.

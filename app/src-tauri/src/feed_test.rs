@@ -474,6 +474,18 @@ fn the_feed_files_are_asked_for_by_name() {
 }
 
 #[test]
+fn the_branch_is_read_under_the_name_the_account_has_now() {
+    let branch = "https://raw.githubusercontent.com/rgment-dev/CopyPaste/manifest/";
+    assert_eq!(OURS[2], branch);
+    let conf: serde_json::Value =
+        serde_json::from_str(include_str!("../tauri.conf.json")).expect("json");
+    assert_eq!(
+        conf["plugins"]["updater"]["endpoints"],
+        serde_json::json!([format!("{branch}{LATEST}")])
+    );
+}
+
+#[test]
 fn an_ed25519_signature_is_not_believed_by_slh_dsa_keys() {
     let ours = a_pair();
     let old = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)

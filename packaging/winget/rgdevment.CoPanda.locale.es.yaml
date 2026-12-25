@@ -4,15 +4,15 @@ PackageIdentifier: rgdevment.CoPanda
 PackageLocale: es
 Publisher: rgdevment
 PublisherUrl: https://github.com/rgment-dev
-PublisherSupportUrl: https://github.com/rgdevment/CopyPaste/issues
+PublisherSupportUrl: https://github.com/rgment-dev/CopyPaste/issues
 PrivacyUrl: https://www.copanda.app/es/privacidad/
 Author: Mario Hidalgo G.
 PackageName: CoPanda
 PackageUrl: https://www.copanda.app/es/
 License: GPL-3.0-only
-LicenseUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
+LicenseUrl: https://github.com/rgment-dev/CopyPaste/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
-CopyrightUrl: https://github.com/rgdevment/CopyPaste/blob/main/LICENSE
+CopyrightUrl: https://github.com/rgment-dev/CopyPaste/blob/main/LICENSE
 ShortDescription: Gestor de portapapeles local. Historial con búsqueda de textos, imágenes y archivos que se queda en tu PC. Sin anuncios, sin cuenta.
 Description: |-
   CoPanda (antes CopyPaste) deja todo lo que copias a un atajo de distancia, Ctrl+Alt+V de
@@ -64,7 +64,7 @@ Documentations:
   - DocumentLabel: Privacidad
     DocumentUrl: https://www.copanda.app/es/privacidad/
   - DocumentLabel: Seguridad
-    DocumentUrl: https://github.com/rgdevment/CopyPaste/blob/main/SECURITY.md
+    DocumentUrl: https://github.com/rgment-dev/CopyPaste/blob/main/SECURITY.md
   - DocumentLabel: Licencia comercial
-    DocumentUrl: https://github.com/rgdevment/CopyPaste/blob/main/COMMERCIAL.md
+    DocumentUrl: https://github.com/rgment-dev/CopyPaste/blob/main/COMMERCIAL.md
 ManifestType: locale

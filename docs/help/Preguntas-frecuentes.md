@@ -3,7 +3,7 @@
 ## Lo básico
 
 **¿CoPanda es gratis?**
-Sí, completamente. Sin versiones premium, sin suscripciones, sin funciones bloqueadas. Puedes usarlo donde quieras, también en toda una empresa. Lo único que necesita otros términos es redistribuirlo dentro de un producto propio: ver [COMMERCIAL.md](https://github.com/rgdevment/CopyPaste/blob/main/COMMERCIAL.md).
+Sí, completamente. Sin versiones premium, sin suscripciones, sin funciones bloqueadas. Puedes usarlo donde quieras, también en toda una empresa. Lo único que necesita otros términos es redistribuirlo dentro de un producto propio: ver [COMMERCIAL.md](https://github.com/rgment-dev/CopyPaste/blob/main/COMMERCIAL.md).
 
 **¿Necesito una cuenta?**
 No. No hay cuentas, ni registro, ni inicio de sesión.
@@ -74,7 +74,7 @@ No. La 3 te ofrece traerlo y la 2 queda intacta. Ver [[Respaldo y migración|Res
 ## Comparado con otros
 
 **¿Es una alternativa a Ditto, Maccy o CopyQ?**
-Sí. La diferencia principal: es una sola app en Windows y macOS, lee el texto de tus capturas, reconoce quince tipos de contenido y pega la misma tarjeta en otra forma. Pero cada una de esas es mejor en algo: CopyQ se puede programar y corre en Linux, Maccy es más chico y rápido, Ditto sincroniza entre equipos. El [README](https://github.com/rgdevment/CopyPaste#alternatives) tiene una comparación honesta.
+Sí. La diferencia principal: es una sola app en Windows y macOS, lee el texto de tus capturas, reconoce quince tipos de contenido y pega la misma tarjeta en otra forma. Pero cada una de esas es mejor en algo: CopyQ se puede programar y corre en Linux, Maccy es más chico y rápido, Ditto sincroniza entre equipos. El [README](https://github.com/rgment-dev/CopyPaste#alternatives) tiene una comparación honesta.
 
 **¿Quién está detrás?**
 Un desarrollador, no una empresa. CoPanda nació como herramienta personal y se compartió por si a alguien más le servía.

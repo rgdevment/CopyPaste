@@ -85,8 +85,8 @@ fn a_copy_found_by_a_search_says_the_part_it_shows() {
 
 #[test]
 fn each_kind_of_card_says_what_it_shows() {
-    let link = said(&row(Kind::Link, "https://github.com/rgdevment/CopyPaste"));
-    assert_eq!(link, "Enlace, github.com/rgdevment/CopyPaste");
+    let link = said(&row(Kind::Link, "https://github.com/rgment-dev/CopyPaste"));
+    assert_eq!(link, "Enlace, github.com/rgment-dev/CopyPaste");
 
     let json = said(&row(Kind::Json, r#"{"id": 1, "city": "Lima"}"#));
     assert!(json.contains("id") && json.contains("city"), "{json}");

@@ -21,7 +21,7 @@ winget install rgdevment.CoPanda
 
 Afterwards CoPanda updates itself from **Settings › About**, and `winget upgrade rgdevment.CoPanda` works too. `winget upgrade --all` leaves it alone.
 
-**`.exe` installer**: download it from [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest). It's called `copanda-installer-<version>-windows-x86_64.exe`.
+**`.exe` installer**: download it from [GitHub Releases](https://github.com/rgment-dev/CopyPaste/releases/latest). It's called `copanda-installer-<version>-windows-x86_64.exe`.
 
 The installer is signed with a self-issued certificate rather than a purchased one, so Windows and your browser may warn you. **That's expected**:
 
@@ -38,12 +38,12 @@ If you'd rather not see those warnings, use the Microsoft Store.
 **Homebrew** (recommended): picks the build for your chip, Apple Silicon or Intel.
 
 ```sh
-brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copanda
+brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/copanda
 ```
 
 Afterwards CoPanda updates itself from **Settings › About**, and `brew upgrade --cask` keeps working too.
 
-**`.dmg` image**: download it from [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases/latest). There's one per chip:
+**`.dmg` image**: download it from [GitHub Releases](https://github.com/rgment-dev/CopyPaste/releases/latest). There's one per chip:
 
 - `copanda-installer-<version>-macos-aarch64.dmg` for Apple Silicon (M1, M2, M3…)
 - `copanda-installer-<version>-macos-x86_64.dmg` for Intel
@@ -57,10 +57,10 @@ Open the `.dmg` and drag CoPanda into **Applications**. Open it from there, not 
 They arrive before anyone else's and can break. If you're up for it:
 
 ```sh
-brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask copanda-beta
+brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/copanda-beta
 ```
 
-On Windows, test versions are marked *Pre-release* on [GitHub Releases](https://github.com/rgdevment/CopyPaste/releases). The Microsoft Store and winget only deliver stable versions.
+On Windows, test versions are marked *Pre-release* on [GitHub Releases](https://github.com/rgment-dev/CopyPaste/releases). The Microsoft Store and winget only deliver stable versions.
 
 Already have CoPanda from GitHub, Homebrew or winget? Turn on **Get release candidates** in **Settings › About**, and **Update** offers the test versions too. Turning it off takes you back to the stable ones with the next stable version, without going back a version. The Microsoft Store copy doesn't have this option.
 

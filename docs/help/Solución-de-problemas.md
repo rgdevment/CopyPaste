@@ -72,7 +72,7 @@ El instalador `.exe` está firmado con un certificado propio. Chrome o Edge pued
 1. Abre **Ajustes › Acerca de › Si algo va mal**.
 2. **Guardar informe…** junta en un archivo el registro de CoPanda, su versión y qué Windows o macOS usas, con tu nombre de usuario y tu carpeta personal tapados.
 3. Revísalo si quieres: es texto plano. **No contiene nada de lo que copiaste.**
-4. [Abre un reporte](https://github.com/rgdevment/CopyPaste/issues/new) y adjúntalo.
+4. [Abre un reporte](https://github.com/rgment-dev/CopyPaste/issues/new) y adjúntalo.
 
 En el reporte cuenta:
 
