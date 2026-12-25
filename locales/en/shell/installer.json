@@ -11,6 +11,8 @@
   "dontUninstall": "Do not uninstall",
   "dontUninstallDowngrade": "Do not uninstall (Downgrading without uninstall is disabled for this installer)",
   "failedToKillApp": "Failed to kill {{product}}. Please close it first then try again",
+  "filesInUse": "{{product}} stays as it was: another program is using its files. Please try again later.",
+  "filesMissing": "{{product}} was not installed in full: one of its files could not be written. Please install it again.",
   "installingWebview2": "Installing WebView2...",
   "newerVersionInstalled": "A newer version of {{product}} is already installed! It is not recommended that you install an older version. If you really want to install this older version, it's better to uninstall the current version first. Select the operation you want to perform and click Next to continue.",
   "older": "older",

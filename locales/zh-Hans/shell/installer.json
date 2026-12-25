@@ -11,6 +11,8 @@
   "dontUninstall": "请勿卸载",
   "dontUninstallDowngrade": "请勿卸载（此安装程序禁止未卸载就进行版本降级的操作）",
   "failedToKillApp": "无法终止 {{product}}。请关闭后再试。",
+  "filesInUse": "{{product}} 未作更改：其他程序正在使用它的文件。请稍后再试。",
+  "filesMissing": "{{product}} 未能完整安装：有一个文件无法写入。请重新安装。",
   "installingWebview2": "正在安装 WebView2...",
   "newerVersionInstalled": "有一个更新版本的 {{product}} 已经安装了！不推荐你安装旧的版本。如果你真的想要安装这个旧的版本，推荐先卸载当前版本。选择你想要执行的操作后点击下一步以继续。",
   "older": "旧的",

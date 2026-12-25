@@ -132,6 +132,184 @@ Var FormerUninstall
 !include "process.nsh"
 !include "shell.nsh"
 
+; A silent or passive install, as an update is, closes CoPanda by itself instead of asking
+; the restart manager, which closes nothing while a program it may not stop has our file
+; open too: on ARM the service of Windows that translates it, elsewhere an antivirus.
+; See https://github.com/tauri-apps/tauri/issues/16809
+; CoPanda is never made to end: a copy lost is worse than an update that waits.
+!define SAVES_WITHIN 10000 ; milliseconds CoPanda has to save and leave
+!define ANSWERS_WITHIN 5000 ; milliseconds CoPanda has to show it is not stuck
+!define LETS_GO_WITHIN 10000 ; milliseconds anything else has to let go of our files
+
+!define PROCESS_ASK_AND_WAIT 0x101000
+!define WM_ENDSESSION_ 0x16
+!define ENDSESSION_CLOSEAPP_ 1
+!define WM_NULL_ 0
+!define SMTO_ABORTIFHUNG_ 2
+!define INVALID_HANDLE_VALUE_ -1
+
+Var OursPath
+Var OursProcess ; handle of a running copy of `$OursPath`, 0 if there is none
+Var OursPid
+Var CloseRound
+Var CoPandaStays ; 1 when it, or its panel, did not leave in time
+Var CoPandaLeft ; 1 when it was open and we closed it
+Var StillHeld
+Var WaitedFor
+
+; Windows names a process by its real path, whatever junction leads to it
+!macro OursIs FILE
+  GetFullPathName $OursPath "$INSTDIR\${FILE}"
+  StrCpy $R2 $OursPath
+  System::Call 'kernel32::CreateFileW(w R2, i 0, i 7, p 0, i 3, i 0, p 0) p .R1'
+  ${If} $R1 <> ${INVALID_HANDLE_VALUE_}
+    System::Call 'kernel32::GetFinalPathNameByHandleW(p R1, w .R2, i ${NSIS_MAX_STRLEN}, i 0) i .R0'
+    System::Call 'kernel32::CloseHandle(p R1)'
+    StrCpy $R3 $R2 4
+    StrCpy $R4 $R2 8
+    ${If} $R0 <> 0
+    ${AndIf} $R0 < ${NSIS_MAX_STRLEN}
+    ${AndIf} $R3 == "\\?\"
+    ${AndIf} $R4 != "\\?\UNC\"
+      StrCpy $OursPath $R2 "" 4
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro WaitUntilItLeaves
+  System::Call 'kernel32::WaitForSingleObject(p $OursProcess, i ${SAVES_WITHIN}) i .R0'
+  System::Call 'kernel32::CloseHandle(p $OursProcess)'
+  ${If} $R0 <> 0
+    StrCpy $CoPandaStays 1
+    Return
+  ${EndIf}
+!macroend
+
+!macro ClosingFunctions UN
+  Function ${UN}FindOurs
+    StrCpy $OursProcess 0
+    System::Alloc 16384
+    Pop $R1
+    System::Call 'kernel32::K32EnumProcesses(p R1, i 16384, *i .R2) i .R0'
+    ${If} $R0 <> 0
+      IntOp $R2 $R2 / 4
+      StrCpy $R3 0
+      ${DoWhile} $R3 < $R2
+        IntOp $R4 $R3 * 4
+        IntPtrOp $R4 $R4 + $R1
+        System::Call '*$R4(i .R5)'
+        IntOp $R3 $R3 + 1
+        System::Call 'kernel32::OpenProcess(i ${PROCESS_ASK_AND_WAIT}, i 0, i R5) p .R6'
+        ${If} $R6 <> 0
+          System::Call 'kernel32::QueryFullProcessImageNameW(p R6, i 0, w .R7, *i ${NSIS_MAX_STRLEN} R8) i .R0'
+          ${If} $R0 <> 0
+          ${AndIf} $R7 == $OursPath
+            StrCpy $OursProcess $R6
+            StrCpy $OursPid $R5
+            ${ExitDo}
+          ${EndIf}
+          System::Call 'kernel32::CloseHandle(p R6)'
+        ${EndIf}
+      ${Loop}
+    ${EndIf}
+    System::Free $R1
+  FunctionEnd
+
+  Function ${UN}CloseCoPanda
+    StrCpy $CoPandaStays 0
+    StrCpy $CoPandaLeft 0
+    !insertmacro OursIs "${MAINBINARYNAME}.exe"
+    ${For} $CloseRound 1 3
+      Call ${UN}FindOurs
+      ${If} $OursProcess = 0
+        ${ExitFor}
+      ${EndIf}
+      ; What Windows sends to close an app: it has the panel save, and leaves
+      StrCpy $R1 0
+      ${Do}
+        System::Call 'user32::FindWindowExW(p 0, p R1, w "Tao Thread Event Target", p 0) p .R1'
+        ${If} $R1 = 0
+          ${ExitDo}
+        ${EndIf}
+        System::Call 'user32::GetWindowThreadProcessId(p R1, *i .R2) i .R0'
+        ${If} $R2 = $OursPid
+          ; Asked while stuck, it would leave after we gave up, with nobody to open it again
+          System::Call 'user32::SendMessageTimeoutW(p R1, i ${WM_NULL_}, p 0, p 0, i ${SMTO_ABORTIFHUNG_}, i ${ANSWERS_WITHIN}, p 0) p .R0'
+          ${If} $R0 <> 0
+            System::Call 'user32::SendNotifyMessageW(p R1, i ${WM_ENDSESSION_}, p 1, p ${ENDSESSION_CLOSEAPP_})'
+          ${EndIf}
+        ${EndIf}
+      ${Loop}
+      !insertmacro WaitUntilItLeaves
+      StrCpy $CoPandaLeft 1
+    ${Next}
+
+    ; The panel leaves by itself once the app is gone
+    !insertmacro OursIs "cp-panel.exe"
+    ${For} $CloseRound 1 3
+      Call ${UN}FindOurs
+      ${If} $OursProcess = 0
+        ${ExitFor}
+      ${EndIf}
+      !insertmacro WaitUntilItLeaves
+    ${Next}
+  FunctionEnd
+!macroend
+!insertmacro ClosingFunctions ""
+!insertmacro ClosingFunctions "un."
+
+!macro AskIfHeld FILE
+  ${If} ${FileExists} "$INSTDIR\${FILE}"
+    SetFileAttributes "$INSTDIR\${FILE}" NORMAL
+    ClearErrors
+    FileOpen $R0 "$INSTDIR\${FILE}" a
+    ${If} ${Errors}
+      StrCpy $StillHeld 1
+    ${Else}
+      FileClose $R0
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro WaitForFilesBegin
+  StrCpy $WaitedFor 0
+  ${Do}
+    StrCpy $StillHeld 0
+!macroend
+
+!macro WaitForFilesEnd UN
+    ${If} $StillHeld = 0
+    ${OrIf} $CoPandaStays = 1
+    ${OrIf} $WaitedFor >= ${LETS_GO_WITHIN}
+      ${ExitDo}
+    ${EndIf}
+    Sleep 250
+    IntOp $WaitedFor $WaitedFor + 250
+  ${Loop}
+  ${If} $StillHeld = 1
+  ${OrIf} $CoPandaStays = 1
+    ; An update starts with CoPanda already gone, and nobody else would open it again
+    !insertmacro OursIs "${MAINBINARYNAME}.exe"
+    Call ${UN}FindOurs
+    ${If} $OursProcess <> 0
+      System::Call 'kernel32::CloseHandle(p $OursProcess)'
+    ${ElseIf} $CoPandaLeft = 1
+    ${OrIf} $UpdateMode = 1
+      nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
+    ${EndIf}
+    ${If} $CoPandaStays = 1
+      StrCpy $R0 "$(failedToKillApp)"
+    ${Else}
+      StrCpy $R0 "$(filesInUse)"
+    ${EndIf}
+    ${If} ${Silent}
+      !insertmacro WriteErrorToConsole "$R0$\n"
+      Abort
+    ${EndIf}
+    Abort $R0
+  ${EndIf}
+!macroend
+
 ; Functions built on top of the macros above.
 ;
 ; The shortcut functions are Tauri's `shortcuts.nsh`, kept here instead of
@@ -767,14 +945,21 @@ Var InstalledSize
 Var InstalledFileCount
 Var InstalledDirCount
 
+!define STOREFAMILY "rgdevment.CopyPaste-ClipboardManager_kdjgfdc2rb3gc"
+
 !macro NSIS_HOOK_PREINSTALL
   IfSilent former_stays
   ReadRegStr $R0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1" "UninstallString"
-  nsExec::ExecToStack `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$p = Get-AppxPackage -Name rgdevment.CopyPaste-ClipboardManager; if ($$p -and ([version]$$p.Version).Major -lt 3) { [Console]::Out.Write($$p.PackageFullName) }"`
-  Pop $R3
-  Pop $R2
+  ; PowerShell takes over a minute to answer on ARM, so it is asked only when Windows does not say there is no Store copy
+  StrCpy $R2 ""
+  System::Call 'kernel32::GetPackagesByPackageFamily(w "${STOREFAMILY}", *i 0, p 0, *i 0, p 0) i .R3'
   ${If} $R3 != 0
-    StrCpy $R2 ""
+    nsExec::ExecToStack `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$p = Get-AppxPackage -Name rgdevment.CopyPaste-ClipboardManager; if ($$p -and ([version]$$p.Version).Major -lt 3) { [Console]::Out.Write($$p.PackageFullName) }"`
+    Pop $R3
+    Pop $R2
+    ${If} $R3 != 0
+      StrCpy $R2 ""
+    ${EndIf}
   ${EndIf}
   ${If} $R0 == ""
   ${AndIf} $R2 == ""
@@ -833,9 +1018,24 @@ Section Install
     !insertmacro NSIS_HOOK_PREINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ${If} ${Silent}
+  ${OrIf} $PassiveMode = 1
+    Call CloseCoPanda
+    !insertmacro WaitForFilesBegin
+      !insertmacro AskIfHeld "${MAINBINARYNAME}.exe"
+      {{#each resources}}
+        !insertmacro AskIfHeld "{{this.[1]}}"
+      {{/each}}
+      {{#each binaries}}
+        !insertmacro AskIfHeld "{{this}}"
+      {{/each}}
+    !insertmacro WaitForFilesEnd ""
+  ${Else}
+    !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ${EndIf}
 
   ; Copy main executable
+  ClearErrors
   File "${MAINBINARYSRCPATH}"
 
   ; Copy resources
@@ -850,6 +1050,16 @@ Section Install
   {{#each binaries}}
     File /a "/oname={{this}}" "{{no-escape @key}}"
   {{/each}}
+
+  ; A file that cannot be written is skipped, and the new version would be written down over half of the old one
+  ${If} ${Errors}
+    ${If} ${Silent}
+      !insertmacro WriteErrorToConsole "$(filesMissing)$\n"
+      Abort
+    ${ElseIf} $PassiveMode = 1
+      Abort "$(filesMissing)"
+    ${EndIf}
+  ${EndIf}
 
   ; Create file associations
   {{#each file_associations as |association| ~}}
@@ -1071,7 +1281,21 @@ Section Uninstall
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ${If} ${Silent}
+  ${OrIf} $PassiveMode = 1
+    Call un.CloseCoPanda
+    !insertmacro WaitForFilesBegin
+      !insertmacro AskIfHeld "${MAINBINARYNAME}.exe"
+      {{#each resources}}
+        !insertmacro AskIfHeld "{{this.[1]}}"
+      {{/each}}
+      {{#each binaries}}
+        !insertmacro AskIfHeld "{{this}}"
+      {{/each}}
+    !insertmacro WaitForFilesEnd "un."
+  ${Else}
+    !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ${EndIf}
 
   ; Delete the app directory and its content from disk
   ; Copy main executable
