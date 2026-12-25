@@ -16,7 +16,7 @@ jobs:
       actions: write
       contents: read
       pull-requests: write
-    uses: rgment-dev/cla-signatures/.github/workflows/cla.yml@f9536b8bc9834ac22ed56c27d3f4f993e415a217
+    uses: rgment-dev/cla-signatures/.github/workflows/cla.yml@a5ff1418ee2fd0c22348538513a1c6d3e1a31519
     with:
       project: copypaste
       document-url: https://github.com/rgment-dev/CopyPaste/blob/main/CLA.md
