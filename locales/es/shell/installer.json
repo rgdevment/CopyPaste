@@ -11,6 +11,8 @@
   "dontUninstall": "No desinstalar",
   "dontUninstallDowngrade": "No desinstalar (este instalador no permite bajar de versión sin desinstalar)",
   "failedToKillApp": "No se pudo cerrar {{product}}. Ciérralo e inténtalo de nuevo.",
+  "filesInUse": "{{product}} sigue como estaba: otro programa usa sus archivos. Inténtalo más tarde.",
+  "filesMissing": "{{product}} quedó incompleto: no se pudo escribir un archivo. Instálalo de nuevo.",
   "installingWebview2": "Instalando WebView2...",
   "newerVersionInstalled": "Ya hay instalada una versión más reciente de {{product}}. No se recomienda instalar una anterior; si de verdad quieres esta, mejor desinstala primero la actual. Elige qué quieres hacer y pulsa Siguiente para continuar.",
   "older": "anterior",
