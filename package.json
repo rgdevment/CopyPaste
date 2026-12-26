@@ -2,7 +2,7 @@
   "name": "copypaste",
   "private": true,
   "packageManager": "pnpm@12.15.0",
-  "repository": "github:rgment-dev/CopyPaste",
+  "repository": "github:rgment-dev/CoPanda",
   "devDependencies": {
     "markdownlint-cli2": "^0.24.0"
   },

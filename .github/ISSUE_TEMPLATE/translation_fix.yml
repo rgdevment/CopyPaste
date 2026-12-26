@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Tell us here what is wrong, and someone will fix it. To fix it yourself, open this issue
-        first and then follow [TRANSLATING.md](https://github.com/rgment-dev/CopyPaste/blob/main/TRANSLATING.md):
+        first and then follow [TRANSLATING.md](https://github.com/rgment-dev/CoPanda/blob/main/TRANSLATING.md):
         it works from the GitHub website, without programming.
   - type: input
     id: language

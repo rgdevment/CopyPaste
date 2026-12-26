@@ -5,7 +5,7 @@
 CoPanda is GPL-3.0-only. The binaries carry the work below, each under its own
 licence. Nothing of it was copied into CoPanda's own source; what was copied in
 is in
-[THIRD-PARTY.md](https://github.com/rgment-dev/CopyPaste/blob/main/THIRD-PARTY.md).
+[THIRD-PARTY.md](https://github.com/rgment-dev/CoPanda/blob/main/THIRD-PARTY.md).
 
 The crates are the ones linked into the binaries for the three systems that are
 published, Windows on x86-64 and macOS on Apple silicon and Intel: what only
@@ -18,7 +18,7 @@ order.
 Every package in the window has its notice reproduced below, in full. The crates
 are named with the licence each one declares, and the licence texts they carry
 are in
-[THIRD-PARTY-LICENSES.md](https://github.com/rgment-dev/CopyPaste/blob/main/THIRD-PARTY-LICENSES.md), each written once
+[THIRD-PARTY-LICENSES.md](https://github.com/rgment-dev/CoPanda/blob/main/THIRD-PARTY-LICENSES.md), each written once
 with the crates that carry it.
 
 ## In the window (14 packages)

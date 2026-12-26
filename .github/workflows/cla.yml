@@ -19,7 +19,7 @@ jobs:
     uses: rgment-dev/cla-signatures/.github/workflows/cla.yml@a5ff1418ee2fd0c22348538513a1c6d3e1a31519
     with:
       project: copypaste
-      document-url: https://github.com/rgment-dev/CopyPaste/blob/main/CLA.md
+      document-url: https://github.com/rgment-dev/CoPanda/blob/main/CLA.md
       document-path: CLA.md
       not-signed-message: >-
         Thanks for the pull request. CoPanda is released under the GPL-3.0 and offered under

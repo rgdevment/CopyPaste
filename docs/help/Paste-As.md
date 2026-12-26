@@ -2,7 +2,7 @@
 
 The same card can be pasted in another form without changing what is stored. You copied text with bold and need it clean; you copied a colour in hex and your CSS wants `rgb()`; you copied a one-line JSON and want to read it laid out. That's what *Paste as…* is for.
 
-![The Paste as menu on a token](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/en-3-paste-as.png)
+![The Paste as menu on a token](https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/screens/3.2/en-3-paste-as.png)
 
 ## The three ways to paste
 
@@ -53,10 +53,10 @@ A form only appears when it makes sense for that card: a colour with no well-kno
 - *In `hsl()`* → `hsl(210, 100%, 56%)`
 - *By its name* → `dodgerblue`, the colour's CSS name, or the closest one if it's near enough
 
-**A link.** You copied `https://github.com/rgment-dev/CopyPaste`:
+**A link.** You copied `https://github.com/rgment-dev/CoPanda`:
 
-- *In Markdown* → `[page title](https://github.com/rgment-dev/CopyPaste)`, if the link came with its title; otherwise the address itself is used as the text
-- *With its title* → `page title — https://github.com/rgment-dev/CopyPaste`
+- *In Markdown* → `[page title](https://github.com/rgment-dev/CoPanda)`, if the link came with its title; otherwise the address itself is used as the text
+- *With its title* → `page title — https://github.com/rgment-dev/CoPanda`
 - *Domain only* → `github.com`
 
 **A token.** You copied an access token:

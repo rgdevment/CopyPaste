@@ -9,7 +9,7 @@ pub const SIGNATURE: &str = ".minisig2";
 pub const OURS: [&str; 3] = [
     "https://www.copanda.app/update/",
     "https://rgment.dev/update/copanda/",
-    "https://raw.githubusercontent.com/rgment-dev/CopyPaste/manifest/",
+    "https://raw.githubusercontent.com/rgment-dev/CoPanda/manifest/",
 ];
 const APP: &str = "copanda";
 pub const ANNOUNCED_AT_MOST: usize = 4;

@@ -2,7 +2,7 @@
 
 La misma tarjeta se puede pegar de otra forma sin cambiar lo que está guardado. Copiaste un texto con negritas y lo necesitas limpio; copiaste un color en hex y tu CSS lo pide en `rgb()`; copiaste un JSON de una línea y quieres leerlo ordenado. Para eso está *Pegar como…*.
 
-![El menú Pegar como sobre un token](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/es-3-paste-as.png)
+![El menú Pegar como sobre un token](https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/screens/3.2/es-3-paste-as.png)
 
 ## Las tres formas de pegar
 
@@ -53,10 +53,10 @@ Una forma aparece solo cuando tiene sentido para esa tarjeta: un color sin nombr
 - *En `hsl()`* → `hsl(210, 100%, 56%)`
 - *Por su nombre* → `dodgerblue`, el nombre CSS del color, o el más parecido si está lo bastante cerca
 
-**Un enlace.** Copiaste `https://github.com/rgment-dev/CopyPaste`:
+**Un enlace.** Copiaste `https://github.com/rgment-dev/CoPanda`:
 
-- *En Markdown* → `[título de la página](https://github.com/rgment-dev/CopyPaste)`, si el enlace vino con su título; si no, usa la misma dirección como texto
-- *Con su título* → `título de la página — https://github.com/rgment-dev/CopyPaste`
+- *En Markdown* → `[título de la página](https://github.com/rgment-dev/CoPanda)`, si el enlace vino con su título; si no, usa la misma dirección como texto
+- *Con su título* → `título de la página — https://github.com/rgment-dev/CoPanda`
 - *Solo el dominio* → `github.com`
 
 **Un token.** Copiaste un token de acceso:

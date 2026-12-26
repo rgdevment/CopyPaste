@@ -475,7 +475,7 @@ fn the_feed_files_are_asked_for_by_name() {
 
 #[test]
 fn the_branch_is_read_under_the_name_the_account_has_now() {
-    let branch = "https://raw.githubusercontent.com/rgment-dev/CopyPaste/manifest/";
+    let branch = "https://raw.githubusercontent.com/rgment-dev/CoPanda/manifest/";
     assert_eq!(OURS[2], branch);
     let conf: serde_json::Value =
         serde_json::from_str(include_str!("../tauri.conf.json")).expect("json");

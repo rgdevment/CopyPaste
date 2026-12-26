@@ -6,9 +6,9 @@ fn of(text: &str) -> Parts {
 
 #[test]
 fn a_plain_url_splits_into_domain_and_the_rest() {
-    let parts = of("https://github.com/rgment-dev/CopyPaste/pull/95");
+    let parts = of("https://github.com/rgment-dev/CoPanda/pull/95");
     assert_eq!(parts.domain, "github.com");
-    assert_eq!(parts.path, "/rgment-dev/CopyPaste/pull/95");
+    assert_eq!(parts.path, "/rgment-dev/CoPanda/pull/95");
 }
 
 #[test]
