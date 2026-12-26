@@ -1,1 +1,1 @@
-CoPanda — libre, de código abierto y local · free, open source and local. [Repositorio · Repository](https://github.com/rgment-dev/CopyPaste) · [Versiones · Releases](https://github.com/rgment-dev/CopyPaste/releases) · [Reportes · Issues](https://github.com/rgment-dev/CopyPaste/issues)
+CoPanda — libre, de código abierto y local · free, open source and local. [Repositorio · Repository](https://github.com/rgment-dev/CoPanda) · [Versiones · Releases](https://github.com/rgment-dev/CoPanda/releases) · [Reportes · Issues](https://github.com/rgment-dev/CoPanda/issues)

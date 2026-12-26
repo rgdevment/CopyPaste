@@ -2,7 +2,7 @@
 
 Abre **Ajustes** desde el ícono de la bandeja o de la barra de menús (clic derecho › *Ajustes…*), o con `F1` desde el panel (`⌘,` en Mac).
 
-![La sección Apariencia de Ajustes](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/es-5-settings.png)
+![La sección Apariencia de Ajustes](https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/screens/3.2/es-5-settings.png)
 
 No hay botones de *Guardar* ni *Cancelar*: cada cambio se aplica y se guarda en el momento.
 

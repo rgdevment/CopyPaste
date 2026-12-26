@@ -2,7 +2,7 @@
 
 CoPanda mira lo que copiaste y lo reconoce solo. Cada tipo tiene su ícono, su filtro, su vista y sus propias formas de [[pegarse|Pegar-como]].
 
-![Filtrando el historial con #imagen](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/es-2-filters.png)
+![Filtrando el historial con #imagen](https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/screens/3.2/es-2-filters.png)
 
 ## Los quince tipos
 

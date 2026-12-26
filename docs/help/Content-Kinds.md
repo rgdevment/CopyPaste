@@ -2,7 +2,7 @@
 
 CoPanda looks at what you copied and recognises it on its own. Each kind has its own icon, filter, view, and its own ways to be [[pasted|Paste-As]].
 
-![Filtering the history with #image](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/en-2-filters.png)
+![Filtering the history with #image](https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/screens/3.2/en-2-filters.png)
 
 ## The fifteen kinds
 

@@ -3,7 +3,7 @@
 <!-- Written by `pnpm run notices`. Do not edit by hand. -->
 
 The licence texts of the 527 crates named in
-[THIRD-PARTY-BUNDLED.md](https://github.com/rgment-dev/CopyPaste/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
+[THIRD-PARTY-BUNDLED.md](https://github.com/rgment-dev/CoPanda/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
 the crates that carry it: 311 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
 LICENSES folder. A crate that publishes none gets the licence its manifest

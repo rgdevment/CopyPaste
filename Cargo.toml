@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.98"
 license = "GPL-3.0-only"
 homepage = "https://www.copanda.app/"
-repository = "https://github.com/rgment-dev/CopyPaste"
+repository = "https://github.com/rgment-dev/CoPanda"
 publish = false
 
 [workspace.dependencies]

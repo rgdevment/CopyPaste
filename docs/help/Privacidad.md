@@ -2,9 +2,9 @@
 
 **Todo se queda en tu equipo.** CoPanda no tiene cuentas, ni nube, ni un servidor que reciba lo que copias, y hoy no envía estadísticas de uso. No es una promesa de marketing: el código es abierto y puedes revisarlo, o vigilar la red mientras lo usas. Si algún día envía estadísticas de uso, te lo preguntará antes.
 
-![CoPanda es privado por diseño](https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/es-4-privacy.png)
+![CoPanda es privado por diseño](https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/screens/3.2/es-4-privacy.png)
 
-La política completa está en [PRIVACY.md](https://github.com/rgment-dev/CopyPaste/blob/main/PRIVACY.md). Esta página es el resumen práctico.
+La política completa está en [PRIVACY.md](https://github.com/rgment-dev/CoPanda/blob/main/PRIVACY.md). Esta página es el resumen práctico.
 
 ## Qué se guarda y dónde
 

@@ -4,15 +4,15 @@ PackageIdentifier: rgdevment.CoPanda
 PackageLocale: en-US
 Publisher: rgdevment
 PublisherUrl: https://github.com/rgment-dev
-PublisherSupportUrl: https://github.com/rgment-dev/CopyPaste/issues
-PrivacyUrl: https://github.com/rgment-dev/CopyPaste/blob/main/PRIVACY.md
+PublisherSupportUrl: https://github.com/rgment-dev/CoPanda/issues
+PrivacyUrl: https://github.com/rgment-dev/CoPanda/blob/main/PRIVACY.md
 Author: Mario Hidalgo G.
 PackageName: CoPanda
 PackageUrl: https://www.copanda.app/
 License: GPL-3.0-only
-LicenseUrl: https://github.com/rgment-dev/CopyPaste/blob/main/LICENSE
+LicenseUrl: https://github.com/rgment-dev/CoPanda/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
-CopyrightUrl: https://github.com/rgment-dev/CopyPaste/blob/main/LICENSE
+CopyrightUrl: https://github.com/rgment-dev/CoPanda/blob/main/LICENSE
 ShortDescription: Local-first clipboard manager. Searchable history of text, images and files that stays on your PC. No ads, no account.
 Description: |-
   CoPanda (formerly CopyPaste) keeps everything you copy one shortcut away, Ctrl+Alt+V by
@@ -63,9 +63,9 @@ Documentations:
   - DocumentLabel: FAQ
     DocumentUrl: https://www.copanda.app/docs/faq/
   - DocumentLabel: Privacy
-    DocumentUrl: https://github.com/rgment-dev/CopyPaste/blob/main/PRIVACY.md
+    DocumentUrl: https://github.com/rgment-dev/CoPanda/blob/main/PRIVACY.md
   - DocumentLabel: Security
-    DocumentUrl: https://github.com/rgment-dev/CopyPaste/blob/main/SECURITY.md
+    DocumentUrl: https://github.com/rgment-dev/CoPanda/blob/main/SECURITY.md
   - DocumentLabel: Commercial licence
-    DocumentUrl: https://github.com/rgment-dev/CopyPaste/blob/main/COMMERCIAL.md
+    DocumentUrl: https://github.com/rgment-dev/CoPanda/blob/main/COMMERCIAL.md
 ManifestType: defaultLocale

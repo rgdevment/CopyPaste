@@ -54,7 +54,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZFNEM1QkJBNTMyRjZGMkYKUldRdmJ5OVR1bHRNL2xrTjRnRXYzdzFiTmRvWDZYS2JHSVR5dTdNd0NRcVFnOVFmM1FKbzJpU1AK",
       "endpoints": [
-        "https://raw.githubusercontent.com/rgment-dev/CopyPaste/manifest/latest.json"
+        "https://raw.githubusercontent.com/rgment-dev/CoPanda/manifest/latest.json"
       ],
       "requireSignedVersion": true,
       "windows": {

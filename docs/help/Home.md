@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/brand/icon_app_256.png" width="110" height="110" alt="CoPanda"/>
+  <img src="https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/brand/icon_app_256.png" width="110" height="110" alt="CoPanda"/>
 </p>
 
 <h1 align="center">The CoPanda wiki</h1>
@@ -11,7 +11,7 @@
 <p align="center"><strong>English</strong> · <a href="Inicio">Español</a></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgment-dev/CopyPaste/main/resources/screens/3.2/en-7-panda.png" alt="CoPanda, an extra thumb for your clipboard"/>
+  <img src="https://raw.githubusercontent.com/rgment-dev/CoPanda/main/resources/screens/3.2/en-7-panda.png" alt="CoPanda, an extra thumb for your clipboard"/>
 </p>
 
 ---
@@ -57,4 +57,4 @@ That's it. `Ctrl+V` keeps working exactly as before: CoPanda doesn't touch it.
 
 ---
 
-CoPanda is free and open source under the GPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgment-dev/CopyPaste).
+CoPanda is free and open source under the GPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgment-dev/CoPanda).

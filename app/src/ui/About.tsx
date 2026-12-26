@@ -27,12 +27,12 @@ import tabear from "../tabear.svg";
 import tisty from "../tisty.svg";
 import { Band, Card, Knob, Line, whileBusy } from "./Bits";
 
-const STARS = "https://github.com/rgment-dev/CopyPaste";
+const STARS = "https://github.com/rgment-dev/CoPanda";
 const SPONSOR = "https://github.com/sponsors/rgment-dev";
 const COFFEE = "https://buymeacoffee.com/rgdevment";
 const ALTERNATIVE = "https://alternativeto.net/software/copypaste/about/";
 const RATING = "ms-windows-store://review/?ProductId=9NBJRZF3K856";
-const PRIVACY = "https://github.com/rgment-dev/CopyPaste/blob/main/PRIVACY.md";
+const PRIVACY = "https://github.com/rgment-dev/CoPanda/blob/main/PRIVACY.md";
 
 const SHELF = "ms-windows-store://downloadsandupdates";
 

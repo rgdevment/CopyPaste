@@ -23,7 +23,7 @@ It is free. You only need it once, for any project on GitHub.
 
 ## Open an issue
 
-Every pull request starts from an issue. [Open one](https://github.com/rgment-dev/CopyPaste/issues/new/choose) with
+Every pull request starts from an issue. [Open one](https://github.com/rgment-dev/CoPanda/issues/new/choose) with
 **New translation** or **Translation fix**, or use one that is already open for your language. Keep its number:
 the pull request asks for it.
 
@@ -60,7 +60,7 @@ If [`locales`](locales) already has a folder for your language, translate inside
 
 github.dev is the code editor of GitHub, inside the browser. It saves nothing on your computer.
 
-1. Sign in to GitHub, open [CoPanda](https://github.com/rgment-dev/CopyPaste) and press **Fork**, then
+1. Sign in to GitHub, open [CoPanda](https://github.com/rgment-dev/CoPanda) and press **Fork**, then
    **Create fork**. Your copy is where you can save; the pull request takes it back to CoPanda.
 2. In your fork, press the `.` key, or change `github.com` to `github.dev` in the address. The editor opens.
 3. Click the branch name at the bottom left, choose **Create new branch**, and name it, for example

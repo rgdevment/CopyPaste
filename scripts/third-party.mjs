@@ -16,7 +16,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const app = join(root, "app");
 const out = join(root, "THIRD-PARTY-BUNDLED.md");
 const texts = join(root, "THIRD-PARTY-LICENSES.md");
-const REPO = "https://github.com/rgment-dev/CopyPaste/blob/main";
+const REPO = "https://github.com/rgment-dev/CoPanda/blob/main";
 
 const told = (pkg) =>
   typeof pkg.license === "string"
